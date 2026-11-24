@@ -26,10 +26,20 @@
       </div>
     <% end %>
 
-    <% if order.delivery_address.present? %>
-      <div class="rounded-xl bg-amber-50 ring-1 ring-amber-200/60 px-3 py-2">
-        <p class="text-xs font-semibold text-amber-800"><%= t("order.labels.delivery_address") %></p>
-        <p class="text-gray-900 whitespace-pre-line" data-testid="order-customer-delivery-address"><%= order.delivery_address %></p>
+    <% if order.delivery_address.present? || (order.delivery? && order.delivery_area) %>
+      <div class="rounded-xl bg-amber-50 ring-1 ring-amber-200/60 px-3 py-2 space-y-2">
+        <% if order.delivery_area %>
+          <div>
+            <p class="text-xs font-semibold text-amber-800"><%= t("order.labels.delivery_area") %></p>
+            <p class="font-semibold text-gray-900" data-testid="order-customer-delivery-area"><%= order.delivery_area.display_name %></p>
+          </div>
+        <% end %>
+        <% if order.delivery_address.present? %>
+          <div>
+            <p class="text-xs font-semibold text-amber-800"><%= t("order.labels.delivery_address") %></p>
+            <p class="text-gray-900 whitespace-pre-line" data-testid="order-customer-delivery-address"><%= order.delivery_address %></p>
+          </div>
+        <% end %>
       </div>
     <% end %>
 

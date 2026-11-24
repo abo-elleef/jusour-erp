@@ -44,6 +44,22 @@ RSpec.describe "POS order page customer details", type: :request do
     expect(body.scan("12 Nile St").size).to eq(2) # card + edit-details textarea
   end
 
+  it "shows the delivery area picked for the order" do
+    area = DeliveryArea.create!(company: company, location: branch, name: "Dokki", name_ar: "الدقي", fee_cents: 3_500)
+    o = make_order(order_type: "delivery", customer: customer, delivery_address: "12 Nile St", delivery_area: area)
+    get pos_order_path(o, from: "shift")
+
+    area_line = Nokogiri::HTML(response.body).at('[data-testid="order-customer-delivery-area"]')
+    expect(area_line.text).to eq(area.display_name)
+  end
+
+  it "shows no area line on a delivery order without one" do
+    o = make_order(order_type: "delivery", customer: customer, delivery_address: "12 Nile St")
+    get pos_order_path(o, from: "shift")
+
+    expect(response.body).not_to include("order-customer-delivery-area")
+  end
+
   it "shows no customer card when the order has no customer" do
     o = make_order(order_type: "pickup")
     get pos_order_path(o, from: "shift")

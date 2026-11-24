@@ -853,6 +853,7 @@ ar:
       notes: "ملاحظات"
       table_number: "رقم الطاولة"
       delivery_address: "عنوان الدليفري"
+      delivery_area: "منطقة التوصيل"
       location: "الفرع"
     submit:
       errors:
