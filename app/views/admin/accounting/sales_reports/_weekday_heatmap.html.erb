@@ -1,5 +1,8 @@
 <%# Hour × weekday grid (SalesReportsController#prepare_weekday_heatmap).
-    Each cell is shaded by its share of the busiest cell for the metric shown. %>
+    Each cell is shaded by its share of the busiest cell for the metric shown.
+    Hour headers and cells are centred with an inline style: the global
+    [dir="rtl"] td/th { text-align: start } rule in application.css outranks the
+    text-center utility in Arabic. %>
 <% scope = "accounting.sales_reports" %>
 <% day_names = t("date.day_names") %>
 <% if heatmap[:hours].empty? %>
@@ -24,14 +27,14 @@
            end
          } %>
       <div data-tab-panel="<%= metric %>" data-tabs-target="panel" <%= "hidden" unless metric == "orders" %> class="overflow-x-auto">
-        <table class="text-xs border-separate" style="border-spacing: 2px" data-testid="weekday-heatmap-<%= metric %>">
+        <table class="w-full text-xs sm:text-sm border-separate" style="border-spacing: 2px" data-testid="weekday-heatmap-<%= metric %>">
           <thead>
             <tr class="text-gray-500">
-              <th class="p-1 text-start font-semibold"><%= t("#{scope}.heatmap_day") %></th>
+              <th class="w-px p-1 text-start font-semibold"><%= t("#{scope}.heatmap_day") %></th>
               <% heatmap[:hours].each do |hour| %>
-                <th class="p-1 font-medium leading-tight"><%= hour_axis_label(hour) %></th>
+                <th class="p-1 text-xs font-medium leading-tight" style="text-align: center"><%= hour_axis_label(hour) %></th>
               <% end %>
-              <th class="p-1 ps-3 text-end font-semibold whitespace-nowrap"><%= t("#{scope}.heatmap_per_day") %></th>
+              <th class="w-px p-1 ps-3 text-end font-semibold whitespace-nowrap"><%= t("#{scope}.heatmap_per_day") %></th>
             </tr>
           </thead>
           <tbody>
@@ -39,13 +42,13 @@
               <tr data-testid="weekday-heatmap-row">
                 <th class="p-1 pe-3 text-start font-semibold text-gray-700 whitespace-nowrap">
                   <%= day_names[row[:wday]] %>
-                  <span class="block text-[10px] font-normal text-gray-400"><%= t("#{scope}.heatmap_days", count: row[:days]) %></span>
+                  <span class="block text-xs font-normal text-gray-400"><%= t("#{scope}.heatmap_days", count: row[:days]) %></span>
                 </th>
                 <% row[:cells].each do |cell| %>
                   <% value = cell[key] %>
                   <% alpha = max.positive? ? (value / max) : 0 %>
-                  <td class="px-1 py-1.5 text-center tabular-nums rounded-md <%= alpha > 0.55 ? 'text-white font-semibold' : 'text-gray-700' %>"
-                      style="background-color: <%= value.positive? ? "rgba(217, 119, 6, #{(0.08 + alpha * 0.87).round(2)})" : '#f9fafb' %>"
+                  <td class="px-1 py-2 text-center tabular-nums rounded-md <%= alpha > 0.55 ? 'text-white font-semibold' : 'text-gray-700' %>"
+                      style="text-align: center; background-color: <%= value.positive? ? "rgba(217, 119, 6, #{(0.08 + alpha * 0.87).round(2)})" : '#f9fafb' %>"
                       title="<%= t("#{scope}.heatmap_cell", day: day_names[row[:wday]], hour: hour_range_label(cell[:hour]),
                                    orders: number_with_precision(cell[:avg_count], precision: 1, strip_insignificant_zeros: true),
                                    sales: format_amount(cell[:avg_sales_cents].round), total: cell[:count], days: row[:days]) %>">
