@@ -35,6 +35,14 @@ class Customer < ApplicationRecord
   has_many :customer_activities, dependent: :destroy
   has_many :tickets, dependent: :restrict_with_error
   has_many :addresses, class_name: "CustomerAddress", dependent: :destroy, inverse_of: :customer
+  # Self-order requests keep their own name/phone snapshot, so they survive the
+  # customer; without this the FK on online_order_requests raised a 500 on delete.
+  has_many :online_order_requests, dependent: :nullify
+  # A lead converted into this customer goes back to pointing at nobody.
+  has_many :converted_leads, class_name: "Lead", dependent: :nullify
+  # Money documents: a customer with credit notes or an AR ledger stays.
+  has_many :credit_notes, dependent: :restrict_with_error
+  has_many :treasuries, dependent: :restrict_with_error
 
   accepts_nested_attributes_for :addresses, allow_destroy: true,
     reject_if: proc { |attrs| attrs["address"].to_s.strip.blank? }
