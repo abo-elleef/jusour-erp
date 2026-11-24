@@ -18,7 +18,8 @@
           class="fixed top-0 bottom-0 ms-auto me-0 m-0 p-0 h-full max-h-none w-[30rem] max-w-[95vw]
                  rounded-none border-0 shadow-2xl bg-white
                  backdrop:bg-black/50 backdrop:backdrop-blur-sm"
-          onclick="if(event.target===this)this.close()">
+          onclick="if(event.target===this)this.close()"
+          onclose="window.saveOrderNotes && window.saveOrderNotes()">
     <div class="flex h-full flex-col">
       <div class="px-5 py-4 border-b border-stone-200 flex items-center justify-between shrink-0">
         <h3 class="text-base font-semibold text-stone-900"><%= t("pos.cart.order_details") %></h3>
@@ -63,6 +64,16 @@
           </div>
         </section>
       </div>
+
+      <%# One button that ends the drawer. Everything above is already saved as it
+          is picked; closing saves the notes (see the dialog's onclose). %>
+      <div class="px-5 py-4 border-t border-stone-200 shrink-0 bg-white">
+        <button type="button" onclick="document.getElementById('order-details-drawer').close()"
+                data-testid="order-details-done"
+                class="w-full h-12 rounded-full text-base font-semibold bg-stone-900 text-white hover:bg-stone-700 transition-colors cursor-pointer">
+          <%= t("actions.done") %>
+        </button>
+      </div>
     </div>
   </dialog>
 </div>
@@ -76,5 +87,17 @@
     if (!drawer.open) drawer.showModal();
     var section = sectionId && document.getElementById(sectionId);
     if (section) section.scrollIntoView({ block: 'start' });
+  };
+
+  // Saves the order notes if they changed. Called on blur and on drawer close,
+  // which often fire together (tapping Done blurs the field first), so the
+  // baseline moves to the sent text before submitting — the second call is a
+  // no-op. The Turbo Stream reply re-renders the form with the saved text.
+  window.saveOrderNotes = function () {
+    var form = document.getElementById('order-notes-form');
+    var field = form && form.querySelector('textarea[name="notes"]');
+    if (!field || field.value === field.defaultValue) return;
+    field.defaultValue = field.value;
+    form.requestSubmit();
   };
 </script>
