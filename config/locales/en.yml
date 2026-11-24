@@ -830,6 +830,7 @@ en:
       notes: "Notes"
       table_number: "Table #"
       delivery_address: "Delivery address"
+      delivery_area: "Delivery area"
       location: "Location"
     submit:
       errors:
