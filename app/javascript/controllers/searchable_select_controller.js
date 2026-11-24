@@ -2,7 +2,14 @@ import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
   static targets = ["input", "hidden"]
-  static values = { placeholder: String, clearOnEmpty: { type: Boolean, default: false } }
+  // browseOnOpen: when the box still shows the picked option, opening it lists
+  // every option and selects the text, so a switcher (pick another of the same
+  // kind) can be scrolled or typed over straight away.
+  static values = {
+    placeholder: String,
+    clearOnEmpty: { type: Boolean, default: false },
+    browseOnOpen: { type: Boolean, default: false }
+  }
 
   connect() {
     // The <ul> menu ships inside the element but is moved to <body> so it isn't
@@ -113,8 +120,19 @@ export default class extends Controller {
   open() {
     this.menu.classList.remove("hidden")
     this.inputTarget.setAttribute("aria-expanded", "true")
-    this.renderOptions(this.inputTarget.value)
+    if (this.browseOnOpenValue && this.showingSelectedLabel) {
+      this.renderOptions("")
+      this.inputTarget.select()
+    } else {
+      this.renderOptions(this.inputTarget.value)
+    }
     this.repositionMenu()
+  }
+
+  get showingSelectedLabel() {
+    const selected = this.hiddenTarget.value
+    const match = this.options.find((option) => String(option.value) === String(selected))
+    return Boolean(match) && this.inputTarget.value === match.label
   }
 
   close() {

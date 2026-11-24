@@ -1714,6 +1714,8 @@ ar:
         empty: "لا توجد تعديلات مطابقة لهذه الفلاتر."
         invalid_dates: "نطاق تاريخ غير صالح."
         filters:
+          ingredient: "المكوّن"
+          ingredient_placeholder: "ابحث عن مكوّن…"
           location: "الموقع"
           all_locations: "كل المواقع"
           from: "من"
