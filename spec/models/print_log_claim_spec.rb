@@ -17,9 +17,23 @@ RSpec.describe PrintLog, "claiming" do
     expect(described_class.claim!(log.id, "register-b")).to be(false)
   end
 
-  it "lets the holder ask again, so its retries are not refused" do
+  it "lets the holder ask again only as a quick retry of a fetch that never arrived" do
     described_class.claim!(log.id, "register-a")
-    expect(described_class.claim!(log.id, "register-a")).to be(true)
+    expect(described_class.claim!(log.id, "register-a", refetch: true)).to be(true)
+  end
+
+  # The holder already has the bytes: a second hand-out is a second printed ticket.
+  # This is how one tab with an expired security token kept reprinting (2026-11-24).
+  it "refuses the holder a second copy when it is not a retry" do
+    described_class.claim!(log.id, "register-a")
+    expect(described_class.claim!(log.id, "register-a")).to be(false)
+  end
+
+  it "refuses the holder's retry once the retry window has passed" do
+    described_class.claim!(log.id, "register-a")
+    log.update_columns(claimed_at: (PrintLog::CLAIM_RETRY_WINDOW + 1.second).ago)
+
+    expect(described_class.claim!(log.id, "register-a", refetch: true)).to be(false)
   end
 
   it "frees a claim that has gone stale, so a dead register does not strand the job" do

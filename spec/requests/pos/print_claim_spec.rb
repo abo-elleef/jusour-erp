@@ -29,10 +29,53 @@ RSpec.describe "Print jobs shared by every register at a branch", type: :request
     expect(response).to have_http_status(:conflict)
   end
 
-  it "lets the same register fetch again after a hiccup" do
-    2.times do
+  it "lets the same register fetch again after a hiccup (retry=1)" do
+    get payload_pos_print_log_path(log, client_id: "register-a")
+    expect(response).to have_http_status(:ok)
+
+    get payload_pos_print_log_path(log, client_id: "register-a", retry: "1")
+    expect(response).to have_http_status(:ok)
+  end
+
+  it "does not hand the same register a second copy outside a retry" do
+    get payload_pos_print_log_path(log, client_id: "register-a")
+    get payload_pos_print_log_path(log, client_id: "register-a")
+
+    expect(response).to have_http_status(:conflict)
+  end
+
+  # A POS tab whose page token went stale (someone logged in elsewhere in the same
+  # browser) must still be able to say "printed", or the ticket looks unprinted.
+  context "with CSRF protection on" do
+    around do |example|
+      original = ActionController::Base.allow_forgery_protection
+      ActionController::Base.allow_forgery_protection = true
+      example.run
+    ensure
+      ActionController::Base.allow_forgery_protection = original
+    end
+
+    it "hands out a token with the payload that the confirmation is accepted with" do
       get payload_pos_print_log_path(log, client_id: "register-a")
+      token = JSON.parse(response.body)["csrf_token"]
+      expect(token).to be_present
+
+      patch confirm_pos_print_log_path(log), params: { status: "sent" }, as: :json,
+                                             headers: { "X-CSRF-Token" => token }
       expect(response).to have_http_status(:ok)
+      expect(log.reload.status).to eq("sent")
+    end
+
+    it "refuses a confirmation with a stale token (what the browser now retries)" do
+      patch confirm_pos_print_log_path(log), params: { status: "sent" }, as: :json,
+                                             headers: { "X-CSRF-Token" => "stale" }
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(log.reload.status).to eq("pending")
+    end
+
+    it "carries a fresh token on the failed-prints poll too" do
+      get failed_pos_print_logs_path
+      expect(JSON.parse(response.body)["csrf_token"]).to be_present
     end
   end
 

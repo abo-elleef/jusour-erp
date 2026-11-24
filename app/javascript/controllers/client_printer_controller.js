@@ -19,6 +19,16 @@ const HEALTH_TIMEOUT_MS = 2000
 const inFlight = new Set()
 let jobQueue = Promise.resolve()
 let agentHealth = null // { ok, at }
+// Jobs this tab has handed to its print agent. Kept in sessionStorage so a reload
+// remembers them too. Whatever the server says later, these are never sent again:
+// at most the tab re-sends its "printed" confirmation.
+const SENT_KEY = "saqr_print_sent"
+const SENT_LIMIT = 300
+// The newest security token the server handed this tab (payload / failed answers).
+// The one baked into the page goes stale when anyone logs in elsewhere in the same
+// browser; a stale token got every "printed" confirmation refused, and the tab then
+// printed the same ticket over and over.
+let freshCsrfToken = null
 
 export default class extends Controller {
   static targets = ["queue", "job"]
@@ -111,6 +121,7 @@ export default class extends Controller {
       const response = await fetch(this.failedUrlValue, { headers: { Accept: "application/json" }, credentials: "same-origin" })
       if (!response.ok) return
       const summary = await response.json()
+      this.rememberCsrfToken(summary.csrf_token)
       this._failedSummary = summary
       pill.querySelector("[data-count]").textContent = summary.count
       pill.classList.toggle("hidden", summary.count === 0)
@@ -161,7 +172,7 @@ export default class extends Controller {
   postToJob(template, id) {
     return fetch(template.replace(":id", id), {
       method: "POST",
-      headers: { Accept: "application/json", "X-CSRF-Token": document.querySelector('meta[name="csrf-token"]')?.content },
+      headers: { Accept: "application/json", "X-CSRF-Token": this.csrfToken() },
       credentials: "same-origin"
     }).catch(() => null)
   }
@@ -413,6 +424,13 @@ export default class extends Controller {
       inFlight.delete(printLogId)
     }
 
+    // Already printed by this tab: only its confirmation went missing. Send that
+    // again, never the ticket.
+    if (this.alreadySent(printLogId)) {
+      await this.confirmReliably(printLogId, "sent")
+      return done()
+    }
+
     // Without a working agent this register would claim the ticket and then fail
     // it, while a register next to it could have printed it. Stand aside; the
     // job stays pending and the next sweep offers it again.
@@ -421,7 +439,10 @@ export default class extends Controller {
     let payload
     for (let attempt = 1; ; attempt++) {
       try {
-        payload = await this.fetchPayload(printLogId)
+        // attempt > 1 follows a fetch that never reached us, so nothing printed:
+        // the server lets the holder have the job again only in that case.
+        payload = await this.fetchPayload(printLogId, { retry: attempt > 1 })
+        this.rememberCsrfToken(payload.csrf_token)
         break
       } catch (error) {
         if (error.claimedElsewhere) return done()
@@ -454,6 +475,7 @@ export default class extends Controller {
       }
       // The agent has the job. From here on it is never sent again, whatever happens
       // to the confirmation: a lost "sent" must not turn into a second ticket.
+      this.markSent(printLogId)
       await this.confirmReliably(printLogId, "sent")
       return done()
     }
@@ -549,9 +571,44 @@ export default class extends Controller {
     return this.application.getControllerForElementAndIdentifier(banner, "dismissible-banner")
   }
 
-  async fetchPayload(printLogId) {
+  readSent() {
+    try {
+      return JSON.parse(sessionStorage.getItem(SENT_KEY) || "[]")
+    } catch (_e) {
+      return this._sentFallback || []
+    }
+  }
+
+  alreadySent(printLogId) {
+    return this.readSent().includes(printLogId)
+  }
+
+  markSent(printLogId) {
+    const ids = [...this.readSent().filter(id => id !== printLogId), printLogId].slice(-SENT_LIMIT)
+    this._sentFallback = ids
+    try {
+      sessionStorage.setItem(SENT_KEY, JSON.stringify(ids))
+    } catch (_e) {
+      // storage unavailable: the in-memory copy still covers this page
+    }
+  }
+
+  // Keep the page's own meta tag current as well, so the cashier's other actions in
+  // this tab (place order, payments) stop failing on the stale token too.
+  rememberCsrfToken(token) {
+    if (!token) return
+    freshCsrfToken = token
+    const meta = document.querySelector('meta[name="csrf-token"]')
+    if (meta) meta.content = token
+  }
+
+  csrfToken() {
+    return freshCsrfToken || document.querySelector('meta[name="csrf-token"]')?.content
+  }
+
+  async fetchPayload(printLogId, { retry = false } = {}) {
     const register = this.loadRegisterPrinter()
-    const url = this.payloadUrl(printLogId, register)
+    const url = this.payloadUrl(printLogId, register, { retry })
     const response = await fetch(url, {
       headers: { Accept: "application/json" },
       credentials: "same-origin"
@@ -568,9 +625,10 @@ export default class extends Controller {
     return response.json()
   }
 
-  payloadUrl(printLogId, register) {
+  payloadUrl(printLogId, register, { retry = false } = {}) {
     let url = this.payloadUrlTemplateValue.replace(":id", printLogId)
     const params = new URLSearchParams({ client_id: this.clientId })
+    if (retry) params.set("retry", "1")
     if (register?.host) {
       params.set("host", register.host)
       params.set("port", register.port || "9100")
@@ -613,8 +671,10 @@ export default class extends Controller {
     for (let attempt = 1; attempt <= 4; attempt++) {
       try {
         const response = await this.confirmPrint(printLogId, status, errorMessage)
-        // 2xx: recorded. 4xx: the server will never accept it, retrying is pointless.
-        if (response.ok || (response.status >= 400 && response.status < 500)) return
+        if (this.confirmSettled(response)) return
+        // 422 is a refused security token, not a refused answer: get a fresh one
+        // (the failed-prints poll carries it) and try again.
+        if (response.status === 422) await this.refreshFailedPill()
       } catch (_e) {
         // network error: fall through to retry
       }
@@ -623,8 +683,15 @@ export default class extends Controller {
     this.saveToOutbox({ printLogId, status, errorMessage })
   }
 
+  // 2xx: recorded. Other 4xx (gone, not allowed): the server will never accept it,
+  // so retrying is pointless. 422 is NOT settled — see confirmReliably.
+  confirmSettled(response) {
+    if (response.ok) return true
+    return response.status >= 400 && response.status < 500 && response.status !== 422
+  }
+
   async confirmPrint(printLogId, status, errorMessage = null) {
-    const csrf = document.querySelector('meta[name="csrf-token"]')?.content
+    const csrf = this.csrfToken()
     return fetch(this.confirmUrl(printLogId), {
       method: "PATCH",
       headers: {
@@ -665,7 +732,7 @@ export default class extends Controller {
     for (const entry of entries) {
       try {
         const response = await this.confirmPrint(entry.printLogId, entry.status, entry.errorMessage)
-        if (!(response.ok || (response.status >= 400 && response.status < 500))) remaining.push(entry)
+        if (!this.confirmSettled(response)) remaining.push(entry)
       } catch (_e) {
         remaining.push(entry)
       }
