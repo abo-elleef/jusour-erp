@@ -1689,6 +1689,8 @@ en:
         empty: "No adjustments match these filters."
         invalid_dates: "Invalid date range."
         filters:
+          ingredient: "Ingredient"
+          ingredient_placeholder: "Search ingredients…"
           location: "Location"
           all_locations: "All locations"
           from: "From"

@@ -100,6 +100,10 @@ module Admin
             @pagy, @adjustments = pagy(:offset, scope, limit: 50)
             @locations = Location.active.central_kitchens.ordered.to_a +
                          Location.active.branches.ordered.to_a
+            # Switcher: active ingredients, plus this one when it is inactive so
+            # the picker still shows its name.
+            @switch_ingredients = Ingredient.where(active: true).or(Ingredient.where(id: @ingredient.id))
+                                            .order(:name).select(:id, :name)
           end
           format.csv do
             name = @ingredient.code.to_s.parameterize.presence || "ingredient"
