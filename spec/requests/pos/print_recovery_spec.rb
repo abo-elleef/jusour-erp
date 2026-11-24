@@ -26,11 +26,13 @@ RSpec.describe "Print recovery and retry", type: :request do
   def ids = JSON.parse(response.body).map { |j| j["id"] }
 
   describe "pending" do
-    it "hands a job back to the register that holds it (reloaded mid-print)" do
+    # It already has the bytes and has very likely printed them; offering the job
+    # back is what let a tab reprint a ticket on every sweep.
+    it "does not hand a job back to the register that holds it" do
       get payload_pos_print_log_path(log, client_id: "register-a")
 
       get pending_pos_print_logs_path(client_id: "register-a")
-      expect(ids).to include(log.id)
+      expect(ids).not_to include(log.id)
     end
 
     it "keeps it hidden from other registers while the claim is fresh" do

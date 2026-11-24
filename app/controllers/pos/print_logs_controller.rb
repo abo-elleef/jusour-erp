@@ -13,7 +13,7 @@ module Pos
       # ever touched when it is queued or requeued.
       logs = branch_logs.where(status: "pending")
                         .where("print_logs.updated_at > ?", 2.hours.ago)
-                        .claimable_by(params[:client_id])
+                        .unclaimed
 
       # age: seconds since it was queued (a pending job is only touched when queued),
       # measured here so a register's own clock doesn't matter.
@@ -30,7 +30,7 @@ module Pos
 
       render json: Printing::FailedPrintsSummary.new(
         logs, context: report_context, support_url: Printing::Config.support_whatsapp_url
-      ).as_json
+      ).as_json.merge(csrf_token: form_authenticity_token)
     end
 
     def retry
@@ -54,12 +54,12 @@ module Pos
     end
 
     # Handing out the payload is what claims the job: the first register to ask gets
-    # it, everyone else gets 409 and must not print. Asking again with the same
-    # client id (a retry) is fine.
+    # it, everyone else gets 409 and must not print. The same register may ask again
+    # only as a quick retry (retry=1) of a fetch that failed on the network.
     def payload
       authorize @print_log, :payload?
 
-      unless PrintLog.claim!(@print_log.id, params[:client_id])
+      unless PrintLog.claim!(@print_log.id, params[:client_id], refetch: params[:retry] == "1")
         return render json: { error: "already_claimed" }, status: :conflict
       end
 
@@ -79,7 +79,11 @@ module Pos
         port: params[:port]
       )
 
-      render json: data.merge(print_log_id: @print_log.id)
+      # A token valid for the session as it is now. A POS tab left open while someone
+      # logs in elsewhere in the same browser holds an expired one in its page, and
+      # its "printed" confirmation would be refused (422) — the ticket then looked
+      # unprinted and was printed again.
+      render json: data.merge(print_log_id: @print_log.id, csrf_token: form_authenticity_token)
     end
 
     def confirm

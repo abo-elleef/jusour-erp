@@ -30,16 +30,17 @@ class PrintLog < ApplicationRecord
   # short enough that a register which claimed and then died doesn't strand the job.
   CLAIM_TTL = 2.minutes
 
-  # Jobs nobody is currently printing — what a page asks for when it recovers.
-  scope :unclaimed, -> { where("print_logs.claimed_at IS NULL OR print_logs.claimed_at < ?", CLAIM_TTL.ago) }
+  # A register that just claimed a job may fetch it again only as an immediate retry
+  # of a fetch that failed on the network (nothing printed). Long enough for the
+  # browser's three spaced attempts, far shorter than the next sweep cycle matters.
+  CLAIM_RETRY_WINDOW = 30.seconds
 
-  # What a register may (re)start: free jobs, plus the ones it holds itself. The
-  # second part is how a page that was reloaded mid-print picks its own job back up
-  # instead of waiting out the lease.
-  scope :claimable_by, lambda { |client|
-    where("print_logs.claimed_at IS NULL OR print_logs.claimed_at < :ttl OR print_logs.claimed_by = :client",
-          ttl: CLAIM_TTL.ago, client: client.to_s)
-  }
+  # Jobs nobody is currently printing — what a page asks for when it recovers.
+  # A job a register already holds is NOT offered back to that same register: it has
+  # the bytes and has very likely printed them. Offering it back is how a tab whose
+  # confirmation kept bouncing (expired security token) reprinted the same kitchen
+  # ticket every few seconds (SAQR, 2026-11-24).
+  scope :unclaimed, -> { where("print_logs.claimed_at IS NULL OR print_logs.claimed_at < ?", CLAIM_TTL.ago) }
 
   # Failed jobs nobody has since printed successfully (same order, ticket type and
   # printer) — what the cashier still needs to act on.
@@ -114,14 +115,23 @@ class PrintLog < ApplicationRecord
     true
   end
 
-  # Atomically take this job for `client`. True for the first caller and, repeatedly,
-  # for that same caller; false for everyone else, and for a job already finished.
-  # One UPDATE decides it, so two registers can never both win.
-  def self.claim!(id, client)
-    where(id: id, status: "pending")
-      .where("claimed_at IS NULL OR claimed_at < :ttl OR claimed_by = :client",
-             ttl: CLAIM_TTL.ago, client: client.to_s)
-      .update_all(claimed_at: Time.current, claimed_by: client.to_s) == 1
+  # Atomically take this job for `client`. True for the first caller; false for
+  # everyone else, and for a job already finished. One UPDATE decides it, so two
+  # registers can never both win.
+  #
+  # The holder gets it again only with `refetch: true` and only within
+  # CLAIM_RETRY_WINDOW: that is the browser retrying a fetch that never reached it.
+  # Any other second ask from the holder means it already had the bytes, so handing
+  # them out again would print a second copy.
+  def self.claim!(id, client, refetch: false)
+    scope = where(id: id, status: "pending")
+    scope = if refetch
+              scope.where("claimed_at IS NULL OR claimed_at < :ttl OR (claimed_by = :client AND claimed_at > :since)",
+                          ttl: CLAIM_TTL.ago, client: client.to_s, since: CLAIM_RETRY_WINDOW.ago)
+            else
+              scope.where("claimed_at IS NULL OR claimed_at < :ttl", ttl: CLAIM_TTL.ago)
+            end
+    scope.update_all(claimed_at: Time.current, claimed_by: client.to_s) == 1
   end
 
   private
