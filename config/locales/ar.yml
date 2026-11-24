@@ -7903,6 +7903,7 @@ ar:
       updated: "تم تحديث العميل."
       removed: "تم حذف العميل."
       cannot_delete_with_orders: "لا يمكن حذف عميل لديه طلبات. يُحتفظ بسجل طلباته."
+      cannot_delete: "لا يمكن حذف هذا العميل: %{reasons}."
     user:
       created: "تم إنشاء الموظف."
       updated: "تم تحديث الموظف."

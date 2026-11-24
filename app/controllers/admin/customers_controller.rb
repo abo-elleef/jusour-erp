@@ -120,8 +120,12 @@ module Admin
         return
       end
 
-      @customer.destroy
-      redirect_to admin_customers_path, notice: t("flash.customer.removed")
+      if @customer.destroy
+        redirect_to admin_customers_path, notice: t("flash.customer.removed")
+      else
+        redirect_to admin_customer_path(@customer),
+                    alert: t("flash.customer.cannot_delete", reasons: @customer.errors.full_messages.to_sentence)
+      end
     end
 
     # Managers hand a page of customers to one salesperson (or back to nobody).

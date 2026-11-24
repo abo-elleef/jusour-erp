@@ -7748,6 +7748,7 @@ en:
       updated: "Customer updated."
       removed: "Customer removed."
       cannot_delete_with_orders: "Cannot delete a customer with orders. Their order history is kept."
+      cannot_delete: "This customer can't be deleted: %{reasons}."
     user:
       created: "Staff member created."
       updated: "Staff member updated."
