@@ -938,9 +938,15 @@ en:
         label: "Staff member sections"
         loading: "Loading…"
         overview: "Overview"
+        customers: "Customers"
         payroll: "Payroll"
         statement: "Statement of account"
         history: "Change history"
+      customers:
+        title: "Assigned customers"
+        hint: "Customers whose salesperson is %{name}."
+        open_list: "Open in customers list"
+        empty: "No customers are assigned to this staff member."
     statement:
       title: "Statement of account — %{name}"
       hint: "Every entry on this employee's account in the dates you choose, with the running balance."
