@@ -12,11 +12,33 @@ module Admin
       before_action -> { require_sales_permission("sales:complete_shipping") }, only: :complete_shipping
       before_action :require_shipping_proof_permission, only: :update_shipping_proof
 
+      # Index columns the user can sort by (?sort=&dir=). Default is the old
+      # fixed order: newest invoice date first. Invoice numbers are zero-padded
+      # (SI-2026-00042), so they sort correctly as text.
+      INDEX_SORTS = {
+        "number" => "customer_invoices.invoice_number",
+        "customer" => "COALESCE(NULLIF(customers.name, ''), customers.phone)",
+        "date" => "customer_invoices.invoice_date",
+        "status" => "customer_invoices.status",
+        "shipping" => "customer_invoices.shipping_status",
+        "total" => "customer_invoices.total_cents",
+        # Historical invoices show "—" for balance (settled outside the system),
+        # so they sort as blank (last) rather than as their full total.
+        "balance" => "(CASE WHEN customer_invoices.status = 'historical' THEN NULL " \
+                     "ELSE customer_invoices.total_cents - customer_invoices.amount_paid_cents END)"
+      }.freeze
+
       def index
+        @sort = INDEX_SORTS.key?(params[:sort]) ? params[:sort] : "date"
+        @sort_direction = if params[:dir].in?(%w[asc desc]) then params[:dir]
+                          else (@sort.in?(%w[date total balance]) ? "desc" : "asc")
+                          end
         @status = params[:status].presence_in(%w[draft pending_payment_confirmation confirmed historical void])
         @shipping = params[:shipping].presence_in(CustomerInvoice::SHIPPING_STATUSES)
         visible = ownership.invoices
-        scope = visible.recent.includes(:customer, :location)
+        scope = visible.left_joins(:customer).includes(:customer, :location)
+          .order(Arel.sql("#{INDEX_SORTS.fetch(@sort)} #{@sort_direction} NULLS LAST, " \
+                          "customer_invoices.invoice_date DESC, customer_invoices.created_at DESC, customer_invoices.id DESC"))
         scope = scope.where(status: @status) if @status
         scope = scope.where(shipping_status: @shipping) if @shipping
         @customer = ownership.customers.find_by(id: params[:customer_id]) if params[:customer_id].present?
