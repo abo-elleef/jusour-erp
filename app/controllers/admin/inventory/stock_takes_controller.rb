@@ -20,6 +20,7 @@ module Admin
         @stock_locations = Location.active.central_kitchens.ordered.to_a + Location.active.branches.ordered.to_a
         @locations_in_progress = StockTake.active.pluck(:location_id)
         @suppliers = Supplier.active.order(:name)
+        @picker_ingredients = picker_ingredients(@stock_locations)
       end
 
       def show
@@ -68,16 +69,31 @@ module Admin
         end
 
         supplier = Supplier.find_by(id: params[:supplier_id]) if params[:supplier_id].present?
+        hand_picked = params[:item_scope] == "picked"
+        picked_ids = Array(params[:ingredient_ids]).compact_blank.uniq
+        if hand_picked && picked_ids.empty?
+          redirect_to new_admin_inventory_stock_take_path, alert: t("inventory.stock_takes.index.pick_items_required")
+          return
+        end
+        # A hand-picked item is counted whatever its balance: the user chose it.
+        with_stock_only = !hand_picked && params[:with_stock_only] == "1"
 
         stock_take = StockTake.create!(
           user: current_user,
           location: location,
           supplier: supplier,
+          items_hand_picked: hand_picked,
+          with_stock_only: with_stock_only,
           status: "in_progress",
           started_at: count_started_at,
           notes: params[:notes]
         )
-        items_count = seed_stock_take_items(stock_take, location, supplier: supplier)
+        items_count = seed_stock_take_items(
+          stock_take, location,
+          supplier: supplier,
+          ingredient_ids: (picked_ids if hand_picked),
+          with_stock_only: with_stock_only
+        )
         if items_count.zero?
           redirect_to admin_inventory_stock_take_path(stock_take),
             alert: t("inventory.stock_takes.index.no_items_for_filter")
@@ -199,13 +215,19 @@ module Admin
         date.to_time.change(hour: Time.current.hour, min: Time.current.min)
       end
 
-      # Seeds one line per active ingredient stocked at +location+. When +supplier+
-      # is set, only ingredients linked to that supplier are included.
-      def seed_stock_take_items(stock_take, location, supplier: nil)
+      # Seeds one line per active ingredient stocked at +location+, narrowed by:
+      # - +supplier+: only ingredients linked to that vendor;
+      # - +ingredient_ids+: only the ingredients the user picked by hand;
+      # - +with_stock_only+: skip lines whose on-hand is exactly zero. Negative
+      #   balances stay in on purpose — they are the ones a count most often fixes.
+      #
+      # Inventory::CountSheet applies the same rules to printed sheets; keep the
+      # two in step so paper and take list the same items.
+      def seed_stock_take_items(stock_take, location, supplier: nil, ingredient_ids: nil, with_stock_only: false)
         scope = IngredientLocation.where(location: location).includes(:ingredient)
-        if supplier
-          scope = scope.where(ingredient_id: supplier.ingredient_ids)
-        end
+        scope = scope.where(ingredient_id: supplier.ingredient_ids) if supplier
+        scope = scope.where(ingredient_id: ingredient_ids) if ingredient_ids
+        scope = scope.where.not(quantity_on_hand: 0) if with_stock_only
 
         count = 0
         scope.find_each do |il|
@@ -221,6 +243,32 @@ module Admin
           count += 1
         end
         count
+      end
+
+      # Options for the "choose items" picker: every active ingredient stocked at
+      # one of the offered locations, tagged with where it can be counted and
+      # which vendors supply it, so the form can narrow the list as the location
+      # and vendor change without a round trip.
+      def picker_ingredients(locations)
+        location_ids = locations.map(&:id)
+        by_ingredient = IngredientLocation.where(location_id: location_ids)
+          .pluck(:ingredient_id, :location_id)
+          .group_by(&:first)
+
+        Ingredient.where(id: by_ingredient.keys, active: true)
+          .includes(:supplier_ingredients, :restricted_locations)
+          .order(:name)
+          .filter_map do |ingredient|
+            allowed = by_ingredient[ingredient.id].map(&:last).select { |id| ingredient.can_access_location?(id) }
+            next if allowed.empty?
+
+            {
+              value: ingredient.id,
+              label: ingredient.name,
+              locations: allowed,
+              suppliers: ingredient.supplier_ingredients.map(&:supplier_id).uniq
+            }
+          end
       end
 
       def record_for_policy
