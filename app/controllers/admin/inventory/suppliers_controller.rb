@@ -188,9 +188,13 @@ module Admin
         # Blind by default: showing the expected balance invites confirming the
         # number instead of counting it.
         @show_balance = params[:show_balance] == "1"
+        # On unless switched off, matching the default on the new stock take
+        # form, so a sheet printed first lists what the take will list.
+        @with_stock_only = params[:with_stock_only] != "0"
         @count_sheet_groups = ::Inventory::CountSheet.new(
           location: @stock_location,
-          supplier: @supplier
+          supplier: @supplier,
+          with_stock_only: @with_stock_only
         ).call
         @count_sheet_row_count = @count_sheet_groups.sum { |_, rows| rows.size }
       end

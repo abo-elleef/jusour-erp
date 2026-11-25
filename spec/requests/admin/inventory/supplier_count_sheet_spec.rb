@@ -56,6 +56,25 @@ RSpec.describe "Supplier count sheet", type: :request do
     expect(response.body).to include(I18n.t("inventory.count_sheet.actual_count"))
   end
 
+  it "leaves out zero balances by default but keeps negative ones" do
+    stock_at(ingredient("Tomatoes"), kitchen, 7)
+    stock_at(ingredient("Basil"), kitchen, 0)
+    stock_at(ingredient("Garlic"), kitchen, -3)
+
+    get count_sheet_admin_inventory_supplier_path(supplier, location_id: kitchen.id)
+
+    expect(response.body).to include("Tomatoes", "Garlic")
+    expect(response.body).not_to include("Basil")
+  end
+
+  it "lists zero balances when the stock filter is switched off" do
+    stock_at(ingredient("Basil"), kitchen, 0)
+
+    get count_sheet_admin_inventory_supplier_path(supplier, location_id: kitchen.id, with_stock_only: 0)
+
+    expect(response.body).to include("Basil")
+  end
+
   it "is blind by default — no system balance column on the sheet" do
     stock_at(ingredient("Tomatoes"), kitchen, 7)
 

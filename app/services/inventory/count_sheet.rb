@@ -8,6 +8,9 @@ module Inventory
   # (StockTakesController#seed_stock_take_items): active ingredients that have an
   # IngredientLocation at this location. If the two diverge, counts written on
   # paper won't line up with the take they get typed into.
+  #
+  # +with_stock_only+ drops lines whose on-hand is exactly zero, the same rule a
+  # take started with "Only items with stock" uses. Negative balances stay.
   class CountSheet
     Row = Struct.new(:ingredient, :link, :suppliers, :expected_quantity, keyword_init: true) do
       # The vendor's own name for the item — what is actually printed on the box.
@@ -28,8 +31,9 @@ module Inventory
       end
     end
 
-    def initialize(location:, supplier: nil, category: nil, stock_take: nil)
+    def initialize(location:, supplier: nil, category: nil, stock_take: nil, with_stock_only: false)
       @location = location
+      @with_stock_only = with_stock_only
       @category = category
       @stock_take = stock_take
       # A take scoped to a vendor prints that vendor's own product names, exactly
@@ -66,6 +70,7 @@ module Inventory
 
       scope = scope.where(ingredient_id: links_by_ingredient.keys) if @supplier
       scope = scope.where(ingredient_id: category_ingredient_ids) if @category
+      scope = scope.where.not(quantity_on_hand: 0) if @with_stock_only
 
       scope.select { |il| il.ingredient&.active? }.map do |il|
         Row.new(

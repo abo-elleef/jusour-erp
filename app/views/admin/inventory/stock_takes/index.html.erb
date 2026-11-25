@@ -70,6 +70,9 @@
                   <% else %>
                     <%= t("inventory.stock_takes.index.all_locations") %>
                   <% end %>
+                  <% if st.scope_label %>
+                    <p class="text-xs text-gray-500 mt-0.5"><%= st.scope_label %></p>
+                  <% end %>
                 </td>
                 <td class="p-3 text-gray-600">
                   <% if st.supplier %>

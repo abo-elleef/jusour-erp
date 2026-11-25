@@ -70,6 +70,92 @@ RSpec.describe "Admin::Inventory::StockTakes", type: :request do
       expect(take.stock_take_items.first.expected_quantity.to_d).to eq(4.0)
     end
 
+    describe "only items with stock" do
+      let!(:stocked) { create(:ingredient, company: company, ingredient_category: category, name: "Stocked") }
+      let!(:empty) { create(:ingredient, company: company, ingredient_category: category, name: "Empty") }
+      let!(:negative) { create(:ingredient, company: company, ingredient_category: category, name: "Negative") }
+
+      before do
+        create(:ingredient_location, location: kitchen, ingredient: stocked, quantity_on_hand: 4.0)
+        create(:ingredient_location, location: kitchen, ingredient: empty, quantity_on_hand: 0)
+        create(:ingredient_location, location: kitchen, ingredient: negative, quantity_on_hand: -2.5)
+      end
+
+      it "leaves out zero balances but keeps negative ones" do
+        post admin_inventory_stock_takes_path, params: { location_id: kitchen.id, with_stock_only: "1" }
+
+        take = StockTake.last
+        expect(take.with_stock_only).to be(true)
+        expect(take.stock_take_items.map(&:ingredient)).to contain_exactly(stocked, negative)
+      end
+
+      it "keeps zero balances when the box is unticked" do
+        post admin_inventory_stock_takes_path, params: { location_id: kitchen.id }
+
+        expect(StockTake.last.stock_take_items.map(&:ingredient)).to contain_exactly(stocked, empty, negative)
+      end
+    end
+
+    describe "chosen items" do
+      let!(:picked) { create(:ingredient, company: company, ingredient_category: category, name: "Picked") }
+      let!(:picked_zero) { create(:ingredient, company: company, ingredient_category: category, name: "Picked zero") }
+      let!(:not_picked) { create(:ingredient, company: company, ingredient_category: category, name: "Not picked") }
+      let!(:elsewhere) { create(:ingredient, company: company, ingredient_category: category, name: "Elsewhere") }
+
+      before do
+        create(:ingredient_location, location: kitchen, ingredient: picked, quantity_on_hand: 3.0)
+        create(:ingredient_location, location: kitchen, ingredient: picked_zero, quantity_on_hand: 0)
+        create(:ingredient_location, location: kitchen, ingredient: not_picked, quantity_on_hand: 9.0)
+        create(:ingredient_location, location: branch, ingredient: elsewhere, quantity_on_hand: 1.0)
+      end
+
+      it "seeds only the chosen ingredients, zero balances included, and ignores the stock box" do
+        post admin_inventory_stock_takes_path, params: {
+          location_id: kitchen.id, item_scope: "picked", with_stock_only: "1",
+          ingredient_ids: [picked.id, picked_zero.id]
+        }
+
+        take = StockTake.last
+        expect(take.items_hand_picked).to be(true)
+        expect(take.with_stock_only).to be(false)
+        expect(take.stock_take_items.map(&:ingredient)).to contain_exactly(picked, picked_zero)
+      end
+
+      it "drops a chosen ingredient that is not stocked at the location" do
+        post admin_inventory_stock_takes_path, params: {
+          location_id: kitchen.id, item_scope: "picked", ingredient_ids: [picked.id, elsewhere.id]
+        }
+
+        expect(StockTake.last.stock_take_items.map(&:ingredient)).to eq([picked])
+      end
+
+      it "narrows chosen items to the vendor when one is set" do
+        supplier = Supplier.create!(company: company, name: "Metro Foods")
+        SupplierIngredient.create!(supplier: supplier, ingredient: picked, price_cents: 100)
+
+        post admin_inventory_stock_takes_path, params: {
+          location_id: kitchen.id, supplier_id: supplier.id, item_scope: "picked",
+          ingredient_ids: [picked.id, picked_zero.id]
+        }
+
+        expect(StockTake.last.stock_take_items.map(&:ingredient)).to eq([picked])
+      end
+
+      it "refuses to start with nothing chosen" do
+        expect {
+          post admin_inventory_stock_takes_path, params: { location_id: kitchen.id, item_scope: "picked" }
+        }.not_to change(StockTake, :count)
+        expect(flash[:alert]).to eq(I18n.t("inventory.stock_takes.index.pick_items_required"))
+      end
+
+      it "offers the picker only ingredients stocked at an offered location" do
+        get new_admin_inventory_stock_take_path
+
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to include("Picked", "Elsewhere")
+      end
+    end
+
     it "blocks a second in-progress count for the same location" do
       create(:ingredient_location, location: kitchen, ingredient: ingredient, quantity_on_hand: 1.0)
       StockTake.create!(company: company, user: owner, location: kitchen, status: "in_progress", started_at: Time.current)

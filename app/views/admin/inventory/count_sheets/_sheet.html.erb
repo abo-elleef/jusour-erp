@@ -1,6 +1,7 @@
 <%# locals: groups, row_count, location, filter_locations, show_balance, sheet_url,
             back_url, back_label, subtitle, print_heading, empty_message,
-            vendor_column (:vendor_product or :vendor), location_picker: true
+            vendor_column (:vendor_product or :vendor), location_picker: true,
+            with_stock_only: nil
 
     location_picker: false when the caller already fixes the location — a stock
     take is bound to one, so offering to re-pick it would build a sheet for a
@@ -10,6 +11,8 @@
     printed artifact should be identical whichever way you scoped it. %>
 <% cell = "border border-gray-400 p-2 align-middle" %>
 <% location_picker = local_assigns.fetch(:location_picker, true) %>
+<%# nil on a stock take's sheet: the take's lines are already fixed. %>
+<% with_stock_only = local_assigns[:with_stock_only] %>
 
 <div class="flex flex-wrap justify-between items-start gap-4 mb-6 print:mb-3">
   <div>
@@ -27,6 +30,15 @@
   <div class="flex flex-wrap gap-2 shrink-0 print:hidden">
     <%= link_to back_label, back_url,
           class: "inline-flex text-sm font-semibold text-gray-700 hover:bg-gray-100 px-4 py-2 rounded-xl border border-gray-200 transition-colors" %>
+    <% if location && !with_stock_only.nil? %>
+      <%# Shown even on an empty sheet: switching it off is how you get the
+          zero-balance lines back. %>
+      <%= link_to url_for(sheet_url.merge(with_stock_only: with_stock_only ? 0 : nil)),
+            title: t("inventory.count_sheet.with_stock_only_hint"),
+            class: "inline-flex text-sm font-semibold px-4 py-2 rounded-xl border transition-colors #{with_stock_only ? 'border-amber-500 bg-amber-50 text-amber-800' : 'border-gray-200 text-gray-700 hover:bg-gray-100'}" do %>
+        <%= with_stock_only ? "✓ " : "" %><%= t("inventory.count_sheet.with_stock_only") %>
+      <% end %>
+    <% end %>
     <% if row_count.positive? %>
       <%# Opt-in only: a sheet showing the expected number gets confirmed rather
           than counted, so blind is the default. %>
@@ -47,6 +59,7 @@
 <section class="rounded-2xl border border-gray-200 bg-white p-5 mb-6 print:hidden">
   <%= form_with url: url_for(sheet_url), method: :get, class: "flex flex-wrap items-end gap-3" do %>
     <%= hidden_field_tag :show_balance, 1 if show_balance %>
+    <%= hidden_field_tag :with_stock_only, 0 if with_stock_only == false %>
     <div class="min-w-[14rem]">
       <%= label_tag :location_id, t("inventory.count_sheet.location"),
             class: "block text-xs font-semibold text-gray-600 mb-1.5" %>

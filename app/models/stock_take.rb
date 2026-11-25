@@ -27,6 +27,15 @@ class StockTake < ApplicationRecord
     ACTIVE_STATUSES.include?(status)
   end
 
+  # Short label for how the lines were chosen; nil for a plain full count.
+  def scope_label
+    if items_hand_picked?
+      I18n.t("inventory.stock_takes.index.scope_picked")
+    elsif with_stock_only?
+      I18n.t("inventory.stock_takes.index.scope_with_stock")
+    end
+  end
+
   def completable?
     status.in?(%w[in_progress failed])
   end
