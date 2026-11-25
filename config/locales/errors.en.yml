@@ -1,0 +1,29 @@
+en:
+  errors:
+    not_found:
+      title: "Page not found"
+      go_home: "Go to home"
+      go_back: "Back to the previous page"
+      details_heading: "Details for support"
+      photo_hint: "If you send a photo of this screen to support, make sure this box is in it."
+      signed_out: "Not signed in"
+      fields:
+        address: "Address"
+        screen: "Belongs to"
+        missing: "Missing item"
+        reason: "Reason"
+        came_from: "Came from"
+        user: "User"
+        time: "Time"
+        reference: "Reference"
+      reasons:
+        missing_record:
+          title: "This item no longer exists"
+          body: "The page exists, but what it points to was not found. It may have been deleted, or it was already finished on another screen."
+          body_with_model: "The page exists, but the %{model} it points to was not found. It may have been deleted, or it was already finished on another screen."
+        wrong_method:
+          title: "This link only works from its button"
+          body: "This address belongs to a button in the app, so it cannot be opened by reloading the page, typing the address, or going back. Go back to the screen and press the button again."
+        no_such_page:
+          title: "This page doesn't exist"
+          body: "No page in the system has this address. The link may be mistyped or out of date."

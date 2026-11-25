@@ -12,7 +12,8 @@ Rails.application.configure do
   config.eager_load = false
 
   # Show full error reports.
-  config.consider_all_requests_local = true
+  # SHOW_ERROR_PAGES=1 renders the production 404/500 pages instead of the debug page.
+  config.consider_all_requests_local = ENV["SHOW_ERROR_PAGES"].blank?
 
   # Enable server timing
   config.server_timing = true
