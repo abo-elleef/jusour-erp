@@ -34,11 +34,14 @@
 
   <% filter_params = { customer_id: @customer&.id, from_date: @from_date&.iso8601, to_date: @to_date&.iso8601, tracking: @tracking }.compact %>
   <% status_params = { status: @status, shipping: @shipping }.compact %>
+  <%# The chosen column sort survives filter and chip changes. %>
+  <% sort_params = params[:sort].present? ? { sort: @sort, dir: @sort_direction } : {} %>
   <% label_class = "block text-xs font-semibold text-gray-600 mb-1.5" %>
   <section class="rounded-2xl border border-gray-200 bg-white p-4 mb-4">
     <%= form_with url: admin_sales_customer_invoices_path, method: :get, class: "flex flex-wrap items-end gap-4" do |f| %>
       <%= hidden_field_tag :status, @status if @status %>
       <%= hidden_field_tag :shipping, @shipping if @shipping %>
+      <% sort_params.each do |key, value| %><%= hidden_field_tag key, value %><% end %>
       <div class="min-w-[16rem] flex-1 max-w-sm" data-searchable-select-options="<%= customer_search_options(@customers) %>">
         <%= label_tag :customer_id, t("sales.customer_invoices.table.customer"), class: label_class %>
         <%= render "shared/searchable_select",
@@ -63,7 +66,7 @@
       <%= submit_tag t("sales.customer_invoices.filters.apply"), name: nil,
             class: "bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors" %>
       <% if filter_params.any? %>
-        <%= link_to t("sales.customer_invoices.filters.clear"), admin_sales_customer_invoices_path(**status_params),
+        <%= link_to t("sales.customer_invoices.filters.clear"), admin_sales_customer_invoices_path(**status_params, **sort_params),
               class: "text-sm font-semibold text-gray-600 hover:text-gray-900 px-2 py-2.5" %>
       <% end %>
     <% end %>
@@ -82,7 +85,7 @@
     <span class="text-gray-500 me-1"><%= t("sales.customer_invoices.filter") %>:</span>
     <% status_chips.each do |val, key| %>
       <%= link_to t("sales.customer_invoices.statuses.#{key}"),
-            admin_sales_customer_invoices_path(**filter_params, status: val, shipping: @shipping),
+            admin_sales_customer_invoices_path(**filter_params, **sort_params, status: val, shipping: @shipping),
             class: "px-3 py-1.5 rounded-lg font-medium border transition-colors #{@status == val ? 'bg-gray-900 text-white border-gray-900' : 'text-gray-700 border-gray-200 hover:bg-gray-100'}" %>
     <% end %>
   </div>
@@ -93,7 +96,7 @@
       <% [[nil, t("sales.customer_invoices.filters.all_shipping")],
           *shipping_chips.map { |s| [s, t("sales.customer_invoices.shipping_statuses.#{s}")] }].each do |val, label| %>
         <%= link_to label,
-              admin_sales_customer_invoices_path(**filter_params, status: @status, shipping: val),
+              admin_sales_customer_invoices_path(**filter_params, **sort_params, status: @status, shipping: val),
               class: "px-3 py-1.5 rounded-lg font-medium border transition-colors #{@shipping == val ? 'bg-gray-900 text-white border-gray-900' : 'text-gray-700 border-gray-200 hover:bg-gray-100'}" %>
       <% end %>
     </div>
@@ -105,13 +108,13 @@
         <table class="w-full text-left text-sm min-w-[48rem]">
           <thead class="border-b border-gray-100 bg-gray-50/80 text-xs font-semibold text-gray-500 uppercase tracking-wide">
             <tr>
-              <th class="p-3 ps-5"><%= t("sales.customer_invoices.table.number") %></th>
-              <th class="p-3"><%= t("sales.customer_invoices.table.customer") %></th>
-              <th class="p-3"><%= t("sales.customer_invoices.table.date") %></th>
-              <th class="p-3"><%= t("sales.customer_invoices.table.status") %></th>
-              <th class="p-3"><%= t("sales.customer_invoices.table.shipping") %></th>
-              <th class="p-3 text-end"><%= t("sales.customer_invoices.table.total") %></th>
-              <th class="p-3 text-end pe-5"><%= t("sales.customer_invoices.table.balance") %></th>
+              <th class="p-3 ps-5"><%= sort_header_link(t("sales.customer_invoices.table.number"), :number, sort: @sort, direction: @sort_direction) %></th>
+              <th class="p-3"><%= sort_header_link(t("sales.customer_invoices.table.customer"), :customer, sort: @sort, direction: @sort_direction) %></th>
+              <th class="p-3"><%= sort_header_link(t("sales.customer_invoices.table.date"), :date, sort: @sort, direction: @sort_direction) %></th>
+              <th class="p-3"><%= sort_header_link(t("sales.customer_invoices.table.status"), :status, sort: @sort, direction: @sort_direction) %></th>
+              <th class="p-3"><%= sort_header_link(t("sales.customer_invoices.table.shipping"), :shipping, sort: @sort, direction: @sort_direction) %></th>
+              <th class="p-3 text-end"><%= sort_header_link(t("sales.customer_invoices.table.total"), :total, sort: @sort, direction: @sort_direction) %></th>
+              <th class="p-3 text-end pe-5"><%= sort_header_link(t("sales.customer_invoices.table.balance"), :balance, sort: @sort, direction: @sort_direction) %></th>
             </tr>
           </thead>
           <tbody class="divide-y divide-gray-100">

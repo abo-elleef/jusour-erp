@@ -127,6 +127,38 @@ RSpec.describe "Admin::Sales::CustomerInvoices", type: :request do
       expect(response.body).to include(historical.invoice_number)
     end
 
+    it "sorts the index by a chosen column, keeps the sort on filter links, and ignores unknown columns" do
+      big = CustomerInvoice.new(company: company, customer: customer, user: owner,
+        location: location, invoice_date: Date.new(2025, 6, 1))
+      big.customer_invoice_lines.build(ingredient: ingredient, quantity: 50,
+        unit: ingredient.unit, unit_price_cents: 10_000)
+      big.save!
+
+      get admin_sales_customer_invoices_path(locale: "en")
+      expect(response.body.index(historical.invoice_number)).to be < response.body.index(big.invoice_number)
+
+      get admin_sales_customer_invoices_path(sort: "total", dir: "desc", locale: "en")
+      expect(response.body.index(big.invoice_number)).to be < response.body.index(historical.invoice_number)
+      expect(response.body).to include("sort=total")
+      expect(response.body).to match(/type="hidden" name="sort"[^>]*value="total"/)
+
+      get admin_sales_customer_invoices_path(sort: "total", dir: "asc", locale: "en")
+      expect(response.body.index(historical.invoice_number)).to be < response.body.index(big.invoice_number)
+
+      # Historical shows "—" for balance, so it sorts last even though its
+      # stored total (1,000) is bigger than this small draft's balance.
+      small = CustomerInvoice.new(company: company, customer: customer, user: owner,
+        location: location, invoice_date: Date.current)
+      small.customer_invoice_lines.build(ingredient: ingredient, quantity: 1,
+        unit: ingredient.unit, unit_price_cents: 100)
+      small.save!
+      get admin_sales_customer_invoices_path(sort: "balance", dir: "desc", locale: "en")
+      expect(response.body.index(small.invoice_number)).to be < response.body.index(historical.invoice_number)
+
+      get admin_sales_customer_invoices_path(sort: "id; DROP TABLE users", dir: "sideways", locale: "en")
+      expect(response).to have_http_status(:ok)
+    end
+
     it "lists them on the customer page's Invoices tab, with a link to the invoice; no Orders tab without orders" do
       get admin_customer_path(customer, locale: "en", tab: "invoices"), headers: { "Turbo-Frame" => "customer_tab" }
       expect(response).to have_http_status(:ok)
