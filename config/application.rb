@@ -40,6 +40,17 @@ module SaqrPos
     # across two weeks. This is app-wide on purpose: payroll weeks, the overtime
     # check and every weekly report must agree on where a week starts.
     config.beginning_of_week = :saturday
+
+    # 404s get an app page that explains what the address was for and carries
+    # the request id (ErrorsController); every other status keeps the static
+    # public/*.html pages.
+    config.exceptions_app = lambda do |env|
+      if env["PATH_INFO"] == "/404"
+        ErrorsController.action(:not_found).call(env)
+      else
+        ActionDispatch::PublicExceptions.new(Rails.public_path).call(env)
+      end
+    end
     # config.eager_load_paths << Rails.root.join("extras")
 
     # Don't generate system test files.
