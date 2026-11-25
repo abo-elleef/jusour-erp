@@ -46,8 +46,9 @@ module Admin
     # lazily loads the active tab from this same URL. A frame request gets
     # just that tab; anything else gets the shell. Payroll and Statement are
     # money, so they appear only for admin-access users, as before.
-    TABS = %w[overview payroll statement history].freeze
+    TABS = %w[overview customers payroll statement history].freeze
     FINANCE_TABS = %w[payroll statement].freeze
+    CUSTOMER_SORTS = %w[name phone created_at ar_balance].freeze
     TAB_FRAME = "user_tab"
 
     def show
@@ -126,7 +127,14 @@ module Admin
     end
 
     def visible_tabs
-      current_user.admin_access? ? TABS : TABS - FINANCE_TABS
+      tabs = current_user.admin_access? ? TABS : TABS - FINANCE_TABS
+      customers_tab? ? tabs : tabs - %w[customers]
+    end
+
+    # Customers assigned to this staff member as their salesperson. Only the
+    # distribution sales area assigns customers, so restaurants never see it.
+    def customers_tab?
+      ::Sales::OwnershipScope.applies_to?(Current.company) && policy(Customer).index?
     end
 
     # Links from payroll pages (attendance, monthly payroll, the payroll
@@ -151,6 +159,34 @@ module Admin
 
     def load_statement_tab
       load_statement
+    end
+
+    # Through the ownership rule, so a rep without sales:see_all opening a
+    # colleague's page sees none of that colleague's customers.
+    def load_customers_tab
+      ownership = ::Sales::OwnershipScope.for(current_user)
+      @credit_sales = Current.company.feature_enabled?(:ar_credit_sales)
+      @customer_sort = CUSTOMER_SORTS.include?(params[:sort]) ? params[:sort] : "name"
+      @customer_sort = "name" if @customer_sort == "ar_balance" && !@credit_sales
+      @customer_direction = params[:dir] == "desc" ? "desc" : "asc"
+      @customer_search = params[:q].to_s.strip
+      @manages_assignment = ownership.manages_assignment?
+
+      scope = ownership.customers(Customer.where(assigned_user_id: @user.id))
+      if @customer_search.present?
+        scope = scope.ransack(name_or_email_or_phone_or_phone_secondary_or_legacy_code_cont: @customer_search).result
+      end
+      scope = scope.includes(:ar_treasury) if @credit_sales
+      @pagy, @customers = pagy(:offset, sorted_customers(scope), limit: 25)
+    end
+
+    def sorted_customers(scope)
+      if @customer_sort == "ar_balance"
+        scope.left_joins(:ar_treasury)
+          .order(Arel.sql("COALESCE(treasuries.balance_cents, 0) #{@customer_direction}"), id: :asc)
+      else
+        scope.order(@customer_sort => @customer_direction, id: :asc)
+      end
     end
 
     def load_history_tab

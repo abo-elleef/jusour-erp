@@ -1,0 +1,80 @@
+<%# Customers whose salesperson is this staff member (customers.assigned_user_id). %>
+<% sort_opts = { sort: @customer_sort, direction: @customer_direction } %>
+<section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
+  <div class="flex flex-wrap items-center justify-between gap-4 px-5 py-4 border-b border-gray-100 bg-gray-50/80">
+    <div>
+      <h2 class="text-sm font-semibold text-gray-900"><%= t("staff.show.customers.title") %></h2>
+      <p class="text-xs text-gray-500 mt-0.5"><%= t("staff.show.customers.hint", name: @user.name) %></p>
+    </div>
+    <div class="flex flex-wrap items-center gap-3">
+      <%= form_with url: admin_user_path(@user), method: :get, class: "flex items-center gap-2" do %>
+        <%= hidden_field_tag :tab, "customers" %>
+        <%= hidden_field_tag :sort, @customer_sort %>
+        <%= hidden_field_tag :dir, @customer_direction %>
+        <div class="w-72">
+          <%= search_field_tag :q, @customer_search, placeholder: t("customers.search.placeholder"),
+                aria: { label: t("customers.search.label") }, class: pos_input_class %>
+        </div>
+        <%= submit_tag t("customers.search.apply"), name: nil,
+              class: "shrink-0 bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition-colors" %>
+        <% if @customer_search.present? %>
+          <%= link_to t("actions.clear"), admin_user_path(@user, tab: "customers"),
+                class: "shrink-0 text-sm font-medium text-gray-700 hover:bg-gray-100 px-3 py-2.5 rounded-xl transition-colors" %>
+        <% end %>
+      <% end %>
+      <% if @manages_assignment %>
+        <%= link_to t("staff.show.customers.open_list"), admin_customers_path(assigned_user_id: @user.id),
+              data: { turbo_frame: "_top" },
+              class: "shrink-0 text-sm font-medium text-amber-700 hover:text-amber-800 px-1 py-2.5" %>
+      <% end %>
+    </div>
+  </div>
+
+  <% if @customers.any? %>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm min-w-[640px]">
+        <thead class="border-b border-gray-100 bg-gray-50/80 text-xs font-semibold text-gray-500 uppercase tracking-wide">
+          <tr>
+            <th class="p-3 ps-5 text-start"><%= sort_header_link(t("customers.table.customer"), :name, **sort_opts) %></th>
+            <th class="p-3 text-start"><%= sort_header_link(t("customers.table.contact"), :phone, **sort_opts) %></th>
+            <% if @credit_sales %>
+              <th class="p-3 text-start"><%= sort_header_link(t("customers.csv.ar_balance"), :ar_balance, **sort_opts) %></th>
+            <% end %>
+            <th class="p-3 pe-5 text-start"><%= sort_header_link(t("customers.table.joined"), :created_at, **sort_opts) %></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100 table-zebra">
+          <% @customers.each do |c| %>
+            <tr class="hover:bg-gray-100 transition-colors">
+              <td class="p-3 ps-5">
+                <%= link_to c.display_name, admin_customer_path(c), data: { turbo_frame: "_top" },
+                      class: "font-semibold text-amber-700 hover:text-amber-800" %>
+                <% if c.legacy_code.present? %>
+                  <div class="text-xs text-gray-500 tabular-nums"><%= t("customers.show.legacy_code") %>: <%= c.legacy_code %></div>
+                <% end %>
+              </td>
+              <td class="p-3 text-gray-600">
+                <% if c.email.present? %><div><%= c.email %></div><% end %>
+                <% c.contact_phones.each do |num| %>
+                  <div class="text-gray-500"><%= num %></div>
+                <% end %>
+                <% if c.email.blank? && c.contact_phones.empty? %><span class="text-gray-400"><%= t("customers.shared.em_dash") %></span><% end %>
+              </td>
+              <% if @credit_sales %>
+                <td class="p-3 text-start font-semibold text-gray-900 tabular-nums whitespace-nowrap">
+                  <%= format_amount(c.ar_balance_cents) %>
+                </td>
+              <% end %>
+              <td class="p-3 pe-5 text-gray-500 whitespace-nowrap tabular-nums"><%= l(c.created_at.to_date, format: :long) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+    <%= render "admin/accounting/pagination", pagy: @pagy %>
+  <% else %>
+    <p class="p-10 text-center text-sm text-gray-500">
+      <%= @customer_search.present? ? t("customers.empty.filtered_hint") : t("staff.show.customers.empty") %>
+    </p>
+  <% end %>
+</section>
