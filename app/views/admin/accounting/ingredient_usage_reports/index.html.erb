@@ -1,0 +1,199 @@
+<%# One ingredient's use from sales (IngredientUsageReportsController). Quantities
+    are in the ingredient's base unit; cost is at its standard cost. %>
+<% scope = "accounting.ingredient_usage_reports" %>
+<% qty = ->(v) { number_with_precision(v, precision: 3, strip_insignificant_zeros: true, delimiter: ",") } %>
+<% card_class = "rounded-2xl border border-gray-200 bg-white p-4" %>
+<% label_class = "text-xs font-semibold text-gray-500 uppercase tracking-wide" %>
+
+<div class="max-w-full">
+  <div class="flex flex-wrap justify-between items-start gap-3 mb-4">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight text-gray-900"><%= t("#{scope}.title") %></h1>
+      <p class="text-gray-600 text-sm mt-1"><%= t("#{scope}.description") %></p>
+    </div>
+    <%= link_to t("#{scope}.back_to_usage"), admin_accounting_usage_reports_path(start_date: @start_date, end_date: @end_date),
+          class: "text-sm font-semibold text-gray-700 hover:bg-gray-100 px-4 py-2 rounded-lg border border-gray-200 shrink-0" %>
+  </div>
+
+  <%= render "admin/accounting/date_range_form",
+        extra_fields: "admin/accounting/ingredient_usage_reports/filters",
+        extra_keys: %i[ingredient_id location_id from_hour to_hour] %>
+
+  <% if @ingredient.nil? %>
+    <p class="rounded-2xl border border-dashed border-gray-300 bg-white px-5 py-10 text-center text-sm text-gray-500" data-testid="pick-ingredient">
+      <%= t("#{scope}.empty_pick") %>
+    </p>
+  <% else %>
+    <% unit = @ingredient.unit %>
+    <% u = @usage %>
+    <h2 class="text-lg font-semibold text-gray-900 mb-3">
+      <%= link_to @ingredient.name, admin_inventory_ingredient_path(@ingredient), class: "hover:underline" %>
+      <span class="text-sm font-normal text-gray-500">(<%= unit %>)</span>
+    </h2>
+
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6" data-testid="usage-cards">
+      <div class="rounded-2xl border border-amber-200 bg-amber-50/40 p-4">
+        <p class="<%= label_class %>"><%= t("#{scope}.theoretical") %></p>
+        <p class="text-2xl font-bold tabular-nums mt-1" data-testid="theoretical"><%= qty.call(u[:total_quantity]) %> <span class="text-sm font-normal text-gray-500"><%= unit %></span></p>
+        <p class="text-xs text-gray-500 mt-1"><%= t("#{scope}.theoretical_hint", units: qty.call(u[:units_sold])) %></p>
+      </div>
+      <div class="<%= card_class %>">
+        <p class="<%= label_class %>"><%= t("#{scope}.actual") %></p>
+        <% if u[:actual_quantity] %>
+          <p class="text-2xl font-bold tabular-nums mt-1" data-testid="actual"><%= qty.call(u[:actual_quantity]) %> <span class="text-sm font-normal text-gray-500"><%= unit %></span></p>
+          <p class="text-xs text-gray-500 mt-1"><%= t("#{scope}.actual_hint") %></p>
+        <% else %>
+          <p class="text-2xl font-bold text-gray-300 mt-1">—</p>
+          <p class="text-xs text-gray-500 mt-1"><%= t("#{scope}.actual_window_hint") %></p>
+        <% end %>
+      </div>
+      <div class="<%= card_class %>">
+        <p class="<%= label_class %>"><%= t("#{scope}.variance") %></p>
+        <% if u[:actual_quantity] %>
+          <% variance = u[:actual_quantity] - u[:total_quantity] %>
+          <p class="text-2xl font-bold tabular-nums mt-1 <%= variance.negative? ? 'text-red-700' : (variance.positive? ? 'text-amber-700' : '') %>" data-testid="variance">
+            <%= qty.call(variance) %> <span class="text-sm font-normal text-gray-500"><%= unit %></span>
+          </p>
+          <% if u[:total_quantity].positive? %>
+            <p class="text-xs text-gray-500 mt-1"><%= number_with_precision(variance * 100 / u[:total_quantity], precision: 1) %>%</p>
+          <% end %>
+        <% else %>
+          <p class="text-2xl font-bold text-gray-300 mt-1">—</p>
+        <% end %>
+      </div>
+      <div class="<%= card_class %>">
+        <p class="<%= label_class %>"><%= t("#{scope}.cost") %></p>
+        <p class="text-2xl font-bold tabular-nums mt-1"><%= format_amount(u[:total_cost_cents].round) %></p>
+        <p class="text-xs text-gray-500 mt-1"><%= t("#{scope}.cost_hint") %></p>
+      </div>
+    </div>
+
+    <%# Which menu items used it, and with which choices. Choice rows split an
+        item only by the choices that change this ingredient. %>
+    <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden mb-6">
+      <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80">
+        <h2 class="text-sm font-semibold text-gray-900"><%= t("#{scope}.sources") %></h2>
+        <p class="text-xs text-gray-500 mt-0.5"><%= t("#{scope}.sources_hint") %></p>
+      </div>
+      <% if u[:sources].any? %>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm min-w-[640px]" data-testid="usage-sources">
+            <thead class="border-b border-gray-100 text-xs font-semibold text-gray-500 uppercase">
+              <tr>
+                <th class="p-3 ps-5 text-start"><%= t("#{scope}.item_choice") %></th>
+                <th class="p-3 text-end"><%= t("#{scope}.units_sold") %></th>
+                <th class="p-3 text-end"><%= t("#{scope}.per_unit", unit: unit) %></th>
+                <th class="p-3 text-end"><%= t("#{scope}.quantity", unit: unit) %></th>
+                <th class="p-3 text-end"><%= t("#{scope}.cost") %></th>
+                <th class="p-3 pe-5 text-end w-40"><%= t("#{scope}.share") %></th>
+              </tr>
+            </thead>
+            <% u[:sources].each do |source| %>
+              <tbody class="border-b border-gray-100">
+                <tr class="bg-gray-50/60" data-testid="usage-source">
+                  <td class="p-3 ps-5 font-semibold text-gray-900">
+                    <%= link_to source[:menu_item].name, admin_menu_item_path(source[:menu_item]), class: "hover:underline", data: { turbo_frame: "_top" } %>
+                  </td>
+                  <td class="p-3 text-end tabular-nums"><%= qty.call(source[:units]) %></td>
+                  <td class="p-3 text-end tabular-nums text-gray-400"><%= qty.call(source[:quantity] / source[:units]) if source[:choices].size == 1 %></td>
+                  <td class="p-3 text-end tabular-nums font-semibold"><%= qty.call(source[:quantity]) %></td>
+                  <td class="p-3 text-end tabular-nums text-gray-600"><%= format_amount(source[:cost_cents].round) %></td>
+                  <td class="p-3 pe-5 text-end">
+                    <div class="flex items-center justify-end gap-2">
+                      <div class="h-1.5 w-20 rounded-full bg-gray-100 overflow-hidden">
+                        <div class="h-full bg-amber-500" style="width: <%= source[:share_percent].to_f.clamp(0, 100) %>%"></div>
+                      </div>
+                      <span class="tabular-nums text-xs text-gray-600 w-12"><%= source[:share_percent] %>%</span>
+                    </div>
+                  </td>
+                </tr>
+                <% if source[:choices].size > 1 || source[:choices].first[:names].any? %>
+                  <% source[:choices].each do |choice| %>
+                    <tr data-testid="usage-choice">
+                      <td class="p-2 ps-10 text-gray-700"><%= choice[:names].any? ? choice[:names].join(" + ") : t("#{scope}.no_choice") %></td>
+                      <td class="p-2 text-end tabular-nums text-gray-600"><%= qty.call(choice[:units]) %></td>
+                      <td class="p-2 text-end tabular-nums text-gray-600"><%= qty.call(choice[:per_unit]) %></td>
+                      <td class="p-2 text-end tabular-nums"><%= qty.call(choice[:quantity]) %></td>
+                      <td class="p-2 text-end tabular-nums text-gray-500"><%= format_amount(choice[:cost_cents].round) %></td>
+                      <td class="p-2 pe-5"></td>
+                    </tr>
+                  <% end %>
+                <% end %>
+              </tbody>
+            <% end %>
+          </table>
+        </div>
+      <% else %>
+        <p class="px-5 py-8 text-center text-sm text-gray-500"><%= t("#{scope}.no_use") %></p>
+      <% end %>
+    </section>
+
+    <% if u[:sources].any? %>
+      <div class="grid grid-cols-1 xl:grid-cols-3 gap-6 mb-6">
+        <%# Per business day: only days that used it, with a bar against the busiest. %>
+        <% days = u[:by_day].select { |_, q| q.positive? } %>
+        <% day_max = days.values.max.to_f %>
+        <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
+          <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80">
+            <h2 class="text-sm font-semibold text-gray-900"><%= t("#{scope}.by_day") %></h2>
+            <p class="text-xs text-gray-500 mt-0.5"><%= t("#{scope}.by_day_hint", count: days.size, total: u[:by_day].size) %></p>
+          </div>
+          <div class="max-h-[28rem] overflow-y-auto">
+            <table class="w-full text-sm" data-testid="usage-by-day">
+              <tbody class="divide-y divide-gray-100">
+                <% days.each do |date, quantity| %>
+                  <tr>
+                    <td class="p-2 ps-5 whitespace-nowrap text-gray-700"><%= l(date, format: :day_month) %> <span class="text-xs text-gray-400"><%= t("date.abbr_day_names")[date.wday] %></span></td>
+                    <td class="p-2 w-full">
+                      <div class="h-2 rounded-full bg-amber-500/80" style="width: <%= day_max.positive? ? (quantity / day_max * 100).round(1) : 0 %>%"></div>
+                    </td>
+                    <td class="p-2 pe-5 text-end tabular-nums font-semibold"><%= qty.call(quantity) %></td>
+                  </tr>
+                <% end %>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <%# Weekday × hour: the average a day, Saturday first; darker = more used. %>
+        <section class="xl:col-span-2 rounded-2xl border border-gray-200 bg-white p-5">
+          <h2 class="text-sm font-semibold text-gray-900"><%= t("#{scope}.by_weekday_hour") %></h2>
+          <p class="text-xs text-gray-500 mt-0.5 mb-3"><%= t("#{scope}.by_weekday_hour_hint", unit: unit) %></p>
+          <% day_names = t("date.day_names") %>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs sm:text-sm border-separate" style="border-spacing: 2px" data-testid="usage-grid">
+              <thead>
+                <tr class="text-gray-500">
+                  <th class="w-px p-1 text-start font-semibold"><%= t("accounting.sales_reports.heatmap_day") %></th>
+                  <% @grid[:hours].each do |hour| %>
+                    <th class="p-1 text-xs font-medium leading-tight" style="text-align: center"><%= hour_axis_label(hour) %></th>
+                  <% end %>
+                  <th class="w-px p-1 ps-3 text-end font-semibold whitespace-nowrap"><%= t("accounting.sales_reports.heatmap_per_day") %></th>
+                </tr>
+              </thead>
+              <tbody>
+                <% @grid[:rows].each do |row| %>
+                  <tr data-testid="usage-grid-row">
+                    <th class="p-1 pe-3 text-start font-semibold text-gray-700 whitespace-nowrap">
+                      <%= day_names[row[:wday]] %>
+                      <span class="block text-xs font-normal text-gray-400"><%= t("accounting.sales_reports.heatmap_days", count: row[:days]) %></span>
+                    </th>
+                    <% row[:cells].each do |cell| %>
+                      <% alpha = @grid[:max].positive? ? cell[:avg] / @grid[:max] : 0 %>
+                      <td class="px-1 py-2 tabular-nums rounded-md <%= alpha > 0.55 ? 'text-white font-semibold' : 'text-gray-700' %>"
+                          style="text-align: center; background-color: <%= cell[:avg].positive? ? "rgba(217, 119, 6, #{(0.08 + alpha * 0.87).round(2)})" : '#f9fafb' %>"
+                          title="<%= t("#{scope}.grid_cell", day: day_names[row[:wday]], hour: hour_range_label(cell[:hour]), avg: qty.call(cell[:avg].round(3)), total: qty.call(cell[:total]), unit: unit, days: row[:days]) %>">
+                        <%= qty.call(cell[:avg].round(2)) if cell[:avg].positive? %>
+                      </td>
+                    <% end %>
+                    <td class="p-1 ps-3 text-end tabular-nums font-semibold text-gray-900"><%= qty.call(row[:avg].round(2)) %></td>
+                  </tr>
+                <% end %>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    <% end %>
+  <% end %>
+</div>
