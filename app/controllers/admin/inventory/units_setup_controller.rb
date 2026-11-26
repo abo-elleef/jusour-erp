@@ -18,7 +18,8 @@ module Admin
         @counts = { "needed" => @proposals.count(&:needed?), "optional" => @proposals.count { |p| !p.needed? } }
         @proposals = @proposals.select { |p| @need == "all" || (p.needed? ? "needed" : "optional") == @need }
         @units = Unit.active.ordered
-        @open_drawers = CashDrawerSession.open.count
+        @open_drawer_sessions = CashDrawerSession.open.includes(:user, :location).order(:created_at).to_a
+        @open_drawers = @open_drawer_sessions.size
         @runs = UnitRebaseRun.recent_first.includes(:user).limit(5)
       end
 
