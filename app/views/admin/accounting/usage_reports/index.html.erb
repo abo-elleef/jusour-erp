@@ -89,7 +89,12 @@
           <tbody class="divide-y divide-gray-100 table-zebra">
             <% @consumption_rows.each do |row| %>
               <tr class="hover:bg-gray-100 transition-colors">
-                <td class="p-3 ps-5 font-medium text-gray-900"><%= row[:ingredient].name %></td>
+                <%# Opens where this ingredient went: by item and choice, day and hour. %>
+                <td class="p-3 ps-5 font-medium text-gray-900">
+                  <%= link_to row[:ingredient].name,
+                        admin_accounting_ingredient_usage_reports_path(ingredient_id: row[:ingredient].id, start_date: @start_date, end_date: @end_date),
+                        class: "hover:underline text-amber-800" %>
+                </td>
                 <td class="p-3 text-gray-500"><%= row[:ingredient].unit %></td>
                 <td class="p-3 text-end tabular-nums"><%= number_with_precision(row[:theoretical], precision: 2, strip_insignificant_zeros: true) %></td>
                 <td class="p-3 text-end tabular-nums"><%= number_with_precision(row[:actual], precision: 2, strip_insignificant_zeros: true) %></td>

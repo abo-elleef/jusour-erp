@@ -1,0 +1,28 @@
+<%# Extra fields of the date range form: ingredient (searchable), branch, and
+    a daily hour window. They submit with Apply. %>
+<% scope = "accounting.ingredient_usage_reports" %>
+<% label_class = "block text-xs font-semibold text-gray-600 mb-1.5" %>
+<div class="min-w-[16rem]" data-searchable-select-options="<%= @ingredients.map { |i| { value: i.id, label: i.name } }.to_json %>">
+  <span class="<%= label_class %>"><%= t("#{scope}.ingredient") %></span>
+  <div class="relative" data-controller="searchable-select" data-searchable-select-browse-on-open-value="true"
+       data-searchable-select-no-results="<%= t("shared.searchable_select.no_results") %>">
+    <%= hidden_field_tag :ingredient_id, @ingredient&.id, data: { searchable_select_target: "hidden" } %>
+    <input type="text" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-autocomplete="list"
+           placeholder="<%= t("#{scope}.pick_ingredient") %>" class="<%= pos_input_class %>"
+           data-searchable-select-target="input"
+           data-action="input->searchable-select#filter focus->searchable-select#open keydown->searchable-select#keydown" />
+    <ul data-searchable-select-target="menu" role="listbox"
+        class="hidden overflow-auto rounded-xl border border-gray-200 bg-white shadow-lg py-1"></ul>
+  </div>
+</div>
+<% if @locations.size > 1 %>
+  <%= render "admin/accounting/sales_reports/branch_field" %>
+<% end %>
+<div>
+  <%= label_tag :from_hour, t("#{scope}.from"), class: label_class %>
+  <%= select_tag :from_hour, options_for_select(@hour_options.map { |h| [hour_axis_label(h), h] }, @from_hour), class: pos_input_class %>
+</div>
+<div>
+  <%= label_tag :to_hour, t("#{scope}.to"), class: label_class %>
+  <%= select_tag :to_hour, options_for_select(@hour_options.rotate(1).map { |h| [hour_axis_label(h), h] }, @to_hour), class: pos_input_class %>
+</div>

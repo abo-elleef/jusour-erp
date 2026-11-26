@@ -46,6 +46,8 @@ module AccountingNav
           description: "accounting.menu_engineering.description" },
         { controller: "usage_reports",        label: "accounting.nav.usage",         path: :admin_accounting_usage_reports_path,                       permission: "accounting:reports", feature: :menu,
           description: "accounting.usage_reports.description" },
+        { controller: "ingredient_usage_reports", label: "accounting.nav.ingredient_usage", path: :admin_accounting_ingredient_usage_reports_path, permission: "accounting:reports", feature: :menu,
+          description: "accounting.ingredient_usage_reports.description" },
         { controller: "tax_reports",          label: "accounting.nav.tax",           path: :admin_accounting_tax_reports_path,                         permission: "accounting:reports", feature: :menu,
           description: "accounting.tax_reports.description" },
         { controller: "category_analysis",    label: "accounting.nav.category_analysis", path: :admin_accounting_category_analysis_index_path,         permission: "accounting:reports",
