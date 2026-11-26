@@ -23,7 +23,10 @@ module Menus
       menu_items = MenuItem.available_at_location(@location)
         .where(category_id: Category.shown_on(@channel).select(:id))
         .includes(:category, :location_menu_items, image_attachment: :blob, modifier_groups: :modifiers)
-        .order(:position, :name)
+        .joins(:category)
+        # Grouped by category in the same order as the category rail, so "All"
+        # reads category by category instead of mixing them by item position.
+        .order("categories.position ASC, categories.name ASC, menu_items.position ASC, menu_items.name ASC")
       combos = Combo.available_at_location(@location).order(:name)
       category_ids = menu_items.map(&:category_id).uniq
       categories = Category.active.ordered.select { |category| category_ids.include?(category.id) }

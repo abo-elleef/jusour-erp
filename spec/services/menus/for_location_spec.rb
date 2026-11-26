@@ -34,4 +34,18 @@ RSpec.describe Menus::ForLocation do
     expect(result.menu_items).to contain_exactly(both, public_only)
     expect(result.categories).to contain_exactly(both.category, public_only.category)
   end
+
+  # "All" lists items category by category, in rail order, not mixed by item position.
+  it "groups items by category position, then item position" do
+    drinks = create(:category, company: company, position: 2)
+    mains = create(:category, company: company, position: 1)
+    stock = ->(item) { create(:location_menu_item, location: branch, menu_item: item, available: true) && item }
+    tea = stock.(create(:menu_item, company: company, category: drinks, name: "Tea", position: 0))
+    kofta = stock.(create(:menu_item, company: company, category: mains, name: "Kofta", position: 5))
+    rice = stock.(create(:menu_item, company: company, category: mains, name: "Rice", position: 1))
+
+    items = described_class.call(location: branch, channel: :pos).menu_items.to_a
+
+    expect(items & [tea, kofta, rice]).to eq([rice, kofta, tea])
+  end
 end
