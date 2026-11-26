@@ -107,6 +107,11 @@
                 <td class="p-3">
                   <%= link_to item.name, admin_menu_item_path(item),
                         class: "font-semibold text-gray-900 hover:text-amber-700 hover:underline" %>
+                  <% if item.description.present? %>
+                    <p class="text-xs text-gray-500 mt-0.5 max-w-sm truncate" title="<%= item.description.squish %>">
+                      <%= item.description.squish %>
+                    </p>
+                  <% end %>
                   <% if item.modifier_groups.any? %>
                     <p class="text-xs text-gray-500 mt-1">
                       <%= t("admin.menu_items.modifier_group_count", count: item.modifier_groups.size) %>

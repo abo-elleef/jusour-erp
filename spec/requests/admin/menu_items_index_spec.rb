@@ -80,4 +80,19 @@ RSpec.describe "Admin::MenuItems index code + search", type: :request do
     get admin_menu_items_path(search: "falafel")
     expect(response.body).to include("Falafel Wrap")
   end
+
+  it "shows the description as one line under the name and finds items by it" do
+    create(:menu_item, company: company, category: category, name: "Falafel Wrap", code: "MI-9001",
+                       description: "Crispy falafel,\n tahini and pickles")
+    create(:menu_item, company: company, category: category, name: "Cola", code: "DRINK-01", description: nil)
+
+    get admin_menu_items_path
+    line = Nokogiri::HTML(response.body).at_css("tbody tr p[title]")
+    expect(line.text.strip).to eq("Crispy falafel, tahini and pickles")
+    expect(line["title"]).to eq("Crispy falafel, tahini and pickles")
+
+    get admin_menu_items_path(search: "tahini")
+    expect(response.body).to include("Falafel Wrap")
+    expect(response.body).not_to include("Cola")
+  end
 end
