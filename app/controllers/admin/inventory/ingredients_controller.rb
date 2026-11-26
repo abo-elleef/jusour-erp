@@ -43,6 +43,9 @@ module Admin
             @accessible_locations = Location.active.ordered
               .where(id: current_user.accessible_location_ids)
             @conversion_check_count = conversion_check_count
+            @units_setup_needed = ::Inventory::UnitsSetupProposal.new(
+              ingredients: Ingredient.includes(:unit_ref, ingredient_units: :unit_ref)
+            ).needed_count
           end
           format.csv do
             send_data stock_by_location_csv(@ingredients),
@@ -234,7 +237,7 @@ module Admin
 
       def low_stock
         authorize_inventory_index!
-        @ingredients = Ingredient.active.low_stock.includes(:ingredient_category).order(:name)
+        @ingredients = Ingredient.active.low_stock.includes(:ingredient_category, :unit_ref, :count_unit_ref, ingredient_units: :unit_ref).order(:name)
         render :low_stock
       end
 
@@ -251,8 +254,8 @@ module Admin
           return
         end
 
-        previous_cents = @ingredient.cost_per_unit_cents.to_i
-        if previous_cents == result.unit_cost_cents.to_i
+        previous_cents = @ingredient.cost_per_unit_cents.to_d
+        if previous_cents == result.unit_cost_cents.to_d
           redirect_to return_to, notice: t("inventory.ingredients.cost_sync.unchanged")
           return
         end
@@ -278,7 +281,7 @@ module Admin
           return
         end
 
-        previous_cents = @ingredient.cost_per_unit_cents.to_i
+        previous_cents = @ingredient.cost_per_unit_cents.to_d
         @ingredient.update!(cost_source: "derived")
         result = ::Inventory::SyncManufacturedCostService.call(ingredient: @ingredient)
 
@@ -392,7 +395,7 @@ module Admin
         price_dollars = @supplier_link_values[:price_dollars].presence
         ingredient.supplier_ingredients.create!(
           supplier_id: supplier_id,
-          price_cents: price_dollars ? (price_dollars.to_d * 100).round : ingredient.cost_per_unit_cents,
+          price_cents: price_dollars ? ::Inventory::UnitCost.round(price_dollars.to_d * 100) : ingredient.cost_per_unit_cents,
           preferred: ActiveModel::Type::Boolean.new.cast(@supplier_link_values[:preferred]),
           vendor_product_name: @supplier_link_values[:vendor_product_name].presence,
           vendor_sku: @supplier_link_values[:vendor_sku].presence
@@ -606,7 +609,7 @@ module Admin
 
       def ingredient_params
         permitted = params.require(:ingredient).permit(
-          :name, :code, :ingredient_category_id, :unit_id, :reorder_threshold, :max_quantity,
+          :name, :code, :ingredient_category_id, :unit_id, :count_unit_id, :reorder_threshold, :max_quantity,
           :quantity_on_hand, :cost_per_unit_dollars, :selling_price_pounds, :active, :shelf_life_days,
           :all_locations, restricted_location_ids: [],
           ingredient_units_attributes: %i[id unit_id base_units_per_unit purchase_unit _destroy]
@@ -619,13 +622,13 @@ module Admin
         # means zero, so clearing it in the form keeps working.
         if permitted.key?(:cost_per_unit_dollars)
           dollars = permitted.delete(:cost_per_unit_dollars)
-          cents = (BigDecimal(dollars.to_s.presence || "0") * 100).round
+          cents = ::Inventory::UnitCost.from_form(dollars, @ingredient&.cost_per_unit_cents)
           permitted[:cost_per_unit_cents] = cents
           # Typing a *different* cost takes the number back by hand — otherwise the
           # next sync would overwrite the edit and it would look like the save was
           # lost. Re-saving the same figure (an unrelated edit through the same
           # form) leaves a derived cost derived.
-          permitted[:cost_source] = "manual" if cents != @ingredient&.cost_per_unit_cents.to_i
+          permitted[:cost_source] = "manual" if cents != @ingredient&.cost_per_unit_cents.to_d
         end
 
         permitted[:shelf_life_days] = nil if permitted[:shelf_life_days].blank?

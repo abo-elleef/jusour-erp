@@ -19,7 +19,7 @@ RSpec.describe "Unit conversion review", type: :request do
 
   let!(:right) do
     ingredient = create(:ingredient, company: company, ingredient_category: category, name: "Salt", unit: "kg")
-    ingredient.ingredient_units.create!(unit: "g", base_units_per_unit: 0.001, company: company)
+    ingredient.ingredient_units.new(unit: "g", base_units_per_unit: 0.001, company: company).tap { |iu| iu.save!(validate: false) } # legacy: smaller than the main unit
   end
 
   let!(:bare) do
@@ -67,23 +67,32 @@ RSpec.describe "Unit conversion review", type: :request do
 
       patch bulk_update_admin_inventory_unit_conversions_path, params: {
         conversions: {
-          wrong.id => { base_units_per_unit: "0.001", purchase_unit: "0" },
+          wrong.id => { base_units_per_unit: "500", purchase_unit: "0" },
           right.id => { base_units_per_unit: "0.001", purchase_unit: "0" }
         }
       }
 
-      expect(wrong.reload.base_units_per_unit.to_d).to eq(0.001)
+      expect(wrong.reload.base_units_per_unit.to_d).to eq(500)
       expect(right.reload.updated_at).to eq(untouched_at)
     end
 
     it "records the rate change in the ingredient's history" do
       patch bulk_update_admin_inventory_unit_conversions_path, params: {
-        conversions: { wrong.id => { base_units_per_unit: "0.001" } }
+        conversions: { wrong.id => { base_units_per_unit: "500" } }
       }
 
       audit = wrong.ingredient.audits.reorder(:version).last
       expect(audit.action).to eq("unit_rate_changed")
-      expect(audit.audited_changes["base_units_per_unit"]).to eq(["430.0", "0.001"])
+      expect(audit.audited_changes["base_units_per_unit"]).to eq(["430.0", "500.0"])
+    end
+
+    it "refuses a rate that makes the unit smaller than the main unit (the units setup page converts instead)" do
+      patch bulk_update_admin_inventory_unit_conversions_path,
+        params: { conversions: { wrong.id => { base_units_per_unit: "0.001" } } },
+        headers: { "Accept" => "text/vnd.turbo-stream.html" }
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(wrong.reload.base_units_per_unit.to_d).to eq(430)
     end
 
     it "reports a rate the model rejects instead of saving it" do
@@ -98,7 +107,7 @@ RSpec.describe "Unit conversion review", type: :request do
 
     it "moves a saved row out of the flagged count in the same response" do
       patch bulk_update_admin_inventory_unit_conversions_path,
-        params: { flag: "check", conversions: { wrong.id => { base_units_per_unit: "0.001" } } },
+        params: { flag: "check", conversions: { wrong.id => { base_units_per_unit: "500" } } },
         headers: { "Accept" => "text/vnd.turbo-stream.html" }
 
       expect(response).to have_http_status(:ok)

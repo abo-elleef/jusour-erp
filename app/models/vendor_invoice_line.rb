@@ -56,7 +56,7 @@ class VendorInvoiceLine < ApplicationRecord
   # Cost per BASE unit — line total is the source of truth, so this never loses money.
   def base_unit_price_cents
     base = base_quantity
-    base.nonzero? ? (line_total_cents.to_d / base).round : 0
+    base.nonzero? ? Inventory::UnitCost.round(line_total_cents.to_d / base) : 0
   end
 
   private

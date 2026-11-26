@@ -39,7 +39,7 @@ class CustomerInvoiceLine < ApplicationRecord
   def unit_cost_cents
     return if ingredient.blank?
 
-    cost = ingredient.cost_per_unit_cents.to_i
+    cost = ingredient.cost_per_unit_cents.to_d
     return unless cost.positive?
 
     factor = ingredient.base_units_per(unit) || 1

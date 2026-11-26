@@ -3,22 +3,30 @@
 <div class="flex flex-wrap items-end gap-3 py-2" data-ingredient-units-target="row">
   <%= f.hidden_field :_destroy, value: false, data: { ingredient_units_target: "destroy" } %>
   <%= f.hidden_field :id %>
-  <div class="w-32">
-    <label class="block text-xs font-semibold text-gray-600 mb-1"><%= t("inventory.ingredients.alternate_units.unit") %></label>
-    <%= f.select :unit_id,
-          options_for_select(company_unit_options, f.object.unit_id),
-          { include_blank: t("inventory.ingredients.form.select_unit") },
-          class: "w-full border border-gray-300 rounded-lg px-2 py-2 text-sm" %>
-  </div>
-  <div class="flex items-end gap-1.5">
-    <span class="text-sm text-gray-500 pb-2">1 =</span>
-    <div class="w-32">
-      <label class="block text-xs font-semibold text-gray-600 mb-1"><%= t("inventory.ingredients.alternate_units.factor", base: base_label) %></label>
-      <%= f.number_field :base_units_per_unit, step: "any", min: 0,
-            class: "w-full border border-gray-300 rounded-lg px-2 py-2 text-sm",
-            placeholder: "0" %>
+  <div class="flex flex-wrap items-end gap-1.5">
+    <span class="text-sm text-gray-700 pb-2">1</span>
+    <div class="w-40">
+      <label class="block text-xs font-semibold text-gray-600 mb-1"><%= t("inventory.ingredients.alternate_units.unit") %></label>
+      <%= f.select :unit_id,
+            options_for_select(company_unit_options, f.object.unit_id),
+            { include_blank: t("inventory.ingredients.form.select_unit") },
+            class: "w-full border border-gray-300 rounded-lg px-2 py-2 text-sm" %>
     </div>
-    <span class="text-sm text-gray-500 pb-2"><%= base_label %></span>
+    <span class="text-sm text-gray-700 pb-2">=</span>
+    <div class="w-28">
+      <label class="block text-xs font-semibold text-gray-600 mb-1"><%= t("inventory.ingredients.alternate_units.factor", base: base_label) %></label>
+      <%= f.text_field :base_units_per_unit, inputmode: "decimal",
+            value: (f.object.base_units_per_unit && format_stock_number(f.object.base_units_per_unit).delete(",")),
+            data: { controller: "arabic-numerals", action: "input->arabic-numerals#normalize" },
+            class: "w-full border rounded-lg px-2 py-2 text-sm text-end tabular-nums #{f.object.base_units_per_unit.to_d.between?(0.000001, 0.999999) ? 'border-red-300' : 'border-gray-300'}",
+            placeholder: "12" %>
+    </div>
+    <span class="text-sm text-gray-700 pb-2"><%= base_label %></span>
+    <% if f.object.errors[:base_units_per_unit].any? %>
+      <p class="w-full text-xs text-red-700"><%= f.object.errors.full_messages_for(:base_units_per_unit).to_sentence %></p>
+    <% elsif f.object.persisted? && f.object.base_units_per_unit.to_d < 1 %>
+      <p class="w-full text-xs text-red-700"><%= t("inventory.ingredients.alternate_units.legacy_smaller") %></p>
+    <% end %>
   </div>
   <div class="pb-2">
     <label class="inline-flex items-center gap-2 text-xs font-medium text-gray-700 cursor-pointer">

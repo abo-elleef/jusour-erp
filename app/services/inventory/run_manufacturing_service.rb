@@ -124,7 +124,7 @@ module Inventory
     def add_output!(output_quantity, total_input_cost_cents, run)
       output_ingredient = @template.output_ingredient
       cost_per_unit_cents = if output_quantity.positive?
-                              (total_input_cost_cents.to_d / output_quantity).round
+                              Inventory::UnitCost.round(total_input_cost_cents.to_d / output_quantity)
                             else
                               0
                             end

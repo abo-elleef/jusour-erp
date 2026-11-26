@@ -94,7 +94,7 @@ class StockAdjustment < ApplicationRecord
   # removals draw down existing batches oldest-first.
   def sync_location_batches
     if quantity_delta.to_d.positive?
-      cost = batch_cost_per_unit_cents.nil? ? unit_cost_cents.to_i : batch_cost_per_unit_cents
+      cost = Inventory::UnitCost.of(batch_cost_per_unit_cents.nil? ? unit_cost_cents : batch_cost_per_unit_cents)
       ingredient.stock_batches.create!(
         location: location,
         quantity_received: quantity_delta,

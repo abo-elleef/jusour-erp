@@ -48,7 +48,7 @@ module Admin
           :supplier_id, :price_dollars, :preferred, :vendor_product_name, :vendor_sku
         )
         dollars = permitted.delete(:price_dollars)
-        permitted[:price_cents] = (BigDecimal(dollars.to_s.presence || "0") * 100).round
+        permitted[:price_cents] = ::Inventory::UnitCost.from_form(dollars, @supplier_link&.price_cents)
         permitted
       end
     end

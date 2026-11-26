@@ -64,7 +64,7 @@ RSpec.describe "Alternate units on the ingredients list", type: :request do
   it "loads the units for the whole page rather than per row" do
     Array.new(3) do |i|
       other = create(:ingredient, company: company, ingredient_category: category, name: "Spice #{i}", unit: "kg")
-      other.ingredient_units.create!(unit: "g", base_units_per_unit: 0.001, company: company)
+      other.ingredient_units.new(unit: "g", base_units_per_unit: 0.001, company: company).tap { |iu| iu.save!(validate: false) } # legacy: smaller than the main unit
     end
 
     queries = Hash.new { |h, k| h[k] = [] }
@@ -76,9 +76,11 @@ RSpec.describe "Alternate units on the ingredients list", type: :request do
     get admin_inventory_ingredients_path
     ActiveSupport::Notifications.unsubscribe(subscriber)
 
-    # One load for the rows on the page, one for the review behind the banner.
-    expect(queries[:conversions].size).to eq(2)
-    # The units they convert to are preloaded, not fetched one conversion at a time.
-    expect(queries[:units].size).to be <= 4
+    # One load for the rows on the page, one for the conversion review banner,
+    # one for the units setup banner — per page, never per row.
+    expect(queries[:conversions].size).to eq(3)
+    # The units they convert to are preloaded, not fetched one conversion at a time
+    # (the units setup banner preloads its own two: main units and pack units).
+    expect(queries[:units].size).to be <= 6
   end
 end

@@ -74,7 +74,7 @@ module Inventory
 
       ingredient = link.ingredient
       purchase_row = ingredient.purchase_unit_record
-      price = link.price_cents.to_i
+      price = link.price_cents.to_d
 
       if purchase_row
         factor = purchase_row.base_units_per_unit.to_d
@@ -84,7 +84,8 @@ module Inventory
         requested_display = (requested_base / factor).ceil
         return if requested_display <= 0
 
-        estimated = price.positive? ? (price * requested_display).round : nil
+        # The price is per main unit; the request is in purchase units.
+        estimated = price.positive? ? (price * requested_display * factor).round : nil
       else
         display_unit = ingredient.unit
         balance_display = balance

@@ -69,20 +69,20 @@ module Inventory
 
     def deduct_from_location!(ingredient, location, quantity, at:)
       remaining = quantity.to_d
-      total_cost_cents = 0
+      total_cost_cents = 0.to_d
 
       ingredient.stock_batches.where(location: location).fifo_order.with_stock.each do |batch|
         break if remaining <= 0
 
         deductable = [batch.quantity_remaining.to_d, remaining].min
         batch.update!(quantity_remaining: batch.quantity_remaining.to_d - deductable)
-        total_cost_cents += (deductable * batch.cost_per_unit_cents).round
+        total_cost_cents += deductable * batch.cost_per_unit_cents.to_d
         remaining -= deductable
       end
 
       if remaining.positive?
         unless Setting.restrict_stock_transfers_to_source?
-          total_cost_cents += (remaining * ingredient.cost_per_unit_cents).round
+          total_cost_cents += remaining * ingredient.cost_per_unit_cents.to_d
           remaining = 0
         end
       end
@@ -93,7 +93,7 @@ module Inventory
             ingredient: ingredient.name, quantity: quantity, available: quantity - remaining)
       end
 
-      avg_cost = quantity.zero? ? ingredient.cost_per_unit_cents : (total_cost_cents / quantity).round
+      avg_cost = quantity.zero? ? ingredient.cost_per_unit_cents : Inventory::UnitCost.round(total_cost_cents / quantity)
 
       # Out at exactly the cost the destination batch is created at, so a
       # transfer moves value between locations without making or losing any.

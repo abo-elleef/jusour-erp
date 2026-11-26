@@ -502,6 +502,7 @@ Rails.application.routes.draw do
       resources :unit_conversions, only: %i[index] do
         collection { patch :bulk_update }
       end
+      resources :units_setup, only: %i[index create]
       resources :ingredient_availabilities, only: %i[index] do
         collection { patch :bulk_update }
       end

@@ -76,7 +76,7 @@
               </tr>
             <% end %>
             <% @movements.each do |adj| %>
-              <% value = (adj.quantity_delta.abs * adj.unit_cost_cents.to_i).round %>
+              <% value = (adj.quantity_delta.abs * adj.unit_cost_cents.to_d).round %>
               <tr class="hover:bg-gray-50">
                 <td class="<%= cell %> ps-5 text-gray-600 tabular-nums whitespace-nowrap">
                   <%= l(adj.created_at, format: :short) %>

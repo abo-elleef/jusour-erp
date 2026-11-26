@@ -45,7 +45,9 @@ RSpec.describe "Receiving a vendor invoice in an alternate unit", type: :model d
 
     expect(line.base_quantity).to eq(3_785)
     expect(line.line_total_cents).to eq(550_000)          # exact
-    expect(line.stock_batch.cost_per_unit_cents).to eq(145) # 550000 / 3785 ≈ 145.3, rounded
+    # 550000 / 3785 = 145.3104359313 per ml, kept to 10 decimals so the batch is worth the invoice.
+    expect(line.stock_batch.cost_per_unit_cents).to eq(BigDecimal("145.3104359313"))
+    expect((3_785 * line.stock_batch.cost_per_unit_cents).round).to eq(550_000)
   end
 
   it "records supplier price history per base unit" do

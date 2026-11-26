@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_11_25_180000) do
+ActiveRecord::Schema[7.1].define(version: 2026_11_26_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pgcrypto"
@@ -196,7 +196,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_25_180000) do
     t.uuid "company_id", null: false
     t.uuid "combination_recipe_id", null: false
     t.uuid "ingredient_id", null: false
-    t.decimal "quantity", precision: 10, scale: 4, null: false
+    t.decimal "quantity", precision: 16, scale: 4, null: false
     t.uuid "unit_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
@@ -289,7 +289,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_25_180000) do
     t.uuid "credit_note_id", null: false
     t.uuid "ingredient_id", null: false
     t.uuid "unit_id"
-    t.decimal "quantity", precision: 12, scale: 3, null: false
+    t.decimal "quantity", precision: 15, scale: 3, null: false
     t.bigint "unit_price_cents", default: 0, null: false
     t.bigint "line_total_cents", default: 0, null: false
     t.integer "position", default: 0, null: false
@@ -354,7 +354,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_25_180000) do
     t.uuid "customer_invoice_id", null: false
     t.uuid "ingredient_id", null: false
     t.uuid "unit_id"
-    t.decimal "quantity", precision: 12, scale: 3, null: false
+    t.decimal "quantity", precision: 15, scale: 3, null: false
     t.bigint "unit_price_cents", default: 0, null: false
     t.bigint "line_total_cents", default: 0, null: false
     t.integer "position", default: 0, null: false
@@ -703,11 +703,11 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_25_180000) do
   create_table "ingredient_locations", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "ingredient_id", null: false
     t.uuid "location_id", null: false
-    t.decimal "quantity_on_hand", precision: 10, scale: 3, default: "0.0", null: false
-    t.decimal "reorder_threshold", precision: 10, scale: 3, default: "0.0", null: false
+    t.decimal "quantity_on_hand", precision: 15, scale: 3, default: "0.0", null: false
+    t.decimal "reorder_threshold", precision: 15, scale: 3, default: "0.0", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.decimal "max_quantity", precision: 10, scale: 3, default: "0.0", null: false
+    t.decimal "max_quantity", precision: 15, scale: 3, default: "0.0", null: false
     t.index ["ingredient_id", "location_id"], name: "index_ingredient_locations_on_ingredient_id_and_location_id", unique: true
     t.index ["ingredient_id"], name: "index_ingredient_locations_on_ingredient_id"
     t.index ["location_id"], name: "index_ingredient_locations_on_location_id"
@@ -730,9 +730,9 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_25_180000) do
   create_table "ingredients", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "ingredient_category_id", null: false
     t.string "name", null: false
-    t.decimal "reorder_threshold", precision: 10, scale: 3, default: "0.0", null: false
-    t.decimal "quantity_on_hand", precision: 10, scale: 3, default: "0.0", null: false
-    t.integer "cost_per_unit_cents", default: 0, null: false
+    t.decimal "reorder_threshold", precision: 15, scale: 3, default: "0.0", null: false
+    t.decimal "quantity_on_hand", precision: 15, scale: 3, default: "0.0", null: false
+    t.decimal "cost_per_unit_cents", precision: 24, scale: 10, default: "0.0", null: false
     t.boolean "active", default: true
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
@@ -740,15 +740,17 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_25_180000) do
     t.integer "shelf_life_days"
     t.uuid "unit_id", null: false
     t.string "code", null: false
-    t.decimal "max_quantity", precision: 10, scale: 3, default: "0.0", null: false
+    t.decimal "max_quantity", precision: 15, scale: 3, default: "0.0", null: false
     t.bigint "selling_price_cents", default: 0, null: false
     t.string "cost_source", default: "manual", null: false
     t.datetime "cost_synced_at"
     t.boolean "all_locations", default: true, null: false
+    t.uuid "count_unit_id"
     t.index "company_id, lower((code)::text)", name: "index_ingredients_on_company_and_lower_code", unique: true
     t.index ["active"], name: "index_ingredients_on_active"
     t.index ["company_id", "name"], name: "index_ingredients_on_company_id_and_name", unique: true
     t.index ["company_id"], name: "index_ingredients_on_company_id"
+    t.index ["count_unit_id"], name: "index_ingredients_on_count_unit_id"
     t.index ["ingredient_category_id"], name: "index_ingredients_on_ingredient_category_id"
     t.index ["name"], name: "index_ingredients_on_name"
     t.index ["unit_id"], name: "index_ingredients_on_unit_id"
@@ -953,7 +955,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_25_180000) do
   create_table "manufacturing_runs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "manufacturing_template_id", null: false
     t.uuid "user_id", null: false
-    t.decimal "runs_count", precision: 10, scale: 3, null: false
+    t.decimal "runs_count", precision: 15, scale: 3, null: false
     t.date "occurred_on", null: false
     t.text "notes"
     t.datetime "created_at", null: false
@@ -962,7 +964,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_25_180000) do
     t.integer "shelf_life_days", null: false
     t.uuid "company_id", null: false
     t.string "run_number", null: false
-    t.decimal "main_input_quantity", precision: 10, scale: 3
+    t.decimal "main_input_quantity", precision: 15, scale: 3
     t.uuid "main_input_unit_id"
     t.datetime "reversed_at"
     t.uuid "reversed_by_id"
@@ -980,7 +982,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_25_180000) do
   create_table "manufacturing_template_lines", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "manufacturing_template_id", null: false
     t.uuid "ingredient_id", null: false
-    t.decimal "quantity_used", precision: 10, scale: 3, null: false
+    t.decimal "quantity_used", precision: 15, scale: 3, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.uuid "unit_id"
@@ -993,7 +995,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_25_180000) do
   create_table "manufacturing_templates", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "name", null: false
     t.uuid "output_ingredient_id", null: false
-    t.decimal "yield_quantity", precision: 10, scale: 3, default: "1.0", null: false
+    t.decimal "yield_quantity", precision: 15, scale: 3, default: "1.0", null: false
     t.boolean "active", default: true, null: false
     t.integer "position", default: 0, null: false
     t.text "notes"
@@ -1078,7 +1080,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_25_180000) do
   create_table "modifier_recipes", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "modifier_id", null: false
     t.uuid "ingredient_id", null: false
-    t.decimal "quantity", precision: 10, scale: 4, null: false
+    t.decimal "quantity", precision: 16, scale: 4, null: false
     t.uuid "company_id", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
@@ -1506,7 +1508,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_25_180000) do
   create_table "recipes", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "menu_item_id", null: false
     t.uuid "ingredient_id", null: false
-    t.decimal "quantity_used", precision: 10, scale: 4, null: false
+    t.decimal "quantity_used", precision: 16, scale: 4, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.uuid "unit_id"
@@ -1637,7 +1639,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_25_180000) do
     t.uuid "ingredient_id", null: false
     t.uuid "user_id", null: false
     t.uuid "stock_batch_id"
-    t.decimal "quantity_delta", precision: 10, scale: 3, null: false
+    t.decimal "quantity_delta", precision: 15, scale: 3, null: false
     t.string "adjustment_type", null: false
     t.string "reason_notes"
     t.datetime "created_at", null: false
@@ -1645,8 +1647,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_25_180000) do
     t.uuid "location_id"
     t.uuid "stock_transfer_id"
     t.uuid "unit_id"
-    t.decimal "balance_after", precision: 10, scale: 3
-    t.integer "unit_cost_cents"
+    t.decimal "balance_after", precision: 15, scale: 3
+    t.decimal "unit_cost_cents", precision: 24, scale: 10
     t.boolean "unit_cost_estimated", default: false, null: false
     t.uuid "vendor_credit_note_id"
     t.index ["adjustment_type"], name: "index_stock_adjustments_on_adjustment_type"
@@ -1663,9 +1665,9 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_25_180000) do
   create_table "stock_batches", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "ingredient_id", null: false
     t.uuid "supplier_id"
-    t.decimal "quantity_received", precision: 10, scale: 3, null: false
-    t.decimal "quantity_remaining", precision: 10, scale: 3, null: false
-    t.integer "cost_per_unit_cents", default: 0, null: false
+    t.decimal "quantity_received", precision: 15, scale: 3, null: false
+    t.decimal "quantity_remaining", precision: 15, scale: 3, null: false
+    t.decimal "cost_per_unit_cents", precision: 24, scale: 10, default: "0.0", null: false
     t.date "received_on", null: false
     t.date "expires_on"
     t.string "batch_reference"
@@ -1673,7 +1675,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_25_180000) do
     t.datetime "updated_at", null: false
     t.uuid "vendor_invoice_line_id"
     t.uuid "location_id"
-    t.bigint "provisional_cost_per_unit_cents"
+    t.decimal "provisional_cost_per_unit_cents", precision: 24, scale: 10
     t.index ["expires_on"], name: "index_stock_batches_on_expires_on"
     t.index ["ingredient_id"], name: "index_stock_batches_on_ingredient_id"
     t.index ["location_id"], name: "index_stock_batches_on_location_id"
@@ -1685,9 +1687,9 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_25_180000) do
   create_table "stock_take_items", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "stock_take_id", null: false
     t.uuid "ingredient_id", null: false
-    t.decimal "expected_quantity", precision: 10, scale: 3
-    t.decimal "counted_quantity", precision: 10, scale: 3
-    t.decimal "variance", precision: 10, scale: 3
+    t.decimal "expected_quantity", precision: 15, scale: 3
+    t.decimal "counted_quantity", precision: 15, scale: 3
+    t.decimal "variance", precision: 15, scale: 3
     t.boolean "adjusted", default: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
@@ -1719,15 +1721,15 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_25_180000) do
   create_table "stock_transfer_lines", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "stock_transfer_id", null: false
     t.uuid "ingredient_id", null: false
-    t.decimal "quantity_requested", precision: 10, scale: 3, default: "0.0", null: false
-    t.decimal "quantity_sent", precision: 10, scale: 3, default: "0.0"
-    t.decimal "quantity_received", precision: 10, scale: 3, default: "0.0"
+    t.decimal "quantity_requested", precision: 15, scale: 3, default: "0.0", null: false
+    t.decimal "quantity_sent", precision: 15, scale: 3, default: "0.0"
+    t.decimal "quantity_received", precision: 15, scale: 3, default: "0.0"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.uuid "unit_id"
     t.integer "position", default: 0, null: false
     t.decimal "order_limit", precision: 10, scale: 3
-    t.decimal "counted_quantity", precision: 10, scale: 3
+    t.decimal "counted_quantity", precision: 15, scale: 3
     t.index ["ingredient_id"], name: "index_stock_transfer_lines_on_ingredient_id"
     t.index ["stock_transfer_id", "ingredient_id"], name: "idx_on_stock_transfer_id_ingredient_id_597e5cba74", unique: true
     t.index ["stock_transfer_id"], name: "index_stock_transfer_lines_on_stock_transfer_id"
@@ -1737,8 +1739,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_25_180000) do
   create_table "stock_transfer_shipment_lines", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "stock_transfer_shipment_id", null: false
     t.uuid "stock_transfer_line_id", null: false
-    t.decimal "quantity_sent", precision: 10, scale: 3, default: "0.0", null: false
-    t.decimal "quantity_received", precision: 10, scale: 3
+    t.decimal "quantity_sent", precision: 15, scale: 3, default: "0.0", null: false
+    t.decimal "quantity_received", precision: 15, scale: 3
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["stock_transfer_line_id"], name: "index_stock_transfer_shipment_lines_on_stock_transfer_line_id"
@@ -1775,7 +1777,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_25_180000) do
   create_table "stock_transfer_template_lines", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "stock_transfer_template_id", null: false
     t.uuid "ingredient_id", null: false
-    t.decimal "default_quantity", precision: 10, scale: 3, default: "0.0", null: false
+    t.decimal "default_quantity", precision: 15, scale: 3, default: "0.0", null: false
     t.uuid "unit_id"
     t.integer "position", default: 0, null: false
     t.datetime "created_at", null: false
@@ -1944,7 +1946,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_25_180000) do
   create_table "supplier_ingredients", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "supplier_id", null: false
     t.uuid "ingredient_id", null: false
-    t.integer "price_cents", default: 0, null: false
+    t.decimal "price_cents", precision: 24, scale: 10, default: "0.0", null: false
     t.boolean "preferred", default: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
@@ -1958,7 +1960,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_25_180000) do
   create_table "supplier_price_histories", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "supplier_id", null: false
     t.uuid "ingredient_id", null: false
-    t.integer "price_cents", null: false
+    t.decimal "price_cents", precision: 24, scale: 10, null: false
     t.date "effective_date", null: false
     t.uuid "recorded_by_user_id"
     t.datetime "created_at", null: false
@@ -2122,6 +2124,21 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_25_180000) do
     t.index ["user_id"], name: "index_treasury_transfers_on_user_id"
   end
 
+  create_table "unit_rebase_runs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "company_id", null: false
+    t.uuid "user_id", null: false
+    t.string "status", default: "queued", null: false
+    t.jsonb "items", default: [], null: false
+    t.jsonb "results", default: [], null: false
+    t.datetime "started_at"
+    t.datetime "finished_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["company_id", "created_at"], name: "index_unit_rebase_runs_on_company_id_and_created_at"
+    t.index ["company_id"], name: "index_unit_rebase_runs_on_company_id"
+    t.index ["user_id"], name: "index_unit_rebase_runs_on_user_id"
+  end
+
   create_table "units", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "company_id", null: false
     t.string "name", null: false
@@ -2184,7 +2201,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_25_180000) do
     t.uuid "vendor_credit_note_id", null: false
     t.uuid "ingredient_id", null: false
     t.uuid "unit_id"
-    t.decimal "quantity", precision: 10, scale: 3, default: "0.0", null: false
+    t.decimal "quantity", precision: 15, scale: 3, default: "0.0", null: false
     t.integer "unit_price_cents", default: 0, null: false
     t.integer "line_total_cents", default: 0, null: false
     t.integer "position", default: 0, null: false
@@ -2227,7 +2244,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_25_180000) do
   create_table "vendor_invoice_lines", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "vendor_invoice_id", null: false
     t.uuid "ingredient_id", null: false
-    t.decimal "quantity", precision: 10, scale: 3, null: false
+    t.decimal "quantity", precision: 15, scale: 3, null: false
     t.integer "unit_price_cents", null: false
     t.date "expires_on"
     t.string "batch_reference"
@@ -2422,6 +2439,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_25_180000) do
   add_foreign_key "ingredients", "companies"
   add_foreign_key "ingredients", "ingredient_categories"
   add_foreign_key "ingredients", "units"
+  add_foreign_key "ingredients", "units", column: "count_unit_id"
   add_foreign_key "inventory_snapshots", "companies"
   add_foreign_key "journal_entries", "companies"
   add_foreign_key "journal_entries", "journal_entries", column: "reversal_of_id"
@@ -2625,6 +2643,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_25_180000) do
   add_foreign_key "treasury_transfers", "treasuries", column: "from_treasury_id"
   add_foreign_key "treasury_transfers", "treasuries", column: "to_treasury_id"
   add_foreign_key "treasury_transfers", "users"
+  add_foreign_key "unit_rebase_runs", "companies"
+  add_foreign_key "unit_rebase_runs", "users"
   add_foreign_key "units", "companies"
   add_foreign_key "user_locations", "locations"
   add_foreign_key "user_locations", "users"

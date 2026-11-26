@@ -12,9 +12,13 @@
       <h1 class="text-2xl font-bold tracking-tight text-gray-900"><%= t("inventory.unit_conversions.title") %></h1>
       <p class="text-gray-600 text-sm mt-1 max-w-3xl"><%= t("inventory.unit_conversions.description") %></p>
     </div>
+    <div class="flex flex-wrap gap-2">
+    <%= link_to t("inventory.units_setup.title"), admin_inventory_units_setup_index_path,
+          class: "inline-flex items-center text-sm font-semibold text-white bg-amber-600 hover:bg-amber-700 px-4 py-2.5 rounded-xl" %>
     <%= link_to t("inventory.unit_conversions.export_csv"),
           admin_inventory_unit_conversions_path(filter_params.merge(format: :csv)),
           class: "inline-flex items-center gap-1.5 text-sm font-semibold text-gray-700 border border-gray-300 bg-white hover:bg-gray-50 px-4 py-2.5 rounded-xl transition-colors" %>
+    </div>
   </div>
 
   <%= render "summary" %>

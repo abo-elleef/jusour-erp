@@ -181,7 +181,7 @@ RSpec.describe Inventory::RunManufacturingService do
 
     it "converts an alternate main-ingredient unit before deriving the batch count" do
       # Chicken's base unit is kg; add grams as an alternate (1 g = 0.001 kg).
-      chicken.ingredient_units.create!(unit: "g", base_units_per_unit: 0.001, company: Current.company)
+      chicken.ingredient_units.new(unit: "g", base_units_per_unit: 0.001, company: Current.company).tap { |iu| iu.save!(validate: false) } # legacy: smaller than the main unit
 
       # 12000 g = 12 kg base = 3 batches (chicken is 4 kg per batch).
       run = described_class.new(

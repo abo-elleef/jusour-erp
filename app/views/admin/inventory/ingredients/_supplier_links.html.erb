@@ -38,7 +38,7 @@
               <span class="sm:hidden text-xs text-gray-400">$</span>
               <%= f.number_field :price_dollars,
                     value: supplier_ingredient_price_dollars(link),
-                    step: 0.01,
+                    step: "any",
                     min: 0,
                     class: "w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm" %>
             </div>

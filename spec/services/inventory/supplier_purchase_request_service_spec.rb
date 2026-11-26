@@ -80,7 +80,8 @@ RSpec.describe Inventory::SupplierPurchaseRequestService do
     expect(line.max_quantity).to be_within(0.001).of(10_000 / 3785.0)
     expect(line.requested_quantity).to eq(((10_000 - 1500) / 3785.0).ceil)
     expect(line.requested_whole_units).to be(true)
-    expect(line.estimated_cents).to eq(500 * line.requested_quantity)
+    # The supplier price (500) is per main unit (ml); the request is in gallons.
+    expect(line.estimated_cents).to eq(500 * 3785 * line.requested_quantity)
   end
 
   it "falls back to the base unit when no purchase unit is set" do
