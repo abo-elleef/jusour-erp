@@ -6,6 +6,8 @@ import { Controller } from "@hotwired/stimulus"
 // (see .enter-next styles in tailwind/application.css), and only Enter ON that
 // button submits — the browser's own button activation does it.
 // Textareas keep Enter as a new line (addresses, notes); Tab still works as usual.
+// A field marked data-enter-next-skip is optional and stepped over (e.g. the cash
+// change calculator); Enter inside it goes straight to the submit button.
 export default class extends Controller {
   connect() {
     this.element.classList.add("enter-next")
@@ -30,7 +32,7 @@ export default class extends Controller {
 
   fields() {
     return [...this.element.querySelectorAll("input, select, textarea")].filter((el) =>
-      !el.disabled && !el.readOnly && el.type !== "hidden" &&
+      !el.disabled && !el.readOnly && el.type !== "hidden" && !el.hasAttribute("data-enter-next-skip") &&
       !el.matches("[type=submit], [type=button], [type=image]") &&
       el.getClientRects().length > 0
     )
