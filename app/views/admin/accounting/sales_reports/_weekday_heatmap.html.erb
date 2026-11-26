@@ -6,12 +6,14 @@
 <% scope = "accounting.sales_reports" %>
 <% day_names = t("date.day_names") %>
 <% if heatmap[:hours].empty? %>
-  <p class="text-sm text-gray-500 py-6 text-center"><%= t("#{scope}.heatmap_empty") %></p>
+  <p class="text-sm text-gray-500 py-6 text-center"><%= t(heatmap[:item] ? "#{scope}.heatmap_empty_item" : "#{scope}.heatmap_empty") %></p>
 <% else %>
   <div data-controller="tabs" data-tabs-storage-key-value="sales-report-heatmap-metric" data-testid="weekday-heatmap">
     <div class="flex justify-end mb-3">
       <div class="flex rounded-xl bg-gray-100 p-1 text-xs font-semibold">
-        <% [["orders", t("#{scope}.heatmap_orders")], ["sales", t("#{scope}.heatmap_sales")]].each do |name, label| %>
+        <%# With an item picked the cells count its units and its net revenue. %>
+        <% [["orders", t(heatmap[:item] ? "#{scope}.heatmap_units" : "#{scope}.heatmap_orders")],
+            ["sales", t(heatmap[:item] ? "#{scope}.heatmap_item_sales" : "#{scope}.heatmap_sales")]].each do |name, label| %>
           <button type="button" class="px-3 py-1 rounded-lg border-b-2 border-transparent text-gray-500"
                   data-tabs-target="tab" data-action="tabs#switch" data-tabs-name-param="<%= name %>"><%= label %></button>
         <% end %>
@@ -49,7 +51,7 @@
                   <% alpha = max.positive? ? (value / max) : 0 %>
                   <td class="px-1 py-2 text-center tabular-nums rounded-md <%= alpha > 0.55 ? 'text-white font-semibold' : 'text-gray-700' %>"
                       style="text-align: center; background-color: <%= value.positive? ? "rgba(217, 119, 6, #{(0.08 + alpha * 0.87).round(2)})" : '#f9fafb' %>"
-                      title="<%= t("#{scope}.heatmap_cell", day: day_names[row[:wday]], hour: hour_range_label(cell[:hour]),
+                      title="<%= t(heatmap[:item] ? "#{scope}.heatmap_cell_item" : "#{scope}.heatmap_cell", day: day_names[row[:wday]], hour: hour_range_label(cell[:hour]),
                                    orders: number_with_precision(cell[:avg_count], precision: 1, strip_insignificant_zeros: true),
                                    sales: format_amount(cell[:avg_sales_cents].round), total: cell[:count], days: row[:days]) %>">
                     <%= value.positive? ? show.call(value) : "" %>

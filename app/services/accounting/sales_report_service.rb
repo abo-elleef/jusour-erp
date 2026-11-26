@@ -226,6 +226,42 @@ module Accounting
         .to_h { |d, h, count, sales| [[d, h], { count: count.to_i, sales_cents: sales.to_i }] }
     end
 
+    public
+
+    # The same weekday × hour grid for one menu item, for the heatmap's item
+    # picker: { [wday, hour] => { count: units, sales_cents: net, orders: } }.
+    # Day and hour are placed exactly as in #weekday_hour_distribution (the
+    # order's branch business day, the hour it was placed). Net is the line's
+    # menu price less its promo discount, as in the items table.
+    # choice: [group name, choice name] keeps only lines sold with that choice,
+    # matched by names as #modifier_breakdown groups them.
+    def item_weekday_hour_distribution(menu_item_id, choice: nil)
+      zone = connection_quote(Time.zone.tzinfo.identifier)
+      wday = "EXTRACT(DOW FROM orders.business_date)::int"
+      hour = "EXTRACT(HOUR FROM (orders.placed_at AT TIME ZONE 'UTC') AT TIME ZONE #{zone})::int"
+      scope = OrderItem.joins(:order)
+        .where(order_id: completed_orders.where.not(placed_at: nil).select(:id))
+        .where(menu_item_id: menu_item_id)
+      if choice
+        group_name, choice_name = choice
+        scope = scope.where(<<~SQL.squish, group_name, choice_name)
+          EXISTS (SELECT 1 FROM order_item_modifiers
+                  JOIN modifiers ON modifiers.id = order_item_modifiers.modifier_id
+                  JOIN modifier_groups ON modifier_groups.id = modifiers.modifier_group_id
+                  WHERE order_item_modifiers.order_item_id = order_items.id
+                    AND modifier_groups.name = ? AND order_item_modifiers.name = ?)
+        SQL
+      end
+      scope.group(Arel.sql(wday), Arel.sql(hour))
+        .pluck(Arel.sql(wday), Arel.sql(hour),
+               Arel.sql("SUM(order_items.quantity)"),
+               Arel.sql("SUM(#{RevenueCalculator::ORDER_ITEM_LINE_REVENUE}) - SUM(#{RevenueCalculator::ORDER_ITEM_PROMO_DISCOUNT})"),
+               Arel.sql("COUNT(DISTINCT order_items.order_id)"))
+        .to_h { |d, h, units, net, orders| [[d, h], { count: units.to_i, sales_cents: net.to_i, orders: orders.to_i }] }
+    end
+
+    private
+
     def connection_quote(value) = Order.connection.quote(value)
 
     # Per business day, every day of the range present (zero when nothing sold).
