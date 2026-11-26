@@ -1,7 +1,8 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["tipInput", "tipHidden", "terminalStatus", "deliveryFee", "deliveryArea", "due", "amount"]
+  static targets = ["tipInput", "tipHidden", "terminalStatus", "deliveryFee", "deliveryArea", "due", "amount",
+    "cashAmount", "received", "change", "changeAmount", "short", "shortAmount"]
   static values = { orderTotal: Number, baseDue: Number, dueTemplate: String }
 
   // Runs for any of the payment forms (submit events bubble to the modal root).
@@ -52,6 +53,33 @@ export default class extends Controller {
       const formatted = pounds.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
       this.dueTarget.textContent = this.dueTemplateValue.replace("__N__", formatted)
     }
+    this.updateChange()
+  }
+
+  // Change calculator for cash: what the customer handed over minus the cash
+  // amount being paid. Display only — the received box has no name, so it is
+  // never submitted and the stored payment stays the cash amount.
+  updateChange() {
+    if (!this.hasReceivedTarget || !this.hasCashAmountTarget) return
+    const received = this.toCents(this.receivedTarget.value)
+    const paying = this.toCents(this.cashAmountTarget.value)
+    const showChange = received !== null && paying !== null && received >= paying
+    const showShort = received !== null && paying !== null && received < paying
+    this.changeTarget.classList.toggle("hidden", !showChange)
+    this.shortTarget.classList.toggle("hidden", !showShort)
+    if (showChange) this.changeAmountTarget.textContent = this.formatCents(received - paying)
+    if (showShort) this.shortAmountTarget.textContent = this.formatCents(paying - received)
+  }
+
+  toCents(value) {
+    const text = String(value || "").trim()
+    if (text === "") return null
+    const pounds = parseFloat(text)
+    return Number.isFinite(pounds) && pounds >= 0 ? Math.round(pounds * 100) : null
+  }
+
+  formatCents(cents) {
+    return (cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   }
 
   setTip(event) {
