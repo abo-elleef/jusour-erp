@@ -3,6 +3,12 @@
 # An alternate unit an ingredient can be measured in (e.g. a gallon for an
 # ingredient stocked in ml). `base_units_per_unit` is how many of the
 # ingredient's base unit one of this unit equals — "1 <unit> = N <base unit>".
+#
+# The main (base) unit is always the smallest one, so N is never below 1: a bag
+# of 12 is "1 كيس = 12 قطعة", never "1 قطعة = 0.0833 كيس". Recipes and sales
+# then take whole main units and nothing is lost to rounding at any volume.
+# Rows from before this rule are kept readable until the units setup page
+# converts their ingredient; the rule applies whenever a factor is set.
 class IngredientUnit < ApplicationRecord
   include Tenantable
   include UnitReferenced
@@ -13,6 +19,7 @@ class IngredientUnit < ApplicationRecord
   validates :unit_id, uniqueness: { scope: :ingredient_id }
   validates :base_units_per_unit, numericality: { greater_than: 0 }
   validate :unit_differs_from_base
+  validate :not_smaller_than_main_unit, if: -> { new_record? || will_save_change_to_base_units_per_unit? }
   validate :unit_belongs_to_company
 
   before_save  :clear_other_purchase_units, if: :purchase_unit?
@@ -61,6 +68,12 @@ class IngredientUnit < ApplicationRecord
 
   def clear_other_purchase_units
     ingredient.ingredient_units.where.not(id: id).update_all(purchase_unit: false)
+  end
+
+  def not_smaller_than_main_unit
+    return if base_units_per_unit.blank? || base_units_per_unit.to_d >= 1
+
+    errors.add(:base_units_per_unit, :smaller_than_main_unit)
   end
 
   def unit_differs_from_base

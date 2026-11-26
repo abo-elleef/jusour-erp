@@ -6,7 +6,7 @@
 <%# Standard cost (cost_per_unit_cents, per base unit) for each unit a product
     sells in, so the line can warn when its price falls below cost. Products
     without a cost are left out — no warning against a blank cost. %>
-<% unit_costs = @ingredients.select { |i| i.cost_per_unit_cents.to_i.positive? }.to_h do |i|
+<% unit_costs = @ingredients.select { |i| i.cost_per_unit_cents.to_d.positive? }.to_h do |i|
      [i.id, i.available_units.to_h { |u| [u, ((i.cost_per_unit_cents * (i.base_units_per(u) || 1)) / 100.0).round(2)] }]
    end %>
 

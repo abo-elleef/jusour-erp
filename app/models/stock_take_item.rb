@@ -26,7 +26,7 @@ class StockTakeItem < ApplicationRecord
 
   # Location WAC (or fallback). Pass +location_cost+ from a preloaded map to avoid N+1.
   def unit_cost_cents(location_cost: nil)
-    return location_cost.to_i unless location_cost.nil?
+    return location_cost.to_d unless location_cost.nil?
 
     Inventory::LocationUnitCost.call(ingredient: ingredient, location: stock_take.location)
   end

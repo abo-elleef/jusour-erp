@@ -46,10 +46,17 @@ RSpec.describe "Ingredient cost-per-unit param handling", type: :request do
     expect(ingredient.cost_per_unit_cents).to eq(0)
   end
 
-  it "rounds sub-cent input rather than truncating" do
+  it "keeps the exact cost when the form sends back the 6-decimal figure it showed" do
+    ingredient.update_columns(cost_per_unit_cents: BigDecimal("916.6666666667"))
+    update_with(cost_per_unit_dollars: "9.166667", name: "Tomatoes (vine)")
+
+    expect(ingredient.cost_per_unit_cents).to eq(BigDecimal("916.6666666667"))
+  end
+
+  it "keeps sub-cent input (a gram can cost a fraction of a piastre)" do
     update_with(cost_per_unit_dollars: "1.005")
 
-    expect(ingredient.cost_per_unit_cents).to eq(101)
+    expect(ingredient.cost_per_unit_cents).to eq(BigDecimal("100.5"))
   end
 
   it "defaults a new ingredient with no cost field to zero" do

@@ -402,7 +402,7 @@ module Admin
         @locations = Location.active.ordered
         @ingredients = location_scoped_ingredients
         @ingredient_available_units = @ingredients.to_h do |i|
-          [i.id, i.available_units.map { |u| [helpers.ingredient_unit_label(u), u] }]
+          [i.id, i.units_starting_with(i.default_count_unit).map { |u| [helpers.ingredient_unit_label(u), u] }]
         end
         @transfer_templates = StockTransferTemplate.active.ordered.includes(:stock_transfer_template_lines)
         # Ensure association lines used by the form have categories loaded for grouping.
@@ -421,7 +421,7 @@ module Admin
       # later restriction), and the model validation is what actually blocks
       # saving a genuinely disallowed ingredient.
       def location_scoped_ingredients
-        scope = Ingredient.active.includes(:ingredient_category, :ingredient_units).order(:name)
+        scope = Ingredient.active.includes(:ingredient_category, :unit_ref, :count_unit_ref, ingredient_units: :unit_ref).order(:name)
         from = @stock_transfer.from_location
         to = @stock_transfer.to_location
         return scope if from.blank? || to.blank?

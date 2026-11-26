@@ -9,7 +9,7 @@ RSpec.describe "Modifier recipes in an alternate unit", type: :model do
   let(:ball) do
     ing = Ingredient.create!(name: "Beef ball", ingredient_category: category, unit: "kg",
       reorder_threshold: 1, cost_per_unit_cents: 2000, quantity_on_hand: 0, company: Current.company)
-    ing.ingredient_units.create!(unit: "pieces", base_units_per_unit: 0.05, company: Current.company)
+    ing.ingredient_units.new(unit: "pieces", base_units_per_unit: 0.05, company: Current.company).tap { |iu| iu.save!(validate: false) } # legacy: smaller than the main unit
     ing
   end
   let(:menu_item) { create(:menu_item) }

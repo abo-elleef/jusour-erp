@@ -14,7 +14,7 @@ module Inventory
       return {} if ingredients.empty?
 
       if location.blank?
-        return ingredients.to_h { |ing| [ing.id, ing.cost_per_unit_cents.to_i] }
+        return ingredients.to_h { |ing| [ing.id, Inventory::UnitCost.of(ing.cost_per_unit_cents)] }
       end
 
       ids = ingredients.map(&:id)
@@ -43,7 +43,7 @@ module Inventory
 
       return history_price unless history_price.nil?
 
-      ingredient.cost_per_unit_cents.to_i
+      Inventory::UnitCost.of(ingredient.cost_per_unit_cents)
     end
     private_class_method :resolve
 
@@ -56,12 +56,12 @@ module Inventory
         next if qty <= 0
 
         total_qty += qty
-        total_value += qty * batch.cost_per_unit_cents.to_i
+        total_value += qty * batch.cost_per_unit_cents.to_d
       end
 
       return nil if total_qty.zero?
 
-      (total_value / total_qty).round
+      Inventory::UnitCost.round(total_value / total_qty)
     end
     private_class_method :weighted_average_cents
 
@@ -72,7 +72,7 @@ module Inventory
         .select(:ingredient_id, :price_cents)
 
       rows.each_with_object({}) do |row, memo|
-        memo[row.ingredient_id] ||= row.price_cents.to_i
+        memo[row.ingredient_id] ||= Inventory::UnitCost.of(row.price_cents)
       end
     end
     private_class_method :latest_supplier_prices

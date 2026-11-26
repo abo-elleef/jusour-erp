@@ -58,7 +58,7 @@ module UnitConversionsHelper
   # What one alternate unit costs, from the ingredient's kept unit cost — a
   # wrong factor usually shows up here first ("a carton of oil costs 4?").
   def unit_conversion_cost(row)
-    format_amount((row.ingredient.cost_per_unit_cents.to_i * row.factor).round)
+    format_amount((row.ingredient.cost_per_unit_cents.to_d * row.factor).round)
   end
 
   # Stock on hand expressed in the alternate unit, so the number can be held up

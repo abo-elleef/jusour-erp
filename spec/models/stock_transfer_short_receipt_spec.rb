@@ -122,8 +122,10 @@ RSpec.describe "Stock transfer with a short receipt", type: :model do
 
     out = StockAdjustment.find_by(stock_transfer: transfer, adjustment_type: "transfer_out")
     arrived = StockAdjustment.find_by(stock_transfer: transfer, adjustment_type: "transfer_in")
-    # FIFO: 10 x 100 + 14 x 300 = 5200 / 24
-    expect(out.unit_cost_cents).to eq(217)
-    expect(arrived.unit_cost_cents).to eq(217)
+    # FIFO: 10 x 100 + 14 x 300 = 5200 / 24 = 216.6666666667 — kept exact per unit,
+    # so the value moved is 5200 (not 24 x 217 = 5208).
+    expect(out.unit_cost_cents).to eq(BigDecimal("216.6666666667"))
+    expect(arrived.unit_cost_cents).to eq(out.unit_cost_cents)
+    expect((24 * out.unit_cost_cents).round).to eq(5200)
   end
 end

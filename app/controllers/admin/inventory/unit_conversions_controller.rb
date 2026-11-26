@@ -207,7 +207,7 @@ module Admin
               row.factor.to_s("F"), row.expected&.round(6)&.to_s("F"),
               t("inventory.unit_conversions.status.#{row.status}"),
               helpers.unit_conversion_reason_text(row),
-              (row.ingredient.cost_per_unit_cents.to_i * row.factor / 100).round(2).to_s("F"),
+              (row.ingredient.cost_per_unit_cents.to_d * row.factor / 100).round(2).to_s("F"),
               (row.ingredient.quantity_on_hand.to_d / row.factor).round(3).to_s("F")
             ]
           end

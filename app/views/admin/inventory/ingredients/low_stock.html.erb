@@ -23,7 +23,7 @@
                 <%= link_to ingredient.name, admin_inventory_ingredient_path(ingredient), class: "text-blue-600 hover:underline" %>
                 <span class="text-xs text-gray-500 block"><%= ingredient.ingredient_category.name %></span>
               </td>
-              <td class="p-3 font-medium text-red-700"><%= ingredient.quantity_on_hand %> <%= ingredient_unit_label(ingredient.unit) %></td>
+              <td class="p-3 font-medium text-red-700"><%= format_stock(ingredient, ingredient.quantity_on_hand) %></td>
               <td class="p-3 text-gray-600"><%= ingredient.reorder_threshold %> <%= ingredient_unit_label(ingredient.unit) %></td>
               <td class="p-3 text-right">
                 <% if can_manage_inventory_stock? %>

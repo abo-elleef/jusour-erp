@@ -45,7 +45,7 @@ module Inventory
       batches = @shipment.stock_batches.includes(:ingredient).to_a
       pool = @shipment.total_costs_cents
 
-      base_for = ->(b) { (b.provisional_cost_per_unit_cents || b.cost_per_unit_cents).to_i }
+      base_for = ->(b) { Inventory::UnitCost.of(b.provisional_cost_per_unit_cents || b.cost_per_unit_cents) }
       value_for = ->(b) { b.quantity_received.to_d * base_for.call(b) }
 
       overridden = batches.select { |b| @overrides.key?(b.id) }
@@ -66,7 +66,7 @@ module Inventory
           end
 
         qty = batch.quantity_received.to_d
-        landed_unit = qty.nonzero? ? (allocated.to_d / qty).round : 0
+        landed_unit = qty.nonzero? ? Inventory::UnitCost.round(allocated.to_d / qty) : 0
 
         Row.new(
           batch: batch, ingredient: batch.ingredient, quantity: qty,

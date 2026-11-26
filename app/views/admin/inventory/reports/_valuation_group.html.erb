@@ -41,10 +41,10 @@
           <%# A zero or negative unit cost silently contributes nothing (or would
               contribute a credit) to the total, so flag the cost cell rather than
               letting the row read as a legitimate 0.00. %>
-          <% cost_cents = ingredient.cost_per_unit_cents.to_i %>
+          <% cost_cents = ingredient.cost_per_unit_cents.to_d %>
           <% cost_issue = cost_cents <= 0 %>
           <% lic = last_invoice_costs[ingredient] %>
-          <% invoiced_cents = lic&.unit_cost_cents.to_i %>
+          <% invoiced_cents = lic&.unit_cost_cents.to_d %>
           <% cost_matches = lic && invoiced_cents == cost_cents %>
           <% cost_differs = lic && invoiced_cents != cost_cents %>
           <tr id="ingredient-<%= ingredient.id %>" class="hover:bg-gray-100 transition-colors <%= "bg-amber-50/60" if cost_issue %>">

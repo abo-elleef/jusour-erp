@@ -357,20 +357,20 @@ module Admin
       def load_form_data
         @suppliers = Supplier.active.order(:name)
         @locations = Location.active.ordered
-        @ingredients = Ingredient.active.includes(:ingredient_units, :supplier_ingredients).order(:name)
+        @ingredients = Ingredient.active.includes(:unit_ref, :count_unit_ref, :supplier_ingredients, ingredient_units: :unit_ref).order(:name)
         @treasuries = Treasury.active.payable.visible_to(current_user).ordered
         @freight_expense = @vendor_invoice.freight_expense if @vendor_invoice.persisted?
         @ingredient_available_units = @ingredients.to_h do |i|
-          [i.id, i.available_units.map { |u| [helpers.ingredient_unit_label(u), u] }]
+          [i.id, i.units_starting_with(i.default_count_unit).map { |u| [helpers.ingredient_unit_label(u), u] }]
         end
         @ingredient_shelf_life_days = @ingredients.each_with_object({}) do |ingredient, map|
           map[ingredient.id] = ingredient.shelf_life_days if ingredient.shelf_life_days.present?
         end
         @ingredient_unit_price_dollars = @ingredients.each_with_object({}) do |ingredient, map|
-          cents = ingredient.cost_per_unit_cents.to_i
+          cents = ingredient.cost_per_unit_cents.to_d
           next if cents.zero?
 
-          map[ingredient.id] = (cents.to_d / 100).round(2)
+          map[ingredient.id] = (cents.to_d / 100).round(12)
         end
       end
 

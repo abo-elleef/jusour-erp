@@ -88,7 +88,7 @@ module Inventory
       fallback = todays_average(pending)
       costs = {}
       pending.each do |ingredient_id, location_id|
-        replay(ingredient_id, location_id, fallback.dig(location_id, ingredient_id).to_i, costs)
+        replay(ingredient_id, location_id, fallback.dig(location_id, ingredient_id).to_d, costs)
       end
 
       costs.group_by(&:last).each do |cost, rows|
@@ -111,8 +111,9 @@ module Inventory
         .order(:created_at, :id).pluck(:id, :quantity_delta, :unit_cost_cents)
         .each do |id, delta, cost|
           delta = delta.to_d
+          cost = cost&.to_d
           if cost.nil?
-            cost = (qty.positive? ? value / qty : last_avg || fallback_cents).round
+            cost = Inventory::UnitCost.round(qty.positive? ? value / qty : last_avg || fallback_cents)
             costs[id] = cost
           end
 

@@ -1,0 +1,65 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe "Units setup page", type: :request do
+  include Devise::Test::IntegrationHelpers
+  include ActiveJob::TestHelper
+
+  let(:company) { Current.company }
+  let(:owner) { create(:user, :owner, company: company) }
+  let(:category) { IngredientCategory.create!(name: "Bread", position: 1, company: company) }
+  let(:bag) { Unit.create!(name: "كيس عيش * ١٢", company: company) }
+  let!(:bread) do
+    Ingredient.create!(name: "Bun", ingredient_category: category, unit: bag,
+      reorder_threshold: 1, cost_per_unit_cents: 11_000, quantity_on_hand: 5, company: company)
+  end
+  let(:piece) { Unit.find_by!(company: company, name: "pieces") }
+
+  before { sign_in owner }
+
+  it "lists the ingredient with the piece and the pack count from its name" do
+    get admin_inventory_units_setup_index_path
+
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include("Bun")
+    expect(response.body).to include(%(name="rows[#{bread.id}][per_old_unit]"))
+    expect(response.body).to match(/value="12"/)
+  end
+
+  it "converts the ticked ingredients in the background" do
+    perform_enqueued_jobs do
+      post admin_inventory_units_setup_index_path, params: {
+        rows: { bread.id => { approve: "1", unit: piece.id, per_old_unit: "١٢" } }
+      }
+    end
+
+    expect(response).to redirect_to(admin_inventory_units_setup_index_path(run: UnitRebaseRun.last.id))
+    run = UnitRebaseRun.last
+    expect(run.status).to eq("done")
+    expect(run.results.sole).to include("ok" => true, "to" => "pieces")
+    bread.reload
+    expect(bread.unit).to eq("pieces")
+    expect(bread.quantity_on_hand).to eq(60)
+  end
+
+  it "refuses while a cash drawer is open" do
+    open_scope = instance_double(ActiveRecord::Relation, exists?: true, count: 1)
+    allow(CashDrawerSession).to receive(:open).and_return(open_scope)
+
+    post admin_inventory_units_setup_index_path, params: {
+      rows: { bread.id => { approve: "1", unit: piece.id, per_old_unit: "12" } }
+    }
+
+    expect(UnitRebaseRun.count).to eq(0)
+    expect(bread.reload.unit).to eq("كيس عيش * ١٢")
+  end
+
+  it "skips rows that are not ticked" do
+    post admin_inventory_units_setup_index_path, params: {
+      rows: { bread.id => { approve: "0", unit: piece.id, per_old_unit: "12" } }
+    }
+
+    expect(UnitRebaseRun.count).to eq(0)
+  end
+end

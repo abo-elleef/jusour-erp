@@ -89,6 +89,13 @@ module Inventory
       rows.select(&:check?)
     end
 
+    # The count a pack is named after ("كيس عيش * ١٢" → 12), or nil.
+    def pack_count_of(name) = pack_count(name)
+
+    # The measure a name is or states ("جالون ٣ كيلو" → 3000 g), or nil:
+    # { dimension: :mass | :volume, amount: <grams or ml>, exact: bool }.
+    def physical_size_of(name) = physical_size(name)
+
     private
 
     def build_row(ingredient_unit)

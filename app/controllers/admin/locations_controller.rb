@@ -12,7 +12,7 @@ module Admin
     def show
       authorize @location
       @ingredient_locations = @location.ingredient_locations
-        .includes(ingredient: :ingredient_category)
+        .includes(ingredient: [:ingredient_category, :unit_ref, :count_unit_ref, { ingredient_units: :unit_ref }])
         .joins(ingredient: :ingredient_category)
         .order("ingredient_categories.position ASC, ingredients.name ASC")
       @location_menu_items = @location.location_menu_items

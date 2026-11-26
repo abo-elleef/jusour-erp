@@ -155,7 +155,7 @@ module Admin
             ["", "", t("inventory.reports.item_card.opening"), "", "", "", csv_qty(t_.opening_qty), "", "", "", "", ""]
           ]
           @movements.each do |adj|
-            value = (adj.quantity_delta.abs * adj.unit_cost_cents.to_i).round
+            value = (adj.quantity_delta.abs * adj.unit_cost_cents.to_d).round
             rows << [adj.created_at.strftime("%Y-%m-%d %H:%M"), adj.location&.name,
                      helpers.inventory_adjustment_type_label(adj.adjustment_type), adj.reason_notes,
                      adj.quantity_delta.positive? ? csv_qty(adj.quantity_delta) : "",

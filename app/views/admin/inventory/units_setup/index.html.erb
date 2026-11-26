@@ -1,0 +1,176 @@
+<% content_for :title, t("inventory.units_setup.title") %>
+<% editable = can_manage_inventory_settings? %>
+<% basis_chip = { "smaller_unit" => "bg-sky-50 text-sky-800 border-sky-200", "pack" => "bg-emerald-50 text-emerald-800 border-emerald-200",
+                  "measure" => "bg-violet-50 text-violet-800 border-violet-200", "unknown_size" => "bg-red-50 text-red-800 border-red-200" } %>
+
+<div class="max-w-full">
+  <div class="flex flex-wrap justify-between items-start gap-4 mb-6">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight text-gray-900"><%= t("inventory.units_setup.title") %></h1>
+      <p class="text-gray-600 text-sm mt-1 max-w-3xl"><%= t("inventory.units_setup.description") %></p>
+    </div>
+    <%= link_to t("inventory.units_setup.conversions_link"), admin_inventory_unit_conversions_path,
+          class: "inline-flex items-center text-sm font-semibold text-gray-700 border border-gray-300 bg-white hover:bg-gray-50 px-4 py-2.5 rounded-xl" %>
+  </div>
+
+  <%# ── Recent runs ─────────────────────────────────────────────────── %>
+  <% @runs.each do |run| %>
+    <div id="unit-rebase-run-<%= run.id %>" class="rounded-xl border px-4 py-3 mb-3 text-sm <%= run.finished? ? (run.failed_count.zero? && run.status == "done" ? "border-emerald-200 bg-emerald-50" : "border-amber-200 bg-amber-50") : "border-sky-200 bg-sky-50" %>">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="font-semibold"><%= t("inventory.units_setup.run.status_#{run.status}") %></span>
+        <span class="text-gray-600"><%= t("inventory.units_setup.run.summary", count: run.items.size, done: run.done_count, failed: run.failed_count) %></span>
+        <span class="text-gray-500 text-xs"><%= run.user&.name %> · <%= l(run.created_at, format: :short) %></span>
+        <% unless run.finished? %>
+          <%= link_to t("inventory.units_setup.run.refresh"), admin_inventory_units_setup_index_path(need: @need), class: "text-xs font-semibold underline" %>
+        <% end %>
+      </div>
+      <% failures = run.results.reject { |r| r["ok"] } %>
+      <% if failures.any? %>
+        <ul class="mt-2 list-disc ps-5 text-amber-900">
+          <% failures.each do |r| %>
+            <li><span class="font-medium"><%= r["name"] %></span>: <%= r["error"] %></li>
+          <% end %>
+        </ul>
+      <% end %>
+    </div>
+  <% end %>
+
+  <% if @open_drawers.positive? %>
+    <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 mb-4 text-sm text-red-800">
+      <%= t("inventory.units_setup.drawers_open", count: @open_drawers) %>
+    </div>
+  <% end %>
+
+  <%# ── Needed / optional switch ───────────────────────────────────── %>
+  <div class="flex flex-wrap gap-2 mb-4">
+    <% Admin::Inventory::UnitsSetupController::NEEDS.each do |need| %>
+      <% count = need == "all" ? @counts.values.sum : @counts[need] %>
+      <%= link_to admin_inventory_units_setup_index_path(need: need),
+            class: "px-3.5 py-2 rounded-xl text-sm font-semibold border #{@need == need ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'}" do %>
+        <%= t("inventory.units_setup.need.#{need}") %> <span class="opacity-70 tabular-nums"><%= count %></span>
+      <% end %>
+    <% end %>
+  </div>
+  <p class="text-xs text-gray-500 mb-4 max-w-3xl"><%= t("inventory.units_setup.need_hint.#{@need}") %></p>
+
+  <% if @proposals.empty? %>
+    <div class="rounded-2xl border border-gray-200 bg-white p-12 text-center text-gray-400 text-sm"><%= t("inventory.units_setup.empty") %></div>
+  <% else %>
+    <%= form_with url: admin_inventory_units_setup_index_path, method: :post,
+          data: { turbo_confirm: t("inventory.units_setup.confirm") } do %>
+      <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="border-b border-gray-100 bg-gray-50/80 text-xs font-semibold text-gray-500 uppercase tracking-wide">
+              <tr>
+                <th class="p-3 ps-5 w-10"></th>
+                <th class="p-3" style="text-align: start"><%= t("inventory.units_setup.col.ingredient") %></th>
+                <th class="p-3" style="text-align: start"><%= t("inventory.units_setup.col.now") %></th>
+                <th class="p-3" style="text-align: start"><%= t("inventory.units_setup.col.new_main") %></th>
+                <th class="p-3" style="text-align: start"><%= t("inventory.units_setup.col.after") %></th>
+                <th class="p-3 pe-5" style="text-align: start"><%= t("inventory.units_setup.col.check") %></th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100 table-zebra">
+              <% @proposals.each do |p| %>
+                <% ing = p.ingredient %>
+                <% old_label = ingredient_unit_label(ing.unit) %>
+                <% new_label = p.new_unit ? ingredient_unit_label(p.new_unit.name) : nil %>
+                <% n = p.per_old_unit %>
+                <tr class="align-top hover:bg-gray-50 <%= 'bg-red-50/40' if p.preview && !p.preview.ok? %>">
+                  <td class="p-3 ps-5">
+                    <% if editable %>
+                      <%= check_box_tag "rows[#{ing.id}][approve]", "1", p.needed? && p.ready? && !p.rate_mismatch?,
+                            id: "approve_#{ing.id}", class: "rounded border-gray-300 text-amber-600 focus:ring-amber-500" %>
+                    <% end %>
+                  </td>
+                  <td class="p-3">
+                    <%= link_to ing.name, admin_inventory_ingredient_path(ing), class: "font-semibold text-gray-900 hover:text-amber-700" %>
+                    <div class="text-xs text-gray-400 mt-0.5"><%= ing.code %><%= " · #{ing.ingredient_category.name}" if ing.ingredient_category %></div>
+                    <span class="inline-block mt-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border <%= basis_chip[p.basis.to_s] %>">
+                      <%= t("inventory.units_setup.basis.#{p.basis}") %>
+                    </span>
+                  </td>
+                  <td class="p-3 text-gray-700">
+                    <div class="font-medium"><%= t("inventory.units_setup.main_is", unit: old_label) %></div>
+                    <% ing.ingredient_units.each do |iu| %>
+                      <div class="text-xs <%= iu.base_units_per_unit.to_d < 1 ? 'text-red-700' : 'text-gray-500' %> whitespace-nowrap">
+                        1 <%= ingredient_unit_label(iu.unit) %> = <%= format_stock_number(iu.base_units_per_unit) %> <%= old_label %>
+                      </div>
+                    <% end %>
+                    <div class="text-xs text-gray-500 mt-1 tabular-nums"><%= t("inventory.units_setup.stock", stock: format_stock(ing, ing.quantity_on_hand)) %></div>
+                  </td>
+                  <td class="p-3">
+                    <% if editable %>
+                      <div class="flex flex-wrap items-center gap-1.5 whitespace-nowrap">
+                        <span class="text-xs text-gray-500">1 <%= old_label %> =</span>
+                        <%= text_field_tag "rows[#{ing.id}][per_old_unit]", n&.to_s("F")&.sub(/\.0\z/, ""),
+                              inputmode: "decimal", id: "n_#{ing.id}",
+                              data: { controller: "arabic-numerals", action: "input->arabic-numerals#normalize" },
+                              class: "w-24 border border-gray-300 rounded-lg px-2 py-1.5 text-sm text-end tabular-nums" %>
+                        <%= select_tag "rows[#{ing.id}][unit]",
+                              options_for_select(
+                                (p.new_unit && !p.new_unit.persisted? ? [[t("inventory.units_setup.new_unit", unit: ingredient_unit_label(p.new_unit.name)), "new:#{p.new_unit.name}"]] : []) +
+                                  @units.map { |u| [ingredient_unit_label(u.name), u.id] },
+                                p.new_unit&.persisted? ? p.new_unit.id : (p.new_unit ? "new:#{p.new_unit.name}" : nil)
+                              ),
+                              include_blank: p.new_unit.nil?, id: "unit_#{ing.id}",
+                              class: "border border-gray-300 rounded-lg px-2 py-1.5 text-sm max-w-[11rem]" %>
+                      </div>
+                    <% else %>
+                      <span class="whitespace-nowrap">1 <%= old_label %> = <%= n ? format_stock_number(n) : "?" %> <%= new_label %></span>
+                    <% end %>
+                    <% if p.rate_mismatch? %>
+                      <p class="text-xs text-amber-800 mt-1.5 max-w-xs">
+                        <%= t("inventory.units_setup.rate_mismatch", names: format_stock_number(n), rate: format_stock_number(p.rate_says), unit: new_label) %>
+                      </p>
+                    <% end %>
+                    <% if p.basis == :unknown_size %>
+                      <p class="text-xs text-red-700 mt-1.5 max-w-xs"><%= t("inventory.units_setup.unknown_size", unit: old_label) %></p>
+                    <% end %>
+                  </td>
+                  <td class="p-3 text-gray-700 tabular-nums">
+                    <% if n && new_label %>
+                      <div class="whitespace-nowrap"><%= format_stock_number(ing.quantity_on_hand.to_d * n) %> <%= new_label %></div>
+                      <div class="text-xs text-gray-500 whitespace-nowrap">
+                        <%= t("inventory.units_setup.cost_after", cost: format_amount(ing.cost_per_unit_cents.to_d / n), unit: new_label) %>
+                      </div>
+                    <% else %>
+                      <span class="text-gray-400"><%= t("accounting.shared.em_dash") %></span>
+                    <% end %>
+                  </td>
+                  <td class="p-3 pe-5 text-xs">
+                    <% pv = p.preview %>
+                    <% if pv.nil? %>
+                      <span class="text-gray-400"><%= t("accounting.shared.em_dash") %></span>
+                    <% elsif !pv.ok? %>
+                      <span class="text-red-700 font-medium"><%= pv.error %></span>
+                    <% else %>
+                      <div class="text-gray-600"><%= t("inventory.units_setup.recipe_lines", count: pv.line_changes.size) %></div>
+                      <% pv.line_changes.first(3).each do |c| %>
+                        <div class="text-gray-500 whitespace-nowrap">
+                          <%= format_stock_number(c[:from]) %> → <span class="<%= 'text-amber-700 font-semibold' if c[:to] != c[:exact] %>"><%= format_stock_number(c[:to]) %> <%= new_label %></span>
+                        </div>
+                      <% end %>
+                      <% if pv.snaps.any? %>
+                        <div class="text-amber-700 mt-0.5"><%= t("inventory.units_setup.snaps", count: pv.snaps.size) %></div>
+                      <% end %>
+                    <% end %>
+                  </td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <% if editable %>
+        <div class="flex flex-wrap items-center justify-between gap-3 mt-4">
+          <p class="text-xs text-gray-500 max-w-2xl"><%= t("inventory.units_setup.submit_hint") %></p>
+          <%= submit_tag t("inventory.units_setup.submit"), disabled: @open_drawers.positive?,
+                class: "bg-amber-600 hover:bg-amber-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-semibold px-5 py-2.5 rounded-xl cursor-pointer" %>
+        </div>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>

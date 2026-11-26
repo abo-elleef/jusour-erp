@@ -63,11 +63,12 @@ RSpec.describe "Ingredient units and conversion", type: :model do
   end
 
   describe "base unit change" do
-    it "allows changing the base unit even when the ingredient has stock" do
+    it "refuses changing the base unit once the ingredient has stock (the units setup page converts it instead)" do
       oil.update_columns(quantity_on_hand: 100)
       oil.reload
-      expect(oil.update(unit: "liters")).to be(true)
-      expect(oil.reload.unit).to eq("liters")
+      expect(oil.update(unit: "liters")).to be(false)
+      expect(oil.errors.details[:unit]).to include(error: :locked_after_use)
+      expect(oil.reload.unit).to eq("ml")
     end
 
     it "allows changing the base unit while unused" do

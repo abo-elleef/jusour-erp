@@ -82,7 +82,7 @@ module Admin
         @vendor_count = @by_vendor.keys.count { |key| key.is_a?(Supplier) }
         # Items whose unit cost can't produce a real value — they sit in the report
         # at 0.00 and are easy to miss without a count up front.
-        @cost_issue_ingredients = @ingredients.select { |i| i.cost_per_unit_cents.to_i <= 0 }
+        @cost_issue_ingredients = @ingredients.select { |i| i.cost_per_unit_cents.to_d <= 0 }
 
         # Build a hash { ingredient => Result|nil } for the invoice cost column.
         # Uses the batch loader: 1 query for all ingredients instead of N.

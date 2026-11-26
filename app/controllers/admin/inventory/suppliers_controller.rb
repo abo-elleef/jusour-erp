@@ -411,7 +411,7 @@ module Admin
         when "vendor_product"
           [link.vendor_product_name, link.vendor_sku].compact_blank.join(" ").downcase
         when "unit_price"
-          link.price_cents.to_i
+          link.price_cents.to_d
         when "preferred"
           link.preferred? ? 0 : 1
         else

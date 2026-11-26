@@ -36,12 +36,19 @@
       </div>
       <div>
         <%= f.label :unit_id, t("inventory.ingredients.form.unit"), class: "block text-sm font-medium text-gray-700 mb-1" %>
+        <% unit_locked = ingredient.persisted? && ingredient.main_unit_in_use? %>
         <%= f.select :unit_id,
               options_for_select(company_unit_options, ingredient.unit_id),
               { include_blank: t("inventory.ingredients.form.select_unit") },
-              class: "w-full border border-gray-300 rounded-lg px-3 py-2" %>
-        <% if ingredient.persisted? %>
-          <p class="text-xs text-amber-700 mt-1.5"><%= t("inventory.ingredients.form.unit_change_hint") %></p>
+              disabled: unit_locked,
+              class: "w-full border border-gray-300 rounded-lg px-3 py-2 #{'bg-gray-100 text-gray-600' if unit_locked}" %>
+        <% if unit_locked %>
+          <p class="text-xs text-gray-600 mt-1.5">
+            <%= t("inventory.ingredients.form.unit_locked_hint") %>
+            <%= link_to t("inventory.units_setup.title"), admin_inventory_units_setup_index_path(need: "all"), class: "font-semibold text-amber-700 hover:underline" %>
+          </p>
+        <% else %>
+          <p class="text-xs text-gray-500 mt-1.5"><%= t("inventory.ingredients.form.unit_smallest_hint") %></p>
         <% end %>
       </div>
     </div>
@@ -84,7 +91,7 @@
           <%= f.label :cost_per_unit_dollars, t("inventory.ingredients.form.cost_per_unit"), class: "block text-sm font-medium text-gray-700 mb-1" %>
           <%= f.number_field :cost_per_unit_dollars,
                 value: ingredient_cost_dollars(ingredient),
-                step: 0.01,
+                step: "any",
                 min: 0,
                 class: "w-full border border-gray-300 rounded-lg px-3 py-2" %>
         </div>
@@ -207,6 +214,16 @@
         <%= render "unit_fields", f: uf, base_unit: ingredient.unit %>
       <% end %>
     </div>
+    <% if ingredient.persisted? && ingredient.ingredient_units.any? %>
+      <div class="mt-3 max-w-xs">
+        <%= f.label :count_unit_id, t("inventory.ingredients.form.count_unit"), class: "block text-xs font-semibold text-gray-600 mb-1" %>
+        <%= f.select :count_unit_id,
+              options_for_select(ingredient.available_unit_records.map { |u| [ingredient_unit_label(u.name), u.id] }, ingredient.count_unit_id),
+              { include_blank: t("inventory.ingredients.form.count_unit_default", unit: ingredient_unit_label(ingredient.unit)) },
+              class: "w-full border border-gray-300 rounded-lg px-2 py-2 text-sm" %>
+        <p class="text-xs text-gray-500 mt-0.5"><%= t("inventory.ingredients.form.count_unit_hint") %></p>
+      </div>
+    <% end %>
     <template data-ingredient-units-target="template">
       <%= f.fields_for :ingredient_units, IngredientUnit.new, child_index: "NEW_RECORD" do |uf| %>
         <%= render "unit_fields", f: uf, base_unit: ingredient.unit %>

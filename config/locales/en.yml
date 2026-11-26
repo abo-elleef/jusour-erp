@@ -1419,9 +1419,10 @@ en:
       expires_on: "Expires %{date}"
       alternate_units:
         heading: "Purchase / alternate units"
-        hint: "Add units you buy or measure this ingredient in. Stock, recipes, and costs stay in the base unit above; these convert into it."
+        hint: "Write each pack as \"1 pack = how many of the main unit\": a bag of 12 breads is 1 كيس = 12 قطعة. Every unit must hold at least 1 of the main unit."
         unit: "Unit"
-        factor: "%{base} per unit"
+        factor: "How many %{base}?"
+        legacy_smaller: "This unit is smaller than the main unit. Use the units setup page to make the smallest unit the main unit."
         purchase_unit: "Purchase unit"
         purchase_unit_hint: "Use this unit on vendor purchase requests (whole units, rounded up)."
         add: "Add unit"
@@ -1493,7 +1494,12 @@ en:
         unit: "Base unit"
         select_category: "Select category…"
         select_unit: "Select unit…"
-        unit_change_hint: "Changing the base unit does not convert existing stock, batches, or costs — quantities stay as-is under the new unit. Alternate units are cleared."
+        unit_change_hint: "Changing the base unit clears the alternate units."
+        unit_smallest_hint: "Pick the smallest unit you use: a piece, a gram or a ml. Packs go below as \"1 pack = N\"."
+        unit_locked_hint: "This ingredient already has stock, history or recipes in this unit. To change it, use"
+        count_unit: "Count in"
+        count_unit_default: "Main unit (%{unit})"
+        count_unit_hint: "Vendor invoices, transfers and stock takes start in this unit, and stock shows as whole packs of it plus the rest. Blank: the main unit."
         stock_cost_heading: "Stock & cost"
         stock_location: "Stock location"
         stock_location_hint: "On-hand and reorder levels are assigned to this branch or central kitchen."
@@ -1588,6 +1594,7 @@ en:
         max_quantity: "Max quantity"
         max_quantity_hint: "Target stock for purchase requests"
         cost_per_unit: "Cost per unit"
+        cost_per_pack: "%{cost} per %{unit} (the figure above is per %{main})"
         cost_hint: "Set manually. Drives stock valuation, recipe costing and manual stock adds."
         cost_hint_manufactured: "Averaged from this item's own stock batches. Refreshes after production and every night."
         stock_value: "Stock value"
@@ -1879,6 +1886,72 @@ en:
         availability_everywhere: "All locations"
         availability_limited: "Limited"
         apply: "Apply"
+    rebase:
+      errors:
+        same_unit: "That is already the main unit."
+        wrong_company: "That unit belongs to another company."
+        factor_too_small: "The old main unit must hold at least 1 of the new main unit."
+        unit_smaller_than_new_main: "These units would still be smaller than the new main unit: %{units}. Pick the smallest unit as the main unit."
+        value_changed: "Converting %{ingredient} would change its stock value, so nothing was saved."
+        ledger_changed: "Converting %{ingredient} would change its stock balance, so nothing was saved."
+        drawers_open: "Close every open cash drawer first: sales during a conversion would be counted in the old unit."
+    units_setup:
+      banner:
+        one: "1 ingredient is kept in a pack instead of its smallest unit."
+        other: "%{count} ingredients are kept in a pack instead of their smallest unit."
+      title: "Units setup"
+      description: "Each ingredient is best kept in its smallest unit (a piece, a gram, a ml), with every pack written as \"1 pack = N pieces\". Then a sandwich takes exactly 1 piece and nothing is lost to rounding at any volume. Check each suggestion, fix the pack size if needed, then convert. Stock, history, costs and recipes are converted with it and the stock value stays the same."
+      conversions_link: "All unit conversions"
+      need:
+        needed: "Needs converting"
+        optional: "Optional"
+        all: "All"
+      need_hint:
+        needed: "A unit smaller than the main unit, or a main unit that is a pack. Recipes and sales can only take a rounded fraction of it today."
+        optional: "Main unit is a plain kilo or litre. Amounts are already exact to the gram, so moving to grams or ml is a choice."
+        all: "Everything that is not already in its smallest unit."
+      basis:
+        smaller_unit: "Its smallest unit"
+        pack: "Pack count in the name"
+        measure: "Weight / volume"
+        unknown_size: "Size unknown"
+      col:
+        ingredient: "Ingredient"
+        now: "Now"
+        new_main: "New main unit"
+        after: "After"
+        check: "Recipes"
+      main_is: "Main unit: %{unit}"
+      stock: "Stock: %{stock}"
+      new_unit: "%{unit} (new)"
+      cost_after: "%{cost} per %{unit}"
+      rate_mismatch: "The unit names say %{names}; the rate typed on this ingredient says %{rate} %{unit}. Check before converting."
+      unknown_size: "How much is one %{unit}? Type it in and choose the unit."
+      recipe_lines:
+        zero: "No recipes use it"
+        one: "1 recipe line"
+        other: "%{count} recipe lines"
+      snaps:
+        one: "1 line rounded to a whole number"
+        other: "%{count} lines rounded to whole numbers"
+      drawers_open:
+        one: "1 cash drawer is open. Close it before converting: a sale during the conversion would be counted in the old unit."
+        other: "%{count} cash drawers are open. Close them before converting: a sale during the conversion would be counted in the old unit."
+      submit: "Convert ticked ingredients"
+      submit_hint: "Ticked by default: rows that need converting where the names and rates agree. Each ingredient converts on its own, so one problem never stops the others."
+      confirm: "Convert the ticked ingredients? Stock, history, costs and recipes are rewritten in the new unit."
+      nothing_approved: "Tick at least one ingredient with a pack size and a unit."
+      started:
+        one: "Converting 1 ingredient…"
+        other: "Converting %{count} ingredients…"
+      empty: "Nothing here: every ingredient is already in its smallest unit."
+      run:
+        status_queued: "Waiting to start"
+        status_running: "Converting"
+        status_done: "Converted"
+        status_failed: "Stopped"
+        summary: "%{count} asked · %{done} done · %{failed} failed"
+        refresh: "Refresh"
     unit_conversions:
       title: "Unit conversions"
       description: "Every alternate unit your ingredients are measured in, with the rate that converts it into the base unit — reviewable in one pass and correctable here. Rates checked against the units themselves, the counts in their names, and what other ingredients use for the same pair."
@@ -8115,11 +8188,16 @@ en:
           attributes:
             unit:
               not_available: "is not a unit configured for this company"
+              locked_after_use: "can't be changed here once the ingredient has stock, history or recipes. Use \"Change main unit\" on the units setup page, which converts everything with it"
+            count_unit:
+              invalid: "must be the main unit or one of this ingredient's units"
         ingredient_unit:
           attributes:
             unit:
               cannot_equal_base_unit: "must be different from the ingredient's base unit"
               not_available: "is not a unit configured for this company"
+            base_units_per_unit:
+              smaller_than_main_unit: "must be 1 or more. A unit smaller than the main unit isn't allowed: make the smaller unit the main unit instead"
         stock_transfer:
           attributes:
             to_location_id:

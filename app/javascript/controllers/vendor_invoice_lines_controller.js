@@ -133,7 +133,8 @@ export default class extends Controller {
     select.innerHTML = ""
     if (!options) return
 
-    // First option is the ingredient's base unit — default the selection to it.
+    // First option is the unit a new line starts in (the count unit, else the
+    // main unit) — the server orders the list that way.
     options.forEach(([label, value]) => {
       const opt = document.createElement("option")
       opt.value = value

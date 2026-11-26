@@ -54,27 +54,32 @@
     <div class="rounded-2xl border p-4 <%= on_hand_stat_class %>">
       <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide"><%= t("inventory.ingredients.show.on_hand") %></p>
       <p class="text-2xl font-bold mt-1 text-gray-900 tabular-nums">
-        <%= @ingredient.quantity_on_hand %> <span class="text-base font-semibold text-gray-600"><%= ingredient_unit_label(@ingredient.unit) %></span>
+        <%= format_stock(@ingredient, @ingredient.quantity_on_hand) %>
       </p>
-      <% hint = ingredient_alt_unit_hint(@ingredient, @ingredient.quantity_on_hand) %>
-      <% if hint %>
-        <p class="text-xs text-gray-500 mt-0.5 tabular-nums"><%= hint %></p>
+      <% if @ingredient.split_quantity(@ingredient.quantity_on_hand).first %>
+        <p class="text-xs text-gray-500 mt-0.5 tabular-nums"><%= format_stock_number(@ingredient.quantity_on_hand) %> <%= ingredient_unit_label(@ingredient.unit) %></p>
       <% end %>
       <p class="text-xs text-gray-500 mt-1.5"><%= t("inventory.ingredients.show.on_hand_hint") %></p>
     </div>
     <div class="rounded-2xl border border-gray-200 bg-white p-4">
       <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide"><%= t("inventory.ingredients.show.reorder_at") %></p>
-      <p class="text-2xl font-bold mt-1 text-gray-900 tabular-nums"><%= @ingredient.reorder_threshold %></p>
+      <p class="text-2xl font-bold mt-1 text-gray-900 tabular-nums"><%= format_stock(@ingredient, @ingredient.reorder_threshold) %></p>
       <p class="text-xs text-gray-500 mt-1.5"><%= t("inventory.ingredients.show.reorder_hint") %></p>
     </div>
     <div class="rounded-2xl border border-gray-200 bg-white p-4">
       <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide"><%= t("inventory.ingredients.show.max_quantity") %></p>
-      <p class="text-2xl font-bold mt-1 text-gray-900 tabular-nums"><%= @ingredient.max_quantity %></p>
+      <p class="text-2xl font-bold mt-1 text-gray-900 tabular-nums"><%= format_stock(@ingredient, @ingredient.max_quantity) %></p>
       <p class="text-xs text-gray-500 mt-1.5"><%= t("inventory.ingredients.show.max_quantity_hint") %></p>
     </div>
     <div class="rounded-2xl border border-gray-200 bg-white p-4">
       <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide"><%= t("inventory.ingredients.show.cost_per_unit") %></p>
       <p class="text-2xl font-bold mt-1 text-gray-900 tabular-nums"><%= format_money(@ingredient.cost_per_unit_cents) %></p>
+      <% if (pack = @ingredient.display_pack_unit_record) && pack.base_units_per_unit.to_d >= 1 %>
+        <p class="text-xs text-gray-600 mt-0.5 tabular-nums">
+          <%= t("inventory.ingredients.show.cost_per_pack", cost: format_money((@ingredient.cost_per_unit_cents.to_d * pack.base_units_per_unit.to_d).round),
+                unit: ingredient_unit_label(pack.unit), main: ingredient_unit_label(@ingredient.unit)) %>
+        </p>
+      <% end %>
       <% if @manufactured %>
         <% if @ingredient.cost_source == "derived" %>
           <p class="text-xs text-gray-500 mt-1.5"><%= t("inventory.ingredients.show.cost_hint_manufactured") %></p>
@@ -96,7 +101,7 @@
           <% end %>
         <% else %>
           <p class="text-xs text-gray-500 mt-1.5"><%= t("inventory.ingredients.cost_derive.manual_badge") %></p>
-          <% if @batch_cost_cents && @batch_cost_cents != @ingredient.cost_per_unit_cents.to_i %>
+          <% if @batch_cost_cents && @batch_cost_cents != @ingredient.cost_per_unit_cents.to_d %>
             <p class="text-xs text-amber-800 mt-2 font-medium">
               <%= t("inventory.ingredients.cost_derive.batches_say", amount: format_amount(@batch_cost_cents)) %>
             </p>
@@ -119,7 +124,7 @@
         <% invoice_link = link_to source_invoice.invoice_number,
              admin_inventory_vendor_invoice_path(source_invoice),
              class: "font-semibold underline underline-offset-2 hover:no-underline" %>
-        <% if invoiced.to_i == @ingredient.cost_per_unit_cents.to_i %>
+        <% if invoiced.to_d == @ingredient.cost_per_unit_cents.to_d %>
           <p class="text-xs text-emerald-700 mt-2 font-medium">
             <%= t("inventory.ingredients.cost_sync.in_sync_html", invoice: invoice_link) %>
           </p>
@@ -216,22 +221,21 @@
                 </td>
                 <td class="p-3 text-end tabular-nums text-gray-900">
                   <% if il %>
-                    <%= number_with_precision(il.quantity_on_hand, precision: 3) %>
-                    <span class="text-gray-500 text-xs"><%= ingredient_unit_label(@ingredient.unit) %></span>
+                    <%= format_stock(@ingredient, il.quantity_on_hand) %>
                   <% else %>
                     <span class="text-gray-400"><%= t("accounting.shared.em_dash") %></span>
                   <% end %>
                 </td>
                 <td class="p-3 text-end tabular-nums text-gray-700">
                   <% if il %>
-                    <%= number_with_precision(il.reorder_threshold, precision: 3) %>
+                    <%= format_stock(@ingredient, il.reorder_threshold) %>
                   <% else %>
                     <span class="text-gray-400"><%= t("accounting.shared.em_dash") %></span>
                   <% end %>
                 </td>
                 <td class="p-3 text-end tabular-nums text-gray-700">
                   <% if il %>
-                    <%= number_with_precision(il.max_quantity, precision: 3) %>
+                    <%= format_stock(@ingredient, il.max_quantity) %>
                   <% else %>
                     <span class="text-gray-400"><%= t("accounting.shared.em_dash") %></span>
                   <% end %>
@@ -621,7 +625,6 @@
           <% @ingredient_units.each do |iu| %>
             <% alt_label = ingredient_unit_label(iu.unit) %>
             <% factor = number_with_precision(iu.base_units_per_unit, precision: 4, strip_insignificant_zeros: true) %>
-            <% on_hand_alt = @ingredient.from_base(@ingredient.quantity_on_hand, iu.unit) %>
             <tr class="hover:bg-gray-100 transition-colors">
               <td class="p-3 ps-5 font-medium text-gray-900"><%= alt_label %></td>
               <td class="p-3">
@@ -635,12 +638,20 @@
                   </span>
                 <% end %>
               </td>
-              <td class="p-3 text-gray-700 tabular-nums">
+              <td class="p-3 tabular-nums <%= iu.base_units_per_unit.to_d < 1 ? 'text-red-700' : 'text-gray-700' %>">
                 <%= t("inventory.ingredients.show.units.conversion_eq", unit: alt_label, qty: factor, base: base_label) %>
+                <% if iu.base_units_per_unit.to_d < 1 %>
+                  <div class="text-xs mt-0.5">
+                    <%= t("inventory.ingredients.alternate_units.legacy_smaller") %>
+                    <%= link_to t("inventory.units_setup.title"), admin_inventory_units_setup_index_path(need: "all"), class: "font-semibold underline" %>
+                  </div>
+                <% end %>
+                <% if @ingredient.count_unit_id == iu.unit_id %>
+                  <span class="ms-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-50 text-sky-800 border border-sky-200"><%= t("inventory.ingredients.form.count_unit") %></span>
+                <% end %>
               </td>
-              <td class="p-3 pe-5 text-end tabular-nums text-gray-900">
-                <%= number_with_precision(on_hand_alt, precision: 3, strip_insignificant_zeros: true) %>
-                <span class="text-gray-500 text-xs"><%= alt_label %></span>
+              <td class="p-3 pe-5 text-end tabular-nums text-gray-900 whitespace-nowrap">
+                <%= format_stock_in_pack(@ingredient, @ingredient.quantity_on_hand, iu) %>
               </td>
             </tr>
           <% end %>

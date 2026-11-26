@@ -87,7 +87,7 @@ module Inventory
     end
 
     def sync(ingredient, average)
-      previous = ingredient.cost_per_unit_cents.to_i
+      previous = Inventory::UnitCost.of(ingredient.cost_per_unit_cents)
 
       # No stock left to average. Keep the last known cost rather than dropping
       # to zero — a sold-out item is not a free item, and zeroing it would pull
@@ -108,8 +108,8 @@ module Inventory
     def skip(ingredient, reason, new_cents: nil)
       Result.new(
         ingredient: ingredient,
-        previous_cents: ingredient.cost_per_unit_cents.to_i,
-        new_cents: new_cents || ingredient.cost_per_unit_cents.to_i,
+        previous_cents: Inventory::UnitCost.of(ingredient.cost_per_unit_cents),
+        new_cents: new_cents || Inventory::UnitCost.of(ingredient.cost_per_unit_cents),
         batch_count: 0,
         skipped_reason: reason
       )
@@ -137,7 +137,7 @@ module Inventory
         next if quantity.zero?
 
         memo[ingredient_id] = {
-          cents: (total_value.to_d / quantity).round,
+          cents: Inventory::UnitCost.round(total_value.to_d / quantity),
           batch_count: batch_count
         }
       end

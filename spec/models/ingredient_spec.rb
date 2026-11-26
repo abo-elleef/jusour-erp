@@ -75,25 +75,24 @@ RSpec.describe Ingredient, type: :model do
       expect(ingredient.reload.unit).to eq("g")
     end
 
-    it "is allowed even when there is stock on hand (quantities reinterpret against the new unit)" do
+    it "is refused when there is stock on hand (it would silently reinterpret the quantities)" do
       ingredient = fresh_ingredient(quantity_on_hand: 5)
       ingredient.unit = "g"
-      expect(ingredient.save).to be(true)
-      expect(ingredient.reload.unit).to eq("g")
+      expect(ingredient.save).to be(false)
+      expect(ingredient.errors.details[:unit]).to include(error: :locked_after_use)
     end
 
-    it "is allowed even when a stock batch exists" do
+    it "is refused when a stock batch exists" do
       ingredient = fresh_ingredient(quantity_on_hand: 0)
       StockBatch.create!(ingredient: ingredient, quantity_received: 3, quantity_remaining: 0,
         cost_per_unit_cents: 100, received_on: Date.current)
       ingredient.reload.unit = "g"
-      expect(ingredient.save).to be(true)
-      expect(ingredient.reload.unit).to eq("g")
+      expect(ingredient.save).to be(false)
     end
 
     it "clears alternate units when the base unit changes (their factors no longer apply)" do
       ingredient = fresh_ingredient(quantity_on_hand: 0)
-      ingredient.ingredient_units.create!(unit: "g", base_units_per_unit: 0.001, company: Current.company)
+      ingredient.ingredient_units.create!(unit: "lbs", base_units_per_unit: 2.2046, company: Current.company)
 
       ingredient.reload.update!(unit: "lbs")
 
@@ -102,7 +101,7 @@ RSpec.describe Ingredient, type: :model do
 
     it "keeps alternate units when the base unit is unchanged" do
       ingredient = fresh_ingredient(quantity_on_hand: 0)
-      ingredient.ingredient_units.create!(unit: "g", base_units_per_unit: 0.001, company: Current.company)
+      ingredient.ingredient_units.create!(unit: "lbs", base_units_per_unit: 2.2046, company: Current.company)
 
       ingredient.reload.update!(reorder_threshold: 4)
 

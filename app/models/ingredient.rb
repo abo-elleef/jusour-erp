@@ -20,6 +20,9 @@ class Ingredient < ApplicationRecord
   belongs_to :ingredient_category
   # Base unit, referenced by id but exposed as a name (`ingredient.unit`).
   references_unit :unit, column: :unit_id, required: true
+  # The unit stock takes, count sheets and transfers start in, and the pack the
+  # mixed stock display counts in ("83 كيس + 4 قطعة"). Blank: the purchase unit.
+  references_unit :count_unit, column: :count_unit_id
   has_many :ingredient_units, dependent: :destroy
   accepts_nested_attributes_for :ingredient_units, allow_destroy: true,
     reject_if: ->(attrs) { attrs["unit_id"].blank? && attrs["base_units_per_unit"].blank? }
@@ -60,6 +63,8 @@ class Ingredient < ApplicationRecord
   validates :quantity_on_hand, numericality: true
   validates :shelf_life_days, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
   validates :cost_source, inclusion: { in: COST_SOURCES }
+  validate :main_unit_locked_after_use, on: :update
+  validate :count_unit_valid
   before_validation :discard_alternate_units_on_base_change, on: :update
 
   # Next auto code for an ingredient in `category`: "<CATEGORY_CODE>-NNN", where
@@ -170,6 +175,64 @@ class Ingredient < ApplicationRecord
     quantity.to_d / factor
   end
 
+  # ---- Units shown and entered ---------------------------------------------
+
+  # Unit a new line starts in on vendor invoices, transfers, stock takes and
+  # count sheets: the count unit when one is set, else the main unit (user's
+  # rule, 2026-11-26). Purchase requests keep using the purchase unit.
+  def default_count_unit
+    return count_unit if count_unit.present? && available_units.include?(count_unit)
+
+    unit
+  end
+
+  # available_units with `first` moved to the front — a picker's first option
+  # is the one a new row starts in.
+  def units_starting_with(first)
+    first.present? && available_units.include?(first) ? [first] + (available_units - [first]) : available_units
+  end
+
+  # The pack a mixed stock figure counts in: the default count unit when it is
+  # an alternate, else the largest alternate. nil when the ingredient only has
+  # its main unit.
+  def display_pack_unit_record
+    name = default_count_unit
+    row = ingredient_units.detect { |iu| iu.unit == name } if name != unit
+    row || ingredient_units.max_by { |iu| iu.base_units_per_unit.to_d }
+  end
+
+  # A main-unit quantity as [whole packs, pack unit, leftover main units].
+  # 1000 pieces with a 12-piece bag → [83, "كيس", 4]. The sign stays on both
+  # parts (-1000 → [-83, "كيس", -4]). With no pack (or a pack smaller than the
+  # main unit, from before the units rule) → [nil, nil, quantity].
+  def split_quantity(quantity)
+    quantity = quantity.to_d
+    row = display_pack_unit_record
+    factor = row&.base_units_per_unit.to_d
+    return [nil, nil, quantity] if row.nil? || factor < 1
+
+    sign = quantity.negative? ? -1 : 1
+    packs = (quantity.abs / factor).floor
+    rest = quantity.abs - (packs * factor)
+    [sign * packs, row.unit, sign * rest]
+  end
+
+  # True once anything is stored in the main unit: stock, movements, batches,
+  # recipes or manufacturing. From then on only the units setup page (which
+  # converts all of it) may change the main unit.
+  def main_unit_in_use?
+    return false unless persisted?
+
+    quantity_on_hand.to_d.nonzero? ||
+      StockAdjustment.where(ingredient_id: id).exists? ||
+      StockBatch.where(ingredient_id: id).exists? ||
+      Recipe.where(ingredient_id: id).exists? ||
+      ModifierRecipe.unscoped.where(ingredient_id: id).exists? ||
+      CombinationRecipeLine.unscoped.where(ingredient_id: id).exists? ||
+      ManufacturingTemplateLine.where(ingredient_id: id).exists? ||
+      ManufacturingTemplate.where(output_ingredient_id: id).exists?
+  end
+
   # Alternate unit flagged for vendor purchase requests; nil when using the base unit.
   def purchase_unit_record
     ingredient_units.find(&:purchase_unit?)
@@ -216,11 +279,25 @@ class Ingredient < ApplicationRecord
     errors.add(:unit, :not_available)
   end
 
+  def main_unit_locked_after_use
+    return unless will_save_change_to_unit_id?
+    return unless self.class.unscoped.find(id).main_unit_in_use?
+
+    errors.add(:unit, :locked_after_use)
+  end
+
+  def count_unit_valid
+    return if count_unit_ref.blank?
+    return if count_unit_id == unit_id || ingredient_units.any? { |iu| iu.unit_id == count_unit_id && !iu.marked_for_destruction? }
+
+    errors.add(:count_unit, :invalid)
+  end
+
   # When the base unit changes, drop any alternate units: their
   # "N base units per unit" factors are meaningless against the new base and
   # can't be recomputed automatically. The user re-adds them if still needed.
-  # Existing stock/batch quantities and costs are left as-is (reinterpreted
-  # against the new unit) — intentional and not blocked.
+  # Only reachable while nothing is stored in the main unit yet
+  # (main_unit_locked_after_use); Inventory::RebaseIngredient handles the rest.
   def discard_alternate_units_on_base_change
     return unless persisted? && unit_id_changed?
 

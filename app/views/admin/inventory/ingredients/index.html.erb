@@ -75,6 +75,13 @@
 
   <%# A pointer to the conversion review when it disagrees with a rate. The list
       shows what each rate is; only the review can say whether it is right. %>
+  <% if @units_setup_needed.to_i.positive? %>
+    <%= link_to admin_inventory_units_setup_index_path,
+          class: "flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 mb-4 text-sm hover:bg-amber-100 transition-colors" do %>
+      <span class="font-semibold text-amber-900"><%= t("inventory.units_setup.banner", count: @units_setup_needed) %></span>
+      <span class="text-amber-800 underline"><%= t("inventory.units_setup.title") %></span>
+    <% end %>
+  <% end %>
   <% if @conversion_check_count.to_i.positive? %>
     <%= link_to admin_inventory_unit_conversions_path(flag: "check", status: (@status unless @status == "active")),
           class: "flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 mb-4 text-sm hover:bg-amber-100 transition-colors" do %>
@@ -308,8 +315,8 @@
               <td class="p-3 min-w-[140px]">
                 <% missing_reorder = !ingredient.reorder_threshold.to_d.positive? %>
                 <% missing_max = !ingredient.max_quantity.to_d.positive? %>
-                <div class="font-medium text-gray-900">
-                  <%= ingredient.quantity_on_hand %>
+                <div class="font-medium text-gray-900 whitespace-nowrap">
+                  <%= format_stock(ingredient, ingredient.quantity_on_hand) %>
                 </div>
                 <div class="mt-1.5 h-1.5 w-full max-w-[120px] bg-gray-200 rounded-full overflow-hidden" title="<%= t("inventory.ingredients.index.reorder_tooltip", threshold: ingredient.reorder_threshold, unit: ingredient_unit_label(ingredient.unit)) %>">
                   <div class="h-full rounded-full <%= ingredient_stock_bar_class(ingredient) %>" style="width: <%= stock_pct %>%"></div>

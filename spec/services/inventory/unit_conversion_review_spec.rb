@@ -16,7 +16,10 @@ RSpec.describe Inventory::UnitConversionReview do
   def conversion(base:, alt:, factor:, name: "Ingredient #{SecureRandom.hex(3)}")
     unit(base)
     ingredient = create(:ingredient, company: company, ingredient_category: category, name: name, unit: base)
-    ingredient.ingredient_units.create!(unit: unit(alt), base_units_per_unit: factor, company: company)
+    # The review reads whatever rates exist, including legacy ones smaller than
+    # the main unit that the N >= 1 rule now refuses on save.
+    ingredient.ingredient_units.new(unit: unit(alt), base_units_per_unit: factor, company: company)
+      .tap { |iu| iu.save!(validate: iu.base_units_per_unit.to_d >= 1) }
   end
 
   def review(rows, peers: nil)

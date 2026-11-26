@@ -685,7 +685,7 @@ module Training
             location_id: location.id,
             quantity_received: per_location,
             quantity_remaining: per_location,
-            cost_per_unit_cents: ingredient.cost_per_unit_cents.to_i,
+            cost_per_unit_cents: ingredient.cost_per_unit_cents.to_d,
             received_on: Date.current,
             batch_reference: "TRAINING-OPENING"
           )
