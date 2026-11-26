@@ -25,6 +25,8 @@ RSpec.describe "Units setup page", type: :request do
     expect(response.body).to include("Bun")
     expect(response.body).to include(%(name="rows[#{bread.id}][per_old_unit]"))
     expect(response.body).to match(/value="12"/)
+    expect(response.body).to include('data-units-setup-select-target="all"')
+    expect(response.body).to include('data-units-setup-select-target="item"')
   end
 
   it "converts the ticked ingredients in the background" do
@@ -53,6 +55,21 @@ RSpec.describe "Units setup page", type: :request do
 
     expect(UnitRebaseRun.count).to eq(0)
     expect(bread.reload.unit).to eq("كيس عيش * ١٢")
+  end
+
+  it "names each open drawer so the user knows which to close" do
+    branch = create(:location, company: company, name: "Cafe")
+    cashier = create(:user, company: company, role: "cashier", name: "Sayed", all_locations: true)
+    till = Treasury.create!(company: company, name: "Till", treasury_type: "cash_drawer",
+                            balance_cents: 0, opening_balance_cents: 0)
+    drawer = CashDrawerSession.create!(company: company, user: cashier, treasury: till, location: branch,
+                                       session_date: Date.current, opening_float_cents: 0, status: "open")
+
+    get admin_inventory_units_setup_index_path
+
+    expect(response.body).to include("Sayed")
+    expect(response.body).to include("Cafe")
+    expect(response.body).to include(admin_accounting_cash_drawer_path(drawer))
   end
 
   it "skips rows that are not ticked" do
