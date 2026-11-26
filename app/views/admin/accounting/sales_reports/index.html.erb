@@ -267,8 +267,13 @@
     </div>
     <%# Hour × weekday: the same grid in Chart and Table view (the numbers are
         in the cells). Orders / Net sales is its own switch, remembered apart. %>
+    <%# A Turbo Frame, so picking an item or an hour window swaps only the grid
+        and leaves the page where the user is. %>
     <div data-tab-panel="heatmap" data-tabs-target="panel" hidden>
-      <%= render "weekday_heatmap", heatmap: @heatmap %>
+      <%= turbo_frame_tag "weekday-heatmap", data: { turbo_action: "advance" } do %>
+        <%= render "heatmap_filters" %>
+        <%= render "weekday_heatmap", heatmap: @heatmap %>
+      <% end %>
     </div>
   </section>
 

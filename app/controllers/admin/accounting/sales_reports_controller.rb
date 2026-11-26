@@ -113,7 +113,7 @@ module Admin
       def prepare_orders_by_hour
         hours = @report[:hourly_distribution]
         total = hours.values.sum { |h| h[:sales_cents] }
-        start = BusinessDay.start_hour.to_i
+        start = day_start_hour
         @orders_by_hour = (0..23).map { |i| (start + i) % 24 }.map do |hour|
           h = hours[hour]
           {
@@ -126,25 +126,49 @@ module Admin
       end
 
       # Hour × weekday grid for the trend card. Rows run Saturday → Friday (the
-      # app's week); columns are the hours in business-day order, trimmed to the
-      # first and last hour that had any order. Each cell is the average per
-      # day: the total divided by how many of that weekday the range holds, so a
-      # range with three Fridays and two Saturdays still compares fairly.
+      # app's week); columns are the hours in business-day order. Each cell is
+      # the average per day: the total divided by how many of that weekday the
+      # range holds, so a range with three Fridays and two Saturdays still
+      # compares fairly.
+      #
+      # Two optional filters, both inside the card:
+      #  - an item (heatmap_item), optionally one modifier choice of it
+      #    (heatmap_choice): cells then count that item's units and its net
+      #    revenue instead of orders and order sales;
+      #  - an hour window (from_hour / to_hour, clock hours, to exclusive), the
+      #    same window on every business day of the range. It may cross
+      #    midnight (22 → 02), read in business-day order.
+      # Without a window the columns are trimmed to the first and last busy hour;
+      # with one they are exactly the window's hours.
       WEEKDAYS_SAT_FIRST = [6, 0, 1, 2, 3, 4, 5].freeze
 
       def prepare_weekday_heatmap
-        cells = @report[:weekday_hour_distribution]
-        start = BusinessDay.start_hour.to_i
+        start = day_start_hour
         ordered = (0..23).map { |i| (start + i) % 24 }
-        busy = ordered.each_index.select { |i| cells.keys.any? { |(_, h)| h == ordered[i] } }
-        hours = busy.empty? ? [] : ordered[busy.first..busy.last]
+        prepare_heatmap_filters(ordered)
+
+        cells = if @heatmap_item
+          ::Accounting::SalesReportService.new(@start_date, @end_date, include_open: @include_open, location_id: @location&.id)
+            .item_weekday_hour_distribution(@heatmap_item.id, choice: @heatmap_choice)
+        else
+          @report[:weekday_hour_distribution]
+        end
+
+        hours = if @heatmap_window
+          window = ordered[@heatmap_window]
+          cells.keys.any? { |(_, h)| window.include?(h) } ? window : []
+        else
+          busy = ordered.each_index.select { |i| cells.keys.any? { |(_, h)| h == ordered[i] } }
+          busy.empty? ? [] : ordered[busy.first..busy.last]
+        end
         days = (@start_date..@end_date).group_by(&:wday).transform_values(&:size)
+        empty = { count: 0, sales_cents: 0, orders: 0 }
 
         rows = WEEKDAYS_SAT_FIRST.map do |wday|
           n = days.fetch(wday, 0)
           values = hours.map do |hour|
-            c = cells.fetch([wday, hour], { count: 0, sales_cents: 0 })
-            { hour: hour, count: c[:count], sales_cents: c[:sales_cents],
+            c = cells.fetch([wday, hour], empty)
+            { hour: hour, count: c[:count], sales_cents: c[:sales_cents], orders: c[:orders] || c[:count],
               avg_count: n.positive? ? c[:count].to_f / n : 0.0,
               avg_sales_cents: n.positive? ? c[:sales_cents].to_f / n : 0.0 }
           end
@@ -154,10 +178,57 @@ module Admin
 
         all = rows.flat_map { |r| r[:cells] }
         @heatmap = {
-          hours: hours, rows: rows,
+          hours: hours, rows: rows, item: @heatmap_item.present?,
           max_count: all.map { |v| v[:avg_count] }.max.to_f,
-          max_sales_cents: all.map { |v| v[:avg_sales_cents] }.max.to_f
+          max_sales_cents: all.map { |v| v[:avg_sales_cents] }.max.to_f,
+          # Whole range, inside the window. Each order sits in one cell, so
+          # orders add up across cells.
+          total_count: all.sum { |v| v[:count] },
+          total_sales_cents: all.sum { |v| v[:sales_cents] },
+          total_orders: all.sum { |v| v[:orders] }
         }
+      end
+
+      # The pickers' options and the chosen values, each checked against what
+      # the page offers (they come from the URL). Items: menu items sold in the
+      # range (combos are left out), plus the chosen one if it sold nothing.
+      # Choices: the chosen item's modifier choices that sold in the range, as
+      # [group, choice] name pairs like the items table's breakdown.
+      def prepare_heatmap_filters(ordered)
+        sold = @report[:by_item].select { |r| r[:item_key].start_with?("m:") }
+        @heatmap_item = MenuItem.find_by(id: params[:heatmap_item]) if params[:heatmap_item].present?
+        @heatmap_item_options = sold.map { |r| { value: r[:item_key].delete_prefix("m:"), label: r[:name] } }
+        if @heatmap_item && @heatmap_item_options.none? { |o| o[:value] == @heatmap_item.id }
+          @heatmap_item_options << { value: @heatmap_item.id, label: @heatmap_item.name }
+        end
+        @heatmap_item_options.sort_by! { |o| o[:label].to_s.downcase }
+
+        row = @heatmap_item && sold.find { |r| r[:item_key] == "m:#{@heatmap_item.id}" }
+        @heatmap_choice_options = (row ? row[:modifier_groups] : []).flat_map do |group|
+          group[:choices].reject { |c| c[:no_choice] }.map { |c| [group[:name], c[:name]] }
+        end
+        picked = begin
+          JSON.parse(params[:heatmap_choice].to_s)
+        rescue JSON::ParserError
+          nil
+        end
+        @heatmap_choice = picked if @heatmap_choice_options.include?(picked)
+
+        # Positions in business-day order: from 0..23, to 1..24 (exclusive).
+        @hour_options = ordered
+        from = Integer(params[:from_hour], exception: false)
+        to = Integer(params[:to_hour], exception: false)
+        from_pos = from && (0..23).cover?(from) ? (from - ordered.first) % 24 : 0
+        to_pos = to && (0..23).cover?(to) ? ((to - ordered.first) % 24).then { |p| p.zero? ? 24 : p } : 24
+        @heatmap_window = from_pos...to_pos if from_pos < to_pos && [from_pos, to_pos] != [0, 24]
+        @from_hour = ordered[from_pos]
+        @to_hour = ordered[to_pos % 24]
+      end
+
+      # The selected branch's day start (its own override, else the company's),
+      # so columns read from the hour that branch's day begins.
+      def day_start_hour
+        BusinessDay.start_hour(location: @location).to_i
       end
 
       # The PDF and CSV follow the page: same view, category filter and sort,

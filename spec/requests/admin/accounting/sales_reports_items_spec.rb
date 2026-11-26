@@ -114,9 +114,11 @@ RSpec.describe "Admin::Accounting sales report items view", type: :request do
     it "shows a branch select and narrows the report to that branch" do
       get admin_accounting_sales_reports_path(range)
       expect(response.body).to include(%(name="location_id"), I18n.t("accounting.sales_reports.all_branches", locale: :ar), "Burger", "Tea")
-      # The select owns location_id, so it is not also sent as a hidden field.
+      # The select owns location_id, so it is not also sent as a hidden field
+      # (the heatmap's own filter form carries it along, as it should).
       get admin_accounting_sales_reports_path(range.merge(location_id: mall.id))
-      expect(response.body).not_to include(%(type="hidden" name="location_id"))
+      outside_heatmap = response.body.sub(/<form[^>]*data-testid="heatmap-filters".*?<\/form>/m, "")
+      expect(outside_heatmap).not_to include(%(type="hidden" name="location_id"))
       section = response.body[/id="items-sold".*?<\/section>/m]
       expect(section).to include("Tea")
       expect(section).not_to include("Burger")
