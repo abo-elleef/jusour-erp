@@ -1672,21 +1672,15 @@ ar:
         menu_item: "صنف القائمة"
         quantity_short: "الكمية"
         remove_recipe: "إزالة"
-        fifo_batches: "دفعات FIFO"
-        fifo_hint: "تُستهلك الدفعات الأقدم أولاً"
         received: "تاريخ الاستلام"
         remaining: "المتبقي"
         expires: "انتهاء الصلاحية"
         expired: "منتهٍ"
-        batches_empty: "لا توجد دفعات بعد."
         suppliers: "الموردون"
         suppliers_hint: "الموردون المرتبطون بهذا المكون"
         suppliers_empty: "لا يوجد موردون. اربطهم من صفحة التعديل."
         vendor_calls_it: "اسمه عند المورد:"
         preferred: "مفضل"
-        recent_adjustments: "التعديلات الأخيرة"
-        adjustments_hint: "آخر تغييرات المخزون"
-        adjustments_empty: "لا توجد تعديلات مسجلة بعد."
         branch_stock:
           on_hand_of_max: "المتوفر / الحد الأقصى"
           levels_tooltip: "إعادة الطلب عند %{reorder} · الحد الأقصى %{max}"
@@ -1733,7 +1727,6 @@ ar:
             "90": "آخر 90 يومًا (تشمل اليوم)"
       adjustments:
         title: "سجل التعديلات"
-        view_all: "عرض الكل"
         export_csv: "تصدير (CSV)"
         back: "العودة إلى %{name}"
         count:
@@ -1757,9 +1750,10 @@ ar:
           apply: "تطبيق"
           clear: "مسح"
       batches:
+        count:
+          one: "دفعة واحدة"
+          other: "%{count} دفعة"
         title: "دفتر دُفعات FIFO"
-        view_all: "عرض جميع الدفعات"
-        truncated: "عرض أقدم %{shown} من إجمالي %{total} دفعة."
         total_remaining: "إجمالي المتبقي"
         empty: "لا توجد دفعات تطابق هذه الفلاتر."
         filters:

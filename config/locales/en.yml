@@ -1647,21 +1647,15 @@ en:
         menu_item: "Menu item"
         quantity_short: "Qty"
         remove_recipe: "Remove"
-        fifo_batches: "FIFO batches"
-        fifo_hint: "Oldest batches are consumed first"
         received: "Received"
         remaining: "Remaining"
         expires: "Expires"
         expired: "Expired"
-        batches_empty: "No batches yet."
         suppliers: "Suppliers"
         suppliers_hint: "Vendors linked to this ingredient"
         suppliers_empty: "No suppliers linked. Assign from the edit page."
         vendor_calls_it: "Vendor calls it:"
         preferred: "Preferred"
-        recent_adjustments: "Recent adjustments"
-        adjustments_hint: "Latest stock changes"
-        adjustments_empty: "No adjustments recorded yet."
         branch_stock:
           on_hand_of_max: "On hand / max"
           levels_tooltip: "Reorder at %{reorder} · max %{max}"
@@ -1708,7 +1702,6 @@ en:
             "90": "Last 90 days (including today)"
       adjustments:
         title: "Adjustment history"
-        view_all: "View all"
         export_csv: "Export (CSV)"
         back: "Back to %{name}"
         count:
@@ -1732,9 +1725,10 @@ en:
           apply: "Apply"
           clear: "Clear"
       batches:
+        count:
+          one: "%{count} batch"
+          other: "%{count} batches"
         title: "FIFO batch ledger"
-        view_all: "View all batches"
-        truncated: "Showing oldest %{shown} of %{total} batches."
         total_remaining: "Total remaining"
         empty: "No batches match these filters."
         filters:

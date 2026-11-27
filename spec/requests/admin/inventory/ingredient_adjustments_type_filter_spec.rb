@@ -39,7 +39,8 @@ RSpec.describe "Ingredient adjustments: type filter", type: :request do
   end
 
   it "selects the picked type in the dropdown and carries it into the CSV link" do
-    get adjustments_admin_inventory_ingredient_path(flour, adjustment_type: "waste_spoilage")
+    get admin_inventory_ingredient_path(flour, tab: "movements", adjustment_type: "waste_spoilage"),
+      headers: { "Turbo-Frame" => Admin::Inventory::IngredientsController::TAB_FRAME }
 
     doc = Nokogiri::HTML(response.body)
     expect(doc.at_css("select[name=adjustment_type] option[selected]")["value"]).to eq("waste_spoilage")

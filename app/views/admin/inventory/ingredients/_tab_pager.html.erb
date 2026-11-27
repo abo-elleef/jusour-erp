@@ -1,0 +1,18 @@
+<%# Previous / next for a paged tab. Links swap only the tab frame, so the page
+    keeps its scroll; filters in the URL ride along. %>
+<% if @pagy.pages > 1 %>
+  <% frame = { turbo_frame: Admin::Inventory::IngredientsController::TAB_FRAME } %>
+  <div class="flex items-center justify-center gap-2 mt-6 text-sm">
+    <% if @pagy.previous %>
+      <%= link_to t("actions.previous"),
+            admin_inventory_ingredient_path(@ingredient, request.query_parameters.merge(page: @pagy.previous)),
+            data: frame, class: "px-3 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-100 transition-colors" %>
+    <% end %>
+    <span class="text-gray-600 px-2 tabular-nums"><%= t("accounting.shared.pagination", page: @pagy.page, pages: @pagy.pages) %></span>
+    <% if @pagy.next %>
+      <%= link_to t("actions.next"),
+            admin_inventory_ingredient_path(@ingredient, request.query_parameters.merge(page: @pagy.next)),
+            data: frame, class: "px-3 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-100 transition-colors" %>
+    <% end %>
+  </div>
+<% end %>

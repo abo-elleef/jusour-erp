@@ -64,6 +64,8 @@ module Admin
       # same tab. A fresh visit always opens on Overview — no tab memory.
       TABS = %w[overview movements batches recipes suppliers units history].freeze
       TAB_FRAME = "ingredient_tab"
+      MOVEMENT_FILTER_PARAMS = %w[location_id adjustment_type start_date end_date group page].freeze
+      BATCH_FILTER_PARAMS = %w[location_id supplier_id show_empty page].freeze
 
       def show
         authorize_inventory!(:show)
@@ -87,69 +89,38 @@ module Admin
       # Full, paginated adjustment ledger for one ingredient, filterable by
       # location and date range (the recent-adjustments panel on #show is capped
       # at 50 — this is the "view all" drill-down).
+      # The full adjustment ledger now lives in the Movements tab of the
+      # ingredient page; this URL keeps old links and bookmarks working (filters
+      # carried across) and still serves the CSV export.
       def adjustments
         authorize_inventory!(:show)
 
-        @location_id = params[:location_id].presence
-        # Only known types; anything else is ignored rather than matching nothing.
-        @adjustment_type = params[:adjustment_type].presence.then { |t| t if ::StockAdjustment::ADJUSTMENT_TYPES.include?(t) }
-        @start_date = params[:start_date].presence&.to_date
-        @end_date = params[:end_date].presence&.to_date
-
-        scope = @ingredient.stock_adjustments
-          .includes(:user, :unit_ref, :location, :stock_transfer, :vendor_credit_note, :source, stock_batch: { vendor_invoice_line: :vendor_invoice })
-          .order(created_at: :desc)
-        scope = scope.where(location_id: @location_id) if @location_id
-        scope = scope.where(adjustment_type: @adjustment_type) if @adjustment_type
-        scope = scope.where(stock_adjustments: { created_at: @start_date.beginning_of_day.. }) if @start_date
-        scope = scope.where(stock_adjustments: { created_at: ..@end_date.end_of_day }) if @end_date
-
         respond_to do |format|
           format.html do
-            @pagy, @adjustments = pagy(:offset, scope, limit: 50)
-            @locations = Location.active.central_kitchens.ordered.to_a +
-                         Location.active.branches.ordered.to_a
-            # Switcher: active ingredients, plus this one when it is inactive so
-            # the picker still shows its name.
-            @switch_ingredients = Ingredient.where(active: true).or(Ingredient.where(id: @ingredient.id))
-                                            .order(:name).select(:id, :name)
+            redirect_to admin_inventory_ingredient_path(@ingredient,
+              { tab: "movements" }.merge(request.query_parameters.slice(*MOVEMENT_FILTER_PARAMS)))
           end
           format.csv do
             name = @ingredient.code.to_s.parameterize.presence || "ingredient"
-            send_data adjustments_csv(scope),
+            send_data adjustments_csv(adjustments_scope),
               filename: "adjustments-#{name}-#{Date.current}.csv",
               type: "text/csv; charset=utf-8"
           end
         end
-      rescue Date::Error, ArgumentError
-        redirect_to admin_inventory_ingredient_path(@ingredient),
-          alert: t("inventory.ingredients.adjustments.invalid_dates")
       end
 
+      # Same as #adjustments: the full batch list is the Batches tab now.
       def batches
         authorize_inventory!(:show)
 
-        @location_id  = params[:location_id].presence
-        @show_empty   = params[:show_empty] == "1"
-        @supplier_id  = params[:supplier_id].presence
-
-        scope = @ingredient.stock_batches
-          .includes(:supplier, :location)
-          .fifo_order
-        scope = scope.where(location_id: @location_id) if @location_id
-        scope = scope.where(supplier_id: @supplier_id) if @supplier_id
-        scope = scope.with_stock unless @show_empty
-
         respond_to do |format|
           format.html do
-            @pagy, @batches = pagy(:offset, scope, limit: 50)
-            @locations  = Location.active.central_kitchens.ordered.to_a +
-                          Location.active.branches.ordered.to_a
-            @suppliers  = Supplier.active.order(:name)
+            redirect_to admin_inventory_ingredient_path(@ingredient,
+              { tab: "batches" }.merge(request.query_parameters.slice(*BATCH_FILTER_PARAMS)))
           end
           format.csv do
             name = @ingredient.code.to_s.parameterize.presence || "ingredient"
-            send_data batches_csv(scope),
+            send_data batches_csv(batches_scope),
               filename: "batches-#{name}-#{Date.current}.csv",
               type: "text/csv; charset=utf-8"
           end
@@ -605,7 +576,7 @@ module Admin
       # visible without opening it.
       def load_tab_counts
         @tab_counts = {
-          "batches" => @ingredient.stock_batches.count,
+          "batches" => @ingredient.stock_batches.with_stock.count,
           "recipes" => @ingredient.recipes.count,
           "suppliers" => @ingredient.supplier_ingredients.count
         }
@@ -615,15 +586,63 @@ module Admin
         load_balance_history_chart
       end
 
+      # The full, filterable, paged ledger (what used to be the separate
+      # adjustments page).
       def load_movements_tab
-        @adjustments = @ingredient.stock_adjustments
-          .includes(:user, :unit_ref, :location, :stock_transfer, :vendor_credit_note, :source, stock_batch: { vendor_invoice_line: :vendor_invoice })
-          .order(created_at: :desc).limit(25)
+        @pagy, @adjustments = pagy(:offset, adjustments_scope, limit: 50)
+        @locations = filter_locations
+        # Switcher: active ingredients, plus this one when it is inactive so
+        # the picker still shows its name.
+        @switch_ingredients = Ingredient.where(active: true).or(Ingredient.where(id: @ingredient.id))
+                                        .order(:name).select(:id, :name)
       end
 
       def load_batches_tab
-        @stock_batches = @ingredient.stock_batches.fifo_order.includes(:supplier).limit(20)
-        @stock_batches_total = @tab_counts["batches"]
+        @pagy, @batches = pagy(:offset, batches_scope, limit: 50)
+        @locations = filter_locations
+        @suppliers = Supplier.active.order(:name)
+      end
+
+      def filter_locations
+        Location.active.central_kitchens.ordered.to_a + Location.active.branches.ordered.to_a
+      end
+
+      # Filters shared by the Movements tab and the CSV export. A malformed date
+      # is dropped (and flagged for the tab to say so) rather than erroring.
+      def adjustments_scope
+        @location_id = params[:location_id].presence
+        # Only known types; anything else is ignored rather than matching nothing.
+        @adjustment_type = params[:adjustment_type].presence.then { |t| t if ::StockAdjustment::ADJUSTMENT_TYPES.include?(t) }
+        @start_date = filter_date(:start_date)
+        @end_date = filter_date(:end_date)
+
+        scope = @ingredient.stock_adjustments
+          .includes(:user, :unit_ref, :location, :stock_transfer, :vendor_credit_note, :source, stock_batch: { vendor_invoice_line: :vendor_invoice })
+          .order(created_at: :desc)
+        scope = scope.where(location_id: @location_id) if @location_id
+        scope = scope.where(adjustment_type: @adjustment_type) if @adjustment_type
+        scope = scope.where(stock_adjustments: { created_at: @start_date.beginning_of_day.. }) if @start_date
+        scope = scope.where(stock_adjustments: { created_at: ..@end_date.end_of_day }) if @end_date
+        scope
+      end
+
+      def batches_scope
+        @location_id = params[:location_id].presence
+        @show_empty = params[:show_empty] == "1"
+        @supplier_id = params[:supplier_id].presence
+
+        scope = @ingredient.stock_batches.includes(:supplier, :location).fifo_order
+        scope = scope.where(location_id: @location_id) if @location_id
+        scope = scope.where(supplier_id: @supplier_id) if @supplier_id
+        scope = scope.with_stock unless @show_empty
+        scope
+      end
+
+      def filter_date(key)
+        params[key].presence&.to_date
+      rescue Date::Error, ArgumentError
+        @invalid_dates = true
+        nil
       end
 
       def load_recipes_tab
