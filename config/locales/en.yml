@@ -8830,3 +8830,31 @@ en:
         updated: "Category saved."
         deleted: "Category deleted."
         in_use: "This category is used by tickets — switch it off instead."
+  menu_trends_mailer:
+    weekly_digest:
+      subject: "%{company}: menu trends for %{from} – %{to}"
+      heading: "Your week on the menu"
+      week: "Week of %{from} – %{to}, compared with the 4 weeks before"
+      warm_up: "Trends need %{need} weeks of sales before the week judged; you have %{have}. Until then, here are this week's best sellers and the items nobody ordered."
+      top_sellers: "Best sellers this week"
+      units: "%{n} sold"
+      all_steady: "Every item sold about as usual this week."
+      now_per_day: "%{value} a day"
+      per_day_move: "%{usual} %{arrow} %{now} a day"
+      more: "+%{n} more in the report"
+      and_more: "and %{n} more"
+      open_report: "Open the full report"
+      how: "Rising and declining compare each item's share of all units sold with its usual share, so a slow week for the whole restaurant does not flag every item. A move of %{change}%% or more is flagged."
+      why: "You get this every Saturday as an owner of %{company}."
+      opt_out: "Stop these emails"
+  menu_trends_digest_subscriptions:
+    show:
+      title: "Weekly menu trends email"
+      intro: "The Saturday email to %{email} with the items selling more or less than usual."
+      "on": "You are receiving it."
+      "off": "It is turned off."
+      stop: "Stop the weekly email"
+      resume: "Send it again"
+    update:
+      stopped: "Done. You will not get the weekly menu trends email any more."
+      resumed: "Done. The weekly menu trends email is back on."

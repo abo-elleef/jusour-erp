@@ -1,0 +1,33 @@
+<% scope = "menu_trends_mailer.weekly_digest" -%>
+<% buckets = "accounting.menu_trends.buckets" -%>
+<% per_day = ->(value) { number_with_precision(value.to_f, precision: 1) } -%>
+<% range = @result.current_range -%>
+<%= @company.name %> — <%= t("#{scope}.heading") %>
+<%= t("#{scope}.week", from: l(range.first, format: :long), to: l(range.last, format: :long)) %>
+
+<% if @result.warm_up -%>
+<%= t("#{scope}.warm_up", need: Accounting::MenuItemTrendsService::BASELINE_PERIODS.fetch("week"), have: @result.baseline_periods_with_sales) %>
+
+<%= t("#{scope}.top_sellers") %>
+<% @top_sellers.each do |row| -%>
+- <%= row.name %>: <%= t("#{scope}.units", n: row.units) %>
+<% end -%>
+<% else -%>
+<% @sections.each do |bucket, rows| -%>
+<% next if rows.empty? -%>
+<%= t("#{buckets}.#{bucket}.name") %> (<%= @result.counts[bucket] %>)
+<% rows.each do |row| -%>
+<% change = row.change_pct -%>
+- <%= row.name %>: <%= bucket == "new" ? t("#{scope}.now_per_day", value: per_day.call(row.per_day)) : t("#{scope}.per_day_move", usual: per_day.call(row.baseline_per_day), now: per_day.call(row.per_day), arrow: "->") %><%= " (#{'+' if change.positive?}#{number_with_precision(change, precision: 0)}%)" if change && bucket != "new" %>
+<% end -%>
+
+<% end -%>
+<% end -%>
+<% if @no_sales.any? -%>
+<%= t("#{buckets}.no_sales.name") %> (<%= @no_sales.size %>): <%= @no_sales.first(8).map(&:name).join(", ") %><%= " #{t("#{scope}.and_more", n: @no_sales.size - 8)}" if @no_sales.size > 8 %>
+
+<% end -%>
+<%= t("#{scope}.open_report") %>: <%= @report_url %>
+
+<%= t("#{scope}.why", company: @company.name) %>
+<%= t("#{scope}.opt_out") %>: <%= @opt_out_url %>
