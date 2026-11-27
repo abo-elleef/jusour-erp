@@ -1725,6 +1725,8 @@ en:
           ingredient_placeholder: "Search ingredients…"
           location: "Location"
           all_locations: "All locations"
+          type: "Type"
+          all_types: "All types"
           from: "From"
           to: "To"
           apply: "Apply"

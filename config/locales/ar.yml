@@ -1750,6 +1750,8 @@ ar:
           ingredient_placeholder: "ابحث عن مكوّن…"
           location: "الموقع"
           all_locations: "كل المواقع"
+          type: "النوع"
+          all_types: "كل الأنواع"
           from: "من"
           to: "إلى"
           apply: "تطبيق"

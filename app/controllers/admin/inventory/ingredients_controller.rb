@@ -91,6 +91,8 @@ module Admin
         authorize_inventory!(:show)
 
         @location_id = params[:location_id].presence
+        # Only known types; anything else is ignored rather than matching nothing.
+        @adjustment_type = params[:adjustment_type].presence.then { |t| t if ::StockAdjustment::ADJUSTMENT_TYPES.include?(t) }
         @start_date = params[:start_date].presence&.to_date
         @end_date = params[:end_date].presence&.to_date
 
@@ -98,6 +100,7 @@ module Admin
           .includes(:user, :unit_ref, :location, :stock_transfer, :vendor_credit_note, :source, stock_batch: { vendor_invoice_line: :vendor_invoice })
           .order(created_at: :desc)
         scope = scope.where(location_id: @location_id) if @location_id
+        scope = scope.where(adjustment_type: @adjustment_type) if @adjustment_type
         scope = scope.where(stock_adjustments: { created_at: @start_date.beginning_of_day.. }) if @start_date
         scope = scope.where(stock_adjustments: { created_at: ..@end_date.end_of_day }) if @end_date
 
