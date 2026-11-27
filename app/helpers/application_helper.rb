@@ -70,7 +70,7 @@ module ApplicationHelper
   ACCOUNTING_LEDGERS_GROUP       = %w[treasuries journal_entries chart_of_accounts fixed_assets partners loans].freeze
 
   INVENTORY_OPERATIONS_GROUP = %w[vendor_invoices vendor_credit_notes stock_transfers stock_transfer_templates stock_takes manufacturing_templates manufacturing_runs manufacturing_template_lines].freeze
-  INVENTORY_SETUP_GROUP      = %w[suppliers ingredients ingredient_availabilities ingredient_categories units unit_conversions].freeze
+  INVENTORY_SETUP_GROUP      = %w[suppliers ingredients ingredient_availabilities ingredient_categories units unit_conversions units_setup].freeze
   INVENTORY_REPORTS_GROUP    = %w[reports].freeze
 
   # Can this user reshape the inventory catalog (ingredients, vendors,

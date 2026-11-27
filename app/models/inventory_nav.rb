@@ -38,7 +38,9 @@ module InventoryNav
         { controller: "units", label: "inventory.tools.units",
           path: :admin_inventory_units_path, permission: "inventory:view" },
         { controller: "unit_conversions", label: "inventory.tools.unit_conversions",
-          path: :admin_inventory_unit_conversions_path, permission: "inventory:view" }
+          path: :admin_inventory_unit_conversions_path, permission: "inventory:view" },
+        { controller: "units_setup", label: "inventory.tools.units_setup",
+          path: :admin_inventory_units_setup_index_path, permission: "inventory:view" }
       ]
     },
     {

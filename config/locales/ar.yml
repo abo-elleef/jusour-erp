@@ -1761,6 +1761,7 @@ ar:
       ingredient_categories: "التصنيفات"
       units: "الوحدات"
       unit_conversions: "تحويل الوحدات"
+      units_setup: "إعداد الوحدات"
       suppliers: "الموردون"
       vendor_invoices: "فواتير الموردين"
       vendor_credit_notes: "إشعارات دائن الموردين"

@@ -1736,6 +1736,7 @@ en:
       ingredient_categories: "Categories"
       units: "Units"
       unit_conversions: "Unit conversions"
+      units_setup: "Units setup"
       suppliers: "Suppliers"
       vendor_invoices: "Vendor invoices"
       vendor_credit_notes: "Vendor credit notes"
