@@ -860,6 +860,16 @@ module ApplicationHelper
     "#{pack} + #{format_stock_number(rest.abs)} #{ingredient_unit_label(ingredient.unit)}"
   end
 
+  # A main-unit figure in the ingredient's count unit (stock adjustments, user's
+  # rule 2026-11-27): "2 كيس", "-2 كيس + 3 قطعة"; the main unit when the count
+  # unit is blank or is the main unit. signed: adds "+" to increases.
+  def format_stock_in_count_unit(ingredient, quantity, signed: false)
+    count = ingredient.default_count_unit
+    row = ingredient.ingredient_units.detect { |iu| iu.unit == count } if count != ingredient.unit
+    text = row ? format_stock_in_pack(ingredient, quantity, row) : "#{format_stock_number(quantity)} #{ingredient_unit_label(ingredient.unit)}"
+    signed && quantity.to_d.positive? ? "+#{text}" : text
+  end
+
   # Stock counted in one particular pack: "83 كيس + 4 قطعة" for the 12-bag row.
   def format_stock_in_pack(ingredient, quantity, ingredient_unit)
     factor = ingredient_unit.base_units_per_unit.to_d
@@ -905,26 +915,6 @@ module ApplicationHelper
       transfer = adjustment.stock_transfer
       admin_inventory_stock_transfer_path(transfer) if transfer
     end
-  end
-
-  def stock_adjustment_quantity(adjustment)
-    ingredient = adjustment.ingredient
-    base = adjustment.quantity_delta.to_d
-    sign = base.positive? ? "+" : ""
-    unit = adjustment.unit.presence || ingredient.unit
-    begin
-      shown = ingredient.from_base(base, adjustment.unit)
-    rescue ArgumentError
-      # Legacy/orphaned unit — fall back to displaying the base-unit quantity
-      # instead of crashing the adjustments list.
-      unit = ingredient.unit
-      shown = base
-    end
-    primary = "#{sign}#{number_with_precision(shown, precision: 3, strip_insignificant_zeros: true)} #{ingredient_unit_label(unit)}"
-    return primary unless adjustment.unit.present? && adjustment.unit != ingredient.unit && unit != ingredient.unit
-
-    helper = "= #{sign}#{number_with_precision(base, precision: 3, strip_insignificant_zeros: true)} #{ingredient_unit_label(ingredient.unit)}"
-    safe_join([primary, tag.span(helper, class: "block text-xs text-gray-500 font-normal")])
   end
 
   # [label, id] options for the current company's active units.

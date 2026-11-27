@@ -12,7 +12,7 @@ module Admin
 
       MOVEMENT_INCLUDES = [
         :user, :unit_ref, :location, :stock_transfer,
-        { ingredient: :unit_ref, stock_batch: { vendor_invoice_line: :vendor_invoice } }
+        { ingredient: [:unit_ref, :count_unit_ref, { ingredient_units: :unit_ref }], stock_batch: { vendor_invoice_line: :vendor_invoice } }
       ].freeze
 
       # Instantiating every row of an unfiltered month at once would be a large

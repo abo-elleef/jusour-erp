@@ -16,6 +16,7 @@ module Inventory
   #    prices — are divided by N (kept to 10 decimals; see UnitCost).
   # 4. Units: every other unit's factor is multiplied by N, the old main unit
   #    becomes "1 old = N new", and the new main unit's alternate row goes.
+  #    A blank count unit becomes the old main unit, so counting stays in it.
   # 5. Recipe-type lines (item, option and matrix recipes, manufacturing
   #    inputs and yields) are rewritten into the new main unit, snapped to a
   #    whole number when within 0.5% (0.0833 كيس → 1 قطعة).
@@ -90,11 +91,7 @@ module Inventory
         freeze_units
         rewrite_recipe_lines
         scale_amounts
-        @ingredient.update_columns(
-          unit_id: @new_unit.id,
-          count_unit_id: (@ingredient.count_unit_id == @new_unit.id ? nil : @ingredient.count_unit_id),
-          updated_at: Time.current
-        )
+        @ingredient.update_columns(unit_id: @new_unit.id, count_unit_id: new_count_unit_id, updated_at: Time.current)
         rewrite_unit_rows
 
         verify!(before, snapshot)
@@ -227,6 +224,17 @@ module Inventory
       SCALE_COSTS.each do |table, (columns, key)|
         sets = columns.map { |c| "#{c} = ROUND(#{c} / :n, #{UnitCost::SCALE})" }.join(", ")
         update_sql("UPDATE #{table} SET #{sets} WHERE #{key} = :id", n: n)
+      end
+    end
+
+    # People keep counting in what they counted in before: a blank count unit
+    # meant the old main unit, so it is written in (user's rule, 2026-11-27).
+    # A count unit that becomes the main unit goes blank, which now means it.
+    def new_count_unit_id
+      case @ingredient.count_unit_id
+      when nil then @old_unit_id
+      when @new_unit.id then nil
+      else @ingredient.count_unit_id
       end
     end
 

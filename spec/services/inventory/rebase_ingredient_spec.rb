@@ -40,6 +40,27 @@ RSpec.describe Inventory::RebaseIngredient do
     expect(bread.ingredient_units.find_by(unit_id: carton.id)).to be_purchase_unit
   end
 
+  describe "count unit" do
+    it "becomes the old main unit when it was blank, so counting stays in bags" do
+      rebase!
+      expect(bread.reload.count_unit).to eq("bag of 12")
+      expect(bread.default_count_unit).to eq("bag of 12")
+      expect(bread).to be_valid
+    end
+
+    it "keeps a count unit that was another alternate" do
+      bread.update_columns(count_unit_id: carton.id)
+      rebase!
+      expect(bread.reload.count_unit).to eq("carton of 10 bags")
+    end
+
+    it "goes blank when the count unit becomes the main unit" do
+      bread.update_columns(count_unit_id: piece.id)
+      rebase!
+      expect(bread.reload.count_unit_id).to be_nil
+    end
+  end
+
   it "multiplies stock and divides cost, keeping the value" do
     value_before = bread.stock_batches.sum("quantity_remaining * cost_per_unit_cents")
     rebase!
