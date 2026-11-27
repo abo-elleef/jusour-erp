@@ -117,6 +117,7 @@ module Inventory
         quantity_delta: -quantity,
         unit_cost_cents: unit_cost_cents,
         adjustment_type: "production_consumption",
+        source: run,
         reason_notes: consumption_note(run, ingredient)
       )
     end
@@ -147,6 +148,7 @@ module Inventory
         stock_batch: batch,
         quantity_delta: output_quantity,
         adjustment_type: "production_output",
+        source: run,
         reason_notes: output_note(run)
       )
     end

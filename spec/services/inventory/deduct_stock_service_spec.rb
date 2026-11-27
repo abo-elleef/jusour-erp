@@ -33,6 +33,7 @@ RSpec.describe Inventory::DeductStockService do
     expect(il.quantity_on_hand.to_d).to eq(8)                    # 10 - 2
     expect(cheese.reload.quantity_on_hand.to_d).to eq(8)         # global = sum of locations
     expect(cheese.stock_batches.where(location: branch).sum(:quantity_remaining).to_d).to eq(8)
+    expect(StockAdjustment.find_by!(ingredient: cheese, adjustment_type: "consumption").source).to eq(order)
   end
 
   it "does not touch another location's stock" do

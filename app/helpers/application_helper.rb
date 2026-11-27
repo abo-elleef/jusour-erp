@@ -906,14 +906,71 @@ module ApplicationHelper
   # adjustments are base-unit), with a base-unit helper line when they differ.
   # Returns the Rails path to the source document that triggered this adjustment,
   # or nil when no linkable source exists (manual, waste, cycle count, etc.).
+  # The page of the document behind a stock movement — order, invoice, credit
+  # note, production run, stock take, transfer, the other ingredient of a
+  # consolidation, the cleared location — or nil for a hand-made adjustment.
   def stock_adjustment_source_path(adjustment)
-    case adjustment.adjustment_type
-    when "vendor_invoice", "delivery"
-      invoice = adjustment.stock_batch&.vendor_invoice_line&.vendor_invoice
-      admin_inventory_vendor_invoice_path(invoice) if invoice
-    when "transfer_in", "transfer_out"
-      transfer = adjustment.stock_transfer
-      admin_inventory_stock_transfer_path(transfer) if transfer
+    if (source = adjustment.source)
+      case source
+      when Order then admin_order_path(source)
+      when CustomerInvoice then admin_sales_customer_invoice_path(source)
+      when CreditNote then admin_sales_credit_note_path(source)
+      when ManufacturingRun then admin_inventory_manufacturing_run_path(source)
+      when StockTake then admin_inventory_stock_take_path(source)
+      when VendorInvoice then admin_inventory_vendor_invoice_path(source)
+      when Ingredient then admin_inventory_ingredient_path(source)
+      when Location then admin_location_path(source)
+      end
+    elsif adjustment.stock_transfer
+      admin_inventory_stock_transfer_path(adjustment.stock_transfer)
+    elsif adjustment.vendor_credit_note
+      admin_inventory_vendor_credit_note_path(adjustment.vendor_credit_note)
+    elsif (invoice = adjustment.stock_batch&.vendor_invoice_line&.vendor_invoice)
+      admin_inventory_vendor_invoice_path(invoice)
+    end
+  end
+
+  # Document numbers people type into a hand-made adjustment's reason
+  # ("…لاثبات فاتورة VI-2026-00360"), with the record and page each one opens.
+  STOCK_REASON_DOCUMENTS = {
+    "VCN" => [:VendorCreditNote, :credit_note_number, :admin_inventory_vendor_credit_note_path],
+    "VI" => [:VendorInvoice, :invoice_number, :admin_inventory_vendor_invoice_path],
+    "ST" => [:StockTransfer, :transfer_number, :admin_inventory_stock_transfer_path],
+    "SI" => [:CustomerInvoice, :invoice_number, :admin_sales_customer_invoice_path],
+    "CN" => [:CreditNote, :credit_note_number, :admin_sales_credit_note_path],
+    "MFG" => [:ManufacturingRun, :run_number, :admin_inventory_manufacturing_run_path]
+  }.freeze
+  STOCK_REASON_DOCUMENT_PATTERN = /(?<![A-Za-z0-9-])(VCN|VI|ST|SI|CN|MFG)-\d{4}(?:-\d+)+(?![0-9-])/
+
+  # A movement's reason as links: the whole reason opens its source document
+  # when the movement has one; otherwise any document number written in it
+  # opens that document. Plain text when nothing matches.
+  def stock_adjustment_reason(adjustment, source_path = stock_adjustment_source_path(adjustment))
+    notes = adjustment.reason_notes.to_s
+    link_class = "text-amber-700 hover:text-amber-900 hover:underline"
+    return link_to(notes, source_path, class: link_class) if source_path
+
+    parts = []
+    last = 0
+    notes.to_enum(:scan, STOCK_REASON_DOCUMENT_PATTERN).each do
+      match = Regexp.last_match
+      path = stock_reason_document_path(match[1], match[0])
+      next unless path
+
+      parts << notes[last...match.begin(0)] << link_to(match[0], path, class: link_class)
+      last = match.end(0)
+    end
+    return notes if parts.empty?
+
+    safe_join(parts << notes[last..])
+  end
+
+  def stock_reason_document_path(prefix, number)
+    @stock_reason_document_paths ||= {}
+    @stock_reason_document_paths.fetch(number) do
+      model, column, route = STOCK_REASON_DOCUMENTS.fetch(prefix)
+      record = model.to_s.constantize.find_by(column => number)
+      @stock_reason_document_paths[number] = record && public_send(route, record)
     end
   end
 

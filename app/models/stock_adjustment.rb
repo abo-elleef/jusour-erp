@@ -9,6 +9,11 @@ class StockAdjustment < ApplicationRecord
   belongs_to :stock_batch, optional: true
   belongs_to :stock_transfer, optional: true
   belongs_to :vendor_credit_note, optional: true
+  # The document behind the movement when no dedicated column holds it: an
+  # Order, CustomerInvoice, CreditNote, ManufacturingRun, StockTake,
+  # VendorInvoice (reversals, which have no batch), the other Ingredient of a
+  # consolidation, or the Location whose stock was cleared.
+  belongs_to :source, polymorphic: true, optional: true
   references_unit :unit, column: :unit_id
 
   ADJUSTMENT_TYPES = %w[

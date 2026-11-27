@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_11_26_130000) do
+ActiveRecord::Schema[7.1].define(version: 2026_11_27_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pgcrypto"
@@ -1651,10 +1651,13 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_26_130000) do
     t.decimal "unit_cost_cents", precision: 24, scale: 10
     t.boolean "unit_cost_estimated", default: false, null: false
     t.uuid "vendor_credit_note_id"
+    t.string "source_type"
+    t.uuid "source_id"
     t.index ["adjustment_type"], name: "index_stock_adjustments_on_adjustment_type"
     t.index ["created_at"], name: "index_stock_adjustments_on_created_at"
     t.index ["ingredient_id"], name: "index_stock_adjustments_on_ingredient_id"
     t.index ["location_id"], name: "index_stock_adjustments_on_location_id"
+    t.index ["source_type", "source_id"], name: "index_stock_adjustments_on_source_type_and_source_id"
     t.index ["stock_batch_id"], name: "index_stock_adjustments_on_stock_batch_id"
     t.index ["stock_transfer_id"], name: "index_stock_adjustments_on_stock_transfer_id"
     t.index ["unit_id"], name: "index_stock_adjustments_on_unit_id"

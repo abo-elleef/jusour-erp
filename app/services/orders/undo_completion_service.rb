@@ -44,6 +44,7 @@ module Orders
           # Back in at the branch average, with a batch to hold it, so FIFO and
           # the on-hand figure agree.
           maintain_batches: true,
+          source: @order,
           reason_notes: "Voided Order #{@order.order_number} (#{business_date}) — stock returned"
         )
       end

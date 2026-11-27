@@ -60,7 +60,7 @@ module Admin
         @stock_batches = @ingredient.stock_batches.fifo_order.includes(:supplier).limit(20)
         @stock_batches_total = @ingredient.stock_batches.count
         @adjustments = @ingredient.stock_adjustments
-          .includes(:user, :unit_ref, :location, :stock_transfer, stock_batch: { vendor_invoice_line: :vendor_invoice })
+          .includes(:user, :unit_ref, :location, :stock_transfer, :vendor_credit_note, :source, stock_batch: { vendor_invoice_line: :vendor_invoice })
           .order(created_at: :desc).limit(25)
         @recipes = @ingredient.recipes.includes(:menu_item, :unit_ref)
         @supplier_links = @ingredient.supplier_ingredients.includes(:supplier)
@@ -92,7 +92,7 @@ module Admin
         @end_date = params[:end_date].presence&.to_date
 
         scope = @ingredient.stock_adjustments
-          .includes(:user, :unit_ref, :location, :stock_transfer, stock_batch: { vendor_invoice_line: :vendor_invoice })
+          .includes(:user, :unit_ref, :location, :stock_transfer, :vendor_credit_note, :source, stock_batch: { vendor_invoice_line: :vendor_invoice })
           .order(created_at: :desc)
         scope = scope.where(location_id: @location_id) if @location_id
         scope = scope.where(stock_adjustments: { created_at: @start_date.beginning_of_day.. }) if @start_date

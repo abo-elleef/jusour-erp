@@ -46,6 +46,7 @@ module Inventory
             quantity_delta: item.variance,
             adjustment_type: "cycle_count_correction",
             reason_notes: "Stock take ##{stock_take.id}",
+            source: stock_take,
             maintain_batches: true
           }
           if item.variance.to_d.positive?

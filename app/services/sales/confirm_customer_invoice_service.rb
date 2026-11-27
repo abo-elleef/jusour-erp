@@ -183,6 +183,7 @@ module Sales
         quantity_delta: -quantity,
         unit_cost_cents: unit_cost_cents,
         adjustment_type: "customer_sale",
+        source: @invoice,
         reason_notes: "Sold via invoice #{@invoice.invoice_number}"
       )
 

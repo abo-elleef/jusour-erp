@@ -39,6 +39,7 @@ module Inventory
         stock_batch: batch,
         quantity_delta: qty,
         adjustment_type: "vendor_invoice",
+        source: @invoice,
         reason_notes: "Received via vendor invoice #{@invoice.invoice_number} at #{location.name}"
       )
 
@@ -71,6 +72,7 @@ module Inventory
         stock_batch: batch,
         quantity_delta: -qty,
         adjustment_type: "vendor_invoice",
+        source: @invoice,
         reason_notes: "Reversed vendor invoice #{@invoice.invoice_number} edit"
       )
 

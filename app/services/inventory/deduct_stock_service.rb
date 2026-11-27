@@ -56,6 +56,7 @@ module Inventory
         quantity_delta: -quantity_needed,
         unit_cost_cents: unit_cost_cents,
         adjustment_type: "consumption",
+        source: @order,
         reason_notes: "Auto-deducted from Order #{@order.order_number}"
       )
 

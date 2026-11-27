@@ -47,7 +47,7 @@ module Sales
         StockAdjustment.create!(
           ingredient: line.ingredient, user: @user, location: @credit_note.location,
           quantity_delta: quantity, adjustment_type: "customer_return",
-          reason_notes: "Returned via credit note #{@credit_note.credit_note_number}",
+          reason_notes: "Returned via credit note #{@credit_note.credit_note_number}", source: @credit_note,
           maintain_batches: true
         )
       end

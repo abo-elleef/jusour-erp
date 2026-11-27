@@ -68,13 +68,13 @@ module Inventory
         StockAdjustment.create!(
           ingredient: @source, user: @user, location: location,
           quantity_delta: -qty, adjustment_type: "consolidation_out",
-          reason_notes: "Consolidated into #{@target.name} (#{@target.code})",
+          reason_notes: "Consolidated into #{@target.name} (#{@target.code})", source: @target,
           maintain_batches: true
         )
         StockAdjustment.create!(
           ingredient: @target, user: @user, location: location,
           quantity_delta: qty, adjustment_type: "consolidation_in",
-          reason_notes: "Consolidated from #{@source.name} (#{@source.code})",
+          reason_notes: "Consolidated from #{@source.name} (#{@source.code})", source: @source,
           maintain_batches: true, batch_cost_per_unit_cents: cost
         )
 

@@ -42,6 +42,7 @@ RSpec.describe Inventory::CompleteStockTakeJob, type: :job do
     expect(take.completed_at).to be_present
     expect(take.stock_take_items.first.adjusted).to eq(true)
     expect(kitchen.ingredient_stock(ingredient).quantity_on_hand.to_d).to eq(9)
+    expect(StockAdjustment.find_by!(adjustment_type: "cycle_count_correction").source).to eq(take)
   end
 
   it "prices overage batches at location WAC instead of the ingredient master cost" do

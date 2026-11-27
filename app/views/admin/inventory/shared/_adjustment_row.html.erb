@@ -46,6 +46,10 @@
     <% end %>
   </td>
   <td class="p-3 text-gray-600">
-    <%= adjustment.reason_notes.presence || tag.span(t("accounting.shared.em_dash"), class: "text-gray-400") %>
+    <% if adjustment.reason_notes.blank? %>
+      <%= tag.span(t("accounting.shared.em_dash"), class: "text-gray-400") %>
+    <% else %>
+      <%= stock_adjustment_reason(adjustment, source_path) %>
+    <% end %>
   </td>
 </tr>

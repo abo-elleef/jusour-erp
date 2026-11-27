@@ -55,6 +55,7 @@ RSpec.describe Inventory::ClearLocationStockService do
     adjustments = StockAdjustment.where(location: location, adjustment_type: "clear_all_stock")
     expect(adjustments.count).to eq(2)
     expect(adjustments.sum(:quantity_delta)).to eq(-12)
+    expect(adjustments.map(&:source).uniq).to eq([location])
   end
 
   it "is a no-op when the location already has no positive stock" do

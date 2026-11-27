@@ -33,6 +33,7 @@ module Inventory
             quantity_delta: -qty,
             adjustment_type: "clear_all_stock",
             reason_notes: @reason_notes,
+            source: @location,
             maintain_batches: true
           )
           adjusted += 1

@@ -11,7 +11,7 @@ module Admin
       VENDOR_GROUP_MULTIPLE = :multiple_vendors
 
       MOVEMENT_INCLUDES = [
-        :user, :unit_ref, :location, :stock_transfer,
+        :user, :unit_ref, :location, :stock_transfer, :vendor_credit_note, :source,
         { ingredient: [:unit_ref, :count_unit_ref, { ingredient_units: :unit_ref }], stock_batch: { vendor_invoice_line: :vendor_invoice } }
       ].freeze
 

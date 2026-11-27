@@ -46,6 +46,7 @@ module Inventory
           quantity_delta: quantity,
           adjustment_type: "production_consumption",
           maintain_batches: true,
+          source: @run,
           reason_notes: reversal_note("consumption", ingredient)
         )
       end
@@ -63,6 +64,7 @@ module Inventory
         stock_batch: batch,
         quantity_delta: -quantity,
         adjustment_type: "production_output",
+        source: @run,
         reason_notes: reversal_note("output")
       )
     end

@@ -136,4 +136,16 @@ namespace :inventory do
     left = StockAdjustment.where(unit_cost_cents: nil).count
     puts "Still without a cost: #{left}." if left.positive?
   end
+
+  desc "Link old stock movements to their order / invoice / run / stock take (dry run; APPLY=1 to save)"
+  task backfill_adjustment_sources: :environment do
+    apply = ENV["APPLY"] == "1"
+    result = Inventory::BackfillAdjustmentSources.call(apply: apply)
+    puts apply ? "Linked:" : "Would link (dry run, APPLY=1 to save):"
+    result.linked.sort.each { |type, count| puts "  #{type}: #{count}" }
+    puts "No matching document:" if result.unmatched.any?
+    result.unmatched.sort.each do |type, count|
+      puts "  #{type}: #{count}  e.g. #{result.examples[type].inspect}"
+    end
+  end
 end
