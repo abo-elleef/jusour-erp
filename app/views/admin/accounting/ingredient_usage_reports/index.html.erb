@@ -26,10 +26,22 @@
   <% else %>
     <% unit = @ingredient.unit %>
     <% u = @usage %>
-    <h2 class="text-lg font-semibold text-gray-900 mb-3">
-      <%= link_to @ingredient.name, admin_inventory_ingredient_path(@ingredient), class: "hover:underline" %>
-      <span class="text-sm font-normal text-gray-500">(<%= unit %>)</span>
-    </h2>
+    <%# The same ingredient, dates and branch on the item card, for the movements
+        behind every number here. No branch = every location, central kitchen
+        included: the item card has no "branches only" view. %>
+    <% item_card_url = admin_inventory_reports_item_card_path({ ingredient_id: @ingredient.id, location_id: @location&.id,
+                                                                start_date: @start_date, end_date: @end_date }.compact) %>
+    <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+      <h2 class="text-lg font-semibold text-gray-900">
+        <%= link_to @ingredient.name, admin_inventory_ingredient_path(@ingredient), class: "hover:underline" %>
+        <span class="text-sm font-normal text-gray-500">(<%= unit %>)</span>
+      </h2>
+      <%= link_to item_card_url, data: { turbo_frame: "_top", testid: "item-card-link" },
+            class: "inline-flex items-center gap-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-100 px-3 py-1.5 rounded-lg border border-gray-200" do %>
+        <%= t("#{scope}.item_card") %>
+        <span class="text-xs font-normal text-gray-500">· <%= @location ? @location.name : t("#{scope}.item_card_all_locations") %></span>
+      <% end %>
+    </div>
 
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6" data-testid="usage-cards">
       <div class="rounded-2xl border border-amber-200 bg-amber-50/40 p-4">
@@ -67,6 +79,11 @@
         <p class="text-xs text-gray-500 mt-1"><%= t("#{scope}.cost_hint") %></p>
       </div>
     </div>
+
+    <% if @reconciliation %>
+      <%= render "reconciliation", r: @reconciliation, qty: qty, unit: unit, scope: scope,
+            location: @location, start_date: @start_date, end_date: @end_date, item_card_url: item_card_url %>
+    <% end %>
 
     <%# Which menu items used it, and with which choices. Choice rows split an
         item only by the choices that change this ingredient. %>

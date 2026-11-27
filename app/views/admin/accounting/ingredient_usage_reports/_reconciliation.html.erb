@@ -1,0 +1,81 @@
+<%# Stock reconciliation (Inventory::StockReconciliationService): opening +
+    received - used by sales - other out = expected, against the book balance.
+    locals: r (Result), qty (formatter), unit, scope, location, start_date, end_date, item_card_url %>
+<% rs = "#{scope}.reconciliation" %>
+<% row = "grid grid-cols-[1.5rem_minmax(0,1fr)_8rem] items-center gap-2 px-5 py-2.5 border-t border-gray-100 text-sm" %>
+<% sub = "grid grid-cols-[1.5rem_minmax(0,1fr)_8rem] items-center gap-2 ps-12 pe-5 py-1.5 text-xs text-gray-500" %>
+<% signed = ->(v) { v.positive? ? "+#{qty.call(v)}" : qty.call(v) } %>
+
+<section class="rounded-2xl border border-gray-200 bg-white overflow-hidden mb-6" data-testid="reconciliation">
+  <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80 flex flex-wrap justify-between items-start gap-2">
+    <div>
+      <h2 class="text-sm font-semibold text-gray-900"><%= t("#{rs}.title") %></h2>
+      <p class="text-xs text-gray-500 mt-0.5"><%= t(location ? "#{rs}.hint_branch" : "#{rs}.hint_all", name: location&.name) %></p>
+    </div>
+    <%= link_to t("#{rs}.movements"), item_card_url, data: { turbo_frame: "_top" },
+          class: "text-xs font-semibold text-blue-700 hover:underline shrink-0" %>
+  </div>
+
+  <div class="<%= row %> border-t-0">
+    <span></span>
+    <span><%= t("#{rs}.opening") %> <span class="text-xs text-gray-500">· <%= t("#{rs}.opening_hint", date: l(start_date)) %></span></span>
+    <span class="text-end font-semibold tabular-nums" data-testid="rec-opening"><%= qty.call(r.opening) %></span>
+  </div>
+
+  <div class="<%= row %>">
+    <span class="text-center text-lg text-green-700">+</span>
+    <span><%= t("#{rs}.received") %></span>
+    <span class="text-end font-semibold tabular-nums text-green-700" data-testid="rec-received"><%= qty.call(r.received) %></span>
+  </div>
+  <% r.received_by_group.each do |group, value| %>
+    <div class="<%= sub %>">
+      <span></span><span><%= t("#{rs}.received_groups.#{group}") %></span><span class="text-end tabular-nums"><%= qty.call(value) %></span>
+    </div>
+  <% end %>
+
+  <div class="<%= row %>">
+    <span class="text-center text-lg text-red-700">−</span>
+    <span><%= t("#{rs}.sales_used") %> <span class="text-xs text-gray-500">· <%= t("#{rs}.sales_used_hint") %></span></span>
+    <span class="text-end font-semibold tabular-nums text-red-700" data-testid="rec-sales"><%= qty.call(r.sales_used) %></span>
+  </div>
+
+  <div class="<%= row %>">
+    <span class="text-center text-lg text-red-700">−</span>
+    <span><%= t("#{rs}.other_out") %></span>
+    <span class="text-end font-semibold tabular-nums text-red-700" data-testid="rec-other-out"><%= qty.call(r.other_out) %></span>
+  </div>
+  <% r.other_out_by_group.each do |group, value| %>
+    <div class="<%= sub %>">
+      <span></span><span><%= t("#{rs}.other_out_groups.#{group}") %></span><span class="text-end tabular-nums"><%= qty.call(value) %></span>
+    </div>
+  <% end %>
+
+  <div class="<%= row %> bg-gray-50 border-gray-200">
+    <span class="text-center text-lg">=</span>
+    <span class="font-semibold"><%= t("#{rs}.expected") %></span>
+    <span class="text-end text-lg font-bold tabular-nums" data-testid="rec-expected"><%= qty.call(r.expected) %> <span class="text-xs font-normal text-gray-500"><%= unit %></span></span>
+  </div>
+
+  <div class="<%= row %>">
+    <span></span>
+    <span><%= t("#{rs}.book") %> <span class="text-xs text-gray-500">· <%= t("#{rs}.book_hint", date: l(end_date)) %></span></span>
+    <span class="text-end font-semibold tabular-nums" data-testid="rec-book"><%= qty.call(r.book) %></span>
+  </div>
+  <div class="<%= row %>">
+    <span></span>
+    <span><%= t("#{rs}.counts") %> <span class="text-xs text-gray-500">· <%= t("#{rs}.counts_hint") %></span></span>
+    <span class="text-end tabular-nums text-gray-600" data-testid="rec-counts"><%= signed.call(r.counts) %></span>
+  </div>
+
+  <% diff = r.difference %>
+  <div class="<%= row %> <%= diff.zero? ? 'bg-green-50' : 'bg-red-50' %>">
+    <span class="text-center font-bold <%= diff.zero? ? 'text-green-700' : 'text-red-700' %>"><%= diff.zero? ? "✓" : "!" %></span>
+    <span class="font-semibold <%= diff.zero? ? 'text-green-800' : 'text-red-800' %>">
+      <%= t("#{rs}.difference") %>
+      <span class="text-xs font-normal">
+        · <%= t(diff.positive? ? "#{rs}.difference_over" : (diff.negative? ? "#{rs}.difference_under" : "#{rs}.difference_none")) %>
+      </span>
+    </span>
+    <span class="text-end text-lg font-bold tabular-nums <%= diff.zero? ? 'text-green-700' : 'text-red-700' %>" data-testid="rec-difference"><%= signed.call(diff) %></span>
+  </div>
+</section>

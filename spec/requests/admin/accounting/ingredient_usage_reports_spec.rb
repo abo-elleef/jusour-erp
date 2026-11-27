@@ -46,8 +46,30 @@ RSpec.describe "Admin::Accounting ingredient consumption report", type: :request
     expect(saturday).to eq(%w[0.85 0.85])
   end
 
-  it "hides actual and variance for an hour window" do
+  it "reconciles stock: opening + received - used by sales = expected, against the system balance" do
+    branch = create(:location, :branch, company: company)
+    at = Time.zone.local(2026, 11, 21, 9)
+    StockAdjustment.create!(ingredient: rice, user: owner, location: branch, quantity_delta: 5, adjustment_type: "vendor_invoice",
+                            reason_notes: "test", created_at: at, updated_at: at)
+
+    get admin_accounting_ingredient_usage_reports_path(range.merge(ingredient_id: rice.id, location_id: branch.id))
+    expect(doc.at("[data-testid=rec-received]").text.squish).to eq("5")
+    expect(doc.at("[data-testid=rec-expected]").text.squish).to start_with("5") # this branch sold nothing
+    expect(doc.at("[data-testid=rec-book]").text.squish).to eq("5")
+    expect(doc.at("[data-testid=rec-difference]").text.squish).to eq("0")
+    expect(doc.at("[data-testid=item-card-link]")["href"]).to eq(admin_inventory_reports_item_card_path(
+      ingredient_id: rice.id, location_id: branch.id, start_date: Date.new(2026, 11, 21), end_date: Date.new(2026, 11, 21)
+    ))
+
+    get admin_accounting_ingredient_usage_reports_path(range.merge(ingredient_id: rice.id))
+    expect(doc.at("[data-testid=rec-sales]").text.squish).to eq("0.85")
+    expect(doc.at("[data-testid=rec-expected]").text.squish).to start_with("4.15")
+    expect(doc.at("[data-testid=rec-difference]").text.squish).to eq("+0.85")
+  end
+
+  it "hides actual, variance and the reconciliation for an hour window" do
     get admin_accounting_ingredient_usage_reports_path(range.merge(ingredient_id: rice.id, from_hour: 22, to_hour: 2))
+    expect(doc.at("[data-testid=reconciliation]")).to be_nil
     expect(doc.at("[data-testid=actual]")).to be_nil
     expect(doc.at("[data-testid=theoretical]").text.squish).to start_with("0")
   end
