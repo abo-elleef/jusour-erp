@@ -24,6 +24,12 @@ module Admin
           @ingredient, @start_date, @end_date, location_id: @location&.id, hours: @window_hours
         ).call
         prepare_grid
+        # Whole days only, like the stock-left card: movements carry their own time.
+        unless @window_hours
+          @reconciliation = ::Inventory::StockReconciliationService.new(
+            @ingredient, @start_date, @end_date, theoretical_quantity: @usage[:total_quantity], location: @location
+          ).call
+        end
       end
 
       private
