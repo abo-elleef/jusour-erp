@@ -209,7 +209,7 @@ RSpec.describe "Ingredient location access", type: :request do
         branch_a.name
       ])
 
-      get admin_inventory_ingredient_path(everywhere)
+      get admin_inventory_ingredient_path(everywhere, tab: "history"), headers: { "Turbo-Frame" => "ingredient_tab" }
       expect(response.body).to include(I18n.t("accounting.audit_history.actions.location_access_changed"))
       expect(response.body).to include(branch_a.name)
     end

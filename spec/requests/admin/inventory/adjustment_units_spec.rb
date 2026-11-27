@@ -34,7 +34,10 @@ RSpec.describe "Stock adjustments in an alternate unit", type: :request do
 
     get admin_inventory_ingredient_path(oil)
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("gallon") # shown in the entered unit, not just base
+    expect(response.body).to include("gallon") # offered in the adjust form, not just base
+
+    get admin_inventory_ingredient_path(oil, tab: "units"), headers: { "Turbo-Frame" => "ingredient_tab" }
+    expect(response).to have_http_status(:ok)
     expect(response.body).to include('data-ingredient-units')
     expect(response.body).to include(I18n.t("inventory.ingredients.show.units.base"))
     expect(response.body).to include(I18n.t("inventory.ingredients.show.units.alternate"))

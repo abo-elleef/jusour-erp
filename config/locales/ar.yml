@@ -1613,6 +1613,18 @@ ar:
         unchanged: "تكلفة الوحدة مطابقة لآخر فاتورة بالفعل."
         unavailable: "لا يوجد سعر فاتورة لهذا المكون بعد."
       show:
+        more_actions: "إجراءات أخرى"
+        add_recipe: "إضافة وصفة"
+        tabs:
+          label: "أقسام المكون"
+          loading: "جارٍ التحميل…"
+          overview: "نظرة عامة"
+          movements: "الحركات"
+          batches: "الدفعات"
+          recipes: "الوصفات"
+          suppliers: "الموردون"
+          units: "الوحدات"
+          history: "السجل"
         on_hand: "المتوفر"
         on_hand_hint: "الكمية الحالية في المخزون"
         reorder_at: "إعادة الطلب عند"
@@ -1676,6 +1688,8 @@ ar:
         adjustments_hint: "آخر تغييرات المخزون"
         adjustments_empty: "لا توجد تعديلات مسجلة بعد."
         branch_stock:
+          on_hand_of_max: "المتوفر / الحد الأقصى"
+          levels_tooltip: "إعادة الطلب عند %{reorder} · الحد الأقصى %{max}"
           title: "المخزون حسب الموقع"
           hint: "الكمية المتوفرة وحد إعادة الطلب والحد الأقصى في كل فرع ومطبخ مركزي"
           location: "الموقع"

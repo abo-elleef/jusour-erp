@@ -105,7 +105,7 @@
           <% @ingredient_locations.first(5).each do |il| %>
             <tr class="px-5 py-3 hover:bg-gray-100">
               <td class="px-5 py-3 font-medium text-gray-900"><%= il.ingredient.name %></td>
-              <td class="px-5 py-3 text-gray-600"><%= format_stock(il.ingredient, il.quantity_on_hand) %></td>
+              <td class="px-5 py-3 text-gray-600"><%= stock_chips(il.ingredient, il.quantity_on_hand) %></td>
               <td class="px-5 py-3">
                 <% case il.stock_status
                    when :out %>

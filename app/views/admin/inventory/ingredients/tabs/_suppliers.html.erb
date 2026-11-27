@@ -1,0 +1,36 @@
+<% section_head = "px-5 py-4 border-b border-gray-100 bg-gray-50/80" %>
+<section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
+  <div class="<%= section_head %>">
+    <h2 class="text-sm font-semibold text-gray-900"><%= t("inventory.ingredients.show.suppliers") %></h2>
+    <p class="text-xs text-gray-500 mt-0.5"><%= t("inventory.ingredients.show.suppliers_hint") %></p>
+  </div>
+  <% if @supplier_links.any? %>
+    <ul class="divide-y divide-gray-100">
+      <% @supplier_links.each do |link| %>
+        <li class="px-5 py-3 flex flex-wrap justify-between items-center gap-2 hover:bg-gray-100 transition-colors">
+          <div class="min-w-0">
+            <%= link_to link.supplier.name, admin_inventory_supplier_path(link.supplier),
+                  class: "font-semibold text-amber-700 hover:text-amber-800" %>
+            <% vendor_alias = [link.vendor_product_name, link.vendor_sku].compact_blank.join(" · ") %>
+            <% if vendor_alias.present? %>
+              <p class="text-xs text-gray-500 mt-0.5 truncate">
+                <span class="text-gray-400"><%= t("inventory.ingredients.show.vendor_calls_it") %></span>
+                <%= vendor_alias %>
+              </p>
+            <% end %>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-sm font-semibold text-gray-900 tabular-nums"><%= format_money(link.price_cents) %></span>
+            <% if link.preferred? %>
+              <span class="text-xs font-semibold uppercase tracking-wide px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-200">
+                <%= t("inventory.ingredients.show.preferred") %>
+              </span>
+            <% end %>
+          </div>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p class="px-5 py-8 text-center text-sm text-gray-500"><%= t("inventory.ingredients.show.suppliers_empty") %></p>
+  <% end %>
+</section>

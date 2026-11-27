@@ -55,30 +55,33 @@ module Admin
         end
       end
 
+      # The page is a shell (header, stat cards) around one Turbo frame that
+      # holds the active tab — the same pattern as the supplier page. Overview
+      # (branch stock + chart) is what people open the page for, so it renders
+      # inline with the shell; every other tab lazy-loads into the frame from
+      # the same URL (?tab=). Links inside the frame swap only the frame, so the
+      # scroll position stays put, and advance the URL so a reload lands on the
+      # same tab. A fresh visit always opens on Overview — no tab memory.
+      TABS = %w[overview movements batches recipes suppliers units history].freeze
+      TAB_FRAME = "ingredient_tab"
+
       def show
         authorize_inventory!(:show)
-        @stock_batches = @ingredient.stock_batches.fifo_order.includes(:supplier).limit(20)
-        @stock_batches_total = @ingredient.stock_batches.count
-        @adjustments = @ingredient.stock_adjustments
-          .includes(:user, :unit_ref, :location, :stock_transfer, :vendor_credit_note, :source, stock_batch: { vendor_invoice_line: :vendor_invoice })
-          .order(created_at: :desc).limit(25)
-        @recipes = @ingredient.recipes.includes(:menu_item, :unit_ref)
-        @supplier_links = @ingredient.supplier_ingredients.includes(:supplier)
-        @ingredient_units = @ingredient.ingredient_units.includes(:unit_ref)
+        @tab = TABS.include?(params[:tab]) ? params[:tab] : TABS.first
+        # Both the shell and the tabs use the location list (adjust-stock modal,
+        # branch stock, chart filter).
         load_branch_stock
-        load_balance_history_chart
-        @last_invoice_cost = ::Inventory::IngredientLastInvoiceCost.new(@ingredient).call
-        # Manufactured items cost out from their own batches rather than an
-        # invoice; the preview lets a hand-kept cost be shown against what the
-        # batches actually say.
-        @manufactured = @ingredient.output_manufacturing_templates.exists?
-        @batch_cost_cents = ::Inventory::SyncManufacturedCostService.preview(ingredient: @ingredient) if @manufactured
-        # Own field edits plus any IngredientLocation audit associated with this
-        # ingredient (per-location stock changes) — one merged timeline, newest
-        # first. Mixing two models means their independent `version` counters
-        # aren't comparable, so this sorts by created_at instead.
-        @audits = @ingredient.own_and_associated_audits.includes(:user, :auditable).limit(50)
-        @audits_total = @ingredient.own_and_associated_audits.count
+        load_tab_counts
+
+        if turbo_frame_request_id == TAB_FRAME
+          send(:"load_#{@tab}_tab")
+          # The admin layout is set explicitly, which overrides turbo-rails'
+          # automatic frame layout.
+          render "tab", layout: "turbo_rails/frame"
+        else
+          load_shell_stats
+          load_overview_tab if @tab == "overview"
+        end
       end
 
       # Full, paginated adjustment ledger for one ingredient, filterable by
@@ -584,6 +587,61 @@ module Admin
           .where.not(location_id: @stock_locations.map(&:id))
           .where.not(quantity_on_hand: 0)
           .to_a
+      end
+
+      def load_shell_stats
+        @last_invoice_cost = ::Inventory::IngredientLastInvoiceCost.new(@ingredient).call
+        # Manufactured items cost out from their own batches rather than an
+        # invoice; the preview lets a hand-kept cost be shown against what the
+        # batches actually say.
+        @manufactured = @ingredient.output_manufacturing_templates.exists?
+        @batch_cost_cents = ::Inventory::SyncManufacturedCostService.preview(ingredient: @ingredient) if @manufactured
+      end
+
+      # Small counts shown next to the tab names, so a tab's emptiness is
+      # visible without opening it.
+      def load_tab_counts
+        @tab_counts = {
+          "batches" => @ingredient.stock_batches.count,
+          "recipes" => @ingredient.recipes.count,
+          "suppliers" => @ingredient.supplier_ingredients.count
+        }
+      end
+
+      def load_overview_tab
+        load_balance_history_chart
+      end
+
+      def load_movements_tab
+        @adjustments = @ingredient.stock_adjustments
+          .includes(:user, :unit_ref, :location, :stock_transfer, :vendor_credit_note, :source, stock_batch: { vendor_invoice_line: :vendor_invoice })
+          .order(created_at: :desc).limit(25)
+      end
+
+      def load_batches_tab
+        @stock_batches = @ingredient.stock_batches.fifo_order.includes(:supplier).limit(20)
+        @stock_batches_total = @tab_counts["batches"]
+      end
+
+      def load_recipes_tab
+        @recipes = @ingredient.recipes.includes(:menu_item, :unit_ref)
+      end
+
+      def load_suppliers_tab
+        @supplier_links = @ingredient.supplier_ingredients.includes(:supplier)
+      end
+
+      def load_units_tab
+        @ingredient_units = @ingredient.ingredient_units.includes(:unit_ref)
+      end
+
+      # Own field edits plus any IngredientLocation audit associated with this
+      # ingredient (per-location stock changes) — one merged timeline, newest
+      # first. Mixing two models means their independent `version` counters
+      # aren't comparable, so this sorts by created_at instead.
+      def load_history_tab
+        @audits = @ingredient.own_and_associated_audits.includes(:user, :auditable).limit(50)
+        @audits_total = @ingredient.own_and_associated_audits.count
       end
 
       def load_balance_history_chart

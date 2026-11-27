@@ -118,7 +118,7 @@
               <%# Branch stock + bar %>
               <td class="p-3 min-w-[150px]">
                 <div class="font-medium text-gray-900 tabular-nums whitespace-nowrap">
-                  <%= format_stock(ingredient, branch_qty) %>
+                  <%= stock_chips(ingredient, branch_qty) %>
                 </div>
                 <div class="mt-1.5 h-1.5 w-full max-w-[120px] bg-gray-200 rounded-full overflow-hidden">
                   <div class="h-full rounded-full <%= branch_status == :out ? 'bg-red-500' : branch_status == :low ? 'bg-amber-500' : 'bg-green-500' %>"

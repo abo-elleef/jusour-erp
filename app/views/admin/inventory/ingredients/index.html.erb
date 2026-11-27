@@ -316,7 +316,7 @@
                 <% missing_reorder = !ingredient.reorder_threshold.to_d.positive? %>
                 <% missing_max = !ingredient.max_quantity.to_d.positive? %>
                 <div class="font-medium text-gray-900 whitespace-nowrap">
-                  <%= format_stock(ingredient, ingredient.quantity_on_hand) %>
+                  <%= stock_chips(ingredient, ingredient.quantity_on_hand) %>
                 </div>
                 <div class="mt-1.5 h-1.5 w-full max-w-[120px] bg-gray-200 rounded-full overflow-hidden" title="<%= t("inventory.ingredients.index.reorder_tooltip", threshold: ingredient.reorder_threshold, unit: ingredient_unit_label(ingredient.unit)) %>">
                   <div class="h-full rounded-full <%= ingredient_stock_bar_class(ingredient) %>" style="width: <%= stock_pct %>%"></div>

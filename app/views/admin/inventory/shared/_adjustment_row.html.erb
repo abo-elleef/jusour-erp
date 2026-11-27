@@ -28,11 +28,11 @@
   </td>
   <td class="p-3 text-gray-900"><%= inventory_adjustment_type_label(adjustment.adjustment_type) %></td>
   <td class="p-3 text-end tabular-nums whitespace-nowrap font-semibold <%= adjustment.quantity_delta.positive? ? "text-green-700" : "text-red-700" %>">
-    <%= format_stock_in_count_unit(ingredient, adjustment.quantity_delta, signed: true) %>
+    <%= stock_chips_in_count_unit(ingredient, adjustment.quantity_delta, signed: true) %>
   </td>
   <td class="p-3 text-end tabular-nums whitespace-nowrap text-gray-700">
     <% if adjustment.balance_after %>
-      <%= format_stock_in_count_unit(ingredient, adjustment.balance_after) %>
+      <%= stock_chips_in_count_unit(ingredient, adjustment.balance_after) %>
     <% else %>
       <%= tag.span(t("accounting.shared.em_dash"), class: "text-gray-400") %>
     <% end %>

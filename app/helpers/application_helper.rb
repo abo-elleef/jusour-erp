@@ -849,41 +849,108 @@ module ApplicationHelper
   # left in the main unit — "83 كيس + 4 قطعة", "12 كيس", "4 قطعة". Falls back to
   # the plain figure when the ingredient has no pack unit.
   def format_stock(ingredient, quantity)
-    packs, pack_unit, rest = ingredient.split_quantity(quantity)
-    main = ->(q) { "#{format_stock_number(q)} #{ingredient_unit_label(ingredient.unit)}" }
-    return main.call(rest) if packs.nil?
-
-    pack = "#{format_stock_number(packs)} #{ingredient_unit_label(pack_unit)}"
-    return pack if rest.zero?
-    return main.call(rest) if packs.zero?
-
-    "#{pack} + #{format_stock_number(rest.abs)} #{ingredient_unit_label(ingredient.unit)}"
+    stock_parts_text(stock_parts(ingredient, quantity))
   end
 
   # A main-unit figure in the ingredient's count unit (stock adjustments, user's
   # rule 2026-11-27): "2 كيس", "-2 كيس + 3 قطعة"; the main unit when the count
   # unit is blank or is the main unit. signed: adds "+" to increases.
   def format_stock_in_count_unit(ingredient, quantity, signed: false)
-    count = ingredient.default_count_unit
-    row = ingredient.ingredient_units.detect { |iu| iu.unit == count } if count != ingredient.unit
-    text = row ? format_stock_in_pack(ingredient, quantity, row) : "#{format_stock_number(quantity)} #{ingredient_unit_label(ingredient.unit)}"
-    signed && quantity.to_d.positive? ? "+#{text}" : text
+    stock_parts_text(stock_parts_in_count_unit(ingredient, quantity), signed: signed && quantity.to_d.positive?)
   end
 
   # Stock counted in one particular pack: "83 كيس + 4 قطعة" for the 12-bag row.
   def format_stock_in_pack(ingredient, quantity, ingredient_unit)
+    stock_parts_text(stock_parts_in_pack(ingredient, quantity, ingredient_unit))
+  end
+
+  # ── Chip versions ─────────────────────────────────────────────────────────
+  # Same figures as the format_stock* helpers, as HTML: each number stands on
+  # its own and each unit sits in a small grey chip. Owners often put a count
+  # inside the unit name ("بالته ١٢"), so "126 بالته ١٢" was hard to read; with
+  # the unit boxed, the number outside the chip is always the quantity (user's
+  # choice 2026-11-27). Use these wherever HTML can go; keep the text versions
+  # for tooltips, confirm messages, CSV and translations.
+  def stock_chips(ingredient, quantity)
+    stock_parts_chips(stock_parts(ingredient, quantity))
+  end
+
+  def stock_chips_in_count_unit(ingredient, quantity, signed: false)
+    stock_parts_chips(stock_parts_in_count_unit(ingredient, quantity), signed: signed && quantity.to_d.positive?)
+  end
+
+  def stock_chips_in_pack(ingredient, quantity, ingredient_unit)
+    stock_parts_chips(stock_parts_in_pack(ingredient, quantity, ingredient_unit))
+  end
+
+  # One number in one unit, for figures that aren't split into packs (batch
+  # remaining, recipe quantity, the main-unit total under a pack figure).
+  def stock_chip(quantity, unit)
+    stock_parts_chips([[format_stock_number(quantity), ingredient_unit_label(unit)]])
+  end
+
+  # [[number, unit label], ...] — the pieces every stock figure is built from.
+  # A nil unit label means a bare number (a column already headed with the unit).
+  def stock_parts(ingredient, quantity)
+    packs, pack_unit, rest = ingredient.split_quantity(quantity)
+    main = ->(q) { [format_stock_number(q), ingredient_unit_label(ingredient.unit)] }
+    return [main.call(rest)] if packs.nil?
+
+    pack = [format_stock_number(packs), ingredient_unit_label(pack_unit)]
+    return [pack] if rest.zero?
+    return [main.call(rest)] if packs.zero?
+
+    [pack, main.call(rest.abs)]
+  end
+
+  def stock_parts_in_count_unit(ingredient, quantity)
+    count = ingredient.default_count_unit
+    row = ingredient.ingredient_units.detect { |iu| iu.unit == count } if count != ingredient.unit
+    return stock_parts_in_pack(ingredient, quantity, row) if row
+
+    [[format_stock_number(quantity), ingredient_unit_label(ingredient.unit)]]
+  end
+
+  def stock_parts_in_pack(ingredient, quantity, ingredient_unit)
     factor = ingredient_unit.base_units_per_unit.to_d
-    return format_stock_in(ingredient, quantity, ingredient_unit.unit) if factor < 1
+    return [[format_stock_in(ingredient, quantity, ingredient_unit.unit), nil]] if factor < 1
 
     quantity = quantity.to_d
     sign = quantity.negative? ? -1 : 1
     packs = (quantity.abs / factor).floor
     rest = quantity.abs - (packs * factor)
-    pack = "#{format_stock_number(sign * packs)} #{ingredient_unit_label(ingredient_unit.unit)}"
-    return pack if rest.zero?
-    return "#{format_stock_number(sign * rest)} #{ingredient_unit_label(ingredient.unit)}" if packs.zero?
+    pack = [format_stock_number(sign * packs), ingredient_unit_label(ingredient_unit.unit)]
+    return [pack] if rest.zero?
+    return [[format_stock_number(sign * rest), ingredient_unit_label(ingredient.unit)]] if packs.zero?
 
-    "#{pack} + #{format_stock_number(rest)} #{ingredient_unit_label(ingredient.unit)}"
+    [pack, [format_stock_number(rest), ingredient_unit_label(ingredient.unit)]]
+  end
+
+  def stock_parts_text(parts, signed: false)
+    text = parts.map { |number, unit| [number, unit].compact.join(" ") }.join(" + ")
+    signed ? "+#{text}" : text
+  end
+
+  # The number keeps the surrounding colour and size (red/green deltas, big stat
+  # figures); the chip is fixed small grey so it never competes with it.
+  STOCK_UNIT_CHIP_CLASS = "inline-flex items-center rounded-full border border-gray-200 bg-gray-100 " \
+    "px-2 py-0.5 text-xs font-medium leading-none text-gray-600 whitespace-nowrap"
+
+  # Each number + its chip is one unbreakable piece, so a narrow column never
+  # drops the unit onto the line below its number; a long figure can only wrap
+  # at the "+" between pieces.
+  def stock_parts_chips(parts, signed: false)
+    pieces = parts.each_with_index.map do |(number, unit), index|
+      shown = signed && index.zero? ? "+#{number}" : number
+      tag.span(class: "inline-flex items-center gap-1.5 whitespace-nowrap") do
+        safe_join([
+          tag.span(shown, class: "tabular-nums", dir: "ltr"),
+          (tag.span(unit, class: STOCK_UNIT_CHIP_CLASS) if unit)
+        ].compact)
+      end
+    end
+    tag.span(safe_join(pieces, tag.span("+", class: "text-gray-400")),
+      class: "inline-flex flex-wrap items-center gap-x-1.5 gap-y-1 align-middle")
   end
 
   # The same figure in one unit only (a column headed with that unit).

@@ -1590,6 +1590,18 @@ en:
         unchanged: "Cost per unit already matches the last invoice."
         unavailable: "No invoiced price found for this ingredient yet."
       show:
+        more_actions: "More actions"
+        add_recipe: "Add recipe"
+        tabs:
+          label: "Ingredient sections"
+          loading: "Loading…"
+          overview: "Overview"
+          movements: "Movements"
+          batches: "Batches"
+          recipes: "Recipes"
+          suppliers: "Suppliers"
+          units: "Units"
+          history: "History"
         on_hand: "On hand"
         on_hand_hint: "Current quantity in stock"
         reorder_at: "Reorder at"
@@ -1651,6 +1663,8 @@ en:
         adjustments_hint: "Latest stock changes"
         adjustments_empty: "No adjustments recorded yet."
         branch_stock:
+          on_hand_of_max: "On hand / max"
+          levels_tooltip: "Reorder at %{reorder} · max %{max}"
           title: "Stock by location"
           hint: "On-hand quantity, reorder threshold, and max at each branch and central kitchen"
           location: "Location"

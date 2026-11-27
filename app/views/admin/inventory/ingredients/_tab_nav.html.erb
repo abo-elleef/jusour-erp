@@ -1,0 +1,17 @@
+<%# Tab links live inside the frame, so a click swaps only the frame and the
+    scroll position stays put (the frame's own target is _top, so every
+    other link inside it leaves the page normally). Each tab starts clean: params set by one tab
+    (chart filters) are not carried across. %>
+<nav class="flex gap-1 overflow-x-auto border-b border-gray-200" aria-label="<%= t("inventory.ingredients.show.tabs.label") %>">
+  <% Admin::Inventory::IngredientsController::TABS.each_with_index do |name, index| %>
+    <%= link_to admin_inventory_ingredient_path(ingredient, (index.zero? ? {} : { tab: name })),
+          class: admin_section_tab_class(name == active_tab),
+          data: { turbo_frame: Admin::Inventory::IngredientsController::TAB_FRAME },
+          aria: { current: (name == active_tab ? "page" : nil) } do %>
+      <%= t("inventory.ingredients.show.tabs.#{name}") %>
+      <% if (count = @tab_counts[name]) %>
+        <span class="ms-1.5 text-xs tabular-nums <%= count.zero? ? "text-gray-300" : "text-gray-400" %>"><%= count %></span>
+      <% end %>
+    <% end %>
+  <% end %>
+</nav>

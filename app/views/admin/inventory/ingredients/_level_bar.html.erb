@@ -1,0 +1,19 @@
+<%# Thin fill bar: how full stock is against its max, with a tick at the
+    reorder point. Renders nothing when there's no max to measure against.
+    Locals: on_hand, reorder, max, status (:out/:low/:near/:ok), css. %>
+<% max_d = max.to_d %>
+<% if max_d.positive? %>
+  <% fill = (on_hand.to_d / max_d * 100).clamp(0, 100).round(1) %>
+  <% tick = (reorder.to_d / max_d * 100).clamp(0, 100).round(1) %>
+  <% bar_color = case status
+                 when :out then "bg-red-500"
+                 when :low, :near then "bg-amber-500"
+                 else "bg-emerald-500"
+                 end %>
+  <div class="relative h-1.5 rounded-full bg-gray-200 <%= css %>" aria-hidden="true">
+    <div class="absolute inset-y-0 start-0 rounded-full <%= bar_color %>" style="width: <%= fill %>%"></div>
+    <% if reorder.to_d.positive? %>
+      <div class="absolute -top-0.5 h-2.5 w-0.5 bg-gray-600" style="inset-inline-start: <%= tick %>%"></div>
+    <% end %>
+  </div>
+<% end %>

@@ -9,16 +9,16 @@ module Admin
         authorize_inventory!(:manage_settings)
         @recipe = @ingredient.recipes.build(recipe_params)
         if @recipe.save
-          redirect_to admin_inventory_ingredient_path(@ingredient), notice: t("flash.recipe.added")
+          redirect_to admin_inventory_ingredient_path(@ingredient, tab: "recipes"), notice: t("flash.recipe.added")
         else
-          redirect_to admin_inventory_ingredient_path(@ingredient), alert: @recipe.errors.full_messages.to_sentence
+          redirect_to admin_inventory_ingredient_path(@ingredient, tab: "recipes"), alert: @recipe.errors.full_messages.to_sentence
         end
       end
 
       def destroy
         authorize_inventory!(:manage_settings)
         @ingredient.recipes.find(params[:id]).destroy
-        redirect_to admin_inventory_ingredient_path(@ingredient), notice: t("flash.recipe.removed")
+        redirect_to admin_inventory_ingredient_path(@ingredient, tab: "recipes"), notice: t("flash.recipe.removed")
       end
 
       private

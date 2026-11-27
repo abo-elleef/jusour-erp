@@ -1,0 +1,180 @@
+<% section_head = "px-5 py-4 border-b border-gray-100 bg-gray-50/80" %>
+<% table_head = "border-b border-gray-100 bg-gray-50/80 text-xs font-semibold text-gray-500 uppercase tracking-wide" %>
+<% chip_secondary = "inline-flex text-xs font-semibold text-gray-700 hover:bg-gray-100 px-3 py-1.5 rounded-xl border border-gray-200 transition-colors" %>
+<%# ── Branch stock ─────────────────────────────────────────────────────── %>
+<section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
+  <div class="<%= section_head %>">
+    <h2 class="text-sm font-semibold text-gray-900"><%= t("inventory.ingredients.show.branch_stock.title") %></h2>
+    <p class="text-xs text-gray-500 mt-0.5"><%= t("inventory.ingredients.show.branch_stock.hint") %></p>
+  </div>
+  <% if @stock_locations.any? %>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm min-w-[420px]">
+        <thead class="<%= table_head %>">
+          <tr>
+            <th class="p-3 ps-5 text-start"><%= t("inventory.ingredients.show.branch_stock.location") %></th>
+            <th class="p-3 text-end"><%= t("inventory.ingredients.show.branch_stock.on_hand_of_max") %></th>
+            <th class="p-3 text-start"><%= t("inventory.ingredients.show.branch_stock.status") %></th>
+            <th class="p-3 pe-5 text-end"><span class="sr-only"><%= t("inventory.ingredients.index.table.actions") %></span></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100 table-zebra">
+          <% @stock_locations.each do |location| %>
+            <% il = @ingredient_locations_by_location_id[location.id] %>
+            <tr class="hover:bg-gray-100 transition-colors">
+              <td class="p-3 ps-5">
+                <%= link_to location.name, admin_location_path(location),
+                      class: "font-semibold text-amber-700 hover:text-amber-800" %>
+                <span class="block text-xs text-gray-500 mt-0.5"><%= t("admin.locations.type_#{location.location_type}") %></span>
+              </td>
+              <%# On hand / max in one cell; the bar shows how full the location
+                  is and its tick marks the reorder point (also in the tooltip). %>
+              <td class="p-3 text-end tabular-nums text-gray-900">
+                <% if il %>
+                  <span class="inline-block" title="<%= t("inventory.ingredients.show.branch_stock.levels_tooltip",
+                                     reorder: format_stock(@ingredient, il.reorder_threshold),
+                                     max: format_stock(@ingredient, il.max_quantity)) %>">
+                    <%= stock_chips(@ingredient, il.quantity_on_hand) %>
+                    <% if il.max_quantity.to_d.positive? %>
+                      <span class="block text-xs text-gray-400 mt-1">/ <%= stock_chips(@ingredient, il.max_quantity) %></span>
+                    <% end %>
+                  </span>
+                  <%= render "admin/inventory/ingredients/level_bar",
+                        on_hand: il.quantity_on_hand, reorder: il.reorder_threshold, max: il.max_quantity,
+                        status: il.stock_status, css: "ms-auto mt-1.5 w-28" %>
+                <% else %>
+                  <span class="text-gray-400"><%= t("accounting.shared.em_dash") %></span>
+                <% end %>
+              </td>
+              <td class="p-3">
+                <% if il %>
+                  <% case il.stock_status
+                     when :out %>
+                    <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-red-100 text-red-800"><%= t("admin.inventory.status_out") %></span>
+                  <% when :low %>
+                    <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800"><%= t("admin.inventory.status_low") %></span>
+                  <% else %>
+                    <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-green-100 text-green-800"><%= t("admin.inventory.status_ok") %></span>
+                  <% end %>
+                <% else %>
+                  <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-gray-100 text-gray-600 border border-gray-200">
+                    <%= t("inventory.ingredients.show.branch_stock.not_tracked") %>
+                  </span>
+                <% end %>
+              </td>
+              <td class="p-3 pe-5 text-end">
+                <% if policy(location).show? %>
+                  <%= link_to (il ? t("inventory.ingredients.show.branch_stock.manage") : t("inventory.ingredients.show.branch_stock.assign")),
+                        admin_location_ingredients_path(location),
+                        class: chip_secondary %>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% else %>
+    <p class="px-5 py-8 text-center text-sm text-gray-500"><%= t("inventory.ingredients.show.branch_stock.empty") %></p>
+  <% end %>
+</section>
+
+<%# ── Balance & price chart ────────────────────────────────────────────── %>
+<section class="rounded-2xl border border-gray-200 bg-white overflow-hidden mt-6">
+  <div class="<%= section_head %> flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h2 class="text-sm font-semibold text-gray-900"><%= t("inventory.ingredients.show.balance_history.title") %></h2>
+      <p class="text-xs text-gray-500 mt-0.5"><%= t("inventory.ingredients.show.balance_history.hint") %></p>
+    </div>
+    <%# Compact inline filters: label beside each select, all on one line, so
+        the header stays one row tall. The shared pos_input_class is full-width
+        and would stack them. Submits into the tab frame: only the overview
+        reloads, scroll stays. Blank location = every location; both selects
+        sit in one form so one change submits both. %>
+    <% chart_select = "rounded-lg border border-gray-200 bg-white text-xs text-gray-800 py-1.5 ps-2.5 pe-7 focus:border-amber-500 focus:ring-1 focus:ring-amber-500" %>
+    <%= form_with url: admin_inventory_ingredient_path(@ingredient), method: :get,
+          class: "flex flex-wrap items-center gap-x-4 gap-y-2",
+          data: { turbo_frame: Admin::Inventory::IngredientsController::TAB_FRAME } do %>
+      <label class="flex items-center gap-2 text-xs font-semibold text-gray-500 whitespace-nowrap">
+        <%= t("inventory.ingredients.show.balance_history.location") %>
+        <%= select_tag :chart_location_id,
+              options_from_collection_for_select(@stock_locations, :id, :name, @chart_location&.id),
+              include_blank: t("inventory.ingredients.show.balance_history.all_locations"),
+              class: chart_select,
+              onchange: "this.form.requestSubmit()" %>
+      </label>
+      <label class="flex items-center gap-2 text-xs font-semibold text-gray-500 whitespace-nowrap">
+        <%= t("inventory.ingredients.show.balance_history.range") %>
+        <%= select_tag :chart_days,
+              options_for_select(
+                Inventory::IngredientBalanceHistoryService::ALLOWED_DAYS.map do |days|
+                  [t("inventory.ingredients.show.balance_history.ranges.#{days}"), days]
+                end,
+                @chart_days
+              ),
+              class: chart_select,
+              onchange: "this.form.requestSubmit()" %>
+      </label>
+    <% end %>
+  </div>
+  <div class="p-5">
+
+    <% if @balance_history.any? %>
+      <%# The series says which location it covers, so a filtered chart cannot
+          be mistaken for the company-wide one. %>
+      <% balance_name = if @chart_location
+                          t("inventory.ingredients.show.balance_history.series_balance_at",
+                            location: @chart_location.name,
+                            unit: ingredient_unit_label(@ingredient.unit))
+                        else
+                          t("inventory.ingredients.show.balance_history.series_balance",
+                            unit: ingredient_unit_label(@ingredient.unit))
+                        end %>
+      <% series = [{
+           name: balance_name,
+           data: @balance_history,
+           dataset: { yAxisID: "y", borderColor: "#d97706", backgroundColor: "#d97706" }
+         }] %>
+      <% if @price_history.any? %>
+        <%# Purchase price does not vary by branch, so this line stays
+            company-wide even when the balance is filtered. %>
+        <% series << {
+             name: t("inventory.ingredients.show.balance_history.series_price"),
+             data: @price_history,
+             dataset: { yAxisID: "y1", stepped: true, borderDash: [4, 3],
+                        borderColor: "#0f766e", backgroundColor: "#0f766e" }
+           } %>
+      <% end %>
+      <div class="mt-5">
+        <%= line_chart series, height: "280px", curve: false, library: {
+              interaction: { mode: "index", intersect: false },
+              scales: {
+                x: { ticks: { maxTicksLimit: 10 } },
+                y: {
+                  position: "left",
+                  title: { display: true,
+                           text: t("inventory.ingredients.show.balance_history.axis_balance",
+                                   unit: ingredient_unit_label(@ingredient.unit)) }
+                },
+                y1: {
+                  position: "right",
+                  display: @price_history.any?,
+                  grid: { drawOnChartArea: false },
+                  title: { display: true,
+                           text: t("inventory.ingredients.show.balance_history.axis_price",
+                                   currency: money_symbol) }
+                }
+              }
+            } %>
+      </div>
+      <% if @chart_location %>
+        <p class="mt-2 text-xs text-gray-500"><%= t("inventory.ingredients.show.balance_history.location_note") %></p>
+      <% end %>
+      <% if @price_history.empty? %>
+        <p class="mt-2 text-xs text-gray-500"><%= t("inventory.ingredients.show.balance_history.no_price_data") %></p>
+      <% end %>
+    <% else %>
+      <p class="mt-4 text-sm text-gray-500"><%= t("inventory.ingredients.show.balance_history.empty") %></p>
+    <% end %>
+  </div>
+</section>

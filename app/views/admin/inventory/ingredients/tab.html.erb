@@ -1,0 +1,18 @@
+<%# Frame responses use turbo-rails' bare frame layout. The frame advances the
+    URL, and Turbo then takes the document title from this response, so give it
+    the same title the full page has. %>
+<% content_for :head, tag.title(@ingredient.name) %>
+<%= turbo_frame_tag Admin::Inventory::IngredientsController::TAB_FRAME, target: "_top", data: { turbo_action: "advance" } do %>
+  <%# Recipe add/remove submit inside this frame and redirect back to it, so the
+      page keeps its scroll. The bare frame layout drops the flash, so show it
+      with a stream that runs as the frame content lands. %>
+  <% { notice: :notice, alert: :alert }.each do |key, type| %>
+    <% if flash[key].present? %>
+      <%= turbo_stream.append "toast-container", partial: "shared/toast", locals: { message: flash[key], type: type } %>
+    <% end %>
+  <% end %>
+  <%= render "admin/inventory/ingredients/tab_nav", ingredient: @ingredient, active_tab: @tab %>
+  <div class="mt-6">
+    <%= render "admin/inventory/ingredients/tabs/#{@tab}" %>
+  </div>
+<% end %>
