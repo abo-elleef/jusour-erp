@@ -355,6 +355,7 @@ Rails.application.routes.draw do
       resources :delivery_area_reports, only: [:index]
       resources :food_costs, only: [:index]
       resources :menu_engineering, only: [:index]
+      resources :menu_trends, only: [:index]
       resources :usage_reports, only: [:index]
       resources :ingredient_usage_reports, only: [:index]
       resources :category_analysis, only: [:index]
