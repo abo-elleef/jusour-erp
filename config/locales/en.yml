@@ -5577,6 +5577,7 @@ en:
       sales: "Sales"
       food_cost: "Food cost"
       menu_engineering: "Menu engineering"
+      menu_trends: "Menu trends"
       usage: "Sales & consumption"
       ingredient_usage: "Ingredient consumption"
       expenses: "Expenses"
@@ -6783,6 +6784,66 @@ en:
         no_cost:
           name: "No recipe cost"
           hint: "No recipe cost, so no real margin. Left out of the matrix; add a recipe."
+    menu_trends:
+      title: "Menu trends"
+      arrow: "→"
+      description: "Which items are selling more or less than usual: rising, declining, stopped, new and not selling."
+      period: "Compare"
+      periods:
+        week: "Weekly"
+        month: "Monthly"
+      ranges:
+        current:
+          week: "Week judged"
+          month: "Month judged"
+        baseline:
+          week: "Usual: the %{count} weeks before"
+          month: "Usual: the %{count} months before"
+        running:
+          week: "This week so far (not judged)"
+          month: "This month so far (not judged)"
+      warm_up:
+        title: "Not enough history for trends yet"
+        body:
+          week: "Trends need %{need} weeks of sales before the week judged; you have %{have}. Until then items are ranked by units sold, and items on the menu that are not selling are flagged. Trends switch on by themselves."
+          month: "Trends need %{need} months of sales before the month judged; you have %{have}. Until then items are ranked by units sold, and items on the menu that are not selling are flagged. Trends switch on by themselves."
+      empty: "No menu items match these filters."
+      notes: "Completed orders by business day, staff meals left out. Rising and declining compare each item's share of all units sold, so a slow week for the whole restaurant does not flag every item; a move of %{change}%% or more is flagged. Items selling fewer than %{min} a day (about 10 a week) both before and now are low volume and never flagged. Per day = per day the branch had sales. Combos are their own rows."
+      columns:
+        item: "Item"
+        category: "Category"
+        bucket: "Trend"
+        units: "Units"
+        per_day: "Now / day"
+        baseline_per_day: "Usual / day"
+        mix: "Mix %"
+        baseline_mix: "Usual mix %"
+        mix_move: "Mix usual → now"
+        change: "Change"
+        series: "Last %{count} periods / day"
+        so_far: "So far"
+      buckets:
+        rising:
+          name: "Rising"
+          hint: "Selling more than usual. Make sure stock and prep keep up."
+        declining:
+          name: "Declining"
+          hint: "Selling less than usual. Check quality, price or placement."
+        stopped:
+          name: "Stopped"
+          hint: "Sold steadily before, nothing this period. Is it out or broken?"
+        new:
+          name: "New"
+          hint: "No sales before, selling now. Watch how it settles."
+        no_sales:
+          name: "Not selling"
+          hint: "On the menu, no sales at all. Promote it or take it off."
+        low_volume:
+          name: "Low volume"
+          hint: "Too few sales for a change to mean anything."
+        steady:
+          name: "Steady"
+          hint: "Selling about as usual."
     attendance:
       title: "Attendance"
       hint: "Mark each staff member's day with the symbols below. Blank days aren't paid."
