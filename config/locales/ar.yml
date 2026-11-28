@@ -970,6 +970,47 @@ ar:
         hint: "العملاء الذين مندوب مبيعاتهم %{name}."
         open_list: "فتح في قائمة العملاء"
         empty: "لا يوجد عملاء مسندون لهذا الموظف."
+    retirement:
+      button: "تقاعد"
+      title: "تقاعد %{name}"
+      intro: "التقاعد يعطّل هذا الموظف ويسلّم كل ما زال مسؤولاً عنه إلى خلف واحد، في خطوة واحدة. إما أن ينتقل كل شيء أو لا يتغير شيء."
+      what_moves: "ما ينتقل إلى الخلف"
+      what_stays: "السجل يبقى كما هو: الفواتير التي سجّلها أو باعها، والعملاء المحتملون المغلقون، وسجل الأنشطة، والرواتب. يرى الخلف الفواتير القديمة من خلال العملاء الذين أصبحوا له."
+      successor: "الخلف"
+      pick_successor: "اختر من يتسلّم العمل"
+      successor_hint: "أي موظف نشط. كل عميل وعميل محتمل وتذكرة تنتقل يُسجَّل لها قيد في السجل."
+      retired_on: "تاريخ المغادرة"
+      note: "ملاحظة (اختياري)"
+      submit: "تقاعد وتسليم"
+      confirm: "تقاعد %{name} ونقل عمله إلى الخلف؟ لا يمكن التراجع عن ذلك بخطوة واحدة."
+      done: "تقاعد %{name}. عمله الآن لدى %{successor}."
+      use_retire: "ما زال لدى هذا الموظف عملاء أو عملاء محتملون أو تذاكر أو اعتمادات دفع. استخدم التقاعد لينتقل عمله إلى خلف."
+      banner: "تقاعد في %{date}. سُلّم عمله إلى"
+      banner_by: "نفّذ التقاعد: %{name}"
+      nothing_moved: "لم يكن مسنداً إليه شيء وقتها."
+      timeline_note: "سُلّم من %{from} إلى %{to} (تقاعد %{from})."
+      handovers:
+        customers:
+          label: "العملاء"
+          hint: "العملاء الذين هو مندوب مبيعاتهم، مع فواتيرهم وإشعارات الدائن وتذاكرهم."
+        open_leads:
+          label: "العملاء المحتملون المفتوحون"
+          hint: "عملاء محتملون لم يُحوَّلوا ولم يُفقدوا بعد، مع مواعيد المتابعة."
+        active_tickets:
+          label: "التذاكر النشطة"
+          hint: "تذاكر مسندة إليه لم تُحل ولم تُغلق."
+        payment_approvals:
+          label: "اعتمادات الدفع"
+          hint: "طرق الدفع التي يعتمد مدفوعاتها."
+        ticket_categories:
+          label: "فئات التذاكر"
+          hint: "فئات التذاكر التي تُسند تذاكرها الجديدة إليه تلقائياً."
+      errors:
+        not_distribution: "التقاعد متاح لشركات التوزيع فقط."
+        not_active: "هذا الموظف غير نشط."
+        successor_required: "اختر الخلف."
+        successor_self: "يجب أن يكون الخلف شخصاً آخر."
+        successor_inactive: "يجب أن يكون الخلف موظفاً نشطاً."
     statement:
       title: "كشف حساب — %{name}"
       hint: "كل القيود على حساب الموظف في الفترة المختارة، مع الرصيد بعد كل قيد."
@@ -4112,6 +4153,7 @@ ar:
       ticket_assigned: "تذكرة مُسندة إليك"
       ticket_resolved: "تم حل تذكرة"
       ticket_commented: "تعليق على تذكرة"
+      staff_handover_to_you: "عمل سُلّم إليك"
       customer_invoice_stage_entered: "تغيّرت مرحلة فاتورة"
       unknown: "تنبيه"
     index:
@@ -4174,6 +4216,7 @@ ar:
       ticket_assigned: "أُسندت إليك التذكرة %{ticket_number}: %{subject}"
       ticket_resolved: "قام %{by} بحل التذكرة %{ticket_number}: %{subject}"
       ticket_commented: "علّق %{by} على التذكرة %{ticket_number}: %{subject}"
+      staff_handover_to_you: "تقاعد %{name} وسلّم %{by} عمله إليك — %{summary}."
       lead_follow_up_overdue: "متابعة العميل المحتمل %{lead_name} متأخرة — كان موعدها %{date}."
       customer_invoice_stage_entered: "الفاتورة %{invoice_number} أصبحت: %{stage}."
 

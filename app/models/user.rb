@@ -107,6 +107,10 @@ class User < ApplicationRecord
   # it — deactivate them instead.
   has_many :party_vouchers, class_name: "Voucher", as: :party, dependent: :restrict_with_error
   has_many :staff_attendances, dependent: :destroy
+  # Retired (distribution): deactivated with their work handed to a successor
+  # (Staff::Retirement). A re-hired person keeps the old record as history.
+  has_many :staff_retirements, dependent: :restrict_with_error
+  has_one :latest_retirement, -> { order(created_at: :desc) }, class_name: "StaffRetirement"
   has_many :recorded_payroll_adjustments, class_name: "PayrollAdjustment",
     foreign_key: :recorded_by_id, dependent: :nullify, inverse_of: :recorded_by
 
@@ -318,6 +322,11 @@ class User < ApplicationRecord
 
   def deactivate!
     update!(active: false, employment_end_on: employment_end_on || Date.current)
+  end
+
+  # Left through a retirement (and not re-hired since).
+  def retired?
+    !active? && latest_retirement.present?
   end
 
   # Re-hiring: they are on payroll again, so the old leaving date goes.

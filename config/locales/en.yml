@@ -947,6 +947,47 @@ en:
         hint: "Customers whose salesperson is %{name}."
         open_list: "Open in customers list"
         empty: "No customers are assigned to this staff member."
+    retirement:
+      button: "Retire"
+      title: "Retire %{name}"
+      intro: "Retiring deactivates this staff member and hands everything they still look after to one successor, in one step. Either all of it moves, or nothing changes."
+      what_moves: "What moves to the successor"
+      what_stays: "History stays as it was: invoices they recorded or sold, closed leads, activity entries and payroll. The successor sees the old invoices through the customers they now own."
+      successor: "Successor"
+      pick_successor: "Pick who takes over"
+      successor_hint: "Any active staff member. Each moved customer, lead and ticket gets a timeline entry."
+      retired_on: "Leaving date"
+      note: "Note (optional)"
+      submit: "Retire and hand over"
+      confirm: "Retire %{name} and move their work to the successor? This can't be undone in one step."
+      done: "%{name} is retired. Their work now belongs to %{successor}."
+      use_retire: "This staff member still has customers, leads, tickets or payment approvals. Retire them so their work goes to a successor."
+      banner: "Retired on %{date}. Work handed over to"
+      banner_by: "Retired by %{name}"
+      nothing_moved: "Nothing was assigned to them at the time."
+      timeline_note: "Handed over from %{from} to %{to} (%{from} retired)."
+      handovers:
+        customers:
+          label: "Customers"
+          hint: "Customers they are the salesperson for, with their invoices, credit notes and tickets."
+        open_leads:
+          label: "Open leads"
+          hint: "Leads not yet converted or lost, with their follow-up dates."
+        active_tickets:
+          label: "Active tickets"
+          hint: "Tickets assigned to them that are not resolved or closed."
+        payment_approvals:
+          label: "Payment approvals"
+          hint: "Payment methods they approve payments for."
+        ticket_categories:
+          label: "Ticket categories"
+          hint: "Ticket categories whose new tickets go to them by default."
+      errors:
+        not_distribution: "Retiring is only for distribution companies."
+        not_active: "This staff member is not active."
+        successor_required: "Pick a successor."
+        successor_self: "The successor must be someone else."
+        successor_inactive: "The successor must be an active staff member."
     statement:
       title: "Statement of account — %{name}"
       hint: "Every entry on this employee's account in the dates you choose, with the running balance."
@@ -4030,6 +4071,7 @@ en:
       ticket_assigned: "Ticket assigned to you"
       ticket_resolved: "Ticket resolved"
       ticket_commented: "Ticket comment"
+      staff_handover_to_you: "Work handed over to you"
       customer_invoice_stage_entered: "Invoice stage changed"
       unknown: "Alert"
     index:
@@ -4092,6 +4134,7 @@ en:
       ticket_assigned: "Ticket %{ticket_number} was assigned to you: %{subject}"
       ticket_resolved: "%{by} resolved ticket %{ticket_number}: %{subject}"
       ticket_commented: "%{by} commented on ticket %{ticket_number}: %{subject}"
+      staff_handover_to_you: "%{name} retired and %{by} handed their work to you — %{summary}."
       lead_follow_up_overdue: "Follow-up with lead %{lead_name} is overdue — it was due %{date}."
       customer_invoice_stage_entered: "Invoice %{invoice_number} is now: %{stage}."
 
