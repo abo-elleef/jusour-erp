@@ -52,4 +52,37 @@ namespace :training do
     puts
     puts "Add more people in the super-admin panel, or re-run with MATES=name1,name2."
   end
+  # Full copy: setup AND people, customers, invoices, vouchers, journal, stock,
+  # balances. Real staff keep their name part and move to EMAIL_DOMAIN, all on
+  # one shared PASSWORD. Reads the source only; one transaction.
+  #
+  #   SOURCE_SLUG=bazzar SLUG=bazzar-training EMAIL_DOMAIN=bazzar.training \
+  #     PASSWORD='Train-2026!' bin/rails training:full_copy
+  desc "Copy a whole company (people + history) into a training company (SOURCE_SLUG + SLUG required)"
+  task full_copy: :environment do
+    result = begin
+      Training::FullCompanyCopy.call(
+        source_slug: ENV["SOURCE_SLUG"],
+        slug: ENV["SLUG"],
+        email_domain: ENV["EMAIL_DOMAIN"],
+        name: ENV["NAME"],
+        password: ENV["PASSWORD"]
+      )
+    rescue ArgumentError => e
+      abort "ERROR: #{e.message}"
+    end
+
+    company = result.company
+    puts "Training company ready: #{company.name} (slug=#{company.slug}, id=#{company.id})"
+    puts
+    puts "Shared password: #{result.password}"
+    puts "Logins:"
+    result.emails.each { |email| puts "  #{email}" }
+    puts
+    puts "Copied:"
+    result.counts.sort.each { |table, count| puts format("  %-34s %d", table, count) if count.positive? }
+    puts
+    puts "Not copied: attachments (photos), notifications, audits, accounting integrations,"
+    puts "storefront domains (the copied storefront is disabled)."
+  end
 end
