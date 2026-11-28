@@ -1,0 +1,35 @@
+<% scope = "day_summary_mailer.daily" -%>
+<% r = @result -%>
+<% pct = ->(now, before) { before.to_i.zero? ? "—" : "#{'+' if now > before}#{((now - before) * 100.0 / before).round}%" } -%>
+<%= @company.name %> — <%= t("#{scope}.heading", day: l(r.date, format: "%A")) %>
+<%= l(r.date, format: :long) %>
+
+<%= t("#{scope}.net_sales") %>: <%= format_money(r.today.net_cents) %> (<%= t("#{scope}.vs_yesterday") %> <%= pct.call(r.today.net_cents, r.yesterday.net_cents) %>, <%= t("#{scope}.vs_last_week") %> <%= pct.call(r.today.net_cents, r.last_week.net_cents) %>)
+<%= t("#{scope}.orders") %>: <%= r.today.orders %>
+<%= t("#{scope}.avg_ticket") %>: <%= format_money(r.today.avg_ticket_cents) %>
+<% if r.open_orders.positive? -%>
+<%= t("#{scope}.open_orders", count: r.open_orders) %>
+<% end -%>
+<%= @links[:sales] %>
+<% if r.drawers.any? -%>
+
+<%= t("#{scope}.drawers") %>: <%= t("#{scope}.drawer_counts", total: r.drawers.size, short: r.short_drawers.size, over: r.over_drawers.size, open: r.open_drawers.size) %>
+<% r.drawers.each do |d| -%>
+- <%= d.cashier&.name %>: <%= t("#{scope}.outcome.#{d.outcome}") %><%= " #{format_amount(d.variance_cents.abs)}" if %w[short over].include?(d.outcome) %>
+<% end -%>
+<%= @links[:drawers] %>
+<% end -%>
+<% if (best = r.best_cashier) -%>
+
+<%= t("#{scope}.best_cashier", name: best.name, orders: best.orders, sales: format_amount(best.net_cents)) %>
+<%= t("#{scope}.voids", count: r.voids[:count], amount: format_amount(r.voids[:cents])) %>, <%= t("#{scope}.refunds", count: r.refunds[:count], amount: format_amount(r.refunds[:cents])) %>
+<%= @links[:cashiers] %>
+<% end -%>
+<% if r.categories.any? -%>
+
+<%= t("#{scope}.categories") %>: <%= r.categories.map { |c| "#{c[:category]} #{format_amount(c[:net_cents])}" }.join(", ") %>
+<%= t("#{scope}.top_items") %>: <%= r.top_items.map { |i| "#{i[:name]} (#{i[:units_sold]})" }.join(", ") %>
+<% end -%>
+
+<%= t("#{scope}.why", company: @company.name) %>
+<%= t("#{scope}.opt_out") %>: <%= @opt_out_url %>

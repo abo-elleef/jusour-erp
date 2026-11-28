@@ -46,9 +46,11 @@ Rails.application.routes.draw do
   # Public terms of service (reachable signed out, e.g. from the sign-in page).
   get "terms", to: "legal#terms", as: :terms
 
-  # The opt-out link in the weekly Menu trends email (works signed out).
-  get "emails/menu-trends/:token", to: "menu_trends_digest_subscriptions#show", as: :menu_trends_digest_subscription
-  patch "emails/menu-trends/:token", to: "menu_trends_digest_subscriptions#update"
+  # The opt-out link in every scheduled email (works signed out).
+  constraints(kind: /menu-trends|day-summary/) do # EmailSubscriptionsController::KINDS
+    get "emails/:kind/:token", to: "email_subscriptions#show", as: :email_subscription
+    patch "emails/:kind/:token", to: "email_subscriptions#update"
+  end
 
   # Where signed-in users of a suspended / expired company land.
   get "subscription/locked", to: "subscriptions#locked", as: :subscription_locked

@@ -5,8 +5,6 @@
 # locale; the result is the same Accounting::MenuItemTrendsService result the
 # report page shows, so the email and the page always agree.
 class MenuTrendsMailer < ApplicationMailer
-  default from: -> { ENV.fetch("MAIL_FROM", "from@example.com") }
-
   ROWS_PER_SECTION = 5
   SECTIONS = %w[rising declining stopped new].freeze
 
@@ -18,17 +16,11 @@ class MenuTrendsMailer < ApplicationMailer
     @no_sales = result.rows.select { |r| r.bucket == "no_sales" }
     @top_sellers = result.rows.select { |r| r.units.positive? }.first(ROWS_PER_SECTION)
     @report_url = admin_accounting_menu_trends_url
-    @opt_out_url = menu_trends_digest_subscription_url(token: user.signed_id(purpose: :menu_trends_digest))
+    @opt_out_url = opt_out_url(user, "menu-trends")
 
     range = result.current_range
     mail(to: user.email,
          subject: t("menu_trends_mailer.weekly_digest.subject", company: @company.name,
                                                                  from: l(range.first, format: :day_month), to: l(range.last, format: :day_month)))
-  end
-
-  private
-
-  def default_url_options
-    { host: ENV.fetch("APP_HOST", "localhost:3000"), protocol: Rails.env.production? ? "https" : "http" }
   end
 end
