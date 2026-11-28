@@ -223,7 +223,7 @@ module Admin
     def load_activity_tab
       @activity = ::CustomerActivity.new(customer: @customer)
       @can_log_activity = current_user.can?(::Admin::Customers::CustomerActivitiesController::PERMISSION)
-      @activities_pagy, @activities = pagy(:offset, @customer.customer_activities.includes(:user).recent,
+      @activities_pagy, @activities = pagy(:offset, @customer.customer_activities.includes(:user, :customer, comments: :user).recent,
         limit: TAB_PAGE_SIZE)
     end
 
@@ -239,7 +239,7 @@ module Admin
     # The lead it came from and that lead's timeline, read-only.
     def load_lead_history_tab
       @lead_activities_pagy, @lead_activities = pagy(:offset,
-        ::LeadActivity.where(lead_id: @customer.originating_lead_id).includes(:user).recent,
+        ::LeadActivity.where(lead_id: @customer.originating_lead_id).includes(:user, :lead, comments: :user).recent,
         limit: TAB_PAGE_SIZE)
     end
 

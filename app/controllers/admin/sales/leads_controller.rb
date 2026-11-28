@@ -51,6 +51,7 @@ module Admin
         # render this blank, unvalidated record alongside the real ones.
         @activity = LeadActivity.new(lead: @lead, next_follow_up_on: ::LeadActivity.suggested_next_follow_up(@lead))
         @assignable_users = assignable_users
+        @timeline = @lead.lead_activities.includes(:user, :lead, comments: :user)
       end
 
       def new

@@ -48,7 +48,10 @@ class Notification < ApplicationRecord
     helpers = Rails.application.routes.url_helpers
     p = (params || {}).with_indifferent_access
     mp = (p[:message_params] || {}).with_indifferent_access
-    if (id = p[:customer_invoice_id] || mp[:customer_invoice_id]).present?
+    # Kinds that store their own in-app path (ActivityComments::NotifyService).
+    if p[:path].to_s.start_with?("/admin/")
+      p[:path]
+    elsif (id = p[:customer_invoice_id] || mp[:customer_invoice_id]).present?
       helpers.admin_sales_customer_invoice_path(id)
     elsif (id = p[:ticket_id] || mp[:ticket_id]).present?
       helpers.admin_sales_ticket_path(id)

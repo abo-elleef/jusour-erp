@@ -1232,6 +1232,7 @@ en:
         dispatch: "Hand deliveries to the shipping company"
         complete_shipping: "Confirm deliveries are completed"
         see_all: "See every salesperson's leads, customers and invoices"
+        coach: "Give feedback on any lead or customer activity"
       storefront:
         manage: "Manage the storefront website"
       tickets:
@@ -4079,6 +4080,7 @@ en:
       ticket_assigned: "Ticket assigned to you"
       ticket_resolved: "Ticket resolved"
       ticket_commented: "Ticket comment"
+      activity_commented: "Feedback on an activity"
       staff_handover_to_you: "Work handed over to you"
       customer_invoice_stage_entered: "Invoice stage changed"
       unknown: "Alert"
@@ -4088,6 +4090,7 @@ en:
       mark_read: "Mark read"
       view_ingredient: "View ingredient"
       view_invoice: "View invoice"
+      view_activity: "View activity"
       empty_title: "No notifications"
       empty_description: "You're all caught up — new alerts will appear here."
       list_title: "Recent alerts"
@@ -4143,6 +4146,7 @@ en:
       ticket_assigned: "Ticket %{ticket_number} was assigned to you: %{subject}"
       ticket_resolved: "%{by} resolved ticket %{ticket_number}: %{subject}"
       ticket_commented: "%{by} commented on ticket %{ticket_number}: %{subject}"
+      activity_commented: "%{by} commented on an activity with %{name}: %{excerpt}"
       staff_handover_to_you: "%{name} retired and %{by} handed their work to you — %{summary}."
       lead_follow_up_overdue: "Follow-up with lead %{lead_name} is overdue — it was due %{date}."
       customer_invoice_stage_entered: "Invoice %{invoice_number} is now: %{stage}."
@@ -8775,6 +8779,20 @@ en:
     treasury_flow_section: "Treasury flow — today"
     treasury_in_today: "Money in"
     treasury_out_today: "Money out"
+  activity_comments:
+    give_feedback: "Give feedback"
+    reply: "Reply"
+    placeholder: "Feedback, guidance or a question for the rep…"
+    post: "Post"
+    edit: "Edit"
+    save: "Save"
+    delete: "Delete"
+    delete_confirm: "Delete this comment?"
+    edited: "edited"
+    flash:
+      added: "Comment posted."
+      updated: "Comment updated."
+      deleted: "Comment deleted."
   tickets:
     title: "Tickets"
     new_title: "New ticket"
