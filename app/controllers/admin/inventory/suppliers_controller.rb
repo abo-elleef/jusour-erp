@@ -230,7 +230,10 @@ module Admin
         @sort = SHOW_INGREDIENT_SORT_COLUMNS.include?(params[:sort]) ? params[:sort] : nil
         @direction = params[:dir] == "desc" ? "desc" : "asc"
 
-        links = active_supplier_ingredients.includes(ingredient: :unit_ref).to_a
+        # Count unit and its pack rows: the tab shows stock and price in the
+        # counting unit, not the base unit (user's rule, 2026-11-28).
+        links = active_supplier_ingredients
+          .includes(ingredient: [:unit_ref, :count_unit_ref, { ingredient_units: :unit_ref }]).to_a
         @ingredient_balances = ingredient_balances_for(links)
         @supplier_ingredients = sort_supplier_ingredients(links)
         @reorder_count = @supplier_ingredients.count do |link|
@@ -411,7 +414,7 @@ module Admin
         when "vendor_product"
           [link.vendor_product_name, link.vendor_sku].compact_blank.join(" ").downcase
         when "unit_price"
-          link.price_cents.to_d
+          link.price_cents_per_count_unit
         when "preferred"
           link.preferred? ? 0 : 1
         else

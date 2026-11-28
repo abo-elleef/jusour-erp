@@ -90,14 +90,13 @@
                 <% end %>
               </td>
               <td class="p-3 text-right tabular-nums whitespace-nowrap <%= urgent ? 'text-red-700 font-bold' : 'text-gray-900 font-semibold' %>">
-                <%= number_with_precision(balance[:quantity], precision: 2, strip_insignificant_zeros: true) %>
-                <span class="text-xs font-normal text-gray-500"><%= ingredient_unit_label(ing.unit) %></span>
+                <%= stock_chips_in_count_unit(ing, balance[:quantity]) %>
               </td>
               <td class="p-3 text-right tabular-nums text-gray-500 whitespace-nowrap">
-                <%= number_with_precision(balance[:reorder_at], precision: 2, strip_insignificant_zeros: true) %>
+                <%= stock_chips_in_count_unit(ing, balance[:reorder_at]) %>
               </td>
               <td class="p-3 text-right tabular-nums text-gray-500 whitespace-nowrap">
-                <%= number_with_precision(balance[:max_quantity], precision: 2, strip_insignificant_zeros: true) %>
+                <%= stock_chips_in_count_unit(ing, balance[:max_quantity]) %>
               </td>
               <td class="p-3 text-gray-700">
                 <% vendor_alias = [link.vendor_product_name, link.vendor_sku].compact_blank.join(" · ") %>
@@ -107,8 +106,9 @@
                   <span class="text-gray-400"><%= t("accounting.shared.em_dash") %></span>
                 <% end %>
               </td>
-              <td class="p-3 text-right font-semibold text-gray-900 tabular-nums">
-                <%= format_amount(link.price_cents) %>
+              <td class="p-3 text-right font-semibold text-gray-900 tabular-nums whitespace-nowrap">
+                <%= format_amount(link.price_cents_per_count_unit) %>
+                <span class="text-xs font-normal text-gray-500">/ <bdi><%= ingredient_unit_label(ing.default_count_unit) %></bdi></span>
               </td>
               <td class="p-3 pr-5">
                 <% if link.preferred? %>

@@ -33,10 +33,9 @@ RSpec.describe "Admin::Inventory::Suppliers show ingredient balances", type: :re
     ingredient.update_columns(max_quantity: 20)
     get_supplier_tab(supplier, "ingredients")
     expect(response).to have_http_status(:ok)
-    expect(response.body).to match(/15\s*<span class="text-xs font-normal text-gray-500"/)
+    expect(row_numbers).to eq(%w[15 2 20])
     expect(response.body).to include(I18n.t("inventory.suppliers.show.all_locations"))
     expect(response.body).to include(I18n.t("inventory.suppliers.show.max_quantity"))
-    expect(response.body).to match(/>\s*20\s*</)
   end
 
   it "filters balance to the selected location" do
@@ -44,9 +43,7 @@ RSpec.describe "Admin::Inventory::Suppliers show ingredient balances", type: :re
     get_supplier_tab(supplier, "ingredients", location_id: location_a.id)
     expect(response).to have_http_status(:ok)
     expect(response.body).to include(I18n.t("inventory.suppliers.show.ingredients_hint_location", location: location_a.name))
-    expect(response.body).to match(/12\s*<span class="text-xs font-normal text-gray-500"/)
-    expect(response.body).not_to match(/15\s*<span class="text-xs font-normal text-gray-500"/)
-    expect(response.body).to match(/>\s*18\s*</)
+    expect(row_numbers).to eq(%w[12 2 18])
   end
 
   it "renders a sticky ingredients table header" do
@@ -68,6 +65,31 @@ RSpec.describe "Admin::Inventory::Suppliers show ingredient balances", type: :re
 
     get_supplier_tab(supplier, "ingredients", location_id: location_a.id, sort: "ingredient", dir: "desc")
     expect(order_of(%w[Beef Chicken])).to eq(%w[Chicken Beef])
+  end
+
+  it "shows stock and price in the counting unit, not the base unit" do
+    box = Unit.create!(name: "Box", company: company)
+    ingredient.ingredient_units.create!(unit: box, base_units_per_unit: 10, company: company)
+    ingredient.update!(count_unit: "Box", reorder_threshold: 20, max_quantity: 40)
+
+    get_supplier_tab(supplier, "ingredients")
+
+    cells = Nokogiri::HTML(response.body).css("tbody tr td")
+    expect(cells[2].text.delete(" \n")).to eq("1Box+5#{helper_unit_label(ingredient.unit).delete(' ')}")
+    expect(cells[3].text.delete(" \n")).to eq("2Box")
+    expect(cells[4].text.delete(" \n")).to eq("4Box")
+    # 10.00 per base unit × 10 per box
+    expect(cells[6].text.squish).to eq("100.00 / Box")
+  end
+
+  # Balance, reorder-at and max as numbers (units are in separate chips).
+  def row_numbers
+    Nokogiri::HTML(response.body).css("tbody tr").first.css("td")[2..4]
+      .map { |td| td.css("span.tabular-nums").map(&:text).join(" ") }
+  end
+
+  def helper_unit_label(unit)
+    ApplicationController.helpers.ingredient_unit_label(unit)
   end
 
   def order_of(names)
