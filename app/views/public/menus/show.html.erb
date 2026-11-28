@@ -1,10 +1,19 @@
 <% content_for :title, "#{@location.name} — #{@company.name}" %>
 <% content_for :meta_description, t("public.menu.meta_description", company: @company.name) %>
+<% content_for :theme_color, "#17120F" %>
 <% offer_items = @menu_items.select { |item| @promos_by_item_id&.[](item.id).present? } %>
 <% offer_combos = @combos.select(&:highlighted_now?) %>
 <% has_offers = offer_items.any? || offer_combos.any? %>
+<% items_by_category = @menu_items.group_by(&:category_id) %>
+<% hero_item = public_menu_hero_item(@top_seller_items, @menu_items) %>
+<% has_filters = @categories.any? || @combos.any? || has_offers %>
 
-<div data-controller="public-menu<%= " online-order" if @accepting_orders %>" class="min-h-screen flex flex-col<%= " pb-24" if @accepting_orders %>"
+<%# "Brand stage" design: a dark branded top (header, hero, category tiles, most
+    popular) over a light sheet holding the full menu. Mobile first; wider
+    screens get a two-column hero and multi-column grids. --menu-accent is the
+    one brand colour; _ordering's buttons pick it up too. %>
+<div data-controller="public-menu<%= " online-order" if @accepting_orders %>"
+     class="menu-brand flex min-h-screen flex-col bg-[#17120F] text-[#FFF7EE] [--menu-accent:#C8281C]"
      <% if @accepting_orders %>
        data-online-order-quote-url-value="<%= public_online_order_quote_path(company_slug: @company.slug, location_slug: @location.slug) %>"
        data-online-order-create-url-value="<%= public_online_orders_path(company_slug: @company.slug, location_slug: @location.slug) %>"
@@ -14,38 +23,44 @@
        data-online-order-required-label-value="<%= t("public.online_order.required") %>"
        data-online-order-up-to-value="<%= t("public.online_order.up_to", count: "%{count}") %>"
      <% end %>>
-  <header class="border-b border-stone-200/80 bg-white">
-    <div class="max-w-3xl mx-auto px-4 pt-5 pb-4">
-      <div class="space-y-1">
-        <p class="text-xs font-medium uppercase tracking-[0.08em] text-amber-800/90"><%= @company.name %></p>
-        <h1 class="text-[1.75rem] leading-tight font-normal text-stone-900"><%= @location.name %></h1>
-        <% if @location.address.present? %>
-          <p class="text-sm leading-relaxed text-stone-600 pt-1"><%= @location.address %></p>
-        <% end %>
+
+  <header class="mx-auto w-full max-w-6xl px-5 pt-4 sm:px-8 lg:pt-6">
+    <div class="flex items-center justify-between gap-3 lg:border-b lg:border-[#2E2520] lg:pb-5">
+      <div class="flex min-w-0 items-center gap-3">
+        <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[var(--menu-accent)] text-sm font-extrabold text-white" aria-hidden="true">
+          <%= public_menu_monogram(@company) %>
+        </div>
+        <div class="min-w-0">
+          <p class="truncate text-xs text-[#B9ADA3]"><%= @company.name %></p>
+          <% if @branch_count > 1 %>
+            <%= link_to public_menus_path(company_slug: @company.slug),
+                  class: "flex items-center gap-1 text-[15px] font-semibold text-[#FFF7EE] hover:text-white",
+                  aria: { label: "#{@location.name} — #{t("public.menu.switch_branch")}" } do %>
+              <span class="truncate"><%= @location.name %></span>
+              <%= public_menu_icon(:chevron_down, size: 16, stroke: 2) %>
+            <% end %>
+          <% else %>
+            <p class="truncate text-[15px] font-semibold"><%= @location.name %></p>
+          <% end %>
+        </div>
       </div>
 
       <% if @location.phone.present? || @location.whatsapp_url %>
-        <div class="mt-4 flex flex-col gap-3 sm:flex-row">
+        <div class="flex shrink-0 gap-2">
           <% if @location.phone.present? %>
             <%= link_to @location.phone_url,
-                  class: "inline-flex min-h-[3.25rem] flex-1 items-center justify-center gap-3 rounded-full border border-stone-300 bg-white px-6 py-3.5 text-sm font-medium leading-snug text-stone-900 transition-colors hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700/30",
-                  dir: "ltr",
+                  class: "inline-flex h-11 w-11 items-center justify-center gap-2 rounded-full border border-[#3A302A] text-sm text-[#FFF7EE] hover:bg-[#241C18] sm:w-auto sm:px-4",
                   aria: { label: t("public.menu.call", number: @location.phone) } do %>
-              <svg class="h-[1.125rem] w-[1.125rem] shrink-0 text-amber-800" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 011 1V20a1 1 0 01-1 1C10.07 21 3 13.93 3 5a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.46.57 3.58a1 1 0 01-.25 1.01l-2.2 2.2z"/>
-              </svg>
-              <span class="tabular-nums tracking-wide"><%= @location.phone %></span>
+              <%= public_menu_icon(:phone, size: 19) %>
+              <span class="hidden tabular-nums sm:inline" dir="ltr"><%= @location.phone %></span>
             <% end %>
           <% end %>
           <% if @location.whatsapp_url %>
             <%= link_to @location.whatsapp_url, target: "_blank", rel: "noopener",
-                  class: "inline-flex min-h-[3.25rem] flex-1 items-center justify-center gap-3 rounded-full border border-[#B7DFC5] bg-[#E7F5EC] px-6 py-3.5 text-sm font-medium leading-snug text-[#146B3A] transition-colors hover:bg-[#D4EEDB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#146B3A]/20",
-                  dir: "ltr",
+                  class: "inline-flex h-11 w-11 items-center justify-center gap-2 rounded-full border border-[#2D5A3D] text-sm text-[#7BE8A6] hover:bg-[#13321F] sm:w-auto sm:px-4",
                   aria: { label: t("public.menu.whatsapp", number: @location.whatsapp_number) } do %>
-              <svg class="h-[1.125rem] w-[1.125rem] shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.435 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
-              </svg>
-              <span class="tabular-nums tracking-wide"><%= @location.whatsapp_number %></span>
+              <%= public_menu_icon(:chat, size: 19) %>
+              <span class="hidden tabular-nums sm:inline" dir="ltr"><%= @location.whatsapp_number %></span>
             <% end %>
           <% end %>
         </div>
@@ -53,128 +68,204 @@
     </div>
   </header>
 
-  <% if @location.online_ordering_enabled? && !@accepting_orders %>
-    <%# At the top, so a customer sees why there are no Add buttons before scrolling. %>
-    <div class="border-b border-amber-200 bg-amber-50">
-      <div class="max-w-3xl mx-auto px-4 py-3 text-sm text-amber-900" role="status" id="online-ordering-closed">
-        <p class="font-medium"><%= t("public.online_order.closed") %></p>
-        <% if @location.online_hours_set? %>
-          <p class="mt-0.5 text-amber-900/80"><%= t("public.online_order.hours",
-                open: l(@location.online_open_time, format: "%-I:%M %p"),
-                close: l(@location.online_close_time, format: "%-I:%M %p")) %></p>
+  <section class="mx-auto flex w-full max-w-6xl flex-col gap-6 px-5 pt-5 sm:px-8 lg:flex-row-reverse lg:items-center lg:gap-12 lg:pt-10">
+    <% if hero_item %>
+      <div class="h-52 overflow-hidden rounded-[1.5rem] bg-[#2A211C] sm:h-72 lg:h-[22rem] lg:flex-1">
+        <%= menu_item_image_tag hero_item, variant: :public_menu_large, alt: hero_item.name, loading: "eager", class: "h-full w-full object-cover" %>
+      </div>
+    <% end %>
+    <div class="flex flex-col gap-4 lg:flex-1">
+      <h1 class="text-[2rem] font-extrabold leading-tight sm:text-5xl"><%= @company.name %></h1>
+      <p class="text-[15px] leading-relaxed text-[#CDBFB4] sm:text-lg">
+        <%= @accepting_orders ? t("public.menu.hero_ordering") : t("public.menu.hero_browse") %>
+      </p>
+      <% if @location.address.present? %>
+        <p class="flex items-start gap-1.5 text-sm text-[#B9ADA3]">
+          <%= public_menu_icon(:pin, size: 16, class: "mt-0.5 shrink-0") %>
+          <span><%= @location.address %></span>
+        </p>
+      <% end %>
+
+      <div class="flex flex-wrap gap-2">
+        <% if @accepting_orders %>
+          <span class="inline-flex h-8 items-center gap-2 rounded-full bg-[#13321F] px-3 text-[13px] font-semibold text-[#7BE8A6]">
+            <span class="h-2 w-2 rounded-full bg-[#34D27A]"></span><%= t("public.menu.open_now") %>
+          </span>
+          <% if @delivery_areas.any? %>
+            <span class="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#2A211C] px-3 text-[13px] text-[#E9DDD2]">
+              <%= public_menu_icon(:truck, size: 16) %><%= t("public.menu.delivery_and_pickup") %>
+            </span>
+          <% else %>
+            <span class="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#2A211C] px-3 text-[13px] text-[#E9DDD2]">
+              <%= public_menu_icon(:bag, size: 16) %><%= t("public.online_order.pickup") %>
+            </span>
+          <% end %>
+          <span class="inline-flex h-8 items-center rounded-full bg-[#2A211C] px-3 text-[13px] text-[#E9DDD2]">
+            <%= @payment_methods.map { |method| t("payment.methods.#{method.payment_method}") }.join(" · ") %>
+          </span>
         <% end %>
       </div>
+
+      <% if @location.online_ordering_enabled? && !@accepting_orders %>
+        <%# Before the menu, so a customer sees why cards can't be tapped. %>
+        <div class="rounded-2xl border border-[#5C4520] bg-[#2E2414] px-4 py-3 text-sm text-[#F8DFA8]" role="status" id="online-ordering-closed">
+          <p class="flex items-center gap-2 font-semibold"><%= public_menu_icon(:clock, size: 16) %><%= t("public.online_order.closed") %></p>
+          <% if @location.online_hours_set? %>
+            <p class="mt-0.5 text-[#E9CF95]"><%= t("public.online_order.hours",
+                  open: l(@location.online_open_time, format: "%-I:%M %p"),
+                  close: l(@location.online_close_time, format: "%-I:%M %p")) %></p>
+          <% end %>
+        </div>
+      <% end %>
+
+      <% if @accepting_orders && has_filters %>
+        <div class="hidden flex-wrap gap-3 pt-1 lg:flex">
+          <a href="#menu" class="inline-flex h-12 items-center rounded-full bg-[var(--menu-accent)] px-7 text-[15px] font-bold text-white hover:brightness-110"><%= t("public.menu.order_now") %></a>
+          <% if @top_seller_items.present? %>
+            <a href="#top-sellers-section" class="inline-flex h-12 items-center rounded-full border border-[#4A3D35] px-6 text-[15px] font-semibold text-[#FFF7EE] hover:bg-[#241C18]"><%= t("public.menu.top_sellers") %></a>
+          <% end %>
+        </div>
+      <% end %>
     </div>
-  <% end %>
+  </section>
 
   <% if @location.online_ordering_enabled? %>
     <%# Orders this browser sent in the last day; filled by recent_orders_controller.js. %>
-    <section class="hidden border-b border-amber-200 bg-amber-50/70"
+    <section class="mx-auto mt-6 hidden w-full max-w-6xl px-5 sm:px-8"
              data-controller="recent-orders"
              data-recent-orders-storage-key-value="<%= recent_orders_storage_key(@company, @location) %>"
              data-recent-orders-labels-value="<%= { pending: t("public.online_order.recent.pending"),
                                                     accepted: t("public.online_order.recent.accepted"),
                                                     view: t("public.online_order.recent.view") }.to_json %>"
              aria-label="<%= t("public.online_order.recent.title") %>">
-      <div class="max-w-3xl mx-auto px-4 py-3 space-y-2">
-        <h2 class="text-sm font-semibold text-amber-900"><%= t("public.online_order.recent.title") %></h2>
+      <div class="space-y-2 rounded-[1.25rem] bg-[#FFF7EE] p-4 text-stone-900">
+        <h2 class="text-sm font-bold"><%= t("public.online_order.recent.title") %></h2>
         <div class="space-y-2" data-recent-orders-target="list"></div>
       </div>
     </section>
   <% end %>
 
-  <% if @categories.any? || @combos.any? || has_offers %>
-    <nav class="sticky top-0 z-10 border-b border-stone-200/80 bg-white/95 shadow-sm backdrop-blur-sm"
+  <% if has_filters %>
+    <nav class="mx-auto mt-7 flex w-full max-w-6xl snap-x gap-3 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:px-8 lg:mt-10 lg:flex-wrap lg:overflow-visible"
          aria-label="<%= t("public.menu.category_filters") %>">
-      <div class="max-w-3xl mx-auto flex gap-2 overflow-x-auto px-4 py-3">
+      <% rail = [["all", t("actions.all"), :all]] %>
+      <% rail << ["offers", t("public.menu.offers"), :offers] if has_offers %>
+      <% @categories.each { |category| rail << [category.id, category.name, public_menu_category_icon_name(category)] } %>
+      <% rail << ["combos", t("pos.categories.combos"), :meal] if @combos.any? %>
+      <% rail.each do |key, label, icon| %>
         <button type="button"
-                class="public-menu-category-btn h-8 shrink-0 rounded-lg border px-3 text-sm font-medium transition-colors"
+                class="public-menu-category-btn group flex w-[4.75rem] shrink-0 snap-start flex-col items-center gap-2 text-center text-xs leading-snug text-[#E9DDD2] lg:w-24"
                 data-action="public-menu#filterCategory"
-                data-category="all">
-          <%= t("actions.all") %>
+                data-category="<%= key %>"
+                data-scroll-to-menu="true"
+                aria-pressed="<%= key == "all" %>">
+          <span class="flex h-16 w-16 items-center justify-center rounded-[1.25rem] bg-[#2A211C] text-[#FFB547] transition-colors group-hover:bg-[#3A2E27] group-aria-pressed:bg-[var(--menu-accent)] group-aria-pressed:text-white lg:h-20 lg:w-20">
+            <%= public_menu_icon(icon, size: 28, stroke: 1.7) %>
+          </span>
+          <span><%= label %></span>
         </button>
-        <% if has_offers %>
-          <button type="button"
-                  class="public-menu-category-btn h-8 shrink-0 rounded-lg border border-rose-200 px-3 text-sm font-medium text-rose-800 transition-colors"
-                  data-action="public-menu#filterCategory"
-                  data-category="offers">
-            <%= t("public.menu.offers") %>
-          </button>
-        <% end %>
-        <% @categories.each do |category| %>
-          <button type="button"
-                  class="public-menu-category-btn h-8 shrink-0 rounded-lg border px-3 text-sm font-medium transition-colors"
-                  data-action="public-menu#filterCategory"
-                  data-category="<%= category.id %>">
-            <%= category.name %>
-          </button>
-        <% end %>
-        <% if @combos.any? %>
-          <button type="button"
-                  class="public-menu-category-btn h-8 shrink-0 rounded-lg border px-3 text-sm font-medium transition-colors"
-                  data-action="public-menu#filterCategory"
-                  data-category="combos">
-            <%= t("pos.categories.combos") %>
-          </button>
-        <% end %>
-      </div>
+      <% end %>
     </nav>
   <% end %>
 
-  <main class="flex-1 max-w-3xl mx-auto w-full px-4 py-6">
-    <% if @menu_items.empty? && @combos.empty? %>
-      <p class="text-center text-gray-500 py-20 text-sm"><%= t("public.menu.empty", branch: @location.name) %></p>
-    <% else %>
-      <%= render "public/menus/top_sellers", items: @top_seller_items, location: @location,
-            promos_by_item_id: @promos_by_item_id, ordering: @accepting_orders %>
-      <% if has_offers %>
-        <section class="mb-8" data-public-menu-target="offersSection" data-offers-section>
-          <div class="mb-3 flex items-end justify-between gap-3">
-            <div>
-              <h2 class="text-lg font-semibold text-stone-900"><%= t("public.menu.offers") %></h2>
-              <p class="text-sm text-stone-500 mt-0.5"><%= t("public.menu.offers_hint") %></p>
-            </div>
-          </div>
-          <div class="space-y-4">
-            <% offer_items.each do |item| %>
-              <%= render "public/menus/menu_item_card",
-                    item: item,
-                    location: @location,
-                    promo: @promos_by_item_id[item.id],
-                    category: "offers", ordering: @accepting_orders %>
-            <% end %>
-            <% offer_combos.each do |combo| %>
-              <%= render "public/menus/combo_card", combo: combo, category: "offers", ordering: @accepting_orders %>
-            <% end %>
-          </div>
-        </section>
-      <% end %>
-
-      <div class="space-y-4" id="public-menu-grid" data-public-menu-target="menuGrid">
-        <% if has_offers || @top_seller_items.present? %>
-          <h2 class="text-lg font-semibold text-stone-900 pt-1"><%= t("public.menu.full_menu") %></h2>
-        <% end %>
-        <% @menu_items.each do |item| %>
-          <%= render "public/menus/menu_item_card",
-                item: item,
-                location: @location,
-                promo: @promos_by_item_id&.[](item.id),
-                category: item.category_id,
-                ordering: @accepting_orders %>
-        <% end %>
-
-        <% @combos.each do |combo| %>
-          <%= render "public/menus/combo_card", combo: combo, category: "combos", ordering: @accepting_orders %>
+  <% if @top_seller_items.present? %>
+    <%# "Most popular" (Menus::TopSellerRow), under "All" only: its cards repeat
+        ones in the menu below. %>
+    <section class="mx-auto mt-8 w-full max-w-6xl" data-public-menu-target="topSellersSection" id="top-sellers-section">
+      <div class="flex items-baseline justify-between gap-3 px-5 sm:px-8">
+        <div>
+          <h2 class="text-xl font-extrabold sm:text-2xl"><%= t("public.menu.top_sellers") %></h2>
+          <p class="mt-0.5 text-sm text-[#B9ADA3]"><%= t("public.menu.top_sellers_hint") %></p>
+        </div>
+      </div>
+      <div class="mt-4 flex snap-x gap-3 overflow-x-auto px-5 pb-3 [scrollbar-width:none] sm:px-8 lg:gap-4 lg:[scrollbar-color:#4A3D35_transparent] lg:[scrollbar-width:thin]">
+        <% @top_seller_items.each_with_index do |item, index| %>
+          <%= render "public/menus/brand_item_card", item: item, location: @location,
+                promo: @promos_by_item_id&.[](item.id), category: "top",
+                ordering: @accepting_orders, layout: :carousel, rank: index + 1 %>
         <% end %>
       </div>
+    </section>
+  <% end %>
+
+  <section id="menu" class="<%= "pb-24 " if @accepting_orders %>mt-8 flex-1 rounded-t-[2rem] bg-[#FFF7EE] text-[#1D1612] lg:mt-12 lg:rounded-t-[2.5rem]">
+    <% if has_filters %>
+      <nav class="sticky top-0 z-10 rounded-t-[2rem] bg-[#FFF7EE]/95 backdrop-blur-sm lg:rounded-t-[2.5rem]" aria-label="<%= t("public.menu.category_filters") %>">
+        <div class="mx-auto flex max-w-6xl gap-2 overflow-x-auto px-5 py-4 [scrollbar-width:none] sm:px-8">
+          <% rail.each do |key, label, _icon| %>
+            <button type="button"
+                    class="public-menu-category-btn h-10 shrink-0 rounded-full border border-[#E3D3C1] bg-white px-4 text-sm font-semibold text-[#1D1612] transition-colors hover:border-[#1D1612] aria-pressed:border-[#1D1612] aria-pressed:bg-[#1D1612] aria-pressed:text-white"
+                    data-action="public-menu#filterCategory"
+                    data-category="<%= key %>"
+                    aria-pressed="<%= key == "all" %>">
+              <%= label %>
+            </button>
+          <% end %>
+        </div>
+      </nav>
     <% end %>
-  </main>
+
+    <div class="mx-auto w-full max-w-6xl px-5 pb-10 pt-2 sm:px-8">
+      <% if @menu_items.empty? && @combos.empty? %>
+        <p class="py-20 text-center text-sm text-[#6B5D52]"><%= t("public.menu.empty", branch: @location.name) %></p>
+      <% else %>
+        <% if has_offers %>
+          <section class="mb-10" data-public-menu-target="offersSection" data-offers-section>
+            <h2 class="text-[1.375rem] font-extrabold sm:text-2xl"><%= t("public.menu.offers") %></h2>
+            <p class="mt-0.5 text-sm text-[#6B5D52]"><%= t("public.menu.offers_hint") %></p>
+            <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <% offer_items.each do |item| %>
+                <%= render "public/menus/brand_item_card", item: item, location: @location,
+                      promo: @promos_by_item_id[item.id], category: "offers",
+                      ordering: @accepting_orders, layout: :row %>
+              <% end %>
+              <% offer_combos.each do |combo| %>
+                <%= render "public/menus/brand_combo_card", combo: combo, category: "offers", ordering: @accepting_orders %>
+              <% end %>
+            </div>
+          </section>
+        <% end %>
+
+        <div class="space-y-10" id="public-menu-grid" data-public-menu-target="menuGrid">
+          <% @categories.each do |category| %>
+            <% items = items_by_category[category.id] || [] %>
+            <% next if items.empty? %>
+            <% photo_layout = public_menu_photo_layout?(items) %>
+            <section data-menu-category="<%= category.id %>" aria-labelledby="menu-category-<%= category.id %>">
+              <div class="flex items-baseline justify-between gap-3">
+                <h2 id="menu-category-<%= category.id %>" class="text-[1.375rem] font-extrabold sm:text-2xl"><%= category.name %></h2>
+                <span class="text-sm text-[#6B5D52]"><%= t("public.menu.item_count", count: items.size) %></span>
+              </div>
+              <div class="mt-4 grid gap-3 <%= photo_layout ? "grid-cols-2 md:grid-cols-3 lg:grid-cols-4 lg:gap-4" : "sm:grid-cols-2 lg:grid-cols-3" %>">
+                <% items.each do |item| %>
+                  <%= render "public/menus/brand_item_card", item: item, location: @location,
+                        promo: @promos_by_item_id&.[](item.id), category: item.category_id,
+                        ordering: @accepting_orders, layout: photo_layout ? :grid : :row %>
+                <% end %>
+              </div>
+            </section>
+          <% end %>
+
+          <% if @combos.any? %>
+            <section data-menu-category="combos" aria-labelledby="menu-category-combos">
+              <h2 id="menu-category-combos" class="text-[1.375rem] font-extrabold sm:text-2xl"><%= t("pos.categories.combos") %></h2>
+              <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <% @combos.each do |combo| %>
+                  <%= render "public/menus/brand_combo_card", combo: combo, category: "combos", ordering: @accepting_orders %>
+                <% end %>
+              </div>
+            </section>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+
+    <footer class="border-t border-[#EFE2D3] py-5 text-center text-xs text-[#6B5D52]">
+      <%= t("public.menu.footer", company: @company.name) %>
+    </footer>
+  </section>
 
   <% if @accepting_orders %>
     <%= render "public/menus/ordering" %>
   <% end %>
-
-  <footer class="border-t border-stone-200 bg-white py-4 text-center text-xs text-gray-400">
-    <%= t("public.menu.footer", company: @company.name) %>
-  </footer>
 </div>

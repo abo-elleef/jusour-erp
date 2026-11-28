@@ -10,8 +10,8 @@ RSpec.describe MenuItem, type: :model do
   it { is_expected.to validate_inclusion_of(:tax_category).in_array(MenuItem::TAX_CATEGORIES) }
 
   describe "image variants" do
-    it "defines pos and public_menu variants" do
-      expect(MenuItemImageVariants::VARIANTS).to eq(pos: 320, public_menu: 256)
+    it "defines pos, public_menu and public_menu_large variants" do
+      expect(MenuItemImageVariants::VARIANTS).to eq(pos: 320, public_menu: 256, public_menu_large: 640)
     end
   end
 end

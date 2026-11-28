@@ -5,7 +5,9 @@ module MenuItemImageVariants
 
   VARIANTS = {
     pos: 320,
-    public_menu: 256
+    public_menu: 256,
+    # Hero photo and photo-grid cards on the online menu (public/menus#show).
+    public_menu_large: 640
   }.freeze
 
   included do

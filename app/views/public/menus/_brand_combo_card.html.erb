@@ -1,0 +1,28 @@
+<%# locals: combo:, category:, ordering: false %>
+<%# A combo on the online menu, in the same row style as _brand_item_card. %>
+<% ordering = local_assigns.fetch(:ordering, false) %>
+<% highlighted = combo.highlighted_now? %>
+<article class="public-menu-card flex items-center gap-3 rounded-[1.1rem] border <%= highlighted ? "border-rose-300" : "border-[#EFE2D3]" %> bg-white p-3<%= public_menu_card_tap_class if ordering %>"
+         data-category="<%= category %>"
+         <%= public_menu_card_tap_attributes(orderable_combo_json(combo)) if ordering %>>
+  <span class="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl <%= highlighted ? "bg-rose-100 text-rose-800" : "bg-[#FDF0D5] text-[#8A5A00]" %> sm:h-20 sm:w-20">
+    <%= public_menu_icon(:meal, size: 30, stroke: 1.6) %>
+  </span>
+  <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+    <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <h3 class="text-[15px] font-bold leading-snug"><%= combo.name %></h3>
+      <span class="inline-flex h-6 items-center rounded-full px-2.5 text-[11px] font-bold <%= highlighted ? "bg-rose-600 text-white" : "bg-[#FDF0D5] text-[#6B4500]" %>">
+        <%= highlighted ? t("promos.deal_badge") : t("actions.combo") %>
+      </span>
+    </div>
+    <% if combo.description.present? %>
+      <p class="line-clamp-2 text-xs leading-relaxed text-[#6B5D52] sm:text-[13px]"><%= combo.description %></p>
+    <% end %>
+    <span class="mt-1 text-[15px] font-bold tabular-nums"><%= format_money(combo.price_cents) %></span>
+  </div>
+  <% if ordering %>
+    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#1D1612] text-white" aria-hidden="true">
+      <%= public_menu_icon(:plus, size: 18, stroke: 2.4) %>
+    </span>
+  <% end %>
+</article>

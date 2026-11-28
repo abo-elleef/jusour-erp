@@ -14,14 +14,14 @@
     <nav class="sticky top-0 z-10 border-b border-stone-200/80 bg-white/95 shadow-sm backdrop-blur-sm"
          aria-label="<%= t("public.menu.category_filters") %>">
       <div class="max-w-3xl mx-auto flex gap-2 overflow-x-auto px-4 py-3">
-        <button type="button" class="public-menu-category-btn h-8 shrink-0 rounded-lg border px-3 text-sm font-medium transition-colors"
+        <button type="button" data-legacy-highlight class="public-menu-category-btn h-8 shrink-0 rounded-lg border px-3 text-sm font-medium transition-colors"
                 data-action="public-menu#filterCategory" data-category="all"><%= t("actions.all") %></button>
         <% @categories.each do |category| %>
-          <button type="button" class="public-menu-category-btn h-8 shrink-0 rounded-lg border px-3 text-sm font-medium transition-colors"
+          <button type="button" data-legacy-highlight class="public-menu-category-btn h-8 shrink-0 rounded-lg border px-3 text-sm font-medium transition-colors"
                   data-action="public-menu#filterCategory" data-category="<%= category.id %>"><%= category.name %></button>
         <% end %>
         <% if @combos.any? %>
-          <button type="button" class="public-menu-category-btn h-8 shrink-0 rounded-lg border px-3 text-sm font-medium transition-colors"
+          <button type="button" data-legacy-highlight class="public-menu-category-btn h-8 shrink-0 rounded-lg border px-3 text-sm font-medium transition-colors"
                   data-action="public-menu#filterCategory" data-category="combos"><%= t("pos.categories.combos") %></button>
         <% end %>
       </div>

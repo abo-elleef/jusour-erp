@@ -4,6 +4,17 @@
     <title><%= content_for?(:title) ? yield(:title) : @company.name %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="description" content="<%= content_for?(:meta_description) ? yield(:meta_description) : t("public.menu.meta_description", company: @company.name) %>">
+    <% if content_for?(:theme_color) %>
+      <meta name="theme-color" content="<%= yield(:theme_color) %>">
+    <% end %>
+    <%# Fonts for the online menu's .menu-brand look (public/menus#show). %>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+      .menu-brand { font-family: "IBM Plex Sans Arabic", system-ui, sans-serif; }
+      .menu-brand :is(h1, h2) { font-family: Alexandria, "IBM Plex Sans Arabic", system-ui, sans-serif; }
+    </style>
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
     <%= stylesheet_link_tag "tailwind", "data-turbo-track": "reload" %>
