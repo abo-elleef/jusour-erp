@@ -253,6 +253,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_28_130000) do
     t.jsonb "feature_overrides", default: {}, null: false
     t.date "paid_until"
     t.string "plan_name"
+    t.date "day_summary_sent_on"
     t.index ["paid_until"], name: "index_companies_on_paid_until"
     t.index ["slug"], name: "index_companies_on_slug", unique: true
   end
@@ -2205,6 +2206,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_28_130000) do
     t.datetime "payroll_pin_locked_until"
     t.date "employment_start_on"
     t.date "employment_end_on"
+    t.boolean "menu_trends_digest", default: true, null: false
+    t.boolean "day_summary_email", default: true, null: false
     t.index ["active"], name: "index_users_on_active"
     t.index ["assigned_treasury_id"], name: "index_users_on_assigned_treasury_id"
     t.index ["company_id", "email"], name: "index_users_on_company_id_and_email", unique: true

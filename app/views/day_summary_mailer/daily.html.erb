@@ -1,0 +1,215 @@
+<% scope = "day_summary_mailer.daily" %>
+<% rtl = I18n.locale == :ar %>
+<% align = rtl ? "right" : "left" %>
+<% far = rtl ? "left" : "right" %>
+<% r = @result %>
+<% green, red, grey, amber = "#16a34a", "#dc2626", "#6b7280", "#d97706" %>
+<%# Change against a past figure: "+12%" in green, "−8%" in red, nothing when there is nothing to compare with. %>
+<% change = lambda do |now, before|
+     next "" if before.to_i.zero?
+     pct = ((now - before) * 100.0 / before).round
+     color = pct.positive? ? green : (pct.negative? ? red : grey)
+     content_tag(:span, "#{'+' if pct.positive?}#{pct}%", dir: "ltr", style: "color:#{color};font-weight:bold;")
+   end %>
+<%# A horizontal bar: the email-safe chart. %>
+<% bar = lambda do |value, max, color = "#2563eb"|
+     width = max.to_i.positive? ? [(value * 100.0 / max).round, 2].max : 0
+     raw(%(<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="background:#f3f4f6;border-radius:6px;"><div style="width:#{width}%;height:10px;background:#{color};border-radius:6px;"></div></td></tr></table>))
+   end %>
+<% time = ->(t) { t ? l(t, format: "%H:%M") : "—" } %>
+<% h2 = "margin:0 0 8px;font-size:16px;" %>
+<% cell = "padding:6px 0;border-bottom:1px solid #f3f4f6;" %>
+<% more = lambda do |url, label|
+     link_to(label, url, style: "display:inline-block;margin-top:8px;font-size:13px;color:#2563eb;text-decoration:none;font-weight:bold;")
+   end %>
+
+<div dir="<%= rtl ? 'rtl' : 'ltr' %>" style="background:#f8fafc;padding:24px 12px;font-family:Tahoma,Arial,sans-serif;color:#111827;text-align:<%= align %>;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e5e7eb;border-radius:16px;">
+
+    <%# ---- Heading + headline numbers ---- %>
+    <tr>
+      <td style="padding:24px 24px 8px;">
+        <p style="margin:0;font-size:13px;color:<%= grey %>;"><%= @company.name %><% if @limited %> · <%= t("#{scope}.your_branches") %><% end %></p>
+        <h1 style="margin:4px 0 0;font-size:22px;"><%= t("#{scope}.heading", day: l(r.date, format: "%A")) %></h1>
+        <p style="margin:6px 0 0;font-size:14px;color:#374151;"><%= l(r.date, format: :long) %></p>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:12px 24px 0;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;">
+          <tr>
+            <% [[:net_sales, :net_cents, true], [:orders, :orders, false], [:avg_ticket, :avg_ticket_cents, true]].each do |key, field, money| %>
+              <% now = r.today.public_send(field) %>
+              <td width="33%" valign="top" style="padding:12px;background:#f9fafb;border-radius:12px;">
+                <p style="margin:0;font-size:12px;color:<%= grey %>;"><%= t("#{scope}.#{key}") %></p>
+                <p style="margin:4px 0;font-size:20px;font-weight:bold;"><%= money ? format_money(now) : now %></p>
+                <p style="margin:0;font-size:12px;color:<%= grey %>;"><%= t("#{scope}.vs_yesterday") %> <%= change.call(now, r.yesterday.public_send(field)) %></p>
+                <p style="margin:2px 0 0;font-size:12px;color:<%= grey %>;"><%= t("#{scope}.vs_last_week") %> <%= change.call(now, r.last_week.public_send(field)) %></p>
+              </td>
+            <% end %>
+          </tr>
+        </table>
+        <% if r.open_orders.positive? %>
+          <p style="margin:10px 0 0;padding:10px 12px;background:#fffbeb;border:1px solid #fde68a;border-radius:12px;font-size:13px;color:#92400e;">
+            <%= t("#{scope}.open_orders", count: r.open_orders) %> <%= link_to t("#{scope}.see"), @links[:open_orders], style: "color:#92400e;font-weight:bold;" %>
+          </p>
+        <% end %>
+        <%= more.call(@links[:sales], t("#{scope}.open_sales")) %>
+      </td>
+    </tr>
+
+    <%# ---- Branches ---- %>
+    <% if r.branches.size > 1 %>
+      <tr>
+        <td style="padding:20px 24px 0;">
+          <h2 style="<%= h2 %>"><%= t("#{scope}.branches") %></h2>
+          <% max = r.branches.map(&:net_cents).max %>
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;">
+            <% r.branches.each do |b| %>
+              <tr>
+                <td style="<%= cell %>width:35%;"><%= b.location.name %></td>
+                <td style="<%= cell %>padding-<%= far %>:8px;"><%= bar.call(b.net_cents, max) %></td>
+                <td style="<%= cell %>text-align:<%= far %>;white-space:nowrap;"><%= format_amount(b.net_cents) %> <%= change.call(b.net_cents, b.last_week_net_cents) %></td>
+              </tr>
+            <% end %>
+          </table>
+          <p style="margin:4px 0 0;font-size:12px;color:<%= grey %>;"><%= t("#{scope}.branch_hint") %></p>
+          <%= more.call(@links[:branches], t("#{scope}.open_branches")) %>
+        </td>
+      </tr>
+    <% end %>
+
+    <%# ---- Drawers ---- %>
+    <% if r.drawers.any? %>
+      <% outcome_style = { "short" => red, "over" => green, "balanced" => grey, "open" => amber, "uncounted" => amber } %>
+      <tr>
+        <td style="padding:20px 24px 0;">
+          <h2 style="<%= h2 %>"><%= t("#{scope}.drawers") %></h2>
+          <p style="margin:0 0 8px;font-size:13px;color:#374151;">
+            <%= t("#{scope}.drawer_counts", total: r.drawers.size, short: r.short_drawers.size, over: r.over_drawers.size, open: r.open_drawers.size) %>
+          </p>
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13px;">
+            <% r.drawers.each do |d| %>
+              <tr>
+                <td style="<%= cell %>">
+                  <%= link_to d.cashier&.name, @drawer_url.call(d.session), style: "color:#111827;text-decoration:none;font-weight:bold;" %>
+                  <% if r.branches.size > 1 && d.location %><span style="color:<%= grey %>;"> · <%= d.location.name %></span><% end %>
+                </td>
+                <td style="<%= cell %>color:<%= grey %>;white-space:nowrap;" dir="ltr"><%= time.call(d.opened_at) %> – <%= time.call(d.closed_at) %></td>
+                <td style="<%= cell %>text-align:<%= far %>;white-space:nowrap;color:<%= outcome_style[d.outcome] %>;font-weight:bold;">
+                  <%= t("#{scope}.outcome.#{d.outcome}") %>
+                  <% if %w[short over].include?(d.outcome) %><span dir="ltr"><%= format_amount(d.variance_cents.abs) %></span><% end %>
+                </td>
+              </tr>
+            <% end %>
+          </table>
+          <%= more.call(@links[:drawers], t("#{scope}.open_drawers")) %>
+        </td>
+      </tr>
+    <% end %>
+
+    <%# ---- Cashiers + voids ---- %>
+    <% if r.cashiers.any? %>
+      <tr>
+        <td style="padding:20px 24px 0;">
+          <h2 style="<%= h2 %>"><%= t("#{scope}.cashiers") %></h2>
+          <% best = r.best_cashier %>
+          <p style="margin:0 0 10px;padding:12px 14px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;font-size:14px;">
+            🏆 <%= t("#{scope}.best_cashier", name: best.name, orders: best.orders, sales: format_amount(best.net_cents)) %>
+          </p>
+          <% max = r.cashiers.map(&:net_cents).max %>
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13px;">
+            <% r.cashiers.first(5).each do |c| %>
+              <tr>
+                <td style="<%= cell %>width:30%;"><%= c.name %></td>
+                <td style="<%= cell %>padding-<%= far %>:8px;"><%= bar.call(c.net_cents, max, "#16a34a") %></td>
+                <td style="<%= cell %>text-align:<%= far %>;white-space:nowrap;"><%= format_amount(c.net_cents) %> · <%= t("#{scope}.orders_n", count: c.orders) %></td>
+              </tr>
+            <% end %>
+          </table>
+          <% if r.voids[:count].positive? || r.refunds[:count].positive? %>
+            <p style="margin:10px 0 0;font-size:13px;color:<%= red %>;">
+              <%= t("#{scope}.voids", count: r.voids[:count], amount: format_amount(r.voids[:cents])) %> ·
+              <%= t("#{scope}.refunds", count: r.refunds[:count], amount: format_amount(r.refunds[:cents])) %>
+              <%= link_to t("#{scope}.see"), @links[:exceptions], style: "color:#{red};font-weight:bold;" %>
+            </p>
+          <% end %>
+          <%= more.call(@links[:cashiers], t("#{scope}.open_cashiers")) %>
+        </td>
+      </tr>
+    <% end %>
+
+    <%# ---- Menu: categories, items, movers ---- %>
+    <% if r.categories.any? %>
+      <tr>
+        <td style="padding:20px 24px 0;">
+          <h2 style="<%= h2 %>"><%= t("#{scope}.categories") %></h2>
+          <% max = r.categories.first[:net_cents] %>
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13px;">
+            <% r.categories.each do |c| %>
+              <tr>
+                <td style="<%= cell %>width:35%;"><%= c[:category] %></td>
+                <td style="<%= cell %>padding-<%= far %>:8px;"><%= bar.call(c[:net_cents], max, "#7c3aed") %></td>
+                <td style="<%= cell %>text-align:<%= far %>;white-space:nowrap;"><%= format_amount(c[:net_cents]) %></td>
+              </tr>
+            <% end %>
+          </table>
+
+          <h2 style="<%= h2 %>margin-top:18px;"><%= t("#{scope}.top_items") %></h2>
+          <p style="margin:0;font-size:13px;color:#374151;line-height:1.8;">
+            <%= safe_join(r.top_items.map { |i| "#{i[:name]} (#{i[:units_sold]})" }, rtl ? "، " : ", ") %>
+          </p>
+
+          <% if r.rising.any? || r.falling.any? %>
+            <h2 style="<%= h2 %>margin-top:18px;"><%= t("#{scope}.movers") %></h2>
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13px;">
+              <% (r.rising + r.falling).each do |m| %>
+                <tr>
+                  <td style="<%= cell %>"><%= m.name %></td>
+                  <td style="<%= cell %>color:<%= grey %>;white-space:nowrap;" dir="ltr"><%= m.last_week_units %> → <%= m.units %></td>
+                  <td style="<%= cell %>text-align:<%= far %>;white-space:nowrap;font-weight:bold;color:<%= m.change.positive? ? green : red %>;" dir="ltr"><%= "#{'+' if m.change.positive?}#{m.change}" %></td>
+                </tr>
+              <% end %>
+            </table>
+            <p style="margin:4px 0 0;font-size:12px;color:<%= grey %>;"><%= t("#{scope}.movers_hint") %></p>
+          <% end %>
+          <%= more.call(@links[:trends], t("#{scope}.open_trends")) %>
+        </td>
+      </tr>
+    <% end %>
+
+    <%# ---- Payments + busiest hour ---- %>
+    <% if r.payments.any? %>
+      <tr>
+        <td style="padding:20px 24px 0;">
+          <h2 style="<%= h2 %>"><%= t("#{scope}.payments") %></h2>
+          <% total = r.payments.sum(&:last) %>
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13px;">
+            <% r.payments.each do |method, cents| %>
+              <tr>
+                <td style="<%= cell %>width:30%;"><%= t("payment.methods.#{method}", default: method.to_s.humanize) %></td>
+                <td style="<%= cell %>padding-<%= far %>:8px;"><%= bar.call(cents, total, "#0891b2") %></td>
+                <td style="<%= cell %>text-align:<%= far %>;white-space:nowrap;"><%= format_amount(cents) %> <span style="color:<%= grey %>;" dir="ltr">(<%= (cents * 100.0 / total).round %>%)</span></td>
+              </tr>
+            <% end %>
+          </table>
+          <% if (peak = r.busiest_hour) %>
+            <p style="margin:10px 0 0;font-size:13px;color:#374151;">
+              ⏰ <%= t("#{scope}.busiest_hour", from: format("%02d:00", peak[:hour]), to: format("%02d:00", (peak[:hour] + 1) % 24), orders: peak[:orders], sales: format_amount(peak[:sales_cents])) %>
+            </p>
+          <% end %>
+        </td>
+      </tr>
+    <% end %>
+
+    <tr>
+      <td style="padding:24px;">
+        <a href="<%= @links[:sales] %>" style="display:inline-block;background:#111827;color:#ffffff;text-decoration:none;font-size:14px;font-weight:bold;padding:12px 18px;border-radius:12px;"><%= t("#{scope}.open_day") %></a>
+      </td>
+    </tr>
+  </table>
+  <p style="max-width:600px;margin:12px auto 0;font-size:12px;color:#9ca3af;text-align:center;">
+    <%= t("#{scope}.why", company: @company.name) %>
+    <a href="<%= @opt_out_url %>" style="color:<%= grey %>;"><%= t("#{scope}.opt_out") %></a>
+  </p>
+</div>

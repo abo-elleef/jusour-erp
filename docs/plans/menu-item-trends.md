@@ -56,6 +56,6 @@ Every week (and every month) the owner sees which menu items are selling **more*
 - `spec/requests/admin/accounting/menu_trends_spec.rb`: renders, permission gate, CSV.
 
 ### 4. Later (not in the first build)
-- **Weekly digest** to owners (mailer + job). There is no scheduler in the app today (`config/sidekiq.yml` has no cron); Heroku Scheduler running a rake task each Saturday morning is the smallest option.
+- **Weekly digest** to owners: BUILT 2026-11-28 on feature/menu-trends-digest. `Accounting::MenuTrendsDigestJob` + `MenuTrendsMailer`, queued by `bin/rails accounting:menu_trends_digest`, run daily (only companies whose week starts today in their time zone). Active owners only, in the company's language, skipped when no item sold. Per-owner opt-out (`users.menu_trends_digest`) through a signed link that shows a button rather than acting on open. Production needs `MAIL_FROM` (a verified SendGrid sender), `APP_HOST` and a daily Heroku Scheduler job.
 - **Dashboard card** "Top movers this week" (it was on the "discussed but skipped" list for the dashboard).
 - Optional Skysoft monthly totals later would only add baseline history; the report's shape does not change.

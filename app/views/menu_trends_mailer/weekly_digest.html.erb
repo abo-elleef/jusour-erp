@@ -1,0 +1,108 @@
+<% scope = "menu_trends_mailer.weekly_digest" %>
+<% buckets = "accounting.menu_trends.buckets" %>
+<% rtl = I18n.locale == :ar %>
+<% align = rtl ? "right" : "left" %>
+<% far = rtl ? "left" : "right" %>
+<% colors = { "rising" => "#16a34a", "declining" => "#dc2626", "stopped" => "#7f1d1d", "new" => "#2563eb", "no_sales" => "#d97706" } %>
+<% per_day = ->(value) { number_with_precision(value.to_f, precision: 1) } %>
+<% arrow = t("accounting.menu_trends.arrow") %>
+<% range = @result.current_range %>
+
+<div dir="<%= rtl ? 'rtl' : 'ltr' %>" style="background:#f8fafc;padding:24px 12px;font-family:Tahoma,Arial,sans-serif;color:#111827;text-align:<%= align %>;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e5e7eb;border-radius:16px;">
+    <tr>
+      <td style="padding:24px 24px 8px;">
+        <p style="margin:0;font-size:13px;color:#6b7280;"><%= @company.name %></p>
+        <h1 style="margin:4px 0 0;font-size:22px;"><%= t("#{scope}.heading") %></h1>
+        <p style="margin:6px 0 0;font-size:14px;color:#374151;">
+          <%= t("#{scope}.week", from: l(range.first, format: :long), to: l(range.last, format: :long)) %>
+        </p>
+      </td>
+    </tr>
+
+    <% if @result.warm_up %>
+      <tr>
+        <td style="padding:12px 24px;">
+          <p style="margin:0;padding:12px 14px;background:#fffbeb;border:1px solid #fde68a;border-radius:12px;font-size:13px;color:#92400e;">
+            <%= t("#{scope}.warm_up", need: Accounting::MenuItemTrendsService::BASELINE_PERIODS.fetch("week"), have: @result.baseline_periods_with_sales) %>
+          </p>
+          <h2 style="margin:18px 0 8px;font-size:16px;"><%= t("#{scope}.top_sellers") %></h2>
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;">
+            <% @top_sellers.each do |row| %>
+              <tr>
+                <td style="padding:6px 0;border-bottom:1px solid #f3f4f6;"><%= row.name %></td>
+                <td style="padding:6px 0;border-bottom:1px solid #f3f4f6;text-align:<%= far %>;white-space:nowrap;"><%= t("#{scope}.units", n: row.units) %></td>
+              </tr>
+            <% end %>
+          </table>
+        </td>
+      </tr>
+    <% else %>
+      <tr>
+        <td style="padding:12px 24px 0;">
+          <p style="margin:0;font-size:14px;color:#374151;">
+            <% summary = (MenuTrendsMailer::SECTIONS + %w[no_sales]).filter_map do |bucket|
+                 count = @result.counts[bucket]
+                 "#{t("#{buckets}.#{bucket}.name")}: #{count}" if count.positive?
+               end %>
+            <%= summary.any? ? summary.join(" · ") : t("#{scope}.all_steady") %>
+          </p>
+        </td>
+      </tr>
+      <% @sections.each do |bucket, rows| %>
+        <% next if rows.empty? %>
+        <tr>
+          <td style="padding:16px 24px 0;">
+            <h2 style="margin:0 0 4px;font-size:16px;color:<%= colors[bucket] %>;">
+              <%= t("#{buckets}.#{bucket}.name") %> (<%= @result.counts[bucket] %>)
+            </h2>
+            <p style="margin:0 0 8px;font-size:12px;color:#6b7280;"><%= t("#{buckets}.#{bucket}.hint") %></p>
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;">
+              <% rows.each do |row| %>
+                <% change = row.change_pct %>
+                <tr>
+                  <td style="padding:6px 0;border-bottom:1px solid #f3f4f6;"><%= row.name %></td>
+                  <td style="padding:6px 8px;border-bottom:1px solid #f3f4f6;color:#6b7280;white-space:nowrap;font-size:13px;">
+                    <% if bucket == "new" %>
+                      <%= t("#{scope}.now_per_day", value: per_day.call(row.per_day)) %>
+                    <% else %>
+                      <%= t("#{scope}.per_day_move", usual: per_day.call(row.baseline_per_day), now: per_day.call(row.per_day), arrow: arrow) %>
+                    <% end %>
+                  </td>
+                  <td style="padding:6px 0;border-bottom:1px solid #f3f4f6;text-align:<%= far %>;white-space:nowrap;font-weight:bold;color:<%= colors[bucket] %>;">
+                    <% if change && bucket != "new" %><span dir="ltr"><%= "#{'+' if change.positive?}#{number_with_precision(change, precision: 0)}%" %></span><% end %>
+                  </td>
+                </tr>
+              <% end %>
+            </table>
+            <% if @result.counts[bucket] > rows.size %>
+              <p style="margin:6px 0 0;font-size:12px;color:#6b7280;"><%= t("#{scope}.more", n: @result.counts[bucket] - rows.size) %></p>
+            <% end %>
+          </td>
+        </tr>
+      <% end %>
+    <% end %>
+
+    <% if @no_sales.any? %>
+      <tr>
+        <td style="padding:16px 24px 0;">
+          <h2 style="margin:0 0 4px;font-size:16px;color:<%= colors['no_sales'] %>;"><%= t("#{buckets}.no_sales.name") %> (<%= @no_sales.size %>)</h2>
+          <p style="margin:0;font-size:13px;color:#374151;">
+            <%= @no_sales.first(8).map(&:name).join(rtl ? "، " : ", ") %><% if @no_sales.size > 8 %> <%= t("#{scope}.and_more", n: @no_sales.size - 8) %><% end %>
+          </p>
+        </td>
+      </tr>
+    <% end %>
+
+    <tr>
+      <td style="padding:24px;">
+        <a href="<%= @report_url %>" style="display:inline-block;background:#111827;color:#ffffff;text-decoration:none;font-size:14px;font-weight:bold;padding:12px 18px;border-radius:12px;"><%= t("#{scope}.open_report") %></a>
+        <p style="margin:14px 0 0;font-size:12px;color:#6b7280;"><%= t("#{scope}.how", change: Accounting::MenuItemTrendsService::CHANGE_PCT) %></p>
+      </td>
+    </tr>
+  </table>
+  <p style="max-width:600px;margin:12px auto 0;font-size:12px;color:#9ca3af;text-align:center;">
+    <%= t("#{scope}.why", company: @company.name) %>
+    <a href="<%= @opt_out_url %>" style="color:#6b7280;"><%= t("#{scope}.opt_out") %></a>
+  </p>
+</div>
