@@ -5240,6 +5240,11 @@ en:
       code_hint: "A short reference code, prefixed by the category. Auto-assigned; you can set a custom one."
       category: "Category"
       all_categories: "All categories"
+      status_filter: "Status"
+      status_filters:
+        active: "Active"
+        inactive: "Inactive"
+        all: "All"
       showing_items:
         one: "Showing %{count} item"
         other: "Showing %{count} items"
@@ -5256,9 +5261,9 @@ en:
         other: "%{count} modifier groups"
       confirm_delete: "Delete %{name}?"
       empty_title: "No menu items yet"
-      empty_title_filtered: "No items in this category"
+      empty_title_filtered: "No matching items"
       empty_description: "Add items to sell on the POS register."
-      empty_description_filtered: "Try another category or clear the filter."
+      empty_description_filtered: "Try another filter or clear it."
       clear_filter: "Clear filter"
       empty_cta: "Create your first item"
       form_details_heading: "Item details"

@@ -5368,6 +5368,11 @@ ar:
       code_hint: "كود مرجعي قصير مسبوق بكود التصنيف. يُنشأ تلقائياً، ويمكنك تعيين كود مخصص."
       category: "التصنيف"
       all_categories: "كل التصنيفات"
+      status_filter: "الحالة"
+      status_filters:
+        active: "نشط"
+        inactive: "غير نشط"
+        all: "الكل"
       showing_items:
         one: "عرض %{count} صنف"
         other: "عرض %{count} أصناف"
@@ -5384,9 +5389,9 @@ ar:
         other: "%{count} مجموعات معدّلات"
       confirm_delete: "حذف %{name}؟"
       empty_title: "لا توجد أصناف بعد"
-      empty_title_filtered: "لا توجد أصناف في هذا التصنيف"
+      empty_title_filtered: "لا توجد أصناف مطابقة"
       empty_description: "أضف أصنافاً للبيع على نقطة البيع."
-      empty_description_filtered: "جرّب تصنيفاً آخر أو امسح التصفية."
+      empty_description_filtered: "جرّب تصفية أخرى أو امسحها."
       clear_filter: "مسح التصفية"
       empty_cta: "أنشئ أول صنف"
       form_details_heading: "بيانات الصنف"
