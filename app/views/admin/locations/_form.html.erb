@@ -94,6 +94,18 @@
     <p class="text-xs text-gray-500 mt-1"><%= t("admin.locations.fields.cash_variance_hint") %></p>
   </div>
 
+  <% if location.branch? %>
+    <%# Alerts only: a drawer closes whatever its over/short. %>
+    <div>
+      <%= f.label :cash_variance_alert_pounds, t("admin.locations.fields.cash_variance_alert"), class: "block text-sm font-semibold text-gray-700 mb-1" %>
+      <%# type="text", not "number": a native number input rejects Arabic-Indic digits. %>
+      <%= f.text_field :cash_variance_alert_pounds, inputmode: "decimal", autocomplete: "off",
+            data: { controller: "arabic-numerals", action: "input->arabic-numerals#normalize" },
+            class: "w-40 rounded-xl border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none" %>
+      <p class="text-xs text-gray-500 mt-1"><%= t("admin.locations.fields.cash_variance_alert_hint") %></p>
+    </div>
+  <% end %>
+
   <div class="flex items-center gap-3">
     <%= f.check_box :active, class: "w-4 h-4 text-amber-600 border-gray-300 rounded" %>
     <%= f.label :active, t("admin.locations.fields.active"), class: "text-sm font-semibold text-gray-700" %>

@@ -54,6 +54,8 @@ class Notification < ApplicationRecord
       helpers.admin_sales_ticket_path(id)
     elsif (id = p[:lead_id] || mp[:lead_id]).present?
       helpers.admin_sales_lead_path(id)
+    elsif (id = mp[:cash_drawer_session_id]).present?
+      helpers.admin_accounting_cash_drawer_path(id)
     elsif p[:message_key] == "staff_handover_to_you"
       helpers.admin_customers_path
     elsif (id = mp[:vendor_invoice_id]).present?

@@ -133,6 +133,20 @@ RSpec.describe "Admin::Locations", type: :request do
       expect(location.reload.active).to be false
     end
 
+    it "sets the drawer over/short alert limit, and blank resets it to 1,000" do
+      location = create(:location, company: company)
+      expect(location.cash_variance_alert_cents).to eq(100_000)
+
+      get edit_admin_location_path(location)
+      expect(response.body).to include("location[cash_variance_alert_pounds]")
+
+      patch admin_location_path(location), params: { location: { cash_variance_alert_pounds: "250" } }
+      expect(location.reload.cash_variance_alert_cents).to eq(25_000)
+
+      patch admin_location_path(location), params: { location: { cash_variance_alert_pounds: "" } }
+      expect(location.reload.cash_variance_alert_cents).to eq(100_000)
+    end
+
     it "turns the register's Most sold row on and off" do
       location = create(:location, company: company)
       expect(location.pos_top_sellers_enabled).to be false

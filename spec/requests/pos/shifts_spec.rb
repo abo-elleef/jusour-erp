@@ -131,27 +131,41 @@ RSpec.describe "POS shift flow", type: :request do
       expect(session.variance_cents).to eq(0)
     end
 
-    it "requires a manager PIN when variance exceeds the threshold" do
-      post open_drawer_pos_shift_path, params: {
-        opening_float: "100.00"
-      }
-
-      # Counted far enough above the float to trip the gate whatever the threshold
-      # is set to, so raising it never quietly turns this test green.
-      over_gate = format(
-        "%.2f",
-        (10_000 + ::Accounting::CashReconciliationService::VARIANCE_ALERT_THRESHOLD_CENTS + 100) / 100.0
-      )
-
-      patch reconcile_pos_shift_path, params: { counted_cash: over_gate }
-      expect(response).to have_http_status(:unprocessable_entity)
-      expect(response.body).to include(I18n.t("pos.shift.variance_detected"))
-
-      patch reconcile_pos_shift_path, params: { counted_cash: over_gate, manager_pin: "0000" }
-      expect(response).to have_http_status(:unprocessable_entity)
-
+    it "closes a drawer over the branch limit and sends the details to owners and managers" do
+      branch.update!(cash_variance_alert_cents: 20_000)
       manager
-      patch reconcile_pos_shift_path, params: { counted_cash: over_gate, manager_pin: "9999" }
+      post open_drawer_pos_shift_path, params: { opening_float: "100.00" }
+
+      # 350 counted on a 100 float: 250 over, past the branch's 200 limit.
+      expect do
+        patch reconcile_pos_shift_path, params: { counted_cash: "350.00" }
+      end.to change { Notification.where(recipient: manager).count }.by(1)
+      expect(response).to redirect_to(pos_shift_path)
+
+      drawer = cashier.reload.todays_cash_drawer_session(location: branch)
+      expect(drawer.status).to eq("reconciled")
+      expect(drawer.variance_cents).to eq(25_000)
+
+      note = Notification.where(recipient: manager).last
+      params = note.params["message_params"]
+      expect(note.params["message_key"]).to eq("cash_variance")
+      expect(params).to include(
+        "variance_kind" => "over", "variance_cents" => 25_000, "counted_cents" => 35_000,
+        "expected_cents" => 10_000, "threshold_cents" => 20_000, "branch" => "Main Branch",
+        "cash_drawer_session_id" => drawer.id
+      )
+      expect(note.target_path).to eq(admin_accounting_cash_drawer_path(drawer))
+      expect(ApplicationController.helpers.notification_message(note)).to include("Main Branch")
+    end
+
+    it "sends no alert when the over/short stays within the branch limit" do
+      manager
+      post open_drawer_pos_shift_path, params: { opening_float: "100.00" }
+
+      # 125 over: under the 1,000 default.
+      expect do
+        patch reconcile_pos_shift_path, params: { counted_cash: "225.00" }
+      end.not_to change(Notification, :count)
       expect(response).to redirect_to(pos_shift_path)
       expect(cashier.reload.todays_cash_drawer_session(location: branch).status).to eq("reconciled")
     end
