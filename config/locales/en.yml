@@ -165,6 +165,14 @@ en:
       call: "Call %{number}"
       whatsapp: "WhatsApp %{number}"
       whatsapp_short: "WhatsApp"
+      hero_ordering: "Order straight from the restaurant and follow your order until it arrives."
+      hero_browse: "Browse the menu, then call or WhatsApp us to order."
+      open_now: "Open now"
+      delivery_and_pickup: "Delivery or pickup"
+      order_now: "Order now"
+      item_count:
+        one: "1 item"
+        other: "%{count} items"
     storefront:
       read_more: "Read more"
       home: "Home"

@@ -18,6 +18,7 @@ module Public
       @combos = menu.combos
       @promos_by_item_id = menu.promos_by_item_id
       @top_seller_items = Menus::TopSellerRow.call(location: @location, channel: :public, menu_items: @menu_items)
+      @branch_count = Location.publicly_accessible.count
       @accepting_orders = @location.accepting_online_orders?
       return unless @accepting_orders
 

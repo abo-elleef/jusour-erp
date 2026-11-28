@@ -29,7 +29,7 @@
           <span class="w-8 text-center font-semibold tabular-nums" data-online-order-target="itemQuantity">1</span>
           <button type="button" class="h-11 w-11 text-xl text-stone-700" data-action="online-order#increment">+</button>
         </div>
-        <button type="submit" class="h-11 flex-1 rounded-full bg-amber-700 px-5 text-sm font-semibold text-white hover:bg-amber-800">
+        <button type="submit" class="h-11 flex-1 rounded-full bg-[var(--menu-accent,#b45309)] px-5 text-sm font-semibold text-white hover:brightness-110">
           <%= t("public.online_order.add_to_cart") %>
         </button>
       </div>
@@ -41,7 +41,7 @@
 <div class="fixed inset-x-0 bottom-0 z-20 hidden border-t border-stone-200 bg-white/95 px-4 py-3 shadow-lg backdrop-blur-sm"
      data-online-order-target="cartBar">
   <button type="button" data-action="online-order#openCheckout"
-          class="mx-auto flex h-12 w-full max-w-3xl items-center justify-between rounded-full bg-amber-700 px-5 text-sm font-semibold text-white hover:bg-amber-800">
+          class="mx-auto flex h-12 w-full max-w-3xl items-center justify-between rounded-full bg-[var(--menu-accent,#b45309)] px-5 text-sm font-semibold text-white hover:brightness-110">
     <span><%= t("public.online_order.view_cart") %></span>
     <span class="rounded-full bg-white/20 px-2.5 py-0.5 tabular-nums" data-online-order-target="cartCount"></span>
   </button>
@@ -190,7 +190,7 @@
     <div class="space-y-2 border-t border-stone-200 px-5 py-4">
       <p class="hidden text-sm text-rose-700" data-online-order-target="checkoutError" role="alert"></p>
       <button type="submit" data-online-order-target="sendButton" data-sending-text="<%= t("public.online_order.sending") %>"
-              class="h-12 w-full rounded-full bg-amber-700 text-sm font-semibold text-white hover:bg-amber-800 disabled:opacity-60">
+              class="h-12 w-full rounded-full bg-[var(--menu-accent,#b45309)] text-sm font-semibold text-white hover:brightness-110 disabled:opacity-60">
         <%= t("public.online_order.send") %>
       </button>
     </div>

@@ -167,6 +167,18 @@ ar:
       call: "اتصال %{number}"
       whatsapp: "واتساب %{number}"
       whatsapp_short: "واتساب"
+      hero_ordering: "اطلب مباشرة من المطعم وتابع طلبك لحد ما يوصل."
+      hero_browse: "تصفح المنيو واتصل بينا أو كلمنا واتساب للطلب."
+      open_now: "مفتوح الآن"
+      delivery_and_pickup: "توصيل أو استلام من الفرع"
+      order_now: "اطلب دلوقتي"
+      item_count:
+        zero: "لا أصناف"
+        one: "صنف واحد"
+        two: "صنفان"
+        few: "%{count} أصناف"
+        many: "%{count} صنفاً"
+        other: "%{count} صنف"
     storefront:
       read_more: "اقرأ المزيد"
       home: "الرئيسية"
