@@ -45,25 +45,68 @@ RSpec.describe "Units setup page", type: :request do
     expect(bread.quantity_on_hand).to eq(60)
   end
 
-  it "refuses while a cash drawer is open" do
-    open_scope = instance_double(ActiveRecord::Relation, exists?: true, count: 1)
-    allow(CashDrawerSession).to receive(:open).and_return(open_scope)
+  def open_drawer!
+    branch = create(:location, company: company, name: "Cafe")
+    cashier = create(:user, company: company, role: "cashier", name: "Sayed", all_locations: true)
+    till = Treasury.create!(company: company, name: "Till", treasury_type: "cash_drawer",
+                            balance_cents: 0, opening_balance_cents: 0)
+    CashDrawerSession.create!(company: company, user: cashier, treasury: till, location: branch,
+                              session_date: Date.current, opening_float_cents: 0, status: "open")
+  end
+
+  def put_on_menu!
+    Recipe.create!(menu_item: create(:menu_item, company: company), ingredient: bread, quantity_used: 1)
+  end
+
+  it "converts an ingredient no recipe uses while a cash drawer is open" do
+    open_drawer!
+
+    get admin_inventory_units_setup_index_path
+    expect(response.body).not_to include(%(id="approve_#{bread.id}" disabled))
+    expect(response.body).not_to include(I18n.t("inventory.units_setup.row_blocked"))
+
+    perform_enqueued_jobs do
+      post admin_inventory_units_setup_index_path, params: {
+        rows: { bread.id => { approve: "1", unit: piece.id, per_old_unit: "12" } }
+      }
+    end
+
+    expect(UnitRebaseRun.last.results.sole).to include("ok" => true)
+    expect(bread.reload.unit).to eq("pieces")
+  end
+
+  it "holds back an ingredient used in a recipe while a cash drawer is open" do
+    open_drawer!
+    put_on_menu!
+
+    get admin_inventory_units_setup_index_path
+    expect(response.body).to include(I18n.t("inventory.units_setup.row_blocked"))
+    expect(response.body).to match(/id="approve_#{bread.id}"[^>]*disabled/)
 
     post admin_inventory_units_setup_index_path, params: {
       rows: { bread.id => { approve: "1", unit: piece.id, per_old_unit: "12" } }
     }
 
+    expect(flash[:alert]).to include("Bun")
     expect(UnitRebaseRun.count).to eq(0)
     expect(bread.reload.unit).to eq("كيس عيش * ١٢")
   end
 
+  it "stops a recipe ingredient in the job when a drawer opened after the click" do
+    put_on_menu!
+    post admin_inventory_units_setup_index_path, params: {
+      rows: { bread.id => { approve: "1", unit: piece.id, per_old_unit: "12" } }
+    }
+    open_drawer!
+
+    perform_enqueued_jobs
+
+    expect(UnitRebaseRun.last.results.sole).to include("ok" => false)
+    expect(bread.reload.unit).to eq("كيس عيش * ١٢")
+  end
+
   it "names each open drawer so the user knows which to close" do
-    branch = create(:location, company: company, name: "Cafe")
-    cashier = create(:user, company: company, role: "cashier", name: "Sayed", all_locations: true)
-    till = Treasury.create!(company: company, name: "Till", treasury_type: "cash_drawer",
-                            balance_cents: 0, opening_balance_cents: 0)
-    drawer = CashDrawerSession.create!(company: company, user: cashier, treasury: till, location: branch,
-                                       session_date: Date.current, opening_float_cents: 0, status: "open")
+    drawer = open_drawer!
 
     get admin_inventory_units_setup_index_path
 

@@ -68,6 +68,19 @@ module Inventory
 
     def self.call(...) = new(...).call
 
+    # Ingredients (of ids) that a POS sale can deduct: those on an item,
+    # modifier or combo recipe (Inventory::DeductStockService). Only these
+    # are unsafe to convert while a cash drawer is open; manufacturing lines
+    # never run at the register.
+    def self.sold_ingredient_ids(ids)
+      ids = Array(ids).compact
+      return Set.new if ids.empty?
+
+      Set.new(Recipe.unscoped.where(ingredient_id: ids).distinct.pluck(:ingredient_id) +
+        ModifierRecipe.unscoped.where(ingredient_id: ids).distinct.pluck(:ingredient_id) +
+        CombinationRecipeLine.unscoped.where(ingredient_id: ids).distinct.pluck(:ingredient_id))
+    end
+
     # per_old_unit: how many of the new main unit one old main unit holds.
     def initialize(ingredient:, new_unit:, per_old_unit:, user: nil)
       @ingredient_id = ingredient.id
@@ -81,6 +94,7 @@ module Inventory
       ActiveRecord::Base.transaction do
         @ingredient = Ingredient.unscoped.lock.find(@ingredient_id)
         validate!
+        refuse_if_sold_while_drawers_open!
         IngredientLocation.where(ingredient_id: @ingredient.id).lock.to_a
 
         @old_unit_id = @ingredient.unit_id
@@ -149,6 +163,15 @@ module Inventory
       raise Error, I18n.t("inventory.rebase.errors.same_unit") if @new_unit.id == @ingredient.unit_id
       raise Error, I18n.t("inventory.rebase.errors.wrong_company") if @new_unit.company_id != @ingredient.company_id
       raise Error, I18n.t("inventory.rebase.errors.factor_too_small") if n < 1
+    end
+
+    # Checked again here, not only on the page: a drawer may open between
+    # the click and the background job.
+    def refuse_if_sold_while_drawers_open!
+      return unless CashDrawerSession.open.exists?
+      return unless self.class.sold_ingredient_ids([@ingredient.id]).any?
+
+      raise Error, I18n.t("inventory.rebase.errors.drawers_open", ingredients: @ingredient.name)
     end
 
     # ---- factors -----------------------------------------------------------

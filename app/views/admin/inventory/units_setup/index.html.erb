@@ -72,7 +72,6 @@
     <%= form_with url: admin_inventory_units_setup_index_path, method: :post,
           data: { turbo_confirm: t("inventory.units_setup.confirm"),
                   controller: "units-setup-select",
-                  units_setup_select_blocked_reason_value: (@open_drawers.positive? ? t("inventory.units_setup.disabled_drawers") : ""),
                   units_setup_select_none_reason_value: t("inventory.units_setup.disabled_none") } do %>
       <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
         <div class="overflow-x-auto">
@@ -102,14 +101,19 @@
                 <tr class="align-top hover:bg-gray-50 <%= 'bg-red-50/40' if p.preview && !p.preview.ok? %>">
                   <td class="p-3 ps-5">
                     <% if editable %>
-                      <%= check_box_tag "rows[#{ing.id}][approve]", "1", p.needed? && p.ready? && !p.rate_mismatch?,
-                            id: "approve_#{ing.id}",
+                      <% blocked = @blocked_ids.include?(ing.id) %>
+                      <%= check_box_tag "rows[#{ing.id}][approve]", "1", !blocked && p.needed? && p.ready? && !p.rate_mismatch?,
+                            id: "approve_#{ing.id}", disabled: blocked,
+                            title: (t("inventory.units_setup.row_blocked") if blocked),
                             data: { units_setup_select_target: "item", action: "units-setup-select#sync" },
-                            class: "rounded border-gray-300 text-amber-600 focus:ring-amber-500" %>
+                            class: "rounded border-gray-300 text-amber-600 focus:ring-amber-500 disabled:opacity-40 disabled:cursor-not-allowed" %>
                     <% end %>
                   </td>
                   <td class="p-3">
                     <%= link_to ing.name, admin_inventory_ingredient_path(ing), class: "font-semibold text-gray-900 hover:text-amber-700" %>
+                    <% if @blocked_ids.include?(ing.id) %>
+                      <div class="text-xs text-red-700 font-medium mt-0.5"><%= t("inventory.units_setup.row_blocked") %></div>
+                    <% end %>
                     <div class="text-xs text-gray-400 mt-0.5"><%= ing.code %><%= " · #{ing.ingredient_category.name}" if ing.ingredient_category %></div>
                     <span class="inline-block mt-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border <%= basis_chip[p.basis.to_s] %>">
                       <%= t("inventory.units_setup.basis.#{p.basis}") %>
@@ -192,11 +196,11 @@
         <div class="flex flex-wrap items-center justify-between gap-3 mt-4">
           <p class="text-xs text-gray-500 max-w-2xl"><%= t("inventory.units_setup.submit_hint") %></p>
           <span class="relative inline-block group">
-            <%= submit_tag t("inventory.units_setup.submit"), disabled: @open_drawers.positive?,
+            <%= submit_tag t("inventory.units_setup.submit"),
                   data: { units_setup_select_target: "submit" },
                   class: "bg-amber-600 hover:bg-amber-700 disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none text-white text-sm font-semibold px-5 py-2.5 rounded-xl cursor-pointer" %>
             <span role="tooltip" data-units-setup-select-target="reason"
-                  class="empty:hidden invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-opacity absolute bottom-full end-0 mb-2 w-64 rounded-lg bg-gray-900 text-white text-xs leading-relaxed px-3 py-2 shadow-lg z-20"><%= t("inventory.units_setup.disabled_drawers") if @open_drawers.positive? %></span>
+                  class="empty:hidden invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-opacity absolute bottom-full end-0 mb-2 w-64 rounded-lg bg-gray-900 text-white text-xs leading-relaxed px-3 py-2 shadow-lg z-20"></span>
           </span>
         </div>
       <% end %>
