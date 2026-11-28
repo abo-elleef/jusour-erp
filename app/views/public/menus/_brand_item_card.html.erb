@@ -3,8 +3,8 @@
       :grid     — photo on top, for categories that mostly have photos
       :row      — compact line with a small thumbnail or category icon
       :carousel — dark card in the "Most popular" strip
-    When the branch takes orders the whole card is the tap target, so the "+"
-    is only a mark (no <button> inside the card). %>
+    When the branch takes orders the whole card is the tap target (no "+" or
+    <button> inside the card); the row layout gives that room to the photo. %>
 <% ordering = local_assigns.fetch(:ordering, false) %>
 <% layout = local_assigns.fetch(:layout, :grid) %>
 <% rank = local_assigns[:rank] %>
@@ -26,19 +26,12 @@
     </span>
   <% end %>
 <% end %>
-<% add_mark = capture do %>
-  <% if ordering %>
-    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full <%= layout == :carousel ? "bg-[var(--menu-accent)]" : "bg-[#1D1612]" %> text-white" aria-hidden="true">
-      <%= public_menu_icon(:plus, size: 18, stroke: 2.4) %>
-    </span>
-  <% end %>
-<% end %>
 
 <% case layout %>
 <% when :carousel %>
   <article class="public-menu-card flex w-[13.5rem] shrink-0 snap-start flex-col overflow-hidden rounded-[1.4rem] bg-[#241C18] sm:w-60 lg:w-64<%= public_menu_card_tap_class if ordering %>"
            data-category="<%= category %>"
-           <%= public_menu_card_tap_attributes(orderable_item_json(item, location)) if ordering %>>
+           <%= public_menu_card_tap_attributes(orderable_item_json(item, location, details: true)) if ordering %>>
     <div class="relative flex h-36 items-center justify-center bg-[#33281F] text-[#8E8077] sm:h-44">
       <% if item.image.attached? %>
         <%= menu_item_image_tag item, variant: :public_menu_large, alt: "", class: "h-full w-full object-cover" %>
@@ -59,7 +52,6 @@
       <% end %>
       <div class="mt-auto flex items-center justify-between gap-2 pt-3 text-[17px]">
         <%= price %>
-        <%= add_mark %>
       </div>
     </div>
   </article>
@@ -67,12 +59,12 @@
 <% when :row %>
   <article class="public-menu-card flex items-center gap-3 rounded-[1.1rem] border <%= promo ? "border-rose-300" : "border-[#EFE2D3]" %> bg-white p-3<%= public_menu_card_tap_class if ordering %>"
            data-category="<%= category %>"
-           <%= public_menu_card_tap_attributes(orderable_item_json(item, location)) if ordering %>>
+           <%= public_menu_card_tap_attributes(orderable_item_json(item, location, details: true)) if ordering %>>
     <% if item.image.attached? %>
-      <%= menu_item_image_tag item, variant: :public_menu, alt: "", class: "h-16 w-16 shrink-0 rounded-2xl object-cover sm:h-20 sm:w-20" %>
+      <%= menu_item_image_tag item, variant: :public_menu, alt: "", class: "h-24 w-24 shrink-0 rounded-2xl object-cover sm:h-28 sm:w-28" %>
     <% else %>
-      <span class="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-[#FBE3DF] text-[#B3261E] sm:h-20 sm:w-20">
-        <%= public_menu_icon(icon, size: 30, stroke: 1.6) %>
+      <span class="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl bg-[#FBE3DF] text-[#B3261E] sm:h-28 sm:w-28">
+        <%= public_menu_icon(icon, size: 36, stroke: 1.6) %>
       </span>
     <% end %>
     <div class="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -85,13 +77,12 @@
       <% end %>
       <div class="mt-1 text-[15px]"><%= price %></div>
     </div>
-    <%= add_mark %>
   </article>
 
 <% else %>
   <article class="public-menu-card flex flex-col overflow-hidden rounded-[1.25rem] border <%= promo ? "border-rose-300" : "border-[#EFE2D3]" %> bg-white<%= public_menu_card_tap_class if ordering %>"
            data-category="<%= category %>"
-           <%= public_menu_card_tap_attributes(orderable_item_json(item, location)) if ordering %>>
+           <%= public_menu_card_tap_attributes(orderable_item_json(item, location, details: true)) if ordering %>>
     <div class="flex aspect-[4/3] items-center justify-center bg-[#F3E6D7] text-[#A08B78]">
       <% if item.image.attached? %>
         <%= menu_item_image_tag item, variant: :public_menu_large, alt: "", class: "h-full w-full object-cover" %>
@@ -109,7 +100,6 @@
       <% end %>
       <div class="mt-auto flex items-center justify-between gap-2 pt-2 text-base">
         <%= price %>
-        <%= add_mark %>
       </div>
     </div>
   </article>

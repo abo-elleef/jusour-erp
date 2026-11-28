@@ -6,19 +6,11 @@
     agent typing it for a customer. %>
 <% copy = local_assigns[:staff] ? "call_center.checkout" : "public.online_order" %>
 
-<%# Item popup %>
-<dialog data-online-order-target="itemDialog"
-        class="w-full max-w-lg rounded-t-2xl sm:rounded-2xl p-0 m-0 mt-auto sm:m-auto backdrop:bg-black/40">
-  <form method="dialog" class="flex max-h-[85vh] flex-col" data-action="submit->online-order#addToCart">
-    <div class="flex items-start justify-between gap-3 border-b border-stone-200 px-5 py-4">
-      <div>
-        <h2 class="text-lg font-semibold text-stone-900" data-online-order-target="itemName"></h2>
-        <p class="text-sm font-semibold text-amber-700 tabular-nums" data-online-order-target="itemPrice"></p>
-      </div>
-      <button type="button" class="text-2xl leading-none text-stone-400 hover:text-stone-700" data-action="online-order#closeItem" aria-label="<%= t("actions.close", default: "Close") %>">&times;</button>
-    </div>
-    <div class="flex-1 space-y-5 overflow-y-auto px-5 py-4" data-online-order-target="itemGroups"></div>
-    <div class="space-y-3 border-t border-stone-200 px-5 py-4">
+<%# Item popup. On the public menu it opens on the item's photo (whole photo
+    over a blurred copy of itself, side by side with the choices on wide
+    screens) plus the description, so the customer sees what they order. The
+    call-center screen keeps the plain popup. %>
+<% item_footer = capture do %>
       <input type="text" maxlength="200" data-online-order-target="itemNote"
              placeholder="<%= t("public.online_order.item_note") %>"
              class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-amber-600 focus:ring-amber-600/20">
@@ -33,9 +25,58 @@
           <%= t("public.online_order.add_to_cart") %>
         </button>
       </div>
+<% end %>
+<% if local_assigns[:staff] %>
+<dialog data-online-order-target="itemDialog"
+        class="w-full max-w-lg rounded-t-2xl sm:rounded-2xl p-0 m-0 mt-auto sm:m-auto backdrop:bg-black/40">
+  <form method="dialog" class="flex max-h-[85vh] flex-col" data-action="submit->online-order#addToCart">
+    <div class="flex items-start justify-between gap-3 border-b border-stone-200 px-5 py-4">
+      <div>
+        <h2 class="text-lg font-semibold text-stone-900" data-online-order-target="itemName"></h2>
+        <p class="text-sm font-semibold text-amber-700 tabular-nums" data-online-order-target="itemPrice"></p>
+      </div>
+      <button type="button" class="text-2xl leading-none text-stone-400 hover:text-stone-700" data-action="online-order#closeItem" aria-label="<%= t("actions.close", default: "Close") %>">&times;</button>
+    </div>
+    <div class="flex-1 space-y-5 overflow-y-auto px-5 py-4" data-online-order-target="itemGroups"></div>
+    <div class="space-y-3 border-t border-stone-200 px-5 py-4">
+<%= item_footer %>
     </div>
   </form>
 </dialog>
+<% else %>
+<dialog data-online-order-target="itemDialog"
+        class="group/item w-full max-w-lg overflow-hidden rounded-t-[1.75rem] p-0 m-0 mt-auto backdrop:bg-black/60 backdrop:backdrop-blur-sm sm:m-auto sm:rounded-[1.75rem] data-[photo=on]:md:max-w-4xl
+               translate-y-0 opacity-100 transition-all duration-300 ease-out transition-discrete starting:open:translate-y-6 starting:open:opacity-0">
+  <form method="dialog" data-action="submit->online-order#addToCart" data-online-order-target="itemForm"
+        class="flex max-h-[92vh] flex-col overflow-y-auto overscroll-contain
+               md:group-data-[photo=on]/item:grid md:group-data-[photo=on]/item:h-[min(40rem,88vh)] md:group-data-[photo=on]/item:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:group-data-[photo=on]/item:overflow-hidden">
+    <div class="relative hidden aspect-square max-h-[48vh] w-full shrink-0 overflow-hidden bg-[#1D1612] group-data-[photo=on]/item:block md:group-data-[photo=on]/item:aspect-auto md:group-data-[photo=on]/item:h-full md:group-data-[photo=on]/item:max-h-none">
+      <img alt="" aria-hidden="true" data-online-order-target="itemImageBlur"
+           class="absolute inset-0 h-full w-full scale-125 object-cover opacity-70 blur-2xl">
+      <img alt="" data-online-order-target="itemImage" data-action="load->online-order#imageLoaded error->online-order#imageFailed"
+           class="relative h-full w-full scale-[1.04] object-contain opacity-0 drop-shadow-2xl transition duration-700 ease-out data-[loaded]:scale-100 data-[loaded]:opacity-100">
+      <div class="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/35 to-transparent"></div>
+      <button type="button" data-action="online-order#closeItem" aria-label="<%= t("actions.close", default: "Close") %>"
+              class="absolute top-3 end-3 flex h-10 w-10 items-center justify-center rounded-full bg-white/85 text-2xl leading-none text-stone-800 shadow-md backdrop-blur hover:bg-white">&times;</button>
+    </div>
+
+    <div class="flex flex-col md:group-data-[photo=on]/item:min-h-0 md:group-data-[photo=on]/item:overflow-y-auto">
+      <div class="flex items-start justify-between gap-3 px-5 pt-5 pb-3 sm:px-6">
+        <div class="min-w-0 space-y-2">
+          <h2 class="text-xl font-bold leading-snug text-stone-900 sm:text-2xl" data-online-order-target="itemName"></h2>
+          <p class="hidden text-sm leading-relaxed text-stone-600 sm:text-[15px]" data-online-order-target="itemDescription"></p>
+          <p class="flex items-baseline gap-2 text-xl font-semibold text-amber-700 tabular-nums" data-online-order-target="itemPrice" data-price-size="text-xl"></p>
+        </div>
+        <button type="button" class="text-2xl leading-none text-stone-400 hover:text-stone-700 group-data-[photo=on]/item:hidden" data-action="online-order#closeItem" aria-label="<%= t("actions.close", default: "Close") %>">&times;</button>
+      </div>
+      <div class="flex-1 space-y-5 border-t border-stone-100 px-5 py-4 empty:border-0 empty:py-0 sm:px-6" data-online-order-target="itemGroups"></div>
+      <div class="sticky bottom-0 space-y-3 border-t border-stone-200 bg-white px-5 py-4 sm:px-6">
+<%= item_footer %>
+      </div>
+    </div>
+  </form>
+</dialog>
+<% end %>
 
 <%# Sticky cart bar %>
 <div class="fixed inset-x-0 bottom-0 z-20 hidden border-t border-stone-200 bg-white/95 px-4 py-3 shadow-lg backdrop-blur-sm"

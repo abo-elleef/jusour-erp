@@ -7,10 +7,14 @@ module PublicOrderingHelper
   # the popup shows the whole item price beside every choice ("110.00", not
   # "+35.00") and keeps the header price in step with what is picked, promo
   # included. The checkout total still comes from the server's quote.
-  def orderable_item_json(item, location)
+  #
+  # details: true adds the photo and description for the public menu's popup
+  # (the call-center screen leaves them out on purpose).
+  def orderable_item_json(item, location, details: false)
     groups = item.orderable_modifier_groups
     {
       kind: "menu_item", id: item.id, name: item.name,
+      **(details ? orderable_details(item.description, item.image_for(:public_menu_large)) : {}),
       price: format_money(item.price_cents_at(location)),
       pricing: modifier_pricing_config(item, location, groups, active_promo: public_menu_active_promo(location)),
       groups: groups.map do |group|
@@ -49,7 +53,14 @@ module PublicOrderingHelper
     "online-orders:#{company.slug}:#{location.slug}"
   end
 
-  def orderable_combo_json(combo)
-    { kind: "combo", id: combo.id, name: combo.name, price: format_money(combo.price_cents), groups: [] }.to_json
+  def orderable_combo_json(combo, details: false)
+    { kind: "combo", id: combo.id, name: combo.name, price: format_money(combo.price_cents), groups: [],
+      **(details ? orderable_details(combo.description, nil) : {}) }.to_json
+  end
+
+  private
+
+  def orderable_details(description, image)
+    { description: description.presence, image: image && url_for(image) }
   end
 end
