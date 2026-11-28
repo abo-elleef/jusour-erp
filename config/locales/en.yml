@@ -1949,7 +1949,7 @@ en:
         unit_smaller_than_new_main: "These units would still be smaller than the new main unit: %{units}. Pick the smallest unit as the main unit."
         value_changed: "Converting %{ingredient} would change its stock value, so nothing was saved."
         ledger_changed: "Converting %{ingredient} would change its stock balance, so nothing was saved."
-        drawers_open: "Close every open cash drawer first: sales during a conversion would be counted in the old unit."
+        drawers_open: "Used in recipes, so it cannot be converted while a cash drawer is open (a sale during the conversion would be counted in the old unit): %{ingredients}. Close the drawers first."
     units_setup:
       banner:
         one: "1 ingredient is kept in a pack instead of its smallest unit."
@@ -1990,12 +1990,12 @@ en:
         one: "1 line rounded to a whole number"
         other: "%{count} lines rounded to whole numbers"
       drawers_open:
-        one: "1 cash drawer is open. Close it before converting: a sale during the conversion would be counted in the old unit."
-        other: "%{count} cash drawers are open. Close them before converting: a sale during the conversion would be counted in the old unit."
+        one: "1 cash drawer is open. Ingredients used in recipes cannot be converted until it is closed: a sale during the conversion would be counted in the old unit. Ingredients no recipe uses can be converted now."
+        other: "%{count} cash drawers are open. Ingredients used in recipes cannot be converted until they are closed: a sale during the conversion would be counted in the old unit. Ingredients no recipe uses can be converted now."
       submit: "Convert ticked ingredients"
       select_all: "Tick or untick all rows"
       disabled_none: "Tick at least one ingredient to convert."
-      disabled_drawers: "Close the open cash drawers listed at the top of the page first: a sale during the conversion would be counted in the old unit."
+      row_blocked: "Used in recipes: close the open drawers first."
       drawer_opened: "open since %{time}"
       submit_hint: "Ticked by default: rows that need converting where the names and rates agree. Each ingredient converts on its own, so one problem never stops the others."
       confirm: "Convert the ticked ingredients? Stock, history, costs and recipes are rewritten in the new unit."

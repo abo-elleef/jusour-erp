@@ -2,23 +2,27 @@ import { Controller } from "@hotwired/stimulus"
 
 // Units setup: a header box that ticks / unticks every row, and a submit
 // button that is disabled (with a hover reason) when nothing can be sent.
-// A server-side block (open drawers) wins over the live "nothing ticked" one.
+// Disabled rows (used in recipes while a drawer is open) are left out.
 export default class extends Controller {
   static targets = ["all", "item", "submit", "reason"]
   static values = { blockedReason: String, noneReason: String }
+
+  get enabledItems() {
+    return this.itemTargets.filter((box) => !box.disabled)
+  }
 
   connect() {
     this.sync()
   }
 
   toggle() {
-    this.itemTargets.forEach((box) => { box.checked = this.allTarget.checked })
+    this.enabledItems.forEach((box) => { box.checked = this.allTarget.checked })
     this.sync()
   }
 
   sync() {
-    const total = this.itemTargets.length
-    const ticked = this.itemTargets.filter((box) => box.checked).length
+    const total = this.enabledItems.length
+    const ticked = this.enabledItems.filter((box) => box.checked).length
 
     if (this.hasAllTarget) {
       this.allTarget.checked = total > 0 && ticked === total

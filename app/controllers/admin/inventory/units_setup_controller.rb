@@ -20,21 +20,29 @@ module Admin
         @units = Unit.active.ordered
         @open_drawer_sessions = CashDrawerSession.open.includes(:user, :location).order(:created_at).to_a
         @open_drawers = @open_drawer_sessions.size
+        # With a drawer open, only ingredients a sale can deduct are held back.
+        @blocked_ids = @open_drawers.positive? ? ::Inventory::RebaseIngredient.sold_ingredient_ids(@proposals.map(&:id)) : Set.new
         @runs = UnitRebaseRun.recent_first.includes(:user).limit(5)
       end
 
       def create
         authorize_inventory!(:manage_settings)
 
-        if CashDrawerSession.open.exists?
-          redirect_to admin_inventory_units_setup_index_path, alert: t("inventory.rebase.errors.drawers_open")
-          return
-        end
-
         items = approved_items
         if items.empty?
           redirect_to admin_inventory_units_setup_index_path, alert: t("inventory.units_setup.nothing_approved")
           return
+        end
+
+        # An open drawer holds back only ingredients a sale can deduct; the
+        # job checks again in case a drawer opens before it runs.
+        if CashDrawerSession.open.exists?
+          blocked = ::Inventory::RebaseIngredient.sold_ingredient_ids(items.map { |i| i["ingredient_id"] })
+          if blocked.any?
+            names = Ingredient.where(id: blocked.to_a).order(:name).pluck(:name).join(I18n.locale.to_s == "ar" ? "، " : ", ")
+            redirect_to admin_inventory_units_setup_index_path, alert: t("inventory.rebase.errors.drawers_open", ingredients: names)
+            return
+          end
         end
 
         run = UnitRebaseRun.create!(user: current_user, items: items)
