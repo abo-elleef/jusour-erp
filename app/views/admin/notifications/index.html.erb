@@ -131,6 +131,9 @@
                       <%= link_to t("notifications.index.view_invoice"),
                             admin_sales_customer_invoice_path(notification.customer_invoice),
                             class: action_btn_class %>
+                    <% elsif notification.params["message_key"] == "activity_commented" %>
+                      <%= link_to t("notifications.index.view_activity"), notification.target_path,
+                            class: action_btn_class, data: { turbo_frame: "_top" } %>
                     <% end %>
                     <% if notification.unread? %>
                       <%= button_to t("notifications.index.mark_read"),

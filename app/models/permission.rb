@@ -67,6 +67,9 @@ module Permission
     # Without it, the sales/leads area shows only your own leads, customers and
     # invoices (Sales::OwnershipScope). Distribution companies only.
     { key: "sales:see_all",           group: "sales" },
+    # Start a comment thread (feedback) on any lead or customer activity you
+    # can see. Reps reply on their own without it. See ActivityComments::Policy.
+    { key: "sales:coach",             group: "sales" },
     { key: "storefront:manage",       group: "sales" },
 
     # Customer tickets (complaints). manage = open, comment, move up to
@@ -101,7 +104,7 @@ module Permission
         attendance:log attendance:view attendance:penalties attendance:waive_penalties attendance:audit staff:view locations:manage printers:manage
         pos:access kitchen:access production:access
         leads:view leads:manage leads:reports sales:confirm_payments
-        sales:dispatch sales:complete_shipping sales:see_all storefront:manage
+        sales:dispatch sales:complete_shipping sales:see_all sales:coach storefront:manage
         tickets:manage tickets:assign
       ]
     },
@@ -113,7 +116,7 @@ module Permission
         dashboard:view orders:view orders:complete_unpaid menu:manage customers:manage inventory:view
         accounting:day_close
         attendance:log attendance:view pos:access kitchen:access
-        leads:view leads:manage sales:confirm_payments sales:dispatch sales:see_all
+        leads:view leads:manage sales:confirm_payments sales:dispatch sales:see_all sales:coach
         tickets:manage tickets:assign
       ]
     },

@@ -1259,6 +1259,7 @@ ar:
         dispatch: "تسليم الطلبات لشركة الشحن"
         complete_shipping: "تأكيد اكتمال التوصيل"
         see_all: "رؤية العملاء المحتملين والعملاء والفواتير لكل المندوبين"
+        coach: "التعليق والتوجيه على أي نشاط لعميل محتمل أو عميل"
       storefront:
         manage: "إدارة الموقع الإلكتروني"
       tickets:
@@ -4165,6 +4166,7 @@ ar:
       ticket_assigned: "تذكرة مُسندة إليك"
       ticket_resolved: "تم حل تذكرة"
       ticket_commented: "تعليق على تذكرة"
+      activity_commented: "تعليق على نشاط"
       staff_handover_to_you: "عمل سُلّم إليك"
       customer_invoice_stage_entered: "تغيّرت مرحلة فاتورة"
       unknown: "تنبيه"
@@ -4174,6 +4176,7 @@ ar:
       mark_read: "تعليم كمقروء"
       view_ingredient: "عرض المكون"
       view_invoice: "عرض الفاتورة"
+      view_activity: "عرض النشاط"
       empty_title: "لا توجد إشعارات"
       empty_description: "لا جديد — ستظهر التنبيهات هنا."
       list_title: "التنبيهات الأخيرة"
@@ -4229,6 +4232,7 @@ ar:
       ticket_assigned: "أُسندت إليك التذكرة %{ticket_number}: %{subject}"
       ticket_resolved: "قام %{by} بحل التذكرة %{ticket_number}: %{subject}"
       ticket_commented: "علّق %{by} على التذكرة %{ticket_number}: %{subject}"
+      activity_commented: "علّق %{by} على نشاط مع %{name}: %{excerpt}"
       staff_handover_to_you: "تقاعد %{name} وسلّم %{by} عمله إليك — %{summary}."
       lead_follow_up_overdue: "متابعة العميل المحتمل %{lead_name} متأخرة — كان موعدها %{date}."
       customer_invoice_stage_entered: "الفاتورة %{invoice_number} أصبحت: %{stage}."
@@ -8973,6 +8977,20 @@ ar:
     treasury_flow_section: "حركة الخزينة — اليوم"
     treasury_in_today: "الأموال الواردة"
     treasury_out_today: "الأموال الصادرة"
+  activity_comments:
+    give_feedback: "أضف تعليقًا"
+    reply: "رد"
+    placeholder: "ملاحظة أو توجيه أو سؤال للمندوب…"
+    post: "نشر"
+    edit: "تعديل"
+    save: "حفظ"
+    delete: "حذف"
+    delete_confirm: "حذف هذا التعليق؟"
+    edited: "معدّل"
+    flash:
+      added: "تم نشر التعليق."
+      updated: "تم تعديل التعليق."
+      deleted: "تم حذف التعليق."
   tickets:
     title: "التذاكر والشكاوى"
     new_title: "تذكرة جديدة"

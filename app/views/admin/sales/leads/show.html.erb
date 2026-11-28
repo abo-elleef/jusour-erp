@@ -112,10 +112,10 @@
     <% end %>
 
     <ul class="divide-y divide-gray-100">
-      <% if @lead.lead_activities.empty? %>
+      <% if @timeline.empty? %>
         <li class="p-8 text-center text-sm text-gray-500"><%= t("sales.leads.show.no_activity") %></li>
       <% else %>
-        <%= render partial: "admin/sales/leads/activity", collection: @lead.lead_activities, as: :activity %>
+        <%= render partial: "admin/sales/leads/activity", collection: @timeline, as: :activity %>
       <% end %>
     </ul>
   </section>
