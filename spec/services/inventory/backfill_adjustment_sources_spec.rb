@@ -14,15 +14,52 @@ RSpec.describe Inventory::BackfillAdjustmentSources do
       adjustment_type: type, reason_notes: notes, created_at: at)
   end
 
+  def order_on(day, number, location: branch, at: nil)
+    at ||= day.in_time_zone.change(hour: 14)
+    create(:order, user: user, location: location, order_number: number, business_date: day, created_at: at)
+  end
+
   it "picks the branch's order of that number up to the movement's day, not another day's" do
-    older = create(:order, user: user, location: branch, order_number: "7", business_date: Date.new(2026, 11, 20))
-    create(:order, user: user, location: branch, order_number: "7", business_date: Date.new(2026, 11, 26))
-    create(:order, user: user, location: create(:location), order_number: "7", business_date: Date.new(2026, 11, 22))
+    older = order_on(Date.new(2026, 11, 20), "7")
+    order_on(Date.new(2026, 11, 26), "7")
+    order_on(Date.new(2026, 11, 22), "7", location: create(:location))
     row = movement("consumption", "Auto-deducted from Order 7", at: Time.zone.parse("2026-11-22 12:00"))
 
     described_class.call(apply: true)
 
     expect(row.reload.source).to eq(older)
+  end
+
+  it "never picks the next business day's order, which did not exist yet" do
+    late_close = order_on(Date.new(2026, 11, 21), "12")
+    order_on(Date.new(2026, 11, 22), "12") # created 22 Nov 14:00, after the 03:00 draw-down
+    row = movement("consumption", "Auto-deducted from Order 12", at: Time.zone.parse("2026-11-22 03:00"))
+
+    described_class.call(apply: true)
+
+    expect(row.reload.source).to eq(late_close)
+  end
+
+  it "re-links draw-downs an earlier run tied to a later order, and clears a link nothing replaces" do
+    right = order_on(Date.new(2026, 11, 21), "12")
+    wrong = order_on(Date.new(2026, 11, 22), "12")
+    wrong_link = movement("consumption", "Auto-deducted from Order 12", at: Time.zone.parse("2026-11-22 03:00"))
+    wrong_link.update_columns(source_type: "Order", source_id: wrong.id)
+    orphan = movement("consumption", "Auto-deducted from Order 99", at: Time.zone.parse("2026-11-22 03:00"))
+    orphan.update_columns(source_type: "Order", source_id: wrong.id)
+    fine = movement("consumption", "Auto-deducted from Order 12", at: Time.zone.parse("2026-11-22 16:00"))
+    fine.update_columns(source_type: "Order", source_id: wrong.id)
+
+    dry = described_class.call(relink_orders: true)
+    expect(dry.linked).to eq("consumption" => 1)
+    expect(dry.unmatched).to eq("consumption" => 1)
+    expect(wrong_link.reload.source).to eq(wrong)
+
+    described_class.call(apply: true, relink_orders: true)
+
+    expect(wrong_link.reload.source).to eq(right)
+    expect(orphan.reload.source).to be_nil
+    expect(fine.reload.source).to eq(wrong)
   end
 
   it "links the stock take and the cleared location, and leaves typed notes alone" do
