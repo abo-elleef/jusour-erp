@@ -2135,6 +2135,12 @@ module ApplicationHelper
     if raw[:variance_cents].present?
       raw[:variance] = format_money(raw[:variance_cents].to_i)
     end
+    %i[counted expected threshold].each do |field|
+      raw[field] = format_money(raw[:"#{field}_cents"].to_i) if raw[:"#{field}_cents"].present?
+    end
+    if raw[:variance_kind].present?
+      raw[:variance_kind] = t("notifications.variance_kinds.#{raw[:variance_kind]}", default: raw[:variance_kind].to_s)
+    end
     if raw[:balance_cents].present?
       raw[:balance] = format_money(raw[:balance_cents].to_i)
     end
@@ -2193,6 +2199,8 @@ module ApplicationHelper
                                 class: "font-medium text-blue-600 hover:underline").html_safe
       has_links = true
     end
+    # Alerts from before the branch limit carry no counted/expected figures.
+    key = "cash_variance_detailed" if key == "cash_variance" && raw[:counted].present?
     if key == "lead_follow_up_due"
       key = ActiveModel::Type::Boolean.new.cast(raw[:overdue]) ? "lead_follow_up_overdue" : "lead_follow_up_due"
     end

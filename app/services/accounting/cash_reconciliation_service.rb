@@ -2,8 +2,6 @@
 
 module Accounting
   class CashReconciliationService
-    VARIANCE_ALERT_THRESHOLD_CENTS = 10_000
-
     def initialize(session)
       @session = session
     end
@@ -66,18 +64,34 @@ module Accounting
         }
       )
 
-      if variance.abs > VARIANCE_ALERT_THRESHOLD_CENTS
-        NotifyService.deliver_to_managers(
-          message_key: "cash_variance",
-          message_params: {
-            variance_cents: variance.abs,
-            name: @session.user.name,
-            session_date: @session.session_date.iso8601
-          }
-        )
-      end
+      notify_large_variance(variance, counted_cents, expected) if variance.abs > variance_alert_cents
 
       @session
+    end
+
+    # The branch's alert size. Closing never waits on it; owners and managers are
+    # told afterwards and can review the drawer.
+    def variance_alert_cents
+      @session.location&.cash_variance_alert_cents || Location::DEFAULT_CASH_VARIANCE_ALERT_CENTS
+    end
+
+    private
+
+    def notify_large_variance(variance, counted_cents, expected)
+      NotifyService.deliver_to_managers(
+        message_key: "cash_variance",
+        message_params: {
+          variance_kind: variance.positive? ? "over" : "short",
+          cash_drawer_session_id: @session.id,
+          variance_cents: variance.abs,
+          counted_cents: counted_cents,
+          expected_cents: expected,
+          threshold_cents: variance_alert_cents,
+          name: @session.user.name,
+          branch: @session.location&.name.to_s,
+          session_date: @session.session_date.iso8601
+        }
+      )
     end
   end
 end

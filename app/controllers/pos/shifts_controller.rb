@@ -105,7 +105,6 @@ module Pos
       service = ::Accounting::CashReconciliationService.new(@open_session)
       service.compute_expected!
       @sales_summary = service.sales_summary
-      @requires_manager_pin = false
       load_deposit_destination
     end
 
@@ -124,19 +123,9 @@ module Pos
       if counted_cents <= 0 && expected.positive?
         return redirect_to count_pos_shift_path, alert: t("flash.pos.shift.count_required")
       end
-      variance = counted_cents - expected
 
-      if variance.abs > ::Accounting::CashReconciliationService::VARIANCE_ALERT_THRESHOLD_CENTS &&
-         !manager_approved_reconcile?(@open_session)
-        @requires_manager_pin = true
-        @variance_cents = variance
-        @counted_cents = counted_cents
-        @sales_summary = service.sales_summary
-        load_deposit_destination
-        flash.now[:alert] = t("flash.pos.shift.manager_pin_required")
-        return render :count, status: :unprocessable_entity
-      end
-
+      # A large over/short never blocks the close: the service alerts owners and
+      # managers when it passes the branch's limit.
       service.reconcile!(counted_cents, by: current_user)
       discard_empty_drafts!
 
@@ -326,14 +315,5 @@ module Pos
         sort: params[:sort].presence && @sort, dir: params[:dir].presence && @direction }.compact
     end
     helper_method :shift_orders_filter_params
-
-    def manager_approved_reconcile?(drawer_session)
-      return true if current_user.admin_access?
-
-      pin = params[:manager_pin].to_s
-      return false if pin.blank?
-
-      User.active.where(role: %w[owner manager]).any? { |u| u.authenticate_pin(pin) }
-    end
   end
 end
