@@ -10,6 +10,7 @@ import { formatMoney } from "utils/offline_totals"
 export default class extends Controller {
   static targets = [
     "itemDialog", "itemName", "itemPrice", "itemGroups", "itemNote", "itemError", "itemQuantity",
+    "itemForm", "itemImage", "itemImageBlur", "itemDescription",
     "cartBar", "cartCount",
     "checkoutDialog", "checkoutForm", "lines", "deliveryFields", "feeRow",
     "subtotal", "fee", "total", "checkoutError", "sendButton", "limitWarning", "prepayNote",
@@ -43,7 +44,43 @@ export default class extends Controller {
     this.hideError(this.itemErrorTarget)
     this.itemGroupsTarget.replaceChildren(...this.item.groups.map((group) => this.groupFieldset(group)))
     this.refreshPrices()
+    this.showDetails()
     this.itemDialogTarget.showModal()
+  }
+
+  // Public menu only: the item's photo and description (the call-center popup
+  // has neither target, and its item JSON carries neither field).
+  showDetails() {
+    if (this.hasItemDescriptionTarget) {
+      this.itemDescriptionTarget.textContent = this.item.description || ""
+      this.itemDescriptionTarget.classList.toggle("hidden", !this.item.description)
+    }
+    if (this.hasItemFormTarget) this.itemFormTarget.scrollTop = 0
+    if (!this.hasItemImageTarget) return
+
+    const image = this.item.image
+    this.itemImageTarget.removeAttribute("data-loaded")
+    if (image) {
+      this.itemDialogTarget.dataset.photo = "on"
+      this.itemImageBlurTarget.src = image
+      this.itemImageTarget.alt = this.item.name
+      this.itemImageTarget.src = image
+      if (this.itemImageTarget.complete && this.itemImageTarget.naturalWidth) this.imageLoaded()
+    } else {
+      delete this.itemDialogTarget.dataset.photo
+      this.itemImageTarget.removeAttribute("src")
+      this.itemImageBlurTarget.removeAttribute("src")
+    }
+  }
+
+  imageLoaded() {
+    // Next frame, so the fade-in runs even when the photo was already cached.
+    requestAnimationFrame(() => this.itemImageTarget.setAttribute("data-loaded", ""))
+  }
+
+  // A photo that will not load falls back to the plain popup, not an empty panel.
+  imageFailed() {
+    if (this.itemImageTarget.getAttribute("src")) delete this.itemDialogTarget.dataset.photo
   }
 
   closeItem() {
@@ -142,7 +179,7 @@ export default class extends Controller {
         if (slot) slot.innerHTML = this.priceHtml(priceWithOption(pricing, picked, pricingGroup, mod.id), "text-sm")
       }
     }
-    this.itemPriceTarget.innerHTML = this.priceHtml(priceFor(pricing, picked), "text-sm")
+    this.itemPriceTarget.innerHTML = this.priceHtml(priceFor(pricing, picked), this.itemPriceTarget.dataset.priceSize || "text-sm")
   }
 
   priceHtml({ list, discount, final }, size) {
