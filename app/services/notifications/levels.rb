@@ -22,6 +22,7 @@ module Notifications
       "ticket_assigned" => "alert",
       "ticket_resolved" => "popup",
       "ticket_commented" => "popup",
+      "staff_handover_to_you" => "alert",
       "cash_variance" => "alert",
       "drawer_shortage_moved_to_you" => "alert",
       "drawer_shortage_moved_off_you" => "popup",

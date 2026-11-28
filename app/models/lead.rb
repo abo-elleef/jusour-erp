@@ -77,9 +77,12 @@ class Lead < ApplicationRecord
       from: stage_label(from), to: stage_label(new_stage)))
   end
 
-  def reassign!(to:, by:)
+  # validate: false is for handovers (Staff::Retirement), where an old lead
+  # that fails a newer rule must still move with the rest.
+  def reassign!(to:, by:, validate: true)
     from = assigned_user
-    update!(assigned_user: to)
+    self.assigned_user = to
+    save!(validate: validate)
     log_activity!(by, "assignment_change", I18n.t("sales.leads.activity.reassigned",
       from: from&.name || I18n.t("sales.leads.activity.nobody"), to: to.name))
   end

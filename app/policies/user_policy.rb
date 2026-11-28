@@ -37,6 +37,11 @@ class UserPolicy < ApplicationPolicy
     true
   end
 
+  # Distribution only: deactivate and hand their work to a successor.
+  def retire?
+    destroy? && record.active? && ::Staff::Retirement.applies_to?(record.company)
+  end
+
   def activate?
     user.owner? && !record.active?
   end

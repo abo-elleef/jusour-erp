@@ -27,13 +27,35 @@
               form: { data: { turbo_confirm: t("staff.show.activate_confirm", name: @user.name) } },
               class: "#{action_btn_class} bg-emerald-600 hover:bg-emerald-700 text-white" %>
       <% end %>
-      <% if policy(@user).destroy? && @user.active? %>
+      <% pending_handover = @user.active? && ::Staff::Retirement.pending_handover?(@user) %>
+      <% if policy(@user).retire? %>
+        <%= link_to t("staff.retirement.button"), new_admin_user_retirement_path(@user),
+              class: "#{action_btn_class} #{pending_handover ? "bg-red-600 hover:bg-red-700 text-white" : "border border-red-300 text-red-700 hover:bg-red-50"}" %>
+      <% end %>
+      <% if policy(@user).destroy? && @user.active? && !pending_handover %>
         <%= button_to t("actions.deactivate"), admin_user_path(@user), method: :delete,
               form: { data: { turbo_confirm: t("staff.show.deactivate_confirm", name: @user.name) } },
               class: "#{action_btn_class} bg-red-600 hover:bg-red-700 text-white" %>
       <% end %>
     </div>
   </div>
+
+  <% if @user.retired? %>
+    <% retirement = @user.latest_retirement %>
+    <div class="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 mb-6 text-sm text-amber-900" data-testid="retired-banner">
+      <p class="font-semibold">
+        <%= t("staff.retirement.banner", date: l(retirement.retired_on, format: :long)) %>
+        <%= link_to_if policy(retirement.successor).show?, retirement.successor.name, admin_user_path(retirement.successor),
+              class: "underline underline-offset-2" %>
+      </p>
+      <% moved = ::Staff::Retirement.handovers_for(@user).filter_map { |h| "#{h.label}: #{retirement.handed_over[h.key].to_i}" if retirement.handed_over[h.key].to_i.positive? } %>
+      <p class="mt-1"><%= moved.any? ? moved.to_sentence : t("staff.retirement.nothing_moved") %></p>
+      <% if retirement.note.present? %>
+        <p class="mt-1 whitespace-pre-wrap text-amber-800"><%= retirement.note %></p>
+      <% end %>
+      <p class="mt-1 text-xs text-amber-700"><%= t("staff.retirement.banner_by", name: retirement.retired_by.name) %></p>
+    </div>
+  <% end %>
 
   <%# The active tab loads lazily into this frame from the same URL — see
       UsersController#show. Until it arrives, the placeholder holds the space

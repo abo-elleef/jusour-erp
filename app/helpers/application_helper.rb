@@ -2125,6 +2125,13 @@ module ApplicationHelper
     if raw[:session_date].present?
       raw[:date] = l(Date.parse(raw[:session_date].to_s), format: :short)
     end
+    if raw[:handed_over].is_a?(Hash)
+      raw[:summary] = raw[:handed_over].filter_map do |kind, count|
+        next unless count.to_i.positive?
+
+        "#{t("staff.retirement.handovers.#{kind}.label", default: kind.to_s.humanize)}: #{count}"
+      end.to_sentence
+    end
     if raw[:variance_cents].present?
       raw[:variance] = format_money(raw[:variance_cents].to_i)
     end

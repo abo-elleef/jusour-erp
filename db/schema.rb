@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_11_27_120000) do
+ActiveRecord::Schema[7.1].define(version: 2026_11_28_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pgcrypto"
@@ -189,7 +189,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_27_120000) do
     t.index ["company_id", "name"], name: "index_categories_on_company_id_and_name", unique: true
     t.index ["company_id"], name: "index_categories_on_company_id"
     t.index ["position"], name: "index_categories_on_position"
-    t.check_constraint "menu_visibility::text = ANY (ARRAY['both'::character varying, 'pos'::character varying, 'public'::character varying]::text[])", name: "categories_menu_visibility_check"
+    t.check_constraint "menu_visibility::text = ANY (ARRAY['both'::character varying::text, 'pos'::character varying::text, 'public'::character varying::text])", name: "categories_menu_visibility_check"
   end
 
   create_table "combination_recipe_lines", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -1635,6 +1635,22 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_27_120000) do
     t.index ["user_id"], name: "index_staff_attendances_on_user_id"
   end
 
+  create_table "staff_retirements", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "company_id", null: false
+    t.uuid "user_id", null: false
+    t.uuid "successor_id", null: false
+    t.uuid "retired_by_id", null: false
+    t.date "retired_on", null: false
+    t.text "note"
+    t.jsonb "handed_over", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["company_id"], name: "index_staff_retirements_on_company_id"
+    t.index ["retired_by_id"], name: "index_staff_retirements_on_retired_by_id"
+    t.index ["successor_id"], name: "index_staff_retirements_on_successor_id"
+    t.index ["user_id"], name: "index_staff_retirements_on_user_id"
+  end
+
   create_table "stock_adjustments", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "ingredient_id", null: false
     t.uuid "user_id", null: false
@@ -2567,6 +2583,10 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_27_120000) do
   add_foreign_key "staff_attendances", "companies"
   add_foreign_key "staff_attendances", "users"
   add_foreign_key "staff_attendances", "users", column: "recorded_by_id"
+  add_foreign_key "staff_retirements", "companies"
+  add_foreign_key "staff_retirements", "users"
+  add_foreign_key "staff_retirements", "users", column: "retired_by_id"
+  add_foreign_key "staff_retirements", "users", column: "successor_id"
   add_foreign_key "stock_adjustments", "ingredients"
   add_foreign_key "stock_adjustments", "locations"
   add_foreign_key "stock_adjustments", "stock_batches"

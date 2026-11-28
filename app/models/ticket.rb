@@ -110,17 +110,21 @@ class Ticket < ApplicationRecord
     self
   end
 
-  def reassign!(to:, by:)
+  # notify: false / validate: false are for handovers (Staff::Retirement): one
+  # notification covers the whole handover, and an old ticket that fails a
+  # newer rule must still move with the rest.
+  def reassign!(to:, by:, notify: true, validate: true)
     raise NotAllowed, "reassign" unless self.class.manager?(by)
     return self if to&.id == assigned_user_id
 
     from = assigned_user
     transaction do
-      update!(assigned_user: to)
+      self.assigned_user = to
+      save!(validate: validate)
       comments.create!(user: by, kind: "assignment_change",
         data: { "from_id" => from&.id, "from_name" => from&.name, "to_id" => to&.id, "to_name" => to&.name })
     end
-    Tickets::NotifyService.assigned(self, by: by) if to
+    Tickets::NotifyService.assigned(self, by: by) if to && notify
     self
   end
 
