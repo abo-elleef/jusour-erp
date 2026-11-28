@@ -4223,9 +4223,6 @@ ar:
       overtime_shift: "دخل %{name} في وقت إضافي هذا الأسبوع."
       cash_variance: "فرق درج نقدي بقيمة %{variance} لـ %{name} بتاريخ %{date}."
       cash_variance_detailed: "%{variance_kind} نقدي بقيمة %{variance} في %{branch} — درج %{name} بتاريخ %{date}. المعدود %{counted}، والمتوقع %{expected} (حد التنبيه %{threshold})."
-    variance_kinds:
-      over: "زيادة"
-      short: "عجز"
       vendor_balance_negative: "أصبح رصيد %{supplier} سالباً (%{balance}) بعد تعديل فاتورة %{invoice_number} — أصبح المورد مديناً لك."
       customer_invoice_payment_pending: "الفاتورة %{invoice_number} بانتظار اعتماد الدفعة."
       lead_follow_up_due: "حان موعد متابعة العميل المحتمل %{lead_name} اليوم."
@@ -4236,6 +4233,9 @@ ar:
       lead_follow_up_overdue: "متابعة العميل المحتمل %{lead_name} متأخرة — كان موعدها %{date}."
       customer_invoice_stage_entered: "الفاتورة %{invoice_number} أصبحت: %{stage}."
 
+    variance_kinds:
+      over: "زيادة"
+      short: "عجز"
   pos:
     online_orders:
       payment:

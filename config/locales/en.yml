@@ -4137,9 +4137,6 @@ en:
       overtime_shift: "%{name} has gone into overtime this week."
       cash_variance: "Cash drawer variance of %{variance} detected for %{name} on %{date}."
       cash_variance_detailed: "Cash %{variance_kind} of %{variance} at %{branch} — %{name}'s drawer on %{date}. Counted %{counted}, expected %{expected} (alert limit %{threshold})."
-    variance_kinds:
-      over: "overage"
-      short: "shortage"
       vendor_balance_negative: "%{supplier}'s balance has gone negative (%{balance}) after editing invoice %{invoice_number} — they now owe you money back."
       customer_invoice_payment_pending: "Invoice %{invoice_number} is awaiting payment confirmation."
       lead_follow_up_due: "Follow up with lead %{lead_name} today."
@@ -4150,6 +4147,9 @@ en:
       lead_follow_up_overdue: "Follow-up with lead %{lead_name} is overdue — it was due %{date}."
       customer_invoice_stage_entered: "Invoice %{invoice_number} is now: %{stage}."
 
+    variance_kinds:
+      over: "overage"
+      short: "shortage"
   pos:
     online_orders:
       payment:
