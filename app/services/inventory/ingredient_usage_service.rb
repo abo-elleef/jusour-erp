@@ -130,11 +130,12 @@ module Inventory
       rows.group_by { |r| [r[:date].wday, r[:hour]] }.transform_values { |rs| rs.sum { |r| r[:quantity] } }
     end
 
-    # As the Sales & consumption report reads it: consumption rows netted
-    # (a voided order's restock cancels its draw-down), by when they were written.
+    # Consumption rows netted (a voided order's restock cancels its draw-down),
+    # each on its order's business day like the theoretical figure, so an order
+    # completed after midnight (or at a late shift close) still lands on its day.
     def actual_quantity
-      scope = @ingredient.stock_adjustments
-        .where(adjustment_type: "consumption", created_at: @start_date.beginning_of_day..@end_date.end_of_day)
+      scope = @ingredient.stock_adjustments.where(adjustment_type: "consumption")
+        .on_business_days(@start_date, @end_date)
       scope = scope.where(location_id: @location_id) if @location_id
       scope.sum("-quantity_delta").to_d
     end

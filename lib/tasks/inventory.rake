@@ -148,4 +148,16 @@ namespace :inventory do
       puts "  #{type}: #{count}  e.g. #{result.examples[type].inspect}"
     end
   end
+
+  desc "Re-link sales draw-downs linked to an order created after them (dry run; APPLY=1 to save)"
+  task relink_adjustment_orders: :environment do
+    apply = ENV["APPLY"] == "1"
+    result = Inventory::BackfillAdjustmentSources.call(apply: apply, relink_orders: true)
+    puts apply ? "Re-linked:" : "Would re-link (dry run, APPLY=1 to save):"
+    result.linked.sort.each { |type, count| puts "  #{type}: #{count}" }
+    puts(apply ? "Link cleared, no matching order:" : "Would clear the link, no matching order:") if result.unmatched.any?
+    result.unmatched.sort.each do |type, count|
+      puts "  #{type}: #{count}  e.g. #{result.examples[type].inspect}"
+    end
+  end
 end

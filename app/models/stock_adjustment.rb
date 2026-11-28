@@ -40,6 +40,19 @@ class StockAdjustment < ApplicationRecord
   scope :for_current_company, -> { joins(:ingredient).merge(Ingredient.all) }
   scope :additions, -> { where(arel_table[:quantity_delta].gt(0)) }
   scope :removals, -> { where(arel_table[:quantity_delta].lt(0)) }
+  # Movements by business day, for comparing with sales (which are read by the
+  # order's business_date): a row an order wrote (its draw-down, or the undo
+  # of it) counts on that order's business day, however late the order was
+  # completed; every other row on the calendar day it was written.
+  scope :on_business_days, ->(from, to) { where("#{business_day_sql} BETWEEN ? AND ?", from.to_date, to.to_date) }
+  scope :before_business_day, ->(date) { where("#{business_day_sql} < ?", date.to_date) }
+
+  def self.business_day_sql
+    zone = connection.quote(Time.zone.tzinfo.identifier)
+    "COALESCE((SELECT o.business_date FROM orders o WHERE stock_adjustments.source_type = 'Order' " \
+      "AND o.id = stock_adjustments.source_id), " \
+      "((stock_adjustments.created_at AT TIME ZONE 'UTC') AT TIME ZONE #{zone})::date)"
+  end
 
   validates :quantity_delta, numericality: true
   validate :quantity_delta_not_zero

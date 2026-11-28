@@ -22,9 +22,11 @@ module Inventory
   # counts as received, while a transfer from one branch to another is stock
   # moving between shelves and is left out of both sides.
   #
-  # Movements are read by when they were written (calendar days, as the item
-  # card reads them), the theoretical figure by business day, so a sale after
-  # midnight can sit one day apart at the edges of the range.
+  # Movements are read by business day (StockAdjustment.on_business_days): a
+  # sale's draw-down on its order's business day, as the theoretical figure is,
+  # so an order completed after midnight or at a late shift close does not show
+  # as a difference on one day and the opposite one on the next. Every other
+  # movement is on the calendar day it was written.
   class StockReconciliationService
     RECEIVED_GROUPS = {
       purchases: %w[delivery vendor_invoice],
@@ -51,14 +53,15 @@ module Inventory
 
     def initialize(ingredient, start_date, end_date, theoretical_quantity:, location: nil)
       @ingredient = ingredient
-      @range = start_date.to_date.beginning_of_day..end_date.to_date.end_of_day
+      @start_date = start_date.to_date
+      @end_date = end_date.to_date
       @theoretical = theoretical_quantity.to_d
       @location = location
     end
 
     def call
-      opening = movements.where(stock_adjustments: { created_at: ...@range.begin }).sum(:quantity_delta).to_d
-      by_type = movements.where(stock_adjustments: { created_at: @range })
+      opening = movements.before_business_day(@start_date).sum(:quantity_delta).to_d
+      by_type = movements.on_business_days(@start_date, @end_date)
         .group(:adjustment_type).sum(:quantity_delta).transform_values(&:to_d)
 
       received_by_group = RECEIVED_GROUPS.transform_values { |types| sum_types(by_type, types) }

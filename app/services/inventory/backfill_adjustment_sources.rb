@@ -17,18 +17,28 @@ module Inventory
   #
   # Only rows with no source yet; a reason that matches no record is left alone
   # and counted. Dry run unless apply: true.
+  #
+  # relink_orders: true instead re-reads the draw-downs linked to an order
+  # created after the movement itself: an earlier run of this backfill let the
+  # match reach the next business day's order with the same number (numbers
+  # restart daily). Each gets the right order, or no link when none matches,
+  # since the one it has is certainly wrong.
   class BackfillAdjustmentSources
     UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/
     # Order numbers restart every day at each branch. A day of slack for the
     # midnight edge between the movement's clock time and the business day.
     ORDER_DAY_MARGIN = 1
 
+    SOURCE_TYPES = %w[consumption customer_sale customer_return production_consumption production_output
+                      cycle_count_correction consolidation_out consolidation_in clear_all_stock].freeze
+
     Result = Data.define(:linked, :unmatched, :examples)
 
     def self.call(...) = new(...).call
 
-    def initialize(apply: false)
+    def initialize(apply: false, relink_orders: false)
       @apply = apply
+      @relink_orders = relink_orders
       @linked = Hash.new(0)
       @unmatched = Hash.new(0)
       @examples = Hash.new { |h, k| h[k] = [] }
@@ -36,12 +46,6 @@ module Inventory
     end
 
     def call
-      scope = StockAdjustment.unscoped.where(source_id: nil)
-        .where(adjustment_type: %w[consumption customer_sale customer_return production_consumption
-          production_output cycle_count_correction consolidation_out consolidation_in clear_all_stock])
-        .joins("JOIN ingredients ON ingredients.id = stock_adjustments.ingredient_id")
-        .select("stock_adjustments.*, ingredients.company_id AS ingredient_company_id")
-
       scope.find_each do |adjustment|
         source = find_source(adjustment)
         if source
@@ -50,6 +54,7 @@ module Inventory
         else
           @unmatched[adjustment.adjustment_type] += 1
           @examples[adjustment.adjustment_type] << adjustment.reason_notes if @examples[adjustment.adjustment_type].size < 3
+          adjustment.update_columns(source_type: nil, source_id: nil) if @apply && @relink_orders
         end
       end
 
@@ -57,6 +62,17 @@ module Inventory
     end
 
     private
+
+    def scope
+      base = StockAdjustment.unscoped
+        .joins("JOIN ingredients ON ingredients.id = stock_adjustments.ingredient_id")
+        .select("stock_adjustments.*, ingredients.company_id AS ingredient_company_id")
+      return base.where(source_id: nil).where(adjustment_type: SOURCE_TYPES) unless @relink_orders
+
+      base.where(adjustment_type: "consumption", source_type: "Order")
+        .joins("JOIN orders linked ON linked.id = stock_adjustments.source_id")
+        .where("linked.created_at > stock_adjustments.created_at")
+    end
 
     def find_source(adjustment)
       notes = adjustment.reason_notes.to_s
@@ -102,13 +118,16 @@ module Inventory
       # Stock leaves when the order completes, on or after its business day —
       # sometimes months later for an old order closed late — so the match is
       # the latest order with that number at that branch up to the movement.
+      # It must already exist when the movement was written: without that, the
+      # day of slack picked the next business day's order with the same number.
       day = adjustment.created_at.in_time_zone("Africa/Cairo").to_date
-      key = [:order, company_id, adjustment.location_id, number, day]
+      key = [:order, company_id, adjustment.location_id, number, adjustment.created_at]
       return @cache[key] if @cache.key?(key)
 
       candidates = Order.unscoped.where(company_id: company_id, location_id: adjustment.location_id, order_number: number)
-      @cache[key] = candidates.where(business_date: ..(day + ORDER_DAY_MARGIN)).order(business_date: :desc).first ||
-        candidates.find_by(business_date: nil)
+        .where(created_at: ..adjustment.created_at)
+      @cache[key] = candidates.where(business_date: ..(day + ORDER_DAY_MARGIN))
+        .order(business_date: :desc, created_at: :desc).first || candidates.find_by(business_date: nil)
     end
 
     def cached(model, company_id, **conditions)

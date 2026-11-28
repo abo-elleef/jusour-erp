@@ -14,10 +14,10 @@ RSpec.describe Inventory::StockReconciliationService do
 
   before { Current.company = company }
 
-  def move!(location, type, delta, on:, transfer: nil)
-    at = on.to_time.change(hour: 12)
+  def move!(location, type, delta, on: nil, at: nil, transfer: nil, source: nil)
+    at ||= on.to_time.change(hour: 12)
     StockAdjustment.create!(ingredient: bread, user: user, location: location, quantity_delta: delta,
-                            adjustment_type: type, stock_transfer: transfer, reason_notes: "test",
+                            adjustment_type: type, stock_transfer: transfer, source: source, reason_notes: "test",
                             created_at: at, updated_at: at)
   end
 
@@ -79,5 +79,27 @@ RSpec.describe Inventory::StockReconciliationService do
     expect(one.received).to eq(50)
     expect(one.other_out).to eq(20)
     expect(one.book).to eq(30)
+  end
+
+  it "puts a sale's draw-down on its order's business day, even when completed after midnight" do
+    move!(branch_a, "vendor_invoice", 100, on: Date.new(2026, 11, 10))
+    placed = Time.zone.local(2026, 11, 19, 23, 0)
+    late = create(:order, user: user, company: company, status: "completed", location: branch_a,
+                          placed_at: placed, created_at: placed)
+    late.update_columns(business_date: Date.new(2026, 11, 19))
+    # Completed at the shift close, 03:00 on the next calendar day.
+    move!(branch_a, "consumption", -4, at: Time.zone.local(2026, 11, 20, 3, 0), source: late)
+
+    r = call(location: branch_a, theoretical: 4)
+    expect(r.book).to eq(96)
+    expect(r.difference).to eq(0)
+
+    usage = Inventory::IngredientUsageService.new(bread, start_date, end_date, location_id: branch_a.id).call
+    expect(usage[:actual_quantity]).to eq(4)
+
+    next_day = described_class.new(bread, Date.new(2026, 11, 20), Date.new(2026, 11, 20),
+                                   theoretical_quantity: 0, location: branch_a).call
+    expect(next_day.opening).to eq(96)
+    expect(next_day.difference).to eq(0)
   end
 end
