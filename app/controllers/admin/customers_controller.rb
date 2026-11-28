@@ -32,22 +32,27 @@ module Admin
                          type: "text/csv; charset=utf-8"
       end
 
-      @total_count = visible.count
-      @loyalty_members_count = visible.where("loyalty_points > 0").count
-      @total_lifetime_spend_cents = visible.sum(:total_spent_cents)
       @date_filtered = @joined_from.present? || @joined_to.present?
-      # With a joined-date range the card counts that period instead of this month.
-      @new_in_period_count =
-        if @date_filtered
-          joined_scope(visible).count
-        else
-          visible.where(created_at: Time.current.all_month).count
+      # Company-wide totals are for managers. A rep limited to their own
+      # customers (no sales:see_all) gets no stat cards at all.
+      @show_stats = !ownership.limited?
+      if @show_stats
+        @total_count = visible.count
+        @loyalty_members_count = visible.where("loyalty_points > 0").count
+        @total_lifetime_spend_cents = visible.sum(:total_spent_cents)
+        # With a joined-date range the card counts that period instead of this month.
+        @new_in_period_count =
+          if @date_filtered
+            joined_scope(visible).count
+          else
+            visible.where(created_at: Time.current.all_month).count
+          end
+        if @orders_filtered
+          period = { from: @orders_from, to: @orders_to }
+          unpaged = scope.unscope(:select)
+          @period_orders_count = unpaged.sum(Arel.sql(Customer.order_count_sql(**period))).to_i
+          @period_spent_cents = unpaged.sum(Arel.sql(Customer.order_spend_sql(**period))).to_i
         end
-      if @orders_filtered
-        period = { from: @orders_from, to: @orders_to }
-        unpaged = scope.unscope(:select)
-        @period_orders_count = unpaged.sum(Arel.sql(Customer.order_count_sql(**period))).to_i
-        @period_spent_cents = unpaged.sum(Arel.sql(Customer.order_spend_sql(**period))).to_i
       end
       @filtered = @date_filtered || @orders_filtered || @salesperson_filter.present? ||
         (params[:q].present? && params[:q].to_unsafe_h.values.any?(&:present?))
