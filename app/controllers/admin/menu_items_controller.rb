@@ -11,6 +11,9 @@ module Admin
       "tax" => "menu_items.tax_category",
       "status" => "menu_items.available"
     }.freeze
+    # Status filter: active (available on the POS) is the default view.
+    STATUS_FILTERS = %w[active inactive all].freeze
+    DEFAULT_STATUS_FILTER = "active"
 
     before_action :set_menu_item, only: %i[show edit update destroy recipe_matrix]
 
@@ -41,6 +44,11 @@ module Admin
       if params[:category_id].present?
         @menu_items = @menu_items.where(category_id: params[:category_id])
         @filtered_category_id = params[:category_id]
+      end
+      @status_filter = STATUS_FILTERS.include?(params[:status].to_s) ? params[:status].to_s : DEFAULT_STATUS_FILTER
+      case @status_filter
+      when "active" then @menu_items = @menu_items.where(available: true)
+      when "inactive" then @menu_items = @menu_items.where(available: false)
       end
       if (@search = params[:search].to_s.strip).present?
         @menu_items = @menu_items.where("menu_items.name ILIKE :s OR menu_items.code ILIKE :s OR menu_items.description ILIKE :s", s: "%#{@search}%")

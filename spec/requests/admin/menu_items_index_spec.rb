@@ -95,4 +95,30 @@ RSpec.describe "Admin::MenuItems index code + search", type: :request do
     expect(response.body).to include("Falafel Wrap")
     expect(response.body).not_to include("Cola")
   end
+
+  describe "status filter" do
+    let!(:cola) { create(:menu_item, company: company, category: category, name: "Cola", code: "C-1", available: true) }
+    let!(:retired) { create(:menu_item, company: company, category: category, name: "Old Wrap", code: "W-1", available: false) }
+
+    it "shows only active items by default" do
+      get admin_menu_items_path
+      expect(response.body).to include("Cola")
+      expect(response.body).not_to include("Old Wrap")
+    end
+
+    it "shows only inactive items, or all of them" do
+      get admin_menu_items_path(status: "inactive")
+      expect(response.body).to include("Old Wrap")
+      expect(response.body).not_to include("Cola")
+
+      get admin_menu_items_path(status: "all")
+      expect(response.body).to include("Old Wrap", "Cola")
+    end
+
+    it "keeps the status filter on the sort header links" do
+      get admin_menu_items_path(status: "inactive")
+      link = Nokogiri::HTML(response.body).css("thead a").find { |a| a["href"].include?("sort=name") }
+      expect(link["href"]).to include("status=inactive")
+    end
+  end
 end
