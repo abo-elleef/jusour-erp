@@ -6,7 +6,7 @@
 <% scope = "accounting.sales_reports" %>
 <% day_names = t("date.day_names") %>
 <% if heatmap[:hours].empty? %>
-  <p class="text-sm text-gray-500 py-6 text-center"><%= t(heatmap[:item] ? "#{scope}.heatmap_empty_item" : "#{scope}.heatmap_empty") %></p>
+  <p class="text-sm text-gray-500 py-6 text-center"><%= t(@heatmap_item ? "#{scope}.heatmap_empty_item" : @heatmap_category ? "#{scope}.heatmap_empty_category" : "#{scope}.heatmap_empty") %></p>
 <% else %>
   <div data-controller="tabs" data-tabs-storage-key-value="sales-report-heatmap-metric" data-testid="weekday-heatmap">
     <div class="flex justify-end mb-3">

@@ -143,6 +143,52 @@ RSpec.describe "Admin::Accounting sales report hour × weekday heatmap", type: :
       expect(options.map { |o| o["value"].to_s }).to eq([menu_item.id, rice.id].map(&:to_s))
     end
 
+    describe "a category" do
+      let(:noodles) { create(:menu_item, company: company, name: "Noodles", category: rice.category, base_price_cents: 400) }
+
+      before do
+        noodle_order = order_at(Time.zone.local(2026, 11, 21, 23, 10), 400)
+        create(:order_item, order: noodle_order, menu_item: noodles, quantity: 1, unit_price_cents: 400)
+      end
+
+      it "counts every line of the category's items, with its total" do
+        get admin_accounting_sales_reports_path(range.merge(heatmap_category: rice.category_id))
+
+        hours, rows = grid("orders")
+        expect(hours.first).to eq(hour_label(13))
+        expect(rows[0].first).to eq("2")  # 13:00: two rice; the burger is another category
+        expect(rows[0][-4]).to eq("2")    # 23:00: one rice + one noodles
+        expect(rows[0].last).to eq("7")
+        expect(total_text).to include(rice.category.name, "7")
+      end
+
+      it "narrows the item picker to the category's items" do
+        get admin_accounting_sales_reports_path(range.merge(heatmap_category: rice.category_id))
+        options = JSON.parse(Nokogiri::HTML(response.body).at("[data-testid=heatmap-filters]")["data-searchable-select-options"])
+        expect(options.map { |o| o["label"] }).to eq(%w[Noodles Rice])
+        categories = Nokogiri::HTML(response.body).css("[data-testid=heatmap-category] option").map(&:text)
+        expect(categories).to include(rice.category.name, menu_item.category.name)
+      end
+
+      it "ignores a category that sold nothing in the range" do
+        get admin_accounting_sales_reports_path(range.merge(heatmap_category: create(:category, company: company).id))
+        _, rows = grid("orders")
+        expect(rows[0].last).to eq("5") # all five orders on Saturday
+      end
+
+      it "renders only the card when the card's frame reloads" do
+        get admin_accounting_sales_reports_path(range.merge(heatmap_category: rice.category_id)),
+          headers: { "Turbo-Frame" => "weekday-heatmap" }
+
+        expect(response).to have_http_status(:ok)
+        html = Nokogiri::HTML(response.body)
+        expect(html.at("turbo-frame#weekday-heatmap")).to be_present
+        expect(html.css("[data-tab-panel=day]")).to be_empty
+        _, rows = grid("orders")
+        expect(rows[0].last).to eq("7")
+      end
+    end
+
     def hour_label(hour) = ApplicationController.helpers.extend(HourlyChartHelper).hour_axis_label(hour)
   end
 end

@@ -76,27 +76,41 @@ module Accounting
       }
     end
 
+    # One row per category (every category, zero when nothing sold), plus a
+    # combos row when combos sold, most revenue first. Two grouped queries —
+    # one over category lines, one over combo lines — rather than three per
+    # category: the page reloads for every filter, so this has to stay cheap.
+    # A line counts under its menu item's category; combo lines also count
+    # under combos (as before the rewrite, a combo line that carries a menu
+    # item appears in both).
     def by_category
+      sums = line_sums(OrderItem.joins(:menu_item).group("menu_items.category_id"))
       rows = Category.order(:position).map do |cat|
-        scope = OrderItem.joins(:order, :menu_item)
-          .where(orders: { id: order_ids })
-          .where(menu_items: { category_id: cat.id })
-        category_row(cat.name, scope)
+        category_row(cat.name, sums.fetch(cat.id, [0, 0, 0]))
       end
 
-      combo_scope = OrderItem.joins(:order).where(orders: { id: order_ids }).where.not(combo_id: nil)
-      combo_row = category_row(I18n.t("accounting.sales_reports.combos_category"), combo_scope)
+      combo_totals = line_sums(OrderItem.where.not(combo_id: nil).group(Arel.sql("order_items.combo_id IS NOT NULL")))
+        .values.first || [0, 0, 0]
+      combo_row = category_row(I18n.t("accounting.sales_reports.combos_category"), combo_totals)
       rows << combo_row if combo_row[:revenue_cents].positive?
 
       rows.sort_by { |r| -r[:revenue_cents] }
     end
 
+    # { group key => [units, revenue, promo discount] } over the report's lines.
+    def line_sums(grouped)
+      grouped.where(order_id: completed_orders.select(:id))
+        .pluck(Arel.sql(grouped.group_values.first.to_s),
+               Arel.sql("SUM(order_items.quantity)"),
+               Arel.sql("SUM(#{RevenueCalculator::ORDER_ITEM_LINE_REVENUE})"),
+               Arel.sql("SUM(#{RevenueCalculator::ORDER_ITEM_PROMO_DISCOUNT})"))
+        .to_h { |key, units, revenue, discount| [key, [units.to_i, revenue.to_i, discount.to_i]] }
+    end
+
     # revenue_cents is the menu price (before promos); discount_cents the promo
     # discount on those lines; net_cents what was actually charged for them.
-    def category_row(name, scope)
-      revenue = RevenueCalculator.order_item_revenue(scope)
-      discount = RevenueCalculator.order_item_promo_discount(scope)
-      { category: name, units_sold: scope.sum(:quantity).to_i, revenue_cents: revenue,
+    def category_row(name, (units, revenue, discount))
+      { category: name, units_sold: units, revenue_cents: revenue,
         discount_cents: discount, net_cents: revenue - discount }
     end
 
@@ -228,6 +242,13 @@ module Accounting
 
     public
 
+    # Only what the hour × weekday card needs (its pickers and the all-orders
+    # grid), for when the card reloads on its own: picking an item, a category
+    # or an hour window must not rebuild the whole report.
+    def heatmap_data
+      { by_item: by_item, weekday_hour_distribution: weekday_hour_distribution }
+    end
+
     # The same weekday × hour grid for one menu item, for the heatmap's item
     # picker: { [wday, hour] => { count: units, sales_cents: net, orders: } }.
     # Day and hour are placed exactly as in #weekday_hour_distribution (the
@@ -236,12 +257,7 @@ module Accounting
     # choice: [group name, choice name] keeps only lines sold with that choice,
     # matched by names as #modifier_breakdown groups them.
     def item_weekday_hour_distribution(menu_item_id, choice: nil)
-      zone = connection_quote(Time.zone.tzinfo.identifier)
-      wday = "EXTRACT(DOW FROM orders.business_date)::int"
-      hour = "EXTRACT(HOUR FROM (orders.placed_at AT TIME ZONE 'UTC') AT TIME ZONE #{zone})::int"
-      scope = OrderItem.joins(:order)
-        .where(order_id: completed_orders.where.not(placed_at: nil).select(:id))
-        .where(menu_item_id: menu_item_id)
+      scope = OrderItem.where(menu_item_id: menu_item_id)
       if choice
         group_name, choice_name = choice
         scope = scope.where(<<~SQL.squish, group_name, choice_name)
@@ -252,15 +268,35 @@ module Accounting
                     AND modifier_groups.name = ? AND order_item_modifiers.name = ?)
         SQL
       end
-      scope.group(Arel.sql(wday), Arel.sql(hour))
+      lines_weekday_hour_distribution(scope)
+    end
+
+    # The same grid for a whole category: the lines of its menu items, or every
+    # combo line for the combos key — the same lines #by_category counts.
+    def category_weekday_hour_distribution(category_key)
+      scope = if category_key == OrderNotesService::COMBOS
+        OrderItem.where.not(combo_id: nil)
+      else
+        OrderItem.joins(:menu_item).where(menu_items: { category_id: category_key })
+      end
+      lines_weekday_hour_distribution(scope)
+    end
+
+    private
+
+    def lines_weekday_hour_distribution(lines)
+      zone = connection_quote(Time.zone.tzinfo.identifier)
+      wday = "EXTRACT(DOW FROM orders.business_date)::int"
+      hour = "EXTRACT(HOUR FROM (orders.placed_at AT TIME ZONE 'UTC') AT TIME ZONE #{zone})::int"
+      lines.joins(:order)
+        .where(order_id: completed_orders.where.not(placed_at: nil).select(:id))
+        .group(Arel.sql(wday), Arel.sql(hour))
         .pluck(Arel.sql(wday), Arel.sql(hour),
                Arel.sql("SUM(order_items.quantity)"),
                Arel.sql("SUM(#{RevenueCalculator::ORDER_ITEM_LINE_REVENUE}) - SUM(#{RevenueCalculator::ORDER_ITEM_PROMO_DISCOUNT})"),
                Arel.sql("COUNT(DISTINCT order_items.order_id)"))
         .to_h { |d, h, units, net, orders| [[d, h], { count: units.to_i, sales_cents: net.to_i, orders: orders.to_i }] }
     end
-
-    private
 
     def connection_quote(value) = Order.connection.quote(value)
 

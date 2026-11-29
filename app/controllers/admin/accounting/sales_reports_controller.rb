@@ -11,7 +11,15 @@ module Admin
         # Only branches sell; inactive ones stay so their past sales can be read.
         @locations = Location.branches.ordered
         @location = @locations.find_by(id: params[:location_id]) if params[:location_id].present?
-        @report = ::Accounting::SalesReportService.new(@start_date, @end_date, include_open: @include_open, location_id: @location&.id).call
+        # The hour × weekday card reloads on its own (a Turbo Frame) when an
+        # item, category or hour window is picked: build only what it shows.
+        if request.format.html? && turbo_frame_request_id == "weekday-heatmap"
+          @report = report_service.heatmap_data
+          prepare_weekday_heatmap
+          return render partial: "heatmap_frame"
+        end
+
+        @report = report_service.call
         prepare_items
         prepare_comparison
         prepare_orders_by_hour
@@ -132,6 +140,9 @@ module Admin
       # compares fairly.
       #
       # Two optional filters, both inside the card:
+      #  - a category (heatmap_category: a category id, or the combos key):
+      #    cells count its lines' units and net revenue; it also narrows the
+      #    item picker to its items;
       #  - an item (heatmap_item), optionally one modifier choice of it
       #    (heatmap_choice): cells then count that item's units and its net
       #    revenue instead of orders and order sales;
@@ -148,8 +159,9 @@ module Admin
         prepare_heatmap_filters(ordered)
 
         cells = if @heatmap_item
-          ::Accounting::SalesReportService.new(@start_date, @end_date, include_open: @include_open, location_id: @location&.id)
-            .item_weekday_hour_distribution(@heatmap_item.id, choice: @heatmap_choice)
+          report_service.item_weekday_hour_distribution(@heatmap_item.id, choice: @heatmap_choice)
+        elsif @heatmap_category
+          report_service.category_weekday_hour_distribution(@heatmap_category)
         else
           @report[:weekday_hour_distribution]
         end
@@ -178,7 +190,8 @@ module Admin
 
         all = rows.flat_map { |r| r[:cells] }
         @heatmap = {
-          hours: hours, rows: rows, item: @heatmap_item.present?,
+          # Units mode: the cells count an item's or a category's lines.
+          hours: hours, rows: rows, item: (@heatmap_item || @heatmap_category).present?,
           max_count: all.map { |v| v[:avg_count] }.max.to_f,
           max_sales_cents: all.map { |v| v[:avg_sales_cents] }.max.to_f,
           # Whole range, inside the window. Each order sits in one cell, so
@@ -195,7 +208,15 @@ module Admin
       # Choices: the chosen item's modifier choices that sold in the range, as
       # [group, choice] name pairs like the items table's breakdown.
       def prepare_heatmap_filters(ordered)
+        # Categories that sold in the range (combos included), by name.
+        @heatmap_category_options = @report[:by_item].filter_map { |r| [r[:category_key].to_s, r[:category]] if r[:category_key] }
+          .uniq.sort_by { |_, name| name.to_s.downcase }
+        @heatmap_category = params[:heatmap_category].to_s.presence
+        @heatmap_category = nil unless @heatmap_category_options.any? { |key, _| key == @heatmap_category }
+        @heatmap_category_name = @heatmap_category_options.to_h[@heatmap_category]
+
         sold = @report[:by_item].select { |r| r[:item_key].start_with?("m:") }
+        sold = sold.select { |r| r[:category_key].to_s == @heatmap_category } if @heatmap_category
         @heatmap_item = MenuItem.find_by(id: params[:heatmap_item]) if params[:heatmap_item].present?
         @heatmap_item_options = sold.map { |r| { value: r[:item_key].delete_prefix("m:"), label: r[:name] } }
         if @heatmap_item && @heatmap_item_options.none? { |o| o[:value] == @heatmap_item.id }
@@ -223,6 +244,10 @@ module Admin
         @heatmap_window = from_pos...to_pos if from_pos < to_pos && [from_pos, to_pos] != [0, 24]
         @from_hour = ordered[from_pos]
         @to_hour = ordered[to_pos % 24]
+      end
+
+      def report_service
+        @report_service ||= ::Accounting::SalesReportService.new(@start_date, @end_date, include_open: @include_open, location_id: @location&.id)
       end
 
       # The selected branch's day start (its own override, else the company's),
