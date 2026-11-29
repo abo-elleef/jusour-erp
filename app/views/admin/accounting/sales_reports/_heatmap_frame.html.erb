@@ -1,0 +1,7 @@
+<%# The hour × weekday card's frame. Rendered inside the page, and on its own
+    when the card's filters reload it (SalesReportsController#index builds
+    only the heatmap then). %>
+<%= turbo_frame_tag "weekday-heatmap", data: { turbo_action: "advance" } do %>
+  <%= render "heatmap_filters" %>
+  <%= render "weekday_heatmap", heatmap: @heatmap %>
+<% end %>
