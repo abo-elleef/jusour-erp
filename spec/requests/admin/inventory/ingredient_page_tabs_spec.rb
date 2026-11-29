@@ -123,13 +123,4 @@ RSpec.describe "Ingredient page tabs", type: :request do
       expect(next_link["data-turbo-frame"]).to eq("ingredient_tab")
     end
   end
-
-  it "sends a recipe add back to the recipes tab" do
-    menu_item = create(:menu_item)
-
-    post admin_inventory_ingredient_recipes_path(ingredient),
-      params: { recipe: { menu_item_id: menu_item.id, quantity_used: "0.2" } }
-
-    expect(response).to redirect_to(admin_inventory_ingredient_path(ingredient, tab: "recipes"))
-  end
 end

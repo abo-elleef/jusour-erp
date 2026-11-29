@@ -1668,14 +1668,13 @@ ar:
         unavailable: "لا يوجد سعر فاتورة لهذا المكون بعد."
       show:
         more_actions: "إجراءات أخرى"
-        add_recipe: "إضافة وصفة"
         tabs:
           label: "أقسام المكون"
           loading: "جارٍ التحميل…"
           overview: "نظرة عامة"
           movements: "الحركات"
           batches: "الدفعات"
-          recipes: "الوصفات"
+          recipes: "مستخدم في"
           suppliers: "الموردون"
           units: "الوحدات"
           history: "السجل"
@@ -1720,12 +1719,32 @@ ar:
         adjustment_type: "النوع"
         notes_placeholder: "ملاحظات"
         apply_adjustment: "تطبيق التعديل"
-        recipes: "الوصفات (أصناف القائمة)"
-        recipes_hint: "كمية هذا المكون لكل صنف في القائمة"
-        recipes_empty: "لا توجد وصفات مرتبطة بعد."
-        menu_item: "صنف القائمة"
+        used_in:
+          menu_items:
+            title: "وصفات أصناف القائمة"
+            hint: "كمية هذا المكوّن لكل صنف في القائمة"
+            empty: "لا يستخدمه أي صنف في القائمة."
+          main_ingredient: "المكوّن الرئيسي"
+          per_batch: "لكل دفعة:"
+          yields: "تنتج"
+          inactive: "غير نشط"
+          modifiers:
+            title: "وصفات الإضافات"
+            hint: "يُخصم من المخزون عند اختيار هذا الخيار مع صنف"
+            empty: "لا تستخدمه أي إضافة."
+          combinations:
+            title: "وصفات التركيبات"
+            hint: "وصفات كاملة لمجموعة خيارات مختارة، تُستخدم بدل وصفة الصنف ووصفات الخيارات"
+            empty: "لا تستخدمه أي وصفة تركيبة."
+          template_inputs:
+            title: "التصنيع (مدخل)"
+            hint: "قوالب تستخدم هذا المكوّن لتصنيع شيء آخر"
+            empty: "لا يستخدمه أي قالب تصنيع."
+          template_outputs:
+            title: "يُصنَّع بواسطة"
+            hint: "قوالب تنتج هذا المكوّن"
+            empty: "لا ينتجه أي قالب."
         quantity_short: "الكمية"
-        remove_recipe: "إزالة"
         received: "تاريخ الاستلام"
         remaining: "المتبقي"
         expires: "انتهاء الصلاحية"

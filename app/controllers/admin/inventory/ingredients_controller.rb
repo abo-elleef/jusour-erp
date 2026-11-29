@@ -577,7 +577,8 @@ module Admin
       def load_tab_counts
         @tab_counts = {
           "batches" => @ingredient.stock_batches.with_stock.count,
-          "recipes" => @ingredient.recipes.count,
+          # "Used in": every place that consumes or produces it.
+          "recipes" => ingredient_usage_count,
           "suppliers" => @ingredient.supplier_ingredients.count
         }
       end
@@ -645,8 +646,28 @@ module Admin
         nil
       end
 
+      # "Used in": everything that consumes this ingredient (menu item,
+      # modifier and combination recipes, manufacturing inputs) plus the
+      # templates that produce it. Only menu item recipes are edited here; the
+      # rest link to their own pages.
       def load_recipes_tab
         @recipes = @ingredient.recipes.includes(:menu_item, :unit_ref)
+        @modifier_recipes = ::ModifierRecipe.where(ingredient_id: @ingredient.id)
+          .includes(:unit_ref, modifier: :modifier_group)
+        @combination_lines = ::CombinationRecipeLine.where(ingredient_id: @ingredient.id)
+          .includes(:unit_ref, combination_recipe: :menu_item)
+        @combination_modifier_names = ::Modifier.where(id: @combination_lines.flat_map { |l| l.combination_recipe.modifier_ids })
+          .pluck(:id, :name).to_h
+        @template_inputs = @ingredient.manufacturing_template_lines.includes(:unit_ref, :manufacturing_template)
+        @template_outputs = @ingredient.output_manufacturing_templates.includes(:yield_unit_ref).ordered
+      end
+
+      def ingredient_usage_count
+        @ingredient.recipes.count +
+          ::ModifierRecipe.where(ingredient_id: @ingredient.id).count +
+          ::CombinationRecipeLine.where(ingredient_id: @ingredient.id).count +
+          @ingredient.manufacturing_template_lines.count +
+          @ingredient.output_manufacturing_templates.count
       end
 
       def load_suppliers_tab
