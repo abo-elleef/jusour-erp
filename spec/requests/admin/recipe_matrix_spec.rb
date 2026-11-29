@@ -42,7 +42,13 @@ RSpec.describe "Admin recipe matrix", type: :request do
 
     rows = matrix_rows
     expect(rows.size).to eq(4)
-    expect(rows.find { |r| r.start_with?("Double Spicy") }).to include("Beef 0.2", "Regular sauce 0.02")
+    # Each row lists only what differs from the item recipe (0.1 beef, 1 bun,
+    # 0.02 sauce = 33.00): Double adds 0.1 beef, so 63.00 in full.
+    double = rows.find { |r| r.start_with?("Double Spicy") }
+    expect(double).to include("+0.1", "Beef", "63.00", "+30.00")
+    expect(double).not_to include("Regular sauce", "Bun")
+    expect(rows.find { |r| r.start_with?("Single Not spicy") })
+      .to include(I18n.t("menu.recipe_matrix.same_as_base", locale: :ar), "33.00")
   end
 
   it "refuses to tick a multiple-choice group" do
@@ -70,11 +76,10 @@ RSpec.describe "Admin recipe matrix", type: :request do
 
       expect(recipe.reload.lines.to_h { |l| [l.ingredient.name, l.quantity.to_d] })
         .to eq("Beef" => 0.2.to_d, "Bun" => 2, "Hot sauce" => 0.04.to_d)
-      # The custom row marks what differs from the automatic recipe.
-      added, changed, removed = %w[added changed removed].map { |k| I18n.t("menu.recipe_matrix.change_#{k}", locale: :ar) }
+      # The row shows what it uses beyond or short of the item recipe:
+      # 0.2 beef vs 0.1, 2 buns vs 1, hot sauce added, the regular sauce gone.
       row = matrix_rows.find { |r| r.start_with?("Double Spicy") }
-      # Added: "+", changed: "~" with the automatic quantity (1) before the new one (2).
-      expect(row).to include("Hot sauce + #{added} 0.04", "Bun ~ #{changed} 1 2", "Beef 0.2", "Regular sauce − #{removed}")
+      expect(row).to include("+0.1", "Beef", "+1", "Bun", "+0.04", "Hot sauce", "-0.02", "Regular sauce")
 
       get edit_admin_menu_item_combination_recipe_path(sandwich, recipe)
       expect(response).to have_http_status(:ok)
