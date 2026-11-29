@@ -37,8 +37,7 @@
                     class: "font-medium text-amber-700 hover:text-amber-800", data: { turbo_frame: "_top" } %>
             </td>
             <td class="p-3 text-end tabular-nums whitespace-nowrap">
-              <%= number_with_precision(recipe.quantity_used, precision: 4, strip_insignificant_zeros: true) %>
-              <%= ingredient_unit_label(recipe.unit.presence || recipe.ingredient.unit) %>
+              <%= recipe_quantity_chip(recipe.quantity_used, recipe.unit.presence || recipe.ingredient.unit) %>
             </td>
             <td class="p-3 pe-5 text-end tabular-nums">
               <%= format_amount((recipe.base_quantity_used * recipe.ingredient.cost_per_unit_cents).round) %>

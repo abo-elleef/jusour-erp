@@ -889,6 +889,14 @@ module ApplicationHelper
     stock_parts_chips([[format_stock_number(quantity), ingredient_unit_label(unit)]])
   end
 
+  # A recipe line's quantity in the same number + unit chip as stock figures,
+  # kept to 4 decimals (recipe lines can hold 0.0005 of a pack). signed: a
+  # leading "+" on an addition (option recipes); a removal keeps its "-".
+  def recipe_quantity_chip(quantity, unit, signed: false)
+    number = number_with_precision(quantity, precision: 4, strip_insignificant_zeros: true, delimiter: ",")
+    stock_parts_chips([[number, ingredient_unit_label(unit)]], signed: signed && quantity.to_d.positive?)
+  end
+
   # [[number, unit label], ...] — the pieces every stock figure is built from.
   # A nil unit label means a bare number (a column already headed with the unit).
   def stock_parts(ingredient, quantity)

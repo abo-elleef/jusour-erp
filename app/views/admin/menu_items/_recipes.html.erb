@@ -25,7 +25,7 @@
             <%= link_to recipe.ingredient.name, admin_inventory_ingredient_path(recipe.ingredient),
                   class: "font-semibold text-amber-700 hover:text-amber-800" %>
             <p class="text-xs text-gray-500 mt-0.5 tabular-nums">
-              <%= recipe.quantity_used %> <%= ingredient_unit_label(recipe.unit.presence || recipe.ingredient.unit) %>
+              <%= recipe_quantity_chip(recipe.quantity_used, recipe.unit.presence || recipe.ingredient.unit) %>
               · <%= format_money((recipe.base_quantity_used * recipe.ingredient.cost_per_unit_cents).round) %>
             </p>
           </div>
