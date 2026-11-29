@@ -20,7 +20,10 @@ module Inventory
     # changes: for a custom row, how it differs from the automatic recipe —
     # { ingredient => { kind: :changed / :added, from: automatic quantity } } —
     # and removed: the ingredients it dropped.
-    Row = Data.define(:choices, :key, :combination, :quantities, :cost_cents, :changes, :removed) do
+    # vs_base: what the row uses beyond (+) or short of (−) the item's own
+    # recipe, [[ingredient, base-unit difference], ...] — what the grid shows,
+    # so the lines every row shares are not repeated in each one.
+    Row = Data.define(:choices, :key, :combination, :quantities, :cost_cents, :changes, :removed, :vs_base) do
       def custom? = combination.present?
 
       def change_for(ingredient) = changes[ingredient]
@@ -50,6 +53,18 @@ module Inventory
 
     def rows
       @rows ||= combinations.map { |choices| row_for(choices) }
+    end
+
+    # The item recipe alone, per ingredient in base units, and its cost the
+    # way the Recipe tab adds it up (rounded per line).
+    def base_quantities
+      @base_quantities ||= @menu_item.recipes.each_with_object(Hash.new(0)) do |recipe, totals|
+        totals[recipe.ingredient] += recipe.base_quantity_used
+      end
+    end
+
+    def base_cost_cents
+      @base_cost_cents ||= @menu_item.recipes.sum { |recipe| (recipe.base_quantity_used * recipe.ingredient.cost_per_unit_cents).round }
     end
 
     def many_rows?
@@ -96,8 +111,16 @@ module Inventory
         quantities: quantities.reject { |_ingredient, quantity| quantity.zero? }.sort_by { |ingredient, _| ingredient.name },
         cost_cents: lines.sum(&:cost_cents),
         changes: changes,
-        removed: removed
+        removed: removed,
+        vs_base: differences_from_base(quantities)
       )
+    end
+
+    def differences_from_base(quantities)
+      (quantities.keys | base_quantities.keys)
+        .map { |ingredient| [ingredient, quantities[ingredient].to_d - base_quantities[ingredient].to_d] }
+        .reject { |_ingredient, delta| delta.round(6).zero? }
+        .sort_by { |ingredient, delta| [delta.negative? ? 1 : 0, ingredient.name] }
     end
 
     # What the owner changed in a custom row compared with the automatic recipe.

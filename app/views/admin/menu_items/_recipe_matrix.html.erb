@@ -60,7 +60,7 @@
                   <%= link_to group.name, admin_modifier_group_path(group), class: "hover:text-amber-700" %>
                 </th>
               <% end %>
-              <th class="px-4 py-2.5 text-start"><%= t("menu.recipe_matrix.uses") %></th>
+              <th class="px-4 py-2.5 text-start"><%= t("menu.recipe_matrix.vs_base_heading") %></th>
               <th class="px-4 py-2.5 text-end whitespace-nowrap"><%= t("menu.recipe_matrix.cost") %></th>
               <th class="px-4 py-2.5"><span class="sr-only"><%= t("menu.recipe_matrix.actions") %></span></th>
             </tr>
@@ -79,56 +79,36 @@
                   </td>
                 <% end %>
                 <td class="px-4 py-3">
-                  <% if row.quantities.any? || row.removed.any? %>
-                    <%# One line per ingredient, so quantities line up and read at a glance.
-                        In a custom row each difference from the automatic recipe has its
-                        own colour: added green, changed blue (the automatic
-                        quantity struck through beside the new one), removed red and
-                        struck through. %>
-                    <% change_styles = {
-                         added: { text: "text-emerald-800 font-semibold", chip: "bg-emerald-100 text-emerald-800", sign: "+" },
-                         changed: { text: "text-blue-800 font-semibold", chip: "bg-blue-100 text-blue-800", sign: "~" }
-                       } %>
-                    <table class="w-full max-w-md text-sm">
-                      <tbody>
-                        <% row.quantities.each do |ingredient, quantity| %>
-                          <% change = row.change_for(ingredient) %>
-                          <% style = change && change_styles[change[:kind]] %>
-                          <tr class="<%= style[:text] if style %>">
-                            <td class="py-0.5 pe-3">
-                              <%= link_to ingredient.name, admin_inventory_ingredient_path(ingredient),
-                                    class: "#{style ? "" : "text-gray-900"} hover:underline" %>
-                              <% if style %>
-                                <span class="ms-1 whitespace-nowrap text-[11px] font-semibold tracking-wide px-1.5 py-0.5 rounded <%= style[:chip] %>">
-                                  <span aria-hidden="true"><%= style[:sign] %></span> <%= t("menu.recipe_matrix.change_#{change[:kind]}") %>
-                                </span>
-                              <% end %>
-                            </td>
-                            <td class="py-0.5 pe-2 text-end tabular-nums whitespace-nowrap">
-                              <% if change && change[:from] %>
-                                <span class="me-1 font-normal text-gray-400 line-through"><%= number_with_precision(change[:from], precision: 4, strip_insignificant_zeros: true) %></span>
-                              <% end %>
-                              <%= number_with_precision(quantity, precision: 4, strip_insignificant_zeros: true) %>
-                            </td>
-                            <td class="py-0.5 whitespace-nowrap"><span class="<%= ApplicationHelper::STOCK_UNIT_CHIP_CLASS %>"><%= ingredient_unit_label(ingredient.unit) %></span></td>
-                          </tr>
-                        <% end %>
-                        <% row.removed.each do |ingredient| %>
-                          <tr class="text-red-700">
-                            <td class="py-0.5 pe-3" colspan="3">
-                              <span class="line-through"><%= ingredient.name %></span>
-                              <span class="ms-1 whitespace-nowrap text-[11px] font-semibold tracking-wide px-1.5 py-0.5 rounded bg-red-100 text-red-700"><span aria-hidden="true">−</span> <%= t("menu.recipe_matrix.change_removed") %></span>
-                            </td>
-                          </tr>
-                        <% end %>
-                      </tbody>
-                    </table>
+                  <%# Only what this row uses beyond (+) or short of (−) the item's
+                      own recipe above, so the lines every row shares are not
+                      repeated in each one. %>
+                  <% if row.vs_base.empty? %>
+                    <span class="text-xs text-gray-400"><%= t("menu.recipe_matrix.same_as_base") %></span>
                   <% else %>
-                    <span class="text-gray-400">—</span>
+                    <ul class="space-y-1">
+                      <% row.vs_base.each do |ingredient, delta| %>
+                        <li class="flex flex-wrap items-baseline gap-x-2">
+                          <span class="font-semibold <%= delta.negative? ? "text-red-700" : "text-emerald-700" %>">
+                            <%= recipe_quantity_chip(delta, ingredient.unit, signed: true) %>
+                          </span>
+                          <%= link_to ingredient.name, admin_inventory_ingredient_path(ingredient),
+                                class: "text-amber-700 hover:text-amber-800", data: { turbo_frame: "_top" } %>
+                        </li>
+                      <% end %>
+                    </ul>
                   <% end %>
                 </td>
-                <td class="px-4 py-3 text-end tabular-nums font-semibold text-gray-900 whitespace-nowrap">
-                  <%= format_amount(row.cost_cents) %>
+                <%# Full cost of one item made this way; the difference from the
+                    item's own recipe is the small line under it. %>
+                <% cost_delta = row.cost_cents - matrix.base_cost_cents %>
+                <td class="px-4 py-3 text-end tabular-nums whitespace-nowrap">
+                  <span class="font-semibold text-gray-900"><%= format_amount(row.cost_cents) %></span>
+                  <% unless cost_delta.zero? %>
+                    <span class="block text-xs text-gray-500">
+                      <%= t("menu.recipe_matrix.vs_base_html",
+                            amount: tag.span("#{cost_delta.negative? ? "−" : "+"}#{format_amount(cost_delta.abs)}", dir: "ltr")) %>
+                    </span>
+                  <% end %>
                 </td>
                 <td class="px-4 py-3 text-end whitespace-nowrap">
                   <% if readonly %>
