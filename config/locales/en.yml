@@ -1641,14 +1641,13 @@ en:
         unavailable: "No invoiced price found for this ingredient yet."
       show:
         more_actions: "More actions"
-        add_recipe: "Add recipe"
         tabs:
           label: "Ingredient sections"
           loading: "Loading…"
           overview: "Overview"
           movements: "Movements"
           batches: "Batches"
-          recipes: "Recipes"
+          recipes: "Used in"
           suppliers: "Suppliers"
           units: "Units"
           history: "History"
@@ -1691,12 +1690,32 @@ en:
         adjustment_type: "Type"
         notes_placeholder: "Notes"
         apply_adjustment: "Apply adjustment"
-        recipes: "Recipes (menu items)"
-        recipes_hint: "How much of this ingredient each menu item uses"
-        recipes_empty: "No recipes linked yet."
-        menu_item: "Menu item"
+        used_in:
+          menu_items:
+            title: "Menu item recipes"
+            hint: "How much of this ingredient each menu item uses"
+            empty: "No menu item uses it."
+          main_ingredient: "main ingredient"
+          per_batch: "per batch:"
+          yields: "makes"
+          inactive: "inactive"
+          modifiers:
+            title: "Modifier recipes"
+            hint: "Taken from stock when this option is chosen on an item"
+            empty: "No modifier uses it."
+          combinations:
+            title: "Combination recipes"
+            hint: "Full recipes for a set of chosen options, used instead of the item and option recipes"
+            empty: "No combination recipe uses it."
+          template_inputs:
+            title: "Manufacturing (input)"
+            hint: "Templates that use this ingredient to make something else"
+            empty: "No manufacturing template uses it."
+          template_outputs:
+            title: "Made by"
+            hint: "Templates that produce this ingredient"
+            empty: "No template produces it."
         quantity_short: "Qty"
-        remove_recipe: "Remove"
         received: "Received"
         remaining: "Remaining"
         expires: "Expires"
