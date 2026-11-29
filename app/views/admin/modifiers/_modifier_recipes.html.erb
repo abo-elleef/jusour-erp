@@ -17,9 +17,7 @@
             <%= link_to mr.ingredient.name, admin_inventory_ingredient_path(mr.ingredient),
                   class: "font-semibold text-amber-700 hover:text-amber-800" %>
             <p class="text-xs text-gray-500 mt-0.5 tabular-nums">
-              <% sign = mr.quantity >= 0 ? "+" : "" %>
-              <%= "#{sign}#{number_with_precision(mr.quantity, precision: 4, strip_insignificant_zeros: true)}" %>
-              <%= ingredient_unit_label(mr.unit.presence || mr.ingredient.unit) %>
+              <%= recipe_quantity_chip(mr.quantity, mr.unit.presence || mr.ingredient.unit, signed: true) %>
               · <%= format_amount((mr.base_quantity * mr.ingredient.cost_per_unit_cents).round) %>
             </p>
           </div>

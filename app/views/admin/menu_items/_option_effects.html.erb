@@ -39,10 +39,9 @@
                   <ul class="space-y-1">
                     <% lines.each do |r| %>
                       <li class="flex flex-wrap items-baseline gap-x-2">
-                        <span class="tabular-nums font-semibold <%= r.quantity.negative? ? "text-red-700" : "text-emerald-700" %>" dir="ltr">
-                          <%= r.quantity.negative? ? "−" : "+" %><%= number_with_precision(r.quantity.abs, precision: 4, strip_insignificant_zeros: true) %>
+                        <span class="font-semibold <%= r.quantity.negative? ? "text-red-700" : "text-emerald-700" %>">
+                          <%= recipe_quantity_chip(r.quantity, r.unit.presence || r.ingredient.unit, signed: true) %>
                         </span>
-                        <span class="text-xs text-gray-500"><%= ingredient_unit_label(r.unit.presence || r.ingredient.unit) %></span>
                         <%= link_to r.ingredient.name, admin_inventory_ingredient_path(r.ingredient),
                               class: "text-amber-700 hover:text-amber-800", data: { turbo_frame: "_top" } %>
                       </li>

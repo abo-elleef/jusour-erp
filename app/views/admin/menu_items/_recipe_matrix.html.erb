@@ -110,7 +110,7 @@
                               <% end %>
                               <%= number_with_precision(quantity, precision: 4, strip_insignificant_zeros: true) %>
                             </td>
-                            <td class="py-0.5 whitespace-nowrap <%= style ? "" : "text-gray-500" %>"><%= ingredient_unit_label(ingredient.unit) %></td>
+                            <td class="py-0.5 whitespace-nowrap"><span class="<%= ApplicationHelper::STOCK_UNIT_CHIP_CLASS %>"><%= ingredient_unit_label(ingredient.unit) %></span></td>
                           </tr>
                         <% end %>
                         <% row.removed.each do |ingredient| %>

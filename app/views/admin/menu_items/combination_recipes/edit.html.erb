@@ -40,7 +40,7 @@
                         aria: { label: t("menu.recipe_matrix.quantity_for", ingredient: line.ingredient.name) },
                         class: "#{pos_input_class} w-28 tabular-nums",
                         data: { controller: "arabic-numerals", action: "input->arabic-numerals#normalize" } %>
-                  <span class="text-sm text-gray-600"><%= ingredient_unit_label(line.unit.presence || line.ingredient.unit) %></span>
+                  <span class="<%= ApplicationHelper::STOCK_UNIT_CHIP_CLASS %>"><%= ingredient_unit_label(line.unit.presence || line.ingredient.unit) %></span>
                   <%= submit_tag t("actions.save"),
                         class: "inline-flex text-xs font-semibold text-gray-700 hover:bg-gray-100 px-3 py-1.5 rounded-xl border border-gray-200 transition-colors" %>
                 <% end %>
