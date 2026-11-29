@@ -1,0 +1,72 @@
+<%# locals: groups, base_cost_cents %>
+<%# Every variation of the item in one place: per option group, what each
+    option adds (+) or removes (−) on top of the recipe above, and the full
+    cost of one item with that option (base + option). Read-only. %>
+<% groups.each do |group| %>
+  <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden mt-6">
+    <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80">
+      <h2 class="text-sm font-semibold text-gray-900">
+        <%= group.name %>
+        <span class="ms-2 text-[11px] font-semibold px-2 py-0.5 rounded-full border border-gray-200 bg-white text-gray-600">
+          <%= t(group.multi_select ? "admin.menu_items.show.option_effects.multi" : "admin.menu_items.show.option_effects.single") %>
+        </span>
+      </h2>
+      <p class="text-xs text-gray-500 mt-0.5"><%= t("admin.menu_items.show.option_effects.hint") %></p>
+    </div>
+    <% if group.modifiers.empty? %>
+      <p class="px-5 py-6 text-sm text-gray-500"><%= t("admin.menu_items.show.option_effects.no_options") %></p>
+    <% else %>
+      <%# Fixed option and ingredient widths keep each cost next to its option
+          instead of at the far end of a wide screen. %>
+      <table class="w-full text-sm">
+        <thead class="border-b border-gray-100 bg-gray-50/50 text-xs font-semibold text-gray-500">
+          <tr>
+            <th class="p-3 ps-5 text-start w-40"><%= t("admin.menu_items.show.option_effects.option") %></th>
+            <th class="p-3 text-start sm:w-[26rem]"><%= t("admin.menu_items.show.option_effects.effect") %></th>
+            <th class="p-3 pe-5 text-start whitespace-nowrap"><%= t("admin.menu_items.show.option_effects.cost_with") %></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          <% group.modifiers.each do |modifier| %>
+            <% lines = modifier.modifier_recipes.sort_by { |r| r.ingredient.name } %>
+            <% delta_cents = lines.sum { |r| (r.base_quantity * r.ingredient.cost_per_unit_cents).round } %>
+            <tr class="align-top">
+              <td class="p-3 ps-5 font-semibold text-gray-900"><%= modifier.name %></td>
+              <td class="p-3">
+                <% if lines.empty? %>
+                  <span class="text-xs text-gray-400"><%= t("admin.menu_items.show.option_effects.no_effect") %></span>
+                <% else %>
+                  <ul class="space-y-1">
+                    <% lines.each do |r| %>
+                      <li class="flex flex-wrap items-baseline gap-x-2">
+                        <span class="tabular-nums font-semibold <%= r.quantity.negative? ? "text-red-700" : "text-emerald-700" %>" dir="ltr">
+                          <%= r.quantity.negative? ? "−" : "+" %><%= number_with_precision(r.quantity.abs, precision: 4, strip_insignificant_zeros: true) %>
+                        </span>
+                        <span class="text-xs text-gray-500"><%= ingredient_unit_label(r.unit.presence || r.ingredient.unit) %></span>
+                        <%= link_to r.ingredient.name, admin_inventory_ingredient_path(r.ingredient),
+                              class: "text-amber-700 hover:text-amber-800", data: { turbo_frame: "_top" } %>
+                      </li>
+                    <% end %>
+                  </ul>
+                <% end %>
+              </td>
+              <%# Full cost of one item with this option, so it reads on its own;
+                  the difference from the base recipe is the small line under it. %>
+              <td class="p-3 pe-5 text-start tabular-nums whitespace-nowrap">
+                <span class="font-semibold text-gray-900"><%= format_amount(base_cost_cents + delta_cents) %></span>
+                <span class="block text-xs <%= delta_cents.zero? ? "text-gray-400" : "text-gray-500" %>">
+                  <% if delta_cents.zero? %>
+                    <%= t("admin.menu_items.show.option_effects.same_as_base") %>
+                  <% else %>
+                    <%= t("admin.menu_items.show.option_effects.vs_base_html",
+                          amount: tag.span("#{delta_cents.negative? ? "−" : "+"}#{format_amount(delta_cents.abs)}", dir: "ltr")) %>
+                  <% end %>
+                </span>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    <% end %>
+  </section>
+<% end %>

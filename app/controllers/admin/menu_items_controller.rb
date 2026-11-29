@@ -157,6 +157,10 @@ module Admin
     def load_recipe_tab
       @recipes = @menu_item.recipes.joins(:ingredient).includes(:unit_ref, ingredient: :unit_ref).order("ingredients.name")
       @recipe_matrix = ::Inventory::RecipeMatrix.new(@menu_item)
+      # Every other option group: what each option adds or removes on top of
+      # the recipe above. Groups ticked as "changes the recipe" are shown by
+      # the matrix instead, where those option recipes are replaced.
+      @option_groups = @recipe_matrix.attachments.reject(&:recipe_matrix).map(&:modifier_group)
     end
 
     # Completed sales of the item between two business days (this month by

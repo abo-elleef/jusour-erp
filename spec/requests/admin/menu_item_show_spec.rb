@@ -41,6 +41,22 @@ RSpec.describe "Admin menu item show page", type: :request do
     expect(doc.css("#recipe-matrix form")).to be_empty
   end
 
+  it "shows each option's effect and the full cost with that option on Recipe" do
+    single = size.modifiers.create!(company: company, name: "Single")
+    ModifierRecipe.create!(modifier: double, ingredient: beef, quantity: 0.1, unit: "kg")
+    get admin_menu_item_path(sandwich, tab: "recipe"), headers: frame
+    doc = Nokogiri::HTML(response.body)
+
+    double_row = doc.css("tr").find { |tr| tr.at_css("td")&.text&.strip == "Double" }.text.squish
+    single_row = doc.css("tr").find { |tr| tr.at_css("td")&.text&.strip == single.name }.text.squish
+    # Base 0.1 kg beef = 30.00; Double adds 0.1 kg = +30.00, so 60.00 in full.
+    expect(double_row).to include("+0.1", "Beef", "60.00", "+30.00")
+    expect(single_row).to include(I18n.t("admin.menu_items.show.option_effects.no_effect"), "30.00",
+      I18n.t("admin.menu_items.show.option_effects.same_as_base"))
+    # No group changes the recipe, so the empty matrix section is not shown.
+    expect(doc.at_css("#recipe-matrix")).to be_nil
+  end
+
   it "totals completed sales in the range and lists each line" do
     user = create(:user, company: company, wages_account_code: 2502)
     today = Date.current
