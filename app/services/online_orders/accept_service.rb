@@ -89,13 +89,11 @@ module OnlineOrders
       @request.quote.fetch("total_cents", @request.total_cents)
     end
 
+    # Only what the customer wrote. The phone, the channel and the agent are already on
+    # the order (customer, source) and its request, and the note prints on every
+    # kitchen/collection ticket, so they are not repeated here.
     def order_notes
-      prefix = if @request.call_center?
-                 I18n.t("pos.online_orders.call_center_note_prefix", phone: @request.phone, agent: @request.created_by&.name.to_s)
-               else
-                 I18n.t("pos.online_orders.order_note_prefix", phone: @request.phone)
-               end
-      [prefix, @request.note].compact.join(" — ")
+      @request.note.presence
     end
 
     def remember_address(customer)

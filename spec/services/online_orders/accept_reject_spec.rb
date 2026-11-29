@@ -31,7 +31,7 @@ RSpec.describe "Accepting and rejecting online orders" do
       expect(order.order_number).to be_present
       expect(order.delivery_fee_cents).to eq(1_500)
       expect(order.subtotal_cents).to eq(10_000)
-      expect(order.notes).to include("ring twice")
+      expect(order.notes).to eq("ring twice") # no phone or "online order" label: it prints on every ticket
       expect(order.customer.phone).to eq("01001234567")
       expect(order.customer.addresses.pluck(:address)).to eq(["12 Nile St, flat 4"])
       expect(request.reload).to be_accepted

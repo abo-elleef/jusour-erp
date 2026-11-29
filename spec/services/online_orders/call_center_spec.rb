@@ -75,12 +75,12 @@ RSpec.describe "Call-center orders" do
   end
 
   describe OnlineOrders::AcceptService do
-    it "makes a call-center order owned by the cashier, naming the agent" do
+    it "makes a call-center order owned by the cashier, keeping only the customer's note" do
       order = described_class.call(request: send_order(note: "no onions").request, user: cashier).order.reload
 
       expect(order.user).to eq(cashier)
       expect(order.source).to eq("call_center")
-      expect(order.notes).to include("Hoda").and include("no onions")
+      expect(order.notes).to eq("no onions")
     end
   end
 

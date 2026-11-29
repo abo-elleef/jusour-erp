@@ -4246,8 +4246,6 @@ en:
       rejected: "Order rejected. The customer can see why."
       price_changed: "Prices changed since the customer ordered. New total: %{total}. Call the customer if needed, then accept again."
       open_order: "Open order #%{number}"
-      order_note_prefix: "Online order — %{phone}"
-      call_center_note_prefix: "Call center (%{agent}) — %{phone}"
       call_center_tag: "Call center · %{agent}"
       late_tag: "Waiting too long"
       late_badge:

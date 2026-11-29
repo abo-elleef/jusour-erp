@@ -4356,8 +4356,6 @@ ar:
       rejected: "تم رفض الطلب. يمكن للعميل رؤية السبب."
       price_changed: "تغيرت الأسعار منذ أن طلب العميل. الإجمالي الجديد: %{total}. اتصل بالعميل إن لزم ثم اقبل مرة أخرى."
       open_order: "فتح الطلب #%{number}"
-      order_note_prefix: "طلب أونلاين — %{phone}"
-      call_center_note_prefix: "كول سنتر (%{agent}) — %{phone}"
       call_center_tag: "كول سنتر · %{agent}"
       late_tag: "منتظر من فترة طويلة"
       late_badge:
