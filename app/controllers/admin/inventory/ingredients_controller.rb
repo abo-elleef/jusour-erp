@@ -62,7 +62,7 @@ module Admin
       # the same URL (?tab=). Links inside the frame swap only the frame, so the
       # scroll position stays put, and advance the URL so a reload lands on the
       # same tab. A fresh visit always opens on Overview — no tab memory.
-      TABS = %w[overview movements batches recipes suppliers units history].freeze
+      TABS = %w[overview movements batches purchases recipes suppliers units history].freeze
       TAB_FRAME = "ingredient_tab"
       MOVEMENT_FILTER_PARAMS = %w[location_id adjustment_type start_date end_date group page].freeze
       BATCH_FILTER_PARAMS = %w[location_id supplier_id show_empty page].freeze
@@ -577,6 +577,7 @@ module Admin
       def load_tab_counts
         @tab_counts = {
           "batches" => @ingredient.stock_batches.with_stock.count,
+          "purchases" => purchase_lines.count,
           # "Used in": every place that consumes or produces it.
           "recipes" => ingredient_usage_count,
           "suppliers" => @ingredient.supplier_ingredients.count
@@ -600,6 +601,19 @@ module Admin
 
       def load_batches_tab
         @pagy, @batches = pagy(:offset, batches_scope, limit: 50)
+        @locations = filter_locations
+        @suppliers = Supplier.active.order(:name)
+      end
+
+      # Every posted invoice line for this ingredient. Void invoices stay listed
+      # (greyed) so the history is complete, but are left out of the totals.
+      def load_purchases_tab
+        scope = purchases_scope
+        @pagy, @purchase_lines = pagy(:offset, scope, limit: 50)
+        counted = scope.where.not(vendor_invoices: { payment_status: "void" }).to_a
+        @purchased_quantity = counted.sum(&:base_quantity)
+        @purchased_cents = counted.sum(&:line_total_cents)
+        @price_series = price_series(counted)
         @locations = filter_locations
         @suppliers = Supplier.active.order(:name)
       end
@@ -636,6 +650,38 @@ module Admin
         scope = scope.where(location_id: @location_id) if @location_id
         scope = scope.where(supplier_id: @supplier_id) if @supplier_id
         scope = scope.with_stock unless @show_empty
+        scope
+      end
+
+      def purchase_lines
+        ::VendorInvoiceLine.where(ingredient_id: @ingredient.id).joins(:vendor_invoice).merge(::VendorInvoice.posted)
+      end
+
+      # One line per supplier: the price per base unit on each invoice date. Two
+      # receipts from the same supplier on one day are averaged by quantity.
+      def price_series(lines)
+        lines.group_by { |line| line.vendor_invoice.supplier.name }.sort.map do |supplier, supplier_lines|
+          points = supplier_lines.group_by { |line| line.vendor_invoice.invoice_date }.sort.to_h do |date, day_lines|
+            quantity = day_lines.sum(&:base_quantity)
+            [date.to_s, quantity.zero? ? nil : (day_lines.sum(&:line_total_cents) / quantity / 100).round(2).to_f]
+          end
+          { name: supplier, data: points.compact }
+        end
+      end
+
+      def purchases_scope
+        @location_id = params[:location_id].presence
+        @supplier_id = params[:supplier_id].presence
+        @start_date = filter_date(:start_date)
+        @end_date = filter_date(:end_date)
+
+        scope = purchase_lines
+          .includes(:unit_ref, ingredient: { ingredient_units: :unit_ref }, vendor_invoice: %i[supplier location])
+          .order("vendor_invoices.invoice_date DESC, vendor_invoices.created_at DESC, vendor_invoice_lines.position")
+        scope = scope.where(vendor_invoices: { location_id: @location_id }) if @location_id
+        scope = scope.where(vendor_invoices: { supplier_id: @supplier_id }) if @supplier_id
+        scope = scope.where(vendor_invoices: { invoice_date: @start_date.. }) if @start_date
+        scope = scope.where(vendor_invoices: { invoice_date: ..@end_date }) if @end_date
         scope
       end
 
@@ -698,13 +744,6 @@ module Admin
           ingredient: @ingredient,
           days: @chart_days,
           location: @chart_location
-        ).call
-        # Second series on the same chart: what this stock cost over the window.
-        # Purchase price does not vary by branch, so it stays company-wide and is
-        # unaffected by the location filter.
-        @price_history = ::Inventory::IngredientPriceHistoryService.new(
-          ingredient: @ingredient,
-          days: @chart_days
         ).call
       end
 

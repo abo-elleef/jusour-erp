@@ -304,7 +304,12 @@
         </thead>
         <tbody class="divide-y divide-gray-100 table-zebra">
           <% @lines.each do |line| %>
-            <tr class="hover:bg-gray-50 transition-colors">
+            <%# The ingredient page's Purchases tab links here with ?at=<line id>:
+                that line is scrolled to and tinted. %>
+            <% picked = params[:at] == dom_id(line) %>
+            <%= tag.tr id: dom_id(line),
+                  class: ["hover:bg-gray-50 transition-colors scroll-mt-24", ("*:bg-amber-100" if picked)],
+                  data: { controller: ("scroll-here" if picked) } do %>
               <td class="p-3 ps-5">
                 <%= link_to line.ingredient.name, admin_inventory_ingredient_path(line.ingredient),
                       class: "font-semibold text-amber-700 hover:text-amber-800" %>
@@ -326,7 +331,7 @@
               <td class="p-3 text-end tabular-nums"><%= format_money(line.unit_price_cents) %></td>
               <td class="p-3 text-end tabular-nums font-semibold"><%= format_money(line.line_total_cents) %></td>
               <td class="p-3 pe-5 text-gray-600"><%= line.batch_reference.presence || "—" %></td>
-            </tr>
+            <% end %>
           <% end %>
         </tbody>
       </table>
