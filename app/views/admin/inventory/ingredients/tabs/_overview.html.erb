@@ -79,7 +79,7 @@
   <% end %>
 </section>
 
-<%# ── Balance & price chart ────────────────────────────────────────────── %>
+<%# ── Balance chart ──────────────────────────────────────────────────────── %>
 <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden mt-6">
   <div class="<%= section_head %> flex flex-wrap items-center justify-between gap-3">
     <div>
@@ -130,49 +130,21 @@
                           t("inventory.ingredients.show.balance_history.series_balance",
                             unit: ingredient_unit_label(@ingredient.unit))
                         end %>
-      <% series = [{
-           name: balance_name,
-           data: @balance_history,
-           dataset: { yAxisID: "y", borderColor: "#d97706", backgroundColor: "#d97706" }
-         }] %>
-      <% if @price_history.any? %>
-        <%# Purchase price does not vary by branch, so this line stays
-            company-wide even when the balance is filtered. %>
-        <% series << {
-             name: t("inventory.ingredients.show.balance_history.series_price"),
-             data: @price_history,
-             dataset: { yAxisID: "y1", stepped: true, borderDash: [4, 3],
-                        borderColor: "#0f766e", backgroundColor: "#0f766e" }
-           } %>
-      <% end %>
       <div class="mt-5">
-        <%= line_chart series, height: "280px", curve: false, library: {
+        <%= line_chart [{ name: balance_name, data: @balance_history }],
+              colors: ["#d97706"], height: "280px", curve: false, library: {
               interaction: { mode: "index", intersect: false },
               scales: {
                 x: { ticks: { maxTicksLimit: 10 } },
                 y: {
-                  position: "left",
+                  beginAtZero: true,
                   title: { display: true,
                            text: t("inventory.ingredients.show.balance_history.axis_balance",
                                    unit: ingredient_unit_label(@ingredient.unit)) }
-                },
-                y1: {
-                  position: "right",
-                  display: @price_history.any?,
-                  grid: { drawOnChartArea: false },
-                  title: { display: true,
-                           text: t("inventory.ingredients.show.balance_history.axis_price",
-                                   currency: money_symbol) }
                 }
               }
             } %>
       </div>
-      <% if @chart_location %>
-        <p class="mt-2 text-xs text-gray-500"><%= t("inventory.ingredients.show.balance_history.location_note") %></p>
-      <% end %>
-      <% if @price_history.empty? %>
-        <p class="mt-2 text-xs text-gray-500"><%= t("inventory.ingredients.show.balance_history.no_price_data") %></p>
-      <% end %>
     <% else %>
       <p class="mt-4 text-sm text-gray-500"><%= t("inventory.ingredients.show.balance_history.empty") %></p>
     <% end %>

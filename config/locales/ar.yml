@@ -1674,6 +1674,7 @@ ar:
           overview: "نظرة عامة"
           movements: "الحركات"
           batches: "الدفعات"
+          purchases: "المشتريات"
           recipes: "مستخدم في"
           suppliers: "الموردون"
           units: "الوحدات"
@@ -1785,12 +1786,8 @@ ar:
           location: "الموقع"
           all_locations: "كل المواقع"
           series_balance_at: "الرصيد في %{location} (%{unit})"
-          location_note: "الرصيد للموقع المحدد. سعر الشراء لا يختلف بين الفروع، لذا يظل هذا الخط على مستوى الشركة."
           series_balance: "الكمية المتوفرة (%{unit})"
-          series_price: "سعر الشراء"
           axis_balance: "الكمية المتوفرة (%{unit})"
-          axis_price: "سعر الوحدة (%{currency})"
-          no_price_data: "لا يوجد سعر شراء مسجل لهذا المكون في هذه الفترة."
           ranges:
             "1": "اليوم"
             "3": "آخر 3 أيام (تشمل اليوم)"
@@ -1834,6 +1831,20 @@ ar:
           supplier: "المورّد"
           all_suppliers: "جميع الموردين"
           show_empty: "تضمين الدفعات المستنفدة"
+      purchases:
+        count:
+          one: "سطر فاتورة واحد"
+          other: "%{count} سطر فاتورة"
+        title: "أسطر فواتير الموردين"
+        invoice: "الفاتورة"
+        total_quantity: "الكمية المشتراة"
+        total_spent: "إجمالي الإنفاق"
+        average_cost: "متوسط التكلفة / %{unit}"
+        empty: "لا توجد فواتير موردين مرحّلة تتضمن هذا المكون لهذه الفلاتر."
+        price_chart:
+          title: "سعر الشراء لكل %{unit}"
+          hint: "سعر الوحدة في كل فاتورة، بخط لكل مورّد. الفواتير الملغاة غير محسوبة."
+          axis: "سعر الوحدة (%{currency})"
     tools:
       groups:
         operations: "العمليات"

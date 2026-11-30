@@ -1647,6 +1647,7 @@ en:
           overview: "Overview"
           movements: "Movements"
           batches: "Batches"
+          purchases: "Purchases"
           recipes: "Used in"
           suppliers: "Suppliers"
           units: "Units"
@@ -1756,12 +1757,8 @@ en:
           location: "Location"
           all_locations: "All locations"
           series_balance_at: "Balance at %{location} (%{unit})"
-          location_note: "Balance is for the selected location. Purchase price does not vary by branch, so that line stays company-wide."
           series_balance: "On hand (%{unit})"
-          series_price: "Purchase price"
           axis_balance: "On hand (%{unit})"
-          axis_price: "Price / unit (%{currency})"
-          no_price_data: "No purchase price recorded for this ingredient in this period."
           ranges:
             "1": "Today"
             "3": "Last 3 days (including today)"
@@ -1805,6 +1802,20 @@ en:
           supplier: "Supplier"
           all_suppliers: "All suppliers"
           show_empty: "Include depleted batches"
+      purchases:
+        count:
+          one: "%{count} invoice line"
+          other: "%{count} invoice lines"
+        title: "Vendor invoice lines"
+        invoice: "Invoice"
+        total_quantity: "Bought"
+        total_spent: "Spent"
+        average_cost: "Average cost / %{unit}"
+        empty: "No posted vendor invoices include this ingredient for these filters."
+        price_chart:
+          title: "Purchase price per %{unit}"
+          hint: "Price per unit on each invoice, one line per supplier. Void invoices are left out."
+          axis: "Price / unit (%{currency})"
     tools:
       groups:
         operations: "Operations"
