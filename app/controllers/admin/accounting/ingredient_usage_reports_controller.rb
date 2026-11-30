@@ -30,9 +30,33 @@ module Admin
             @ingredient, @start_date, @end_date, theoretical_quantity: @usage[:total_quantity], location: @location
           ).call
         end
+        prepare_quick_count
       end
 
       private
+
+      # The "Count now" box: one branch picked, the user may take stock, and the
+      # ingredient is counted there. Shows the balance right now, whatever dates
+      # the page is on, since that is what the count is compared with.
+      def prepare_quick_count
+        return unless @location && current_user.can?("inventory:manage")
+        return unless @ingredient.can_access_location?(@location)
+
+        @quick_count = {
+          on_hand: IngredientLocation.find_by(ingredient: @ingredient, location: @location)&.quantity_on_hand.to_d,
+          # Read only: a GET must not open a manual branch's day.
+          business_date: if BusinessDay.manual?(location: @location)
+                           LocationOperatingDay.current_for(@location)&.business_date
+                         else
+                           BusinessDay.clock_today(location: @location)
+                         end,
+          busy_take: StockTake.active.find_by(location: @location),
+          last: StockTakeItem.joins(:stock_take).includes(:stock_take)
+            .where(ingredient_id: @ingredient.id, stock_takes: { location_id: @location.id, status: "completed" })
+            .where.not(counted_quantity: nil)
+            .order("stock_takes.completed_at DESC").first
+        }
+      end
 
       # A daily hour window (from_hour / to_hour, clock hours, "to" not
       # included), the same on every business day; it may cross midnight and is

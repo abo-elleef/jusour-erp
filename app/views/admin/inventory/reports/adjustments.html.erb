@@ -31,6 +31,38 @@
           tone: @result.net_cents.negative? ? :bad : :good, value: format_amount(@result.net_cents) %>
   </div>
 
+  <%# Why the counts differed, as the counters said (Count now / stock take reason). %>
+  <% if @result.by_reason.any? %>
+    <section class="print-flow rounded-2xl border border-gray-200 bg-white overflow-hidden mb-6 print:rounded-none" data-testid="by-reason">
+      <div class="px-5 py-4 border-b border-gray-100 bg-gray-50">
+        <h2 class="text-sm font-semibold text-gray-900"><%= t("inventory.reports.adjustments.by_reason") %></h2>
+        <p class="text-xs text-gray-500 mt-0.5 print-hide"><%= t("inventory.reports.adjustments.by_reason_hint") %></p>
+      </div>
+      <table class="w-full text-sm print:text-xs">
+        <thead class="border-b border-gray-100 text-xs font-semibold text-gray-500 uppercase tracking-wide">
+          <tr>
+            <th class="<%= cell %> ps-5 text-start"><%= t("inventory.reports.adjustments.reason") %></th>
+            <th class="<%= cell %> text-end"><%= t("inventory.reports.adjustments.movements") %></th>
+            <th class="<%= cell %> text-end"><%= t("inventory.reports.adjustments.surplus") %></th>
+            <th class="<%= cell %> pe-5 text-end"><%= t("inventory.reports.adjustments.deficit") %></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          <% @result.by_reason.each do |row| %>
+            <tr data-testid="by-reason-row">
+              <td class="<%= cell %> ps-5 <%= row.reason ? 'font-medium text-gray-900' : 'text-gray-500' %>">
+                <%= row.reason ? t("inventory.stock_takes.reasons.#{row.reason}") : t("inventory.stock_takes.reasons.not_recorded") %>
+              </td>
+              <td class="<%= cell %> text-end tabular-nums text-gray-600"><%= row.count %></td>
+              <td class="<%= cell %> text-end tabular-nums text-green-700"><%= format_amount(row.surplus_cents) %></td>
+              <td class="<%= cell %> pe-5 text-end tabular-nums font-semibold text-red-700"><%= format_amount(row.deficit_cents) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </section>
+  <% end %>
+
   <% if @result.empty? %>
     <p class="rounded-2xl border border-gray-200 bg-white px-5 py-10 text-center text-sm text-gray-500"><%= t("inventory.reports.shared.empty") %></p>
   <% else %>

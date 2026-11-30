@@ -43,6 +43,36 @@ module Admin
         end
       end
 
+      # Every completed count, one row per counted line (Count now and full
+      # takes), by business day. Narrow to one item and one branch for that
+      # item's daily count history.
+      def count_history
+        authorize_inventory_index!
+        parse_date_range(default_start: Date.current.beginning_of_month)
+        load_report_filters
+        @ingredient = Ingredient.find_by(id: params[:ingredient_id])
+        @reason = params[:reason].presence
+        @result = params[:result].presence || "all"
+        @sort = ::Inventory::Reports::CountHistoryService::SORTS.include?(params[:sort]) ? params[:sort] : "date"
+        @direction = params[:dir] == "asc" ? "asc" : "desc"
+
+        report = ::Inventory::Reports::CountHistoryService.new(
+          start_date: @start_date, end_date: @end_date, location: @location, category: @category,
+          ingredient: @ingredient, reason: @reason, result: @result, sort: @sort, direction: @direction
+        )
+        @totals = report.totals
+        if print_mode? || request.format.csv?
+          @rows = report.rows.to_a
+        else
+          @pagy, @rows = pagy(:offset, report.rows, limit: ITEM_CARD_PAGE_SIZE, count: @totals.count)
+        end
+
+        respond_to do |format|
+          format.html { @ingredients = Ingredient.order(:name) }
+          format.csv { send_report_csv(count_history_csv, "count-history") }
+        end
+      end
+
       def adjustments
         authorize_inventory_index!
         parse_date_range(default_start: Date.current.beginning_of_month)
@@ -138,6 +168,20 @@ module Admin
 
       def csv_qty(quantity)
         quantity.nil? ? "" : quantity.to_d.round(3).to_s("F")
+      end
+
+      def count_history_csv
+        rows = [[t("admin.pages.reports.count_history_title"), @ingredient&.name, report_scope_line, "#{@start_date} - #{@end_date}"],
+                ["Business day", "Counted at", "Location", "Item", "Unit", "System", "Counted", "Difference", "Value",
+                 "Reason", "Note", "Counted by", "Stock take"]]
+        @rows.each do |item|
+          take = item.stock_take
+          rows << [item.count_day.to_s, take.completed_at&.strftime("%Y-%m-%d %H:%M"), take.location&.name,
+                   item.ingredient.name, item.ingredient.unit, csv_qty(item.expected_quantity),
+                   csv_qty(item.base_counted_quantity), csv_qty(item.variance), csv_amount(item.value_cents),
+                   item.reason_label, item.note, take.user&.name, take.id]
+        end
+        build_csv(rows)
       end
 
       def report_scope_line

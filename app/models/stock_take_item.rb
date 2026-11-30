@@ -7,6 +7,26 @@ class StockTakeItem < ApplicationRecord
   belongs_to :ingredient
   references_unit :counted_unit, column: :counted_unit_id
 
+  # Why the shelf differs from the system. Required before a take with this
+  # line can be applied (StockTake#lines_missing_reason), only when the count
+  # differs; "unknown" is a real choice so nobody skips it silently.
+  REASONS = %w[miscount waste_not_logged damaged_expired theft_missing recipe_short unknown].freeze
+
+  validates :reason, inclusion: { in: REASONS }, allow_blank: true
+  validates :note, length: { maximum: 500 }
+
+  def differs?
+    variance.present? && !variance.to_d.zero?
+  end
+
+  def needs_reason?
+    differs? && reason.blank?
+  end
+
+  def reason_label
+    reason.present? ? I18n.t("inventory.stock_takes.reasons.#{reason}") : nil
+  end
+
   # Counted quantity converted to the ingredient's base unit (counted_unit may
   # be an alternate). Expected quantity is already stored in the base unit.
   def base_counted_quantity

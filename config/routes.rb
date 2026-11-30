@@ -560,6 +560,7 @@ Rails.application.routes.draw do
         end
       end
       resources :stock_takes, only: %i[index show new create update] do
+        post :quick_count, on: :collection
         member do
           post :complete
           post :cancel
@@ -606,6 +607,7 @@ Rails.application.routes.draw do
         get :vendor_basket
         get :vendor_purchases_summary
         get :item_card
+        get :count_history
         get :adjustments
         get :stock_levels
         get :stagnant_items

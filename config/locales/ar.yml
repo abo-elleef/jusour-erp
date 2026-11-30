@@ -2627,6 +2627,20 @@ ar:
         location_required: "اختر موقعاً للتصفير."
         central_kitchen_not_allowed: "لا يمكن تصفير المخزون في موقع المطبخ المركزي."
     stock_takes:
+      reasons:
+        miscount: "خطأ في العد / الإدخال"
+        waste_not_logged: "هالك لم يُسجَّل"
+        damaged_expired: "تالف أو منتهي الصلاحية"
+        theft_missing: "سرقة / مفقود"
+        recipe_short: "الوصفة تستهلك أكثر من المسجَّل"
+        unknown: "غير معروف"
+        not_recorded: "لم يُسجَّل سبب"
+      quick_count:
+        reason_required: "الكمية تختلف عن النظام: اختر السبب ثم احفظ مرة أخرى."
+        not_countable: "لا يمكن جرد هذا الصنف في هذا الفرع."
+        quantity_required: "اكتب الكمية الموجودة (صفر أو أكثر)."
+        unit_invalid: "اختر وحدة من وحدات هذا الصنف."
+        done: "تم جرد %{name}: النظام %{expected}، الموجود %{counted} %{unit} (الفرق %{difference}). تم تحديث المخزون."
       index:
         description: "جرد دوري لمطابقة المخزون الفعلي مع الكميات المسجلة."
         stats:
@@ -2685,6 +2699,10 @@ ar:
         empty_title: "لا توجد عمليات جرد بعد"
         empty_description: "ابدأ جرداً لعدّ كل المكونات النشطة وتطبيق التعديلات."
       show:
+        reason_blank: "— السبب —"
+        note_placeholder: "ملاحظة (اختياري)"
+        reasons_missing: "اختر سبباً لكل صنف به فرق قبل الإكمال (%{names})."
+        reasons_missing_hint: "أصناف بها فرق بدون سبب: %{n}. اختر السبب، احفظ، ثم أكمل."
         back_to_list: "← جرد المخزون"
         title: "جرد المخزون"
         supplier_filter: "تصفية المورد: %{name}"
@@ -2704,6 +2722,7 @@ ar:
         print_count_sheet: "طباعة ورقة العد"
         inactive_ingredient: "المكوّن غير نشط"
         table:
+          reason: "السبب"
           index: "#"
           category: "التصنيف"
           ingredient: "المكون"
@@ -7222,6 +7241,23 @@ ar:
         difference_over: "النظام يظهر أكثر مما يجب"
         difference_under: "النظام يظهر أقل مما يجب"
         difference_none: "مطابق"
+        quick_count:
+          history: "سجل الجرد"
+          reason: "السبب (عند وجود فرق)"
+          reason_blank: "— اختر —"
+          title: "جرد الآن"
+          on_hand: "رصيد النظام في %{name} الآن:"
+          business_day: "يُحسب على يوم العمل %{date}"
+          counted: "الموجود فعلاً"
+          unit: "الوحدة"
+          note: "ملاحظة (اختياري)"
+          note_placeholder: "مثلاً: ٢ هالك لم يُسجَّل"
+          save: "حفظ الجرد"
+          hint: "عند الحفظ يُضبط المخزون على الكمية الموجودة فوراً ويُحفظ الجرد في سجل الجرد، حتى لو كان مطابقاً."
+          busy: "يوجد جرد مفتوح بالفعل في هذا الفرع. أكمله أو ألغِه أولاً."
+          open_take: "فتحه"
+          last: "آخر جرد %{date}: الموجود %{counted}، النظام %{expected} %{unit} (%{difference})"
+          view: "عرض"
     usage_reports:
       title: "المبيعات والاستهلاك"
       description: "ما بعته وما استهلكه من المكونات، خلال نطاق زمني."

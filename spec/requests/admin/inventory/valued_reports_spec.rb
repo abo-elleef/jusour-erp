@@ -21,7 +21,7 @@ RSpec.describe "Admin::Inventory valued reports", type: :request do
 
   dates = { start_date: Date.current.beginning_of_month, end_date: Date.current }
   {
-    item_card: dates, adjustments: dates, stock_levels: { status: "all" },
+    item_card: dates, count_history: dates, adjustments: dates, stock_levels: { status: "all" },
     stagnant_items: { days: 1 }, turnover: dates
   }.each do |report, query|
     it "renders #{report} with the item, as CSV, and as a print view" do
@@ -38,6 +38,22 @@ RSpec.describe "Admin::Inventory valued reports", type: :request do
       get path, params: query.merge(print: 1)
       expect(response.body).to include('data-controller="auto-print"')
     end
+  end
+
+  it "groups count differences by the reason the counter picked" do
+    take = StockTake.create!(company: company, user: owner, location: location, status: "completed", items_hand_picked: true)
+    take.stock_take_items.create!(ingredient: flour, expected_quantity: 3, counted_quantity: 1, variance: -2, reason: "theft_missing")
+    StockAdjustment.create!(ingredient: flour, user: owner, location: location, quantity_delta: -2,
+      adjustment_type: "cycle_count_correction", unit_cost_cents: 250, source: take)
+    StockAdjustment.create!(ingredient: flour, user: owner, location: location, quantity_delta: 1,
+      adjustment_type: "cycle_count_correction", unit_cost_cents: 250)
+
+    get "/admin/inventory/reports/adjustments", params: dates
+    rows = Nokogiri::HTML(response.body).css("[data-testid=by-reason-row]").map { |tr| tr.css("td").map { |td| td.text.squish } }
+    expect(rows).to eq([
+      [I18n.t("inventory.stock_takes.reasons.theft_missing", locale: :ar), "1", "0.00", "5.00"],
+      [I18n.t("inventory.stock_takes.reasons.not_recorded", locale: :ar), "1", "2.50", "0.00"]
+    ])
   end
 
   it "shows one item's card with its opening, movements and totals" do

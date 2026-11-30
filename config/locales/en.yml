@@ -2571,6 +2571,20 @@ en:
         location_required: "Choose a location to clear."
         central_kitchen_not_allowed: "Stock cannot be cleared on a central kitchen location."
     stock_takes:
+      reasons:
+        miscount: "Miscount / typing mistake"
+        waste_not_logged: "Waste not logged"
+        damaged_expired: "Damaged or expired"
+        theft_missing: "Theft / missing"
+        recipe_short: "Recipe uses more than set"
+        unknown: "Unknown"
+        not_recorded: "No reason recorded"
+      quick_count:
+        reason_required: "The count differs from the system: pick a reason, then save again."
+        not_countable: "This item cannot be counted at this branch."
+        quantity_required: "Type the quantity you found (0 or more)."
+        unit_invalid: "Pick one of this item's units."
+        done: "%{name} counted: system had %{expected}, found %{counted} %{unit} (difference %{difference}). Stock updated."
       index:
         description: "Cycle counts to reconcile on-hand inventory with physical stock."
         stats:
@@ -2629,6 +2643,10 @@ en:
         empty_title: "No stock takes yet"
         empty_description: "Start a stock take to count all active ingredients and apply adjustments."
       show:
+        reason_blank: "— Reason —"
+        note_placeholder: "Note (optional)"
+        reasons_missing: "Pick a reason for every line that differs before completing (%{names})."
+        reasons_missing_hint: "Lines that differ without a reason: %{n}. Pick a reason, save, then complete."
         back_to_list: "← Stock takes"
         title: "Stock take"
         supplier_filter: "Vendor filter: %{name}"
@@ -2648,6 +2666,7 @@ en:
         print_count_sheet: "Print count sheet"
         inactive_ingredient: "Ingredient is inactive"
         table:
+          reason: "Reason"
           index: "#"
           category: "Category"
           ingredient: "Ingredient"
@@ -7061,6 +7080,23 @@ en:
         difference_over: "the system shows more than there should be"
         difference_under: "the system shows less than there should be"
         difference_none: "matches"
+        quick_count:
+          history: "Count history"
+          reason: "Reason (if different)"
+          reason_blank: "— Pick —"
+          title: "Count now"
+          on_hand: "System balance at %{name} right now:"
+          business_day: "counts on business day %{date}"
+          counted: "Found on the shelf"
+          unit: "Unit"
+          note: "Note (optional)"
+          note_placeholder: "e.g. 2 thrown away, not logged"
+          save: "Save count"
+          hint: "Saving sets the stock to what you found right away and keeps the count in Stock takes, even when it matches."
+          busy: "A stock take is already open at this branch. Finish or cancel it first."
+          open_take: "Open it"
+          last: "Last count %{date}: found %{counted}, system had %{expected} %{unit} (%{difference})"
+          view: "view"
     usage_reports:
       title: "Sales & consumption"
       description: "What you sold and what it consumed in ingredients, over a date range."

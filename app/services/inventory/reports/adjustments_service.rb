@@ -13,7 +13,10 @@ module Inventory
       AVAILABLE_TYPES = (DEFAULT_TYPES + %w[waste_spoilage waste_prep waste_overproduction clear_all_stock]).freeze
 
       Row = Struct.new(:ingredient, :quantity, :value_cents, :count, :estimated, keyword_init: true)
-      Result = Struct.new(:surplus, :deficit, keyword_init: true) do
+      # Count corrections by the reason the counter gave (StockTakeItem#reason).
+      # reason nil = not recorded (older counts, or corrections made elsewhere).
+      ReasonRow = Struct.new(:reason, :surplus_cents, :deficit_cents, :count, keyword_init: true)
+      Result = Struct.new(:surplus, :deficit, :by_reason, keyword_init: true) do
         def surplus_cents = surplus.sum(&:value_cents)
         def deficit_cents = deficit.sum(&:value_cents)
         def net_cents = surplus_cents - deficit_cents
@@ -54,7 +57,32 @@ module Inventory
         end
         by_value = ->(list) { list.map(&:last).sort_by { |row| [-row.value_cents, row.ingredient.name.to_s] } }
 
-        Result.new(surplus: by_value.(rows.select(&:first)), deficit: by_value.(rows.reject(&:first)))
+        Result.new(surplus: by_value.(rows.select(&:first)), deficit: by_value.(rows.reject(&:first)),
+                   by_reason: by_reason)
+      end
+
+      private
+
+      # Only count corrections carry a reason; empty when they are filtered out.
+      def by_reason
+        return [] unless @types.include?("cycle_count_correction")
+
+        sums = Ledger.scope(location: @location, ingredient_ids: Ledger.ingredient_ids_for(@category))
+          .where(stock_adjustments: { created_at: @range, adjustment_type: "cycle_count_correction" })
+          .joins(<<~SQL.squish)
+            LEFT JOIN stock_take_items sti ON stock_adjustments.source_type = 'StockTake'
+              AND sti.stock_take_id = stock_adjustments.source_id
+              AND sti.ingredient_id = stock_adjustments.ingredient_id
+          SQL
+          .group(Arel.sql("sti.reason"))
+          .pluck(
+            Arel.sql("sti.reason"),
+            Arel.sql("COALESCE(SUM(#{Ledger::VALUE_SQL}) FILTER (WHERE stock_adjustments.quantity_delta > 0), 0)"),
+            Arel.sql("COALESCE(-SUM(#{Ledger::VALUE_SQL}) FILTER (WHERE stock_adjustments.quantity_delta < 0), 0)"),
+            Arel.sql("COUNT(*)")
+          )
+        sums.map { |reason, surplus, deficit, count| ReasonRow.new(reason: reason, surplus_cents: surplus.to_i, deficit_cents: deficit.to_i, count: count) }
+          .sort_by { |row| [-row.deficit_cents, -row.surplus_cents] }
       end
     end
   end

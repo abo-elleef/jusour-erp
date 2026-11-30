@@ -25,8 +25,9 @@ module Inventory
   # Movements are read by business day (StockAdjustment.on_business_days): a
   # sale's draw-down on its order's business day, as the theoretical figure is,
   # so an order completed after midnight or at a late shift close does not show
-  # as a difference on one day and the opposite one on the next. Every other
-  # movement is on the calendar day it was written.
+  # as a difference on one day and the opposite one on the next. A stock
+  # take's correction is on the take's business day; every other movement is
+  # on the calendar day it was written.
   class StockReconciliationService
     RECEIVED_GROUPS = {
       purchases: %w[delivery vendor_invoice],
