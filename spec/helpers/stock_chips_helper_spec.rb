@@ -58,4 +58,15 @@ RSpec.describe ApplicationHelper, type: :helper do
     expect(chips(helper.stock_chip(3.5, "pieces"))).to eq([pieces])
     expect(numbers(helper.stock_chip(3.5, "pieces"))).to eq(["3.5"])
   end
+
+  it "breaks a count-unit figure down through the next smaller unit" do
+    carton = Unit.create!(name: "كرتونة", company: company)
+    cheese.ingredient_units.create!(unit: carton, base_units_per_unit: 372, company: company)
+    cheese.reload.update!(count_unit: "كرتونة")
+
+    html = helper.stock_chips_in_count_unit(cheese, -2830, signed: true)
+
+    expect(numbers(html)).to eq(%w[-7 18 10])
+    expect(chips(html)).to eq(["كرتونة", "بالته ١٢", pieces])
+  end
 end

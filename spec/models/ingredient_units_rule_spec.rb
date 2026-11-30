@@ -83,6 +83,44 @@ RSpec.describe "Ingredient units rule and mixed stock display", type: :model do
     end
   end
 
+  describe "#split_into_units and format_stock with a carton, a bag and pieces" do
+    def format_stock(...) = ApplicationController.helpers.format_stock(...)
+    def pieces = ApplicationController.helpers.ingredient_unit_label("pieces")
+
+    let(:carton) { Unit.create!(name: "carton", company: company) }
+
+    before do
+      bread.ingredient_units.create!(unit: carton, base_units_per_unit: 372, company: company)
+      bread.ingredient_units.create!(unit: bag, base_units_per_unit: 31, company: company)
+      bread.reload.update!(count_unit: "carton")
+    end
+
+    def carton_row = bread.ingredient_units.detect { |iu| iu.unit == "carton" }
+
+    it "counts the leftover after cartons in bags, then pieces" do
+      expect(bread.split_into_units(2830, carton_row)).to eq([[7, "carton"], [7, "bag of 12"], [9, "pieces"]])
+      expect(format_stock(bread, 2830)).to eq("7 carton + 7 bag of 12 + 9 #{pieces}")
+    end
+
+    it "leaves out empty steps" do
+      expect(format_stock(bread, 1147)).to eq("3 carton + 1 bag of 12")
+      expect(format_stock(bread, 744 + 9)).to eq("2 carton + 9 #{pieces}")
+      expect(format_stock(bread, 226)).to eq("7 bag of 12 + 9 #{pieces}")
+      expect(format_stock(bread, 9)).to eq("9 #{pieces}")
+      expect(format_stock(bread, 0)).to eq("0 carton")
+    end
+
+    it "keeps the sign on the first part only" do
+      expect(bread.split_into_units(-2830, carton_row)).to eq([[-7, "carton"], [7, "bag of 12"], [9, "pieces"]])
+      expect(format_stock(bread, -226)).to eq("-7 bag of 12 + 9 #{pieces}")
+    end
+
+    it "starts below the bag when the bag is the count unit" do
+      bread.update!(count_unit: "bag of 12")
+      expect(format_stock(bread, 2830)).to eq("91 bag of 12 + 9 #{pieces}")
+    end
+  end
+
   describe "#default_count_unit (the unit new invoice, transfer and count lines start in)" do
     it "is the main unit when no count unit is set, even with a purchase unit" do
       bread.ingredient_units.create!(unit: bag, base_units_per_unit: 12, purchase_unit: true, company: company)

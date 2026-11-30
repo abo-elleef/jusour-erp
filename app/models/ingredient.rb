@@ -217,6 +217,30 @@ class Ingredient < ApplicationRecord
     [sign * packs, row.unit, sign * rest]
   end
 
+  # A main-unit quantity counted in `pack`, then each smaller alternate unit
+  # in turn, then the main unit: 2830 pieces with a 372-piece carton and a
+  # 31-piece bag → [[7, "carton"], [7, "bag"], [9, "pieces"]] (user's rule,
+  # 2026-11-30). Empty steps are left out and only the first part carries the
+  # sign; zero reads as [[0, pack unit]].
+  def split_into_units(quantity, pack)
+    quantity = quantity.to_d
+    pack_factor = pack.base_units_per_unit.to_d
+    smaller = ingredient_units.select { |iu| iu.base_units_per_unit.to_d > 1 && iu.base_units_per_unit.to_d < pack_factor }
+    rest = quantity.abs
+    parts = ([pack] + smaller.sort_by { |iu| -iu.base_units_per_unit.to_d }).filter_map do |row|
+      count = (rest / row.base_units_per_unit.to_d).floor
+      next if count.zero?
+
+      rest -= count * row.base_units_per_unit.to_d
+      [count, row.unit]
+    end
+    parts << [rest, unit] if rest.nonzero?
+    return [[0, pack.unit]] if parts.empty?
+
+    parts[0] = [-parts[0][0], parts[0][1]] if quantity.negative?
+    parts
+  end
+
   # True once anything is stored in the main unit: stock, movements, batches,
   # recipes or manufacturing. From then on only the units setup page (which
   # converts all of it) may change the main unit.

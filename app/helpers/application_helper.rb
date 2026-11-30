@@ -845,9 +845,9 @@ module ApplicationHelper
     t("inventory.unit_labels.#{unit}", default: unit.to_s)
   end
 
-  # A main-unit stock figure the way people count it: whole packs plus what is
-  # left in the main unit — "83 كيس + 4 قطعة", "12 كيس", "4 قطعة". Falls back to
-  # the plain figure when the ingredient has no pack unit.
+  # A main-unit stock figure the way people count it: whole packs, then what is
+  # left in each smaller unit — "7 كرتونة + 7 كيس + 9 قطعة", "12 كيس", "4 قطعة".
+  # Falls back to the plain figure when the ingredient has no pack unit.
   def format_stock(ingredient, quantity)
     stock_parts_text(stock_parts(ingredient, quantity))
   end
@@ -900,15 +900,12 @@ module ApplicationHelper
   # [[number, unit label], ...] — the pieces every stock figure is built from.
   # A nil unit label means a bare number (a column already headed with the unit).
   def stock_parts(ingredient, quantity)
-    packs, pack_unit, rest = ingredient.split_quantity(quantity)
-    main = ->(q) { [format_stock_number(q), ingredient_unit_label(ingredient.unit)] }
-    return [main.call(rest)] if packs.nil?
+    pack = ingredient.display_pack_unit_record
+    if pack.nil? || pack.base_units_per_unit.to_d < 1
+      return [[format_stock_number(quantity), ingredient_unit_label(ingredient.unit)]]
+    end
 
-    pack = [format_stock_number(packs), ingredient_unit_label(pack_unit)]
-    return [pack] if rest.zero?
-    return [main.call(rest)] if packs.zero?
-
-    [pack, main.call(rest.abs)]
+    stock_parts_in_pack(ingredient, quantity, pack)
   end
 
   def stock_parts_in_count_unit(ingredient, quantity)
@@ -923,15 +920,9 @@ module ApplicationHelper
     factor = ingredient_unit.base_units_per_unit.to_d
     return [[format_stock_in(ingredient, quantity, ingredient_unit.unit), nil]] if factor < 1
 
-    quantity = quantity.to_d
-    sign = quantity.negative? ? -1 : 1
-    packs = (quantity.abs / factor).floor
-    rest = quantity.abs - (packs * factor)
-    pack = [format_stock_number(sign * packs), ingredient_unit_label(ingredient_unit.unit)]
-    return [pack] if rest.zero?
-    return [[format_stock_number(sign * rest), ingredient_unit_label(ingredient.unit)]] if packs.zero?
-
-    [pack, [format_stock_number(rest), ingredient_unit_label(ingredient.unit)]]
+    ingredient.split_into_units(quantity, ingredient_unit).map do |count, unit|
+      [format_stock_number(count), ingredient_unit_label(unit)]
+    end
   end
 
   def stock_parts_text(parts, signed: false)
