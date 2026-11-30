@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_11_29_100100) do
+ActiveRecord::Schema[7.1].define(version: 2026_11_30_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pgcrypto"
@@ -1727,6 +1727,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_29_100100) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.uuid "counted_unit_id"
+    t.string "reason"
+    t.string "note"
     t.index ["counted_unit_id"], name: "index_stock_take_items_on_counted_unit_id"
     t.index ["ingredient_id"], name: "index_stock_take_items_on_ingredient_id"
     t.index ["stock_take_id"], name: "index_stock_take_items_on_stock_take_id"
@@ -1745,6 +1747,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_29_100100) do
     t.uuid "supplier_id"
     t.boolean "items_hand_picked", default: false, null: false
     t.boolean "with_stock_only", default: false, null: false
+    t.date "business_date"
     t.index ["company_id"], name: "index_stock_takes_on_company_id"
     t.index ["location_id"], name: "index_stock_takes_on_location_id"
     t.index ["supplier_id"], name: "index_stock_takes_on_supplier_id"

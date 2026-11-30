@@ -2,6 +2,7 @@ en:
   admin:
     pages:
       reports:
+        count_history_title: "Count history"
         item_card_title: "Item movement card"
         adjustments_title: "Stock adjustments"
         stock_levels_title: "Stock levels"
@@ -9,12 +10,34 @@ en:
         turnover_title: "Inventory turnover"
   inventory:
     tools:
+      count_history: "Count history"
       item_card: "Item card"
       adjustments: "Adjustments"
       stock_levels: "Stock levels"
       stagnant_items: "Stagnant items"
       turnover: "Turnover"
     reports:
+      count_history:
+        description: "Every completed count, one line per item counted: what the system had, what was found, the difference and the reason. Pick one item and one branch for its day-by-day history."
+        result: "Show"
+        results:
+          all: "All counts"
+          differ: "With a difference"
+          match: "Matched"
+        reason: "Reason"
+        all_reasons: "All reasons"
+        counts: "Counts"
+        counts_hint: "%{n} matched the system"
+        with_difference: "With a difference"
+        shortage: "Shortage value"
+        surplus: "Surplus value"
+        table_heading: "Counts"
+        table_hint: "By business day. The value is the correction's cost when it was made; a matching count is worth 0. Click the day to open the stock take."
+        day: "Business day"
+        system: "System"
+        counted: "Found"
+        difference: "Difference"
+        by: "Counted by"
       shared:
         all_locations: "All locations"
         all_categories: "All categories"
@@ -59,6 +82,9 @@ en:
         summary_heading: "All items"
         summary_hint: "Items that held stock at the start or moved during the period. Click an item for its full card."
       adjustments:
+        by_reason: "Count differences by reason"
+        by_reason_hint: "Count corrections grouped by the reason the counter picked, valued at the cost when they happened."
+        reason: "Reason"
         title: "Stock adjustments"
         description: "Stock adjustments valued at cost, with surpluses and deficits kept apart so one does not hide the other."
         types: "Adjustment types"

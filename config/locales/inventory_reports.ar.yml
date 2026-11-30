@@ -2,6 +2,7 @@ ar:
   admin:
     pages:
       reports:
+        count_history_title: "سجل الجرد"
         item_card_title: "كارت حركة الصنف"
         adjustments_title: "التسويات المخزنية"
         stock_levels_title: "مستويات المخزون"
@@ -9,12 +10,34 @@ ar:
         turnover_title: "معدل دوران المخزون"
   inventory:
     tools:
+      count_history: "سجل الجرد"
       item_card: "كارت الصنف"
       adjustments: "التسويات"
       stock_levels: "مستويات المخزون"
       stagnant_items: "الأصناف الراكدة"
       turnover: "دوران المخزون"
     reports:
+      count_history:
+        description: "كل جرد مكتمل، سطر لكل صنف تم جرده: رصيد النظام، الموجود فعلاً، الفرق والسبب. اختر صنفاً وفرعاً لترى سجله يوماً بيوم."
+        result: "عرض"
+        results:
+          all: "كل عمليات الجرد"
+          differ: "بها فرق"
+          match: "مطابقة"
+        reason: "السبب"
+        all_reasons: "كل الأسباب"
+        counts: "عمليات الجرد"
+        counts_hint: "%{n} مطابقة للنظام"
+        with_difference: "بها فرق"
+        shortage: "قيمة العجز"
+        surplus: "قيمة الزيادة"
+        table_heading: "عمليات الجرد"
+        table_hint: "حسب يوم العمل. القيمة هي تكلفة التسوية وقت حدوثها؛ الجرد المطابق قيمته صفر. اضغط على اليوم لفتح الجرد."
+        day: "يوم العمل"
+        system: "النظام"
+        counted: "الموجود"
+        difference: "الفرق"
+        by: "بواسطة"
       shared:
         all_locations: "كل المخازن"
         all_categories: "كل الفئات"
@@ -67,6 +90,9 @@ ar:
         summary_heading: "كل الأصناف"
         summary_hint: "الأصناف التي كان لها رصيد في بداية الفترة أو تحركت خلالها. اضغط على الصنف لفتح كارته."
       adjustments:
+        by_reason: "فروق الجرد حسب السبب"
+        by_reason_hint: "تسويات الجرد مجمعة حسب السبب الذي اختاره القائم بالجرد، بتكلفة وقت حدوثها."
+        reason: "السبب"
         title: "التسويات المخزنية"
         description: "التسويات المخزنية مقيّمة بالتكلفة، مع فصل الزيادة عن العجز حتى لا يغطي أحدهما الآخر."
         types: "أنواع التسويات"

@@ -1,6 +1,7 @@
 <%# Stock reconciliation (Inventory::StockReconciliationService): opening +
     received - used by sales - other out = expected, against the book balance.
-    locals: r (Result), qty (formatter), unit, scope, location, start_date, end_date, item_card_url %>
+    locals: r (Result), qty (formatter), unit, scope, location, start_date, end_date, item_card_url,
+    quick_count (nil, or the Count now box data from the controller) %>
 <% rs = "#{scope}.reconciliation" %>
 <% row = "grid grid-cols-[1.5rem_minmax(0,1fr)_8rem] items-center gap-2 px-5 py-2.5 border-t border-gray-100 text-sm" %>
 <% sub = "grid grid-cols-[1.5rem_minmax(0,1fr)_8rem] items-center gap-2 ps-12 pe-5 py-1.5 text-xs text-gray-500" %>
@@ -78,4 +79,86 @@
     </span>
     <span class="text-end text-lg font-bold tabular-nums <%= diff.zero? ? 'text-green-700' : 'text-red-700' %>" data-testid="rec-difference"><%= signed.call(diff) %></span>
   </div>
+  <%# Count now: the branch manager types what is on the shelf; the take is
+      applied at once and lands on the "Count corrections" line above. %>
+  <% if quick_count %>
+    <% qc = quick_count %>
+    <% qs = "#{rs}.quick_count" %>
+    <div class="border-t border-gray-200 bg-blue-50/40 px-5 py-4" data-testid="quick-count">
+      <div class="flex flex-wrap items-baseline justify-between gap-2 mb-3">
+        <h3 class="text-sm font-semibold text-gray-900"><%= t("#{qs}.title") %></h3>
+        <p class="text-xs text-gray-600">
+          <%= t("#{qs}.on_hand", name: location.name) %>
+          <span class="font-semibold tabular-nums text-gray-900" data-testid="quick-count-on-hand"><%= qty.call(qc[:on_hand]) %> <%= unit %></span>
+          <% if qc[:business_date] %>
+            · <%= t("#{qs}.business_day", date: l(qc[:business_date])) %>
+          <% end %>
+        </p>
+      </div>
+      <% if qc[:busy_take] %>
+        <p class="text-sm text-amber-800">
+          <%= t("#{qs}.busy") %>
+          <%= link_to t("#{qs}.open_take"), admin_inventory_stock_take_path(qc[:busy_take]), class: "font-semibold underline", data: { turbo_frame: "_top" } %>
+        </p>
+      <% else %>
+        <% ingredient = @ingredient %>
+        <% units = ingredient.available_units %>
+        <%# What was typed, when the last save was refused for a missing reason. %>
+        <% kept = (flash[:quick_count] || {}).with_indifferent_access %>
+        <%= form_with url: quick_count_admin_inventory_stock_takes_path, method: :post, local: true,
+              data: { turbo_frame: "_top" }, class: "flex flex-wrap items-end gap-3" do %>
+          <%= hidden_field_tag :location_id, location.id %>
+          <%= hidden_field_tag :ingredient_id, ingredient.id %>
+          <%= hidden_field_tag :return_to, request.fullpath %>
+          <label class="block">
+            <span class="block text-xs font-semibold text-gray-600 mb-1"><%= t("#{qs}.counted") %></span>
+            <%= text_field_tag :counted_quantity, kept[:counted_quantity], required: true, inputmode: "decimal", autocomplete: "off",
+                  data: { controller: "arabic-numerals", action: "input->arabic-numerals#normalize", testid: "quick-count-quantity" },
+                  class: "w-32 rounded-lg border border-gray-300 px-3 py-2 text-sm tabular-nums" %>
+          </label>
+          <label class="block">
+            <span class="block text-xs font-semibold text-gray-600 mb-1"><%= t("#{qs}.unit") %></span>
+            <% if units.size > 1 %>
+              <%= select_tag :counted_unit, options_for_select(units.map { |u| [ingredient_unit_label(u), u] }, kept[:counted_unit].presence || ingredient.default_count_unit),
+                    class: "rounded-lg border border-gray-300 px-3 py-2 text-sm" %>
+            <% else %>
+              <%= hidden_field_tag :counted_unit, units.first %>
+              <span class="inline-block py-2 text-sm text-gray-700"><%= ingredient_unit_label(units.first) %></span>
+            <% end %>
+          </label>
+          <label class="block">
+            <span class="block text-xs font-semibold text-gray-600 mb-1"><%= t("#{qs}.reason") %></span>
+            <%= select_tag :reason,
+                  options_for_select(StockTakeItem::REASONS.map { |r| [t("inventory.stock_takes.reasons.#{r}"), r] }),
+                  include_blank: t("#{qs}.reason_blank"),
+                  class: "rounded-lg border px-3 py-2 text-sm #{kept.present? ? 'border-red-400 bg-red-50' : 'border-gray-300'}",
+                  data: { testid: "quick-count-reason" } %>
+          </label>
+          <label class="block grow min-w-[12rem]">
+            <span class="block text-xs font-semibold text-gray-600 mb-1"><%= t("#{qs}.note") %></span>
+            <%= text_field_tag :note, kept[:note], maxlength: 500, placeholder: t("#{qs}.note_placeholder"),
+                  class: "w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" %>
+          </label>
+          <%= submit_tag t("#{qs}.save"), data: { testid: "quick-count-save" },
+                class: "rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 cursor-pointer" %>
+        <% end %>
+        <p class="text-xs text-gray-500 mt-2"><%= t("#{qs}.hint") %></p>
+      <% end %>
+      <% if (last = qc[:last]) %>
+        <p class="text-xs text-gray-600 mt-2" data-testid="quick-count-last">
+          <%= t("#{qs}.last", date: l(last.stock_take.completed_at, format: :short), counted: qty.call(last.base_counted_quantity),
+                expected: qty.call(last.expected_quantity), difference: (last.variance.to_d.positive? ? "+" : "") + qty.call(last.variance.to_d), unit: unit) %>
+          <% if last.reason.present? %>· <span class="font-semibold"><%= last.reason_label %></span><% end %>
+          <% if last.note.present? %>· <%= last.note %><% end %>
+          · <%= link_to t("#{qs}.view"), admin_inventory_stock_take_path(last.stock_take), class: "text-blue-700 hover:underline", data: { turbo_frame: "_top" } %>
+        </p>
+      <% end %>
+      <%# Every count of this item at this branch over the page's dates. %>
+      <%= link_to t("#{qs}.history"),
+            admin_inventory_reports_count_history_path(ingredient_id: @ingredient.id, location_id: location.id,
+                                                       start_date: start_date, end_date: end_date),
+            class: "inline-block mt-2 text-xs font-semibold text-blue-700 hover:underline",
+            data: { turbo_frame: "_top", testid: "count-history-link" } %>
+    </div>
+  <% end %>
 </section>

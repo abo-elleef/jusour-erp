@@ -67,6 +67,43 @@ RSpec.describe "Admin::Accounting ingredient consumption report", type: :request
     expect(doc.at("[data-testid=rec-difference]").text.squish).to eq("+0.85")
   end
 
+  describe "Count now box" do
+    let(:branch) { create(:location, :branch, company: company, name: "Downtown") }
+
+    it "shows the balance right now and posts a one-item count" do
+      create(:ingredient_location, ingredient: rice, location: branch, quantity_on_hand: 7)
+      get admin_accounting_ingredient_usage_reports_path(range.merge(ingredient_id: rice.id, location_id: branch.id))
+      box = doc.at("[data-testid=quick-count]")
+      expect(box).to be_present
+      expect(box.at("[data-testid=quick-count-on-hand]").text.squish).to start_with("7")
+      expect(box.at("form")["action"]).to eq(quick_count_admin_inventory_stock_takes_path)
+      expect(box.at("input[name=location_id]")["value"]).to eq(branch.id)
+      expect(box.css("[data-testid=quick-count-reason] option").map { |o| o["value"] }).to eq([""] + StockTakeItem::REASONS)
+    end
+
+    it "shows the last count's reason and note" do
+      take = StockTake.create!(company: company, user: owner, location: branch, status: "completed", completed_at: Time.current)
+      take.stock_take_items.create!(ingredient: rice, expected_quantity: 5, counted_quantity: 4, variance: -1,
+                                    reason: "damaged_expired", note: "wet bag")
+      get admin_accounting_ingredient_usage_reports_path(range.merge(ingredient_id: rice.id, location_id: branch.id))
+      expect(doc.at("[data-testid=quick-count-last]").text.squish).to include(I18n.t("inventory.stock_takes.reasons.damaged_expired", locale: :ar), "wet bag")
+    end
+
+    it "is not shown for all branches together" do
+      get admin_accounting_ingredient_usage_reports_path(range.merge(ingredient_id: rice.id))
+      expect(doc.at("[data-testid=quick-count]")).to be_nil
+    end
+
+    it "is not shown to a user who cannot take stock" do
+      viewer = create(:user, company: company, wages_account_code: 2502)
+      allow_any_instance_of(User).to receive(:can?).and_call_original
+      allow_any_instance_of(User).to receive(:can?).with("inventory:manage").and_return(false)
+      sign_in viewer
+      get admin_accounting_ingredient_usage_reports_path(range.merge(ingredient_id: rice.id, location_id: branch.id))
+      expect(doc.at("[data-testid=quick-count]")).to be_nil
+    end
+  end
+
   it "hides actual, variance and the reconciliation for an hour window" do
     get admin_accounting_ingredient_usage_reports_path(range.merge(ingredient_id: rice.id, from_hour: 22, to_hour: 2))
     expect(doc.at("[data-testid=reconciliation]")).to be_nil

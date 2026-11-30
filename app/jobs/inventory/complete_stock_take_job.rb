@@ -12,6 +12,11 @@ module Inventory
         return unless stock_take.status == "completing"
 
         begin
+          # Corrections belong to the business day the stock changed on, not the
+          # calendar day (StockAdjustment.business_day_sql reads this).
+          if stock_take.business_date.nil? && stock_take.location
+            stock_take.update!(business_date: BusinessDay.today(location: stock_take.location))
+          end
           apply_variances!(stock_take, user)
           stock_take.update!(status: "completed", completed_at: Time.current)
           broadcast_toast!(stock_take, success: true)
@@ -45,7 +50,7 @@ module Inventory
             location: stock_take.location,
             quantity_delta: item.variance,
             adjustment_type: "cycle_count_correction",
-            reason_notes: "Stock take ##{stock_take.id}",
+            reason_notes: ["Stock take ##{stock_take.id}", item.reason_label, item.note].compact.join(" · ").truncate(255),
             source: stock_take,
             maintain_batches: true
           }

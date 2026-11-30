@@ -5,6 +5,7 @@ require "rails_helper"
 RSpec.describe "Admin::Inventory::StockTakes", type: :request do
   include Devise::Test::IntegrationHelpers
   include ActiveJob::TestHelper
+  include ActiveSupport::Testing::TimeHelpers
 
   let(:company) { create(:company) }
   let(:owner) { create(:user, :owner, company: company) }
@@ -16,6 +17,95 @@ RSpec.describe "Admin::Inventory::StockTakes", type: :request do
   before do
     Current.company = company
     sign_in owner
+  end
+
+  describe "POST quick_count" do
+    let(:back) { "/admin/accounting/ingredient_usage_reports?ingredient_id=x" }
+
+    def count!(quantity, **extra)
+      post quick_count_admin_inventory_stock_takes_path, params: {
+        location_id: branch.id, ingredient_id: ingredient.id, counted_quantity: quantity,
+        counted_unit: ingredient.unit, return_to: back
+      }.merge(extra)
+    end
+
+    it "sets stock to what was found at once and keeps the count" do
+      create(:ingredient_location, location: branch, ingredient: ingredient, quantity_on_hand: 50)
+
+      expect { count!("48", reason: "waste_not_logged", note: "2 dropped") }.to change(StockTake, :count).by(1)
+
+      expect(response).to redirect_to(back)
+      expect(flash[:notice]).to include("48", "-2")
+      take = StockTake.last
+      expect(take).to have_attributes(status: "completed", location: branch, items_hand_picked: true)
+      item = take.stock_take_items.sole
+      expect([item.reason, item.note]).to eq(["waste_not_logged", "2 dropped"])
+      expect([item.expected_quantity.to_d, item.counted_quantity.to_d, item.variance.to_d]).to eq([50, 48, -2])
+      adj = StockAdjustment.find_by!(source: take)
+      expect([adj.adjustment_type, adj.quantity_delta.to_d]).to eq(["cycle_count_correction", -2])
+      expect(IngredientLocation.find_by(location: branch, ingredient: ingredient).quantity_on_hand.to_d).to eq(48)
+    end
+
+    it "refuses a difference without a reason, keeping what was typed" do
+      create(:ingredient_location, location: branch, ingredient: ingredient, quantity_on_hand: 50)
+      expect { count!("48", note: "shelf B") }.not_to change(StockTake, :count)
+      expect(response).to redirect_to(back)
+      expect(flash[:alert]).to eq(I18n.t("inventory.stock_takes.quick_count.reason_required", locale: :ar))
+      expect(flash[:quick_count]).to include("counted_quantity" => "48", "note" => "shelf B")
+      expect(IngredientLocation.find_by(location: branch, ingredient: ingredient).quantity_on_hand.to_d).to eq(50)
+    end
+
+    it "refuses an unknown reason" do
+      create(:ingredient_location, location: branch, ingredient: ingredient, quantity_on_hand: 50)
+      expect { count!("48", reason: "aliens") }.not_to change(StockTake, :count)
+    end
+
+    it "drops the reason when the count matches" do
+      create(:ingredient_location, location: branch, ingredient: ingredient, quantity_on_hand: 5)
+      count!("5", reason: "miscount")
+      expect(StockTake.last.stock_take_items.sole.reason).to be_nil
+    end
+
+    it "keeps a matching count without moving stock" do
+      create(:ingredient_location, location: branch, ingredient: ingredient, quantity_on_hand: 5)
+      expect { count!("5") }.to change(StockTake, :count).by(1).and change(StockAdjustment, :count).by(0)
+      expect(StockTake.last.status).to eq("completed")
+    end
+
+    it "accepts Arabic-Indic digits" do
+      create(:ingredient_location, location: branch, ingredient: ingredient, quantity_on_hand: 5)
+      count!("٣", reason: "miscount")
+      expect(StockTake.last.stock_take_items.sole.counted_quantity.to_d).to eq(3)
+    end
+
+    it "refuses a blank or negative count" do
+      expect { count!("") }.not_to change(StockTake, :count)
+      expect { count!("-1") }.not_to change(StockTake, :count)
+      expect(response).to redirect_to(back)
+      expect(flash[:alert]).to be_present
+    end
+
+    it "refuses while a stock take is open at the branch" do
+      StockTake.create!(user: owner, location: branch, status: "in_progress")
+      expect { count!("3") }.to change(StockTake, :count).by(0)
+      expect(flash[:alert]).to eq(I18n.t("inventory.stock_takes.index.already_in_progress", locale: :ar))
+    end
+
+    it "never redirects off the site" do
+      count!("", return_to: "https://evil.example/x")
+      expect(response).to redirect_to(new_admin_inventory_stock_take_path)
+    end
+
+    it "counts on the business day: a count after midnight belongs to the day that just ended" do
+      create(:ingredient_location, location: branch, ingredient: ingredient, quantity_on_hand: 10)
+      travel_to(Time.zone.local(2026, 11, 22, 1, 30)) { count!("9", reason: "unknown") } # before the 06:00 day start
+
+      take = StockTake.last
+      expect(take.business_date).to eq(Date.new(2026, 11, 21))
+      rows = StockAdjustment.where(source: take)
+      expect(rows.on_business_days(Date.new(2026, 11, 21), Date.new(2026, 11, 21)).count).to eq(1)
+      expect(rows.on_business_days(Date.new(2026, 11, 22), Date.new(2026, 11, 22)).count).to eq(0)
+    end
   end
 
   describe "POST create" do
@@ -198,14 +288,33 @@ RSpec.describe "Admin::Inventory::StockTakes", type: :request do
       expect(item.counted_unit).to eq("liters")
       expect(item.variance.to_d).to eq(200)
     end
+
+    it "saves a reason and note per line, ignoring an unknown reason" do
+      create(:ingredient_location, location: kitchen, ingredient: ingredient, quantity_on_hand: 4)
+      take = StockTake.create!(company: company, user: owner, location: kitchen, status: "in_progress", started_at: Time.current)
+      item = take.stock_take_items.create!(ingredient: ingredient, expected_quantity: 4)
+
+      patch admin_inventory_stock_take_path(take), params: {
+        stock_take_items: { item.id => { counted_quantity: "3", counted_unit: ingredient.unit, reason: "damaged_expired", note: " box torn " } }
+      }
+      expect(item.reload.slice(:reason, :note)).to eq("reason" => "damaged_expired", "note" => "box torn")
+
+      patch admin_inventory_stock_take_path(take), params: {
+        stock_take_items: { item.id => { counted_quantity: "3", counted_unit: ingredient.unit, reason: "aliens" } }
+      }
+      expect(item.reload.reason).to eq("damaged_expired")
+
+      get admin_inventory_stock_take_path(take)
+      expect(Nokogiri::HTML(response.body).at("[data-testid=reason-select] option[selected]")["value"]).to eq("damaged_expired")
+    end
   end
 
   describe "POST complete" do
-    def build_take_with_variance
+    def build_take_with_variance(reason: "unknown")
       create(:ingredient_location, location: kitchen, ingredient: ingredient, quantity_on_hand: 0.0)
       take = StockTake.create!(company: company, user: owner, location: kitchen, status: "in_progress", started_at: Time.current)
       item = take.stock_take_items.create!(ingredient: ingredient, expected_quantity: 0)
-      item.update!(counted_quantity: 9)
+      item.update!(counted_quantity: 9, reason: reason)
       item.calculate_variance!
       item.save!
       take
@@ -224,6 +333,29 @@ RSpec.describe "Admin::Inventory::StockTakes", type: :request do
       expect(flash[:notice]).to eq(I18n.t("flash.stock_take.completing"))
     end
 
+    it "refuses to complete while a differing line has no reason" do
+      take = build_take_with_variance(reason: nil)
+
+      expect {
+        post complete_admin_inventory_stock_take_path(take)
+      }.not_to have_enqueued_job(Inventory::CompleteStockTakeJob)
+
+      expect(response).to redirect_to(admin_inventory_stock_take_path(take))
+      expect(flash[:alert]).to include(ingredient.name)
+      expect(take.reload.status).to eq("in_progress")
+
+      get admin_inventory_stock_take_path(take)
+      expect(Nokogiri::HTML(response.body).at("[data-testid=reasons-missing]")).to be_present
+    end
+
+    it "lets a failed take be retried as it stands" do
+      take = build_take_with_variance(reason: nil)
+      take.update!(status: "failed")
+      expect {
+        post complete_admin_inventory_stock_take_path(take)
+      }.to have_enqueued_job(Inventory::CompleteStockTakeJob)
+    end
+
     it "applies the variance when the job runs" do
       take = build_take_with_variance
 
@@ -239,6 +371,10 @@ RSpec.describe "Admin::Inventory::StockTakes", type: :request do
       expect(adjustment.location).to eq(kitchen)
       expect(kitchen.ingredient_stock(ingredient).quantity_on_hand.to_d).to eq(9)
       expect(ingredient.stock_batches.where(location: kitchen).sum(:quantity_remaining)).to eq(9)
+      expect(adjustment.reason_notes).to eq("Stock take ##{take.id} · #{I18n.t('inventory.stock_takes.reasons.unknown')}")
+
+      get admin_inventory_stock_take_path(take)
+      expect(Nokogiri::HTML(response.body).at("[data-testid=reason-cell]").text).to include(I18n.t("inventory.stock_takes.reasons.unknown", locale: :ar))
     end
   end
 end

@@ -43,7 +43,9 @@ class StockAdjustment < ApplicationRecord
   # Movements by business day, for comparing with sales (which are read by the
   # order's business_date): a row an order wrote (its draw-down, or the undo
   # of it) counts on that order's business day, however late the order was
-  # completed; every other row on the calendar day it was written.
+  # completed; a stock take's correction on the take's business day (a count
+  # done after midnight at closing belongs to the day that just ended); every
+  # other row on the calendar day it was written.
   scope :on_business_days, ->(from, to) { where("#{business_day_sql} BETWEEN ? AND ?", from.to_date, to.to_date) }
   scope :before_business_day, ->(date) { where("#{business_day_sql} < ?", date.to_date) }
 
@@ -51,6 +53,8 @@ class StockAdjustment < ApplicationRecord
     zone = connection.quote(Time.zone.tzinfo.identifier)
     "COALESCE((SELECT o.business_date FROM orders o WHERE stock_adjustments.source_type = 'Order' " \
       "AND o.id = stock_adjustments.source_id), " \
+      "(SELECT st.business_date FROM stock_takes st WHERE stock_adjustments.source_type = 'StockTake' " \
+      "AND st.id = stock_adjustments.source_id), " \
       "((stock_adjustments.created_at AT TIME ZONE 'UTC') AT TIME ZONE #{zone})::date)"
   end
 

@@ -38,6 +38,7 @@ module Admin
         )
         @items = sort_items(@items)
         @variance_count = @items.count { |i| i.variance.present? && !i.variance.to_d.zero? }
+        @missing_reason_count = @items.count(&:needs_reason?)
         @variance_value_cents = @items.sum { |i| i.variance_value_cents(location_cost: @unit_costs[i.ingredient_id]).to_i }
         @counted_value_cents = @items.sum { |i| i.counted_value_cents(location_cost: @unit_costs[i.ingredient_id]).to_i }
       end
@@ -102,6 +103,70 @@ module Admin
         end
       end
 
+      # One item counted on the spot (the "Count now" box on the ingredient usage
+      # report): a hand-picked take of one line, expected = the balance right
+      # now, applied at once. No approval step, by the owner's choice. The take
+      # is kept even when the count matches, so "counted and found right" is
+      # history too.
+      def quick_count
+        authorize_inventory!(:complete)
+        back = url_from(params[:return_to]) || new_admin_inventory_stock_take_path
+
+        location = Location.active.find_by(id: params[:location_id])
+        ingredient = Ingredient.active.find_by(id: params[:ingredient_id])
+        counted = parse_count(params[:counted_quantity])
+        unit = params[:counted_unit].presence || ingredient&.unit
+        reason = params[:reason].presence
+        error =
+          if location.nil? || ingredient.nil? || !ingredient.can_access_location?(location)
+            t("inventory.stock_takes.quick_count.not_countable")
+          elsif counted.nil?
+            t("inventory.stock_takes.quick_count.quantity_required")
+          elsif !ingredient.available_units.include?(unit)
+            t("inventory.stock_takes.quick_count.unit_invalid")
+          elsif reason && !StockTakeItem::REASONS.include?(reason)
+            t("inventory.stock_takes.quick_count.reason_required")
+          elsif StockTake.active.where(location: location).exists?
+            t("inventory.stock_takes.index.already_in_progress")
+          end
+        return redirect_to(back, alert: error) if error
+
+        stock_take = StockTake.transaction do
+          take = StockTake.create!(
+            user: current_user, location: location, items_hand_picked: true,
+            status: "completing", started_at: Time.current
+          )
+          on_hand = IngredientLocation.find_by(ingredient: ingredient, location: location)&.quantity_on_hand
+          item = take.stock_take_items.new(ingredient: ingredient, expected_quantity: on_hand.to_d,
+                                           counted_quantity: counted, counted_unit: unit,
+                                           reason: reason, note: params[:note].to_s.strip.presence)
+          item.calculate_variance!
+          item.reason = nil unless item.differs? # a match has nothing to explain
+          # A difference needs a reason; nothing is saved without one.
+          raise ActiveRecord::Rollback if item.needs_reason?
+
+          item.save!
+          take
+        end
+        unless stock_take
+          # Keep what was typed so the manager only has to pick the reason.
+          flash[:quick_count] = params.permit(:counted_quantity, :counted_unit, :note).to_h
+          return redirect_to(back, alert: t("inventory.stock_takes.quick_count.reason_required"))
+        end
+
+        ::Inventory::CompleteStockTakeJob.perform_now(stock_take.id, current_user.id)
+
+        stock_take.reload
+        item = stock_take.stock_take_items.first
+        if stock_take.status == "completed"
+          redirect_to back, notice: t("inventory.stock_takes.quick_count.done",
+            name: ingredient.name, expected: fmt_qty(item.expected_quantity), counted: fmt_qty(item.base_counted_quantity),
+            difference: fmt_qty(item.variance, signed: true), unit: ingredient.unit)
+        else
+          redirect_to admin_inventory_stock_take_path(stock_take), alert: t("flash.stock_take.failed_toast", location: location.name)
+        end
+      end
+
       def update
         authorize_inventory!(:update)
         unless @stock_take.status == "in_progress"
@@ -113,6 +178,7 @@ module Admin
           item = @stock_take.stock_take_items.find(id)
           item.counted_quantity = attrs[:counted_quantity]
           item.counted_unit = attrs[:counted_unit]
+          assign_reason(item, attrs)
           item.calculate_variance!
           item.save!
         end
@@ -130,8 +196,20 @@ module Admin
           item = @stock_take.stock_take_items.find(id)
           item.counted_quantity = attrs[:counted_quantity] if attrs[:counted_quantity].present?
           item.counted_unit = attrs[:counted_unit] if attrs.key?(:counted_unit)
+          assign_reason(item, attrs)
           item.calculate_variance!
           item.save!
+        end
+
+        # Every difference needs a reason before stock moves. What was typed is
+        # already saved above, so the manager only fills in the missing reasons.
+        # A failed take is retried as it stands (its rows are read-only), so
+        # only an open take is held back.
+        missing = @stock_take.status == "in_progress" ? @stock_take.lines_missing_reason : []
+        if missing.any?
+          redirect_to stock_take_path_with_sort, alert: t("inventory.stock_takes.show.reasons_missing",
+            n: missing.size, names: missing.first(5).map { |i| i.ingredient.name }.join("، "))
+          return
         end
 
         @stock_take.update!(status: "completing")
@@ -156,6 +234,28 @@ module Admin
 
       def set_stock_take
         @stock_take = StockTake.find(params[:id])
+      end
+
+      # Reason + note from a stock-take row. Only a known reason is kept; a
+      # blank select clears it.
+      def assign_reason(item, attrs)
+        if attrs.key?(:reason)
+          item.reason = attrs[:reason].presence if attrs[:reason].blank? || StockTakeItem::REASONS.include?(attrs[:reason])
+        end
+        item.note = attrs[:note].to_s.strip.presence if attrs.key?(:note)
+      end
+
+      # A typed count: Arabic-Indic digits allowed, never negative (a shelf
+      # cannot hold less than nothing). nil when blank or not a number.
+      def parse_count(raw)
+        text = raw.to_s.tr("٠١٢٣٤٥٦٧٨٩٫", "0123456789.").strip
+        value = BigDecimal(text, exception: false)
+        value if value && !value.negative?
+      end
+
+      def fmt_qty(value, signed: false)
+        text = helpers.number_with_precision(value.to_d, precision: 3, strip_insignificant_zeros: true, delimiter: ",")
+        signed && value.to_d.positive? ? "+#{text}" : text
       end
 
       def stock_take_path_with_sort

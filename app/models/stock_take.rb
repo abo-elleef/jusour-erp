@@ -39,4 +39,10 @@ class StockTake < ApplicationRecord
   def completable?
     status.in?(%w[in_progress failed])
   end
+
+  # Counted lines that differ from the system and have no reason yet. A take
+  # is not applied while any are left.
+  def lines_missing_reason
+    stock_take_items.includes(:ingredient).select(&:needs_reason?)
+  end
 end

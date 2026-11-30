@@ -1,0 +1,120 @@
+<%# Every completed count, one row per counted line (CountHistoryService). %>
+<% cell = "p-3" %>
+<% rs = "inventory.reports.count_history" %>
+<% period = t("accounting.shared.date_range_value", start: l(@start_date, format: :long), end: l(@end_date, format: :long)) %>
+<% sort_opts = { sort: @sort, direction: @direction } %>
+<% signed = ->(v) { v.to_d.positive? ? "+#{report_qty(v)}" : report_qty(v) } %>
+<div class="max-w-7xl print:max-w-none" <%= tag.attributes(data: { controller: "auto-print" }) if print_mode? %>>
+  <%= render "admin/inventory/reports/valued/header", description: t("#{rs}.description"), period: period %>
+
+  <%= render layout: "admin/inventory/reports/valued/filters",
+        locals: { dates: true, form_data: { searchable_select_options: ingredient_search_options(@ingredients || []) } } do %>
+    <% label_class = "block text-xs font-semibold text-gray-600 mb-1.5" %>
+    <div class="min-w-[16rem]"
+         data-controller="searchable-select"
+         data-searchable-select-no-results="<%= t("shared.searchable_select.no_results") %>">
+      <%= label_tag :ingredient_id, t("inventory.reports.item_card.item"), class: label_class %>
+      <%= hidden_field_tag :ingredient_id, @ingredient&.id, data: { searchable_select_target: "hidden" } %>
+      <input type="text" autocomplete="off" spellcheck="false" role="combobox"
+             aria-expanded="false" aria-autocomplete="list"
+             placeholder="<%= t("inventory.reports.item_card.all_items") %>"
+             class="<%= pos_input_class %>"
+             data-searchable-select-target="input"
+             data-action="input->searchable-select#filter focus->searchable-select#open keydown->searchable-select#keydown" />
+      <ul data-searchable-select-target="menu" role="listbox"
+          class="hidden overflow-auto rounded-xl border border-gray-200 bg-white shadow-lg py-1"></ul>
+    </div>
+    <div class="min-w-[9rem]">
+      <%= label_tag :result, t("#{rs}.result"), class: label_class %>
+      <%= select_tag :result, options_for_select(::Inventory::Reports::CountHistoryService::RESULTS.map { |r| [t("#{rs}.results.#{r}"), r] }, @result),
+            class: pos_input_class %>
+    </div>
+    <div class="min-w-[11rem]">
+      <%= label_tag :reason, t("#{rs}.reason"), class: label_class %>
+      <%= select_tag :reason,
+            options_for_select([[t("#{rs}.all_reasons"), ""]] +
+              StockTakeItem::REASONS.map { |r| [t("inventory.stock_takes.reasons.#{r}"), r] } +
+              [[t("inventory.stock_takes.reasons.not_recorded"), ::Inventory::Reports::CountHistoryService::NO_REASON]], @reason),
+            class: pos_input_class %>
+    </div>
+  <% end %>
+
+  <% totals = @totals %>
+  <% unit = @ingredient && ingredient_unit_label(@ingredient.unit) %>
+  <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6 print:gap-2 print:mb-3" data-testid="count-history-stats">
+    <%= render "admin/inventory/reports/valued/stat", label: t("#{rs}.counts"), value: totals.count,
+          hint: t("#{rs}.counts_hint", n: totals.count - totals.differ_count) %>
+    <%= render "admin/inventory/reports/valued/stat", label: t("#{rs}.with_difference"), value: totals.differ_count,
+          tone: totals.differ_count.positive? ? :warn : :neutral %>
+    <%= render "admin/inventory/reports/valued/stat", label: t("#{rs}.shortage"), tone: :bad,
+          value: format_amount(totals.deficit_cents), hint: (unit && "#{report_qty(totals.deficit_qty)} #{unit}") %>
+    <%= render "admin/inventory/reports/valued/stat", label: t("#{rs}.surplus"), tone: :good,
+          value: format_amount(totals.surplus_cents), hint: (unit && "#{report_qty(totals.surplus_qty)} #{unit}") %>
+  </div>
+
+  <section class="print-flow rounded-2xl border border-gray-200 bg-white overflow-hidden print:rounded-none">
+    <div class="px-5 py-4 border-b border-gray-100 bg-gray-50 print-hide">
+      <h2 class="text-sm font-semibold text-gray-900"><%= t("#{rs}.table_heading") %></h2>
+      <p class="text-xs text-gray-500 mt-0.5"><%= t("#{rs}.table_hint") %></p>
+    </div>
+    <% if @rows.empty? %>
+      <p class="px-5 py-10 text-center text-sm text-gray-500"><%= t("inventory.reports.shared.empty") %></p>
+    <% else %>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm min-w-[1040px] print:min-w-0 print:text-xs" data-testid="count-history">
+          <thead class="border-b border-gray-100 bg-gray-50 text-xs font-semibold text-gray-500 uppercase tracking-wide">
+            <tr>
+              <th class="<%= cell %> ps-5 text-start"><%= sort_header_link(t("#{rs}.day"), :date, **sort_opts) %></th>
+              <th class="<%= cell %> text-start"><%= sort_header_link(t("inventory.reports.shared.item"), :item, **sort_opts) %></th>
+              <% unless @location %><th class="<%= cell %> text-start"><%= t("inventory.reports.shared.location") %></th><% end %>
+              <th class="<%= cell %> text-end"><%= t("#{rs}.system") %></th>
+              <th class="<%= cell %> text-end"><%= t("#{rs}.counted") %></th>
+              <th class="<%= cell %> text-end"><%= sort_header_link(t("#{rs}.difference"), :variance, **sort_opts) %></th>
+              <th class="<%= cell %> text-end"><%= sort_header_link(t("inventory.reports.shared.value"), :value, **sort_opts) %></th>
+              <th class="<%= cell %> text-start"><%= t("#{rs}.reason") %></th>
+              <th class="<%= cell %> pe-5 text-start"><%= t("#{rs}.by") %></th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100">
+            <% @rows.each do |item| %>
+              <% take = item.stock_take %>
+              <% variance = item.variance.to_d %>
+              <% tone = variance.negative? ? "text-red-700" : (variance.positive? ? "text-green-700" : "text-gray-500") %>
+              <tr class="hover:bg-gray-50 <%= 'bg-amber-50/30' if variance.nonzero? && item.reason.blank? %>" data-testid="count-history-row">
+                <td class="<%= cell %> ps-5 whitespace-nowrap tabular-nums">
+                  <%= link_to l(item.count_day.to_date), admin_inventory_stock_take_path(take), class: "font-medium text-amber-700 hover:underline" %>
+                  <% if take.completed_at %><span class="block text-xs text-gray-400"><%= l(take.completed_at, format: :short) %></span><% end %>
+                </td>
+                <td class="<%= cell %>">
+                  <%= link_to item.ingredient.name, admin_inventory_ingredient_path(item.ingredient), class: "text-gray-900 hover:text-amber-700 hover:underline" %>
+                </td>
+                <% unless @location %>
+                  <td class="<%= cell %> text-gray-600">
+                    <%= take.location ? link_to(take.location.name, admin_location_path(take.location), class: "hover:text-gray-900 hover:underline") : t("accounting.shared.em_dash") %>
+                  </td>
+                <% end %>
+                <td class="<%= cell %> text-end tabular-nums text-gray-600"><%= report_qty(item.expected_quantity) %></td>
+                <td class="<%= cell %> text-end tabular-nums">
+                  <%= report_qty(item.base_counted_quantity) %>
+                  <span class="text-xs text-gray-400"><%= ingredient_unit_label(item.ingredient.unit) %></span>
+                </td>
+                <td class="<%= cell %> text-end tabular-nums font-semibold <%= tone %>"><%= signed.call(variance) %></td>
+                <td class="<%= cell %> text-end tabular-nums <%= tone %>"><%= format_amount(item.value_cents.to_i) %></td>
+                <td class="<%= cell %> max-w-[16rem]" data-testid="count-history-reason">
+                  <% if item.reason.present? %>
+                    <span class="font-medium text-gray-800"><%= item.reason_label %></span>
+                  <% elsif variance.nonzero? %>
+                    <span class="text-gray-400"><%= t("inventory.stock_takes.reasons.not_recorded") %></span>
+                  <% end %>
+                  <% if item.note.present? %><span class="block text-xs text-gray-500"><%= item.note %></span><% end %>
+                </td>
+                <td class="<%= cell %> pe-5 text-gray-600 whitespace-nowrap"><%= take.user&.name %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+      <% if @pagy %><div class="print-hide"><%= render "admin/accounting/pagination", pagy: @pagy %></div><% end %>
+    <% end %>
+  </section>
+</div>
