@@ -2599,6 +2599,7 @@ en:
         not_recorded: "No reason recorded"
       quick_count:
         reason_required: "The count differs from the system: pick a reason, then save again."
+        large_count: "Found %{counted} %{unit}, far above the system balance of %{expected} %{unit}. Check the unit, then tick the box and save again."
         not_countable: "This item cannot be counted at this branch."
         quantity_required: "Type the quantity you found (0 or more)."
         unit_invalid: "Pick one of this item's units."
@@ -2665,6 +2666,11 @@ en:
         note_placeholder: "Note (optional)"
         reasons_missing: "Pick a reason for every line that differs before completing (%{names})."
         reasons_missing_hint: "Lines that differ without a reason: %{n}. Pick a reason, save, then complete."
+        large_count_hint: "%{times}× the system balance (%{expected}): check the unit"
+        large_counts: "%{n} line(s) counted far above the system balance (%{names}). Check the unit, then tick the box to complete."
+        large_counts_heading: "%{n} line(s) counted far above the system balance: check the unit before completing"
+        large_counts_system: "system had"
+        large_counts_confirm: "I checked these counts and units; they are right"
         back_to_list: "← Stock takes"
         title: "Stock take"
         supplier_filter: "Vendor filter: %{name}"
@@ -7126,6 +7132,7 @@ en:
         difference_none: "matches"
         quick_count:
           history: "Count history"
+          large_count_confirm: "The count and unit are right; save it"
           reason: "Reason (if different)"
           reason_blank: "— Pick —"
           title: "Count now"
