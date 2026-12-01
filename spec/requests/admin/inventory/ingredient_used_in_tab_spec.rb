@@ -49,7 +49,9 @@ RSpec.describe "Ingredient Used in tab", type: :request do
     get admin_inventory_ingredient_path(sauce, tab: "recipes"), headers: frame
 
     tab = Nokogiri::HTML(response.body).at_css("turbo-frame#ingredient_tab")
-    # The tab nav links are the only interactive elements besides the name links.
+    # The tab nav (links + copy-link buttons) is shared by every tab; check the
+    # tab's own content only.
+    tab.at_css("nav").remove
     expect(tab.css("form, button, input, select, details")).to be_empty
     expect(tab.css("a").map { |a| a["href"] }).to include(admin_menu_item_path(burger))
   end

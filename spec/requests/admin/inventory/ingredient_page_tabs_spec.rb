@@ -55,6 +55,49 @@ RSpec.describe "Ingredient page tabs", type: :request do
     end
   end
 
+  describe "stat cards (on hand, cost, stock value)" do
+    let(:card_label) { I18n.t("inventory.ingredients.show.stock_value") }
+
+    it "shows them on the Overview tab, on the full page and in the frame" do
+      get admin_inventory_ingredient_path(ingredient)
+      expect(response.body).to include(card_label)
+
+      get admin_inventory_ingredient_path(ingredient), headers: frame
+      expect(response.body).to include(card_label)
+    end
+
+    it "leaves them off every other tab" do
+      get admin_inventory_ingredient_path(ingredient, tab: "purchases")
+      expect(response.body).not_to include(card_label)
+
+      get admin_inventory_ingredient_path(ingredient, tab: "purchases"), headers: frame
+      expect(response.body).not_to include(card_label)
+    end
+  end
+
+  describe "copy-link icon on each tab" do
+    let(:share_urls) do
+      Nokogiri::HTML(response.body).css("nav [data-controller=clipboard]").to_h do |node|
+        [node.at_css("a").text.squish[/\A\D+/].strip, node["data-clipboard-text-value"]]
+      end
+    end
+
+    it "copies the current view, filters included, for the active tab and a clean link for the others" do
+      get admin_inventory_ingredient_path(ingredient, tab: "purchases", supplier_id: "abc", sort: "total", dir: "asc"),
+        headers: frame
+
+      purchases = share_urls.fetch(I18n.t("inventory.ingredients.show.tabs.purchases"))
+      expect(Rack::Utils.parse_query(URI(purchases).query))
+        .to eq("tab" => "purchases", "supplier_id" => "abc", "sort" => "total", "dir" => "asc")
+      expect(purchases).to start_with("http")
+
+      expect(share_urls.fetch(I18n.t("inventory.ingredients.show.tabs.batches")))
+        .to eq(admin_inventory_ingredient_url(ingredient, tab: "batches"))
+      expect(share_urls.fetch(I18n.t("inventory.ingredients.show.tabs.overview")))
+        .to eq(admin_inventory_ingredient_url(ingredient))
+    end
+  end
+
   it "falls back to overview for an unknown tab" do
     get admin_inventory_ingredient_path(ingredient, tab: "nope"), headers: frame
 

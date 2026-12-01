@@ -1,17 +1,42 @@
 <%# Tab links live inside the frame, so a click swaps only the frame and the
     scroll position stays put (the frame's own target is _top, so every
     other link inside it leaves the page normally). Each tab starts clean: params set by one tab
-    (chart filters) are not carried across. %>
+    (chart filters) are not carried across.
+
+    Hovering a tab shows a copy-link icon (user's request 2026-12-01): on the
+    active tab it copies the URL as it is now — tab, filters, sort and page —
+    so anyone with access opens the same view; on another tab, that tab's own
+    link. In a frame request request.original_url is the frame's URL, which
+    is the URL the page advanced to. %>
+<% frame_id = Admin::Inventory::IngredientsController::TAB_FRAME %>
 <nav class="flex gap-1 overflow-x-auto border-b border-gray-200" aria-label="<%= t("inventory.ingredients.show.tabs.label") %>">
   <% Admin::Inventory::IngredientsController::TABS.each_with_index do |name, index| %>
-    <%= link_to admin_inventory_ingredient_path(ingredient, (index.zero? ? {} : { tab: name })),
-          class: admin_section_tab_class(name == active_tab),
-          data: { turbo_frame: Admin::Inventory::IngredientsController::TAB_FRAME },
-          aria: { current: (name == active_tab ? "page" : nil) } do %>
-      <%= t("inventory.ingredients.show.tabs.#{name}") %>
-      <% if (count = @tab_counts[name]) %>
-        <span class="ms-1.5 text-xs tabular-nums <%= count.zero? ? "text-gray-300" : "text-gray-400" %>"><%= count %></span>
+    <% active = name == active_tab %>
+    <% tab_params = index.zero? ? {} : { tab: name } %>
+    <% share_url = active ? request.original_url : admin_inventory_ingredient_url(ingredient, tab_params) %>
+    <div class="group relative inline-flex items-center" data-controller="clipboard"
+         data-clipboard-text-value="<%= share_url %>"
+         data-clipboard-copied-label-value="<%= t("inventory.ingredients.show.tabs.copied") %>">
+      <%= link_to admin_inventory_ingredient_path(ingredient, tab_params),
+            class: "#{admin_section_tab_class(active)} pe-8",
+            data: { turbo_frame: frame_id },
+            aria: { current: (active ? "page" : nil) } do %>
+        <%= t("inventory.ingredients.show.tabs.#{name}") %>
+        <% if (count = @tab_counts[name]) %>
+          <span class="ms-1.5 text-xs tabular-nums <%= count.zero? ? "text-gray-300" : "text-gray-400" %>"><%= count %></span>
+        <% end %>
       <% end %>
-    <% end %>
+      <button type="button" data-action="clipboard#copy"
+              class="absolute end-1.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-gray-400 hover:text-amber-700 hover:bg-gray-100
+                     opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity"
+              title="<%= t("inventory.ingredients.show.tabs.copy_link") %>"
+              aria-label="<%= t("inventory.ingredients.show.tabs.copy_link") %>">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 0 1 1.242 7.244l-4.5 4.5a4.5 4.5 0 0 1-6.364-6.364l1.757-1.757m13.35-.622 1.757-1.757a4.5 4.5 0 0 0-6.364-6.364l-4.5 4.5a4.5 4.5 0 0 0 1.242 7.244"/>
+        </svg>
+      </button>
+      <span data-clipboard-target="feedback" role="status"
+            class="hidden absolute inset-x-1 top-1/2 -translate-y-1/2 z-10 whitespace-nowrap rounded-lg bg-gray-900 px-2 py-1 text-center text-xs font-medium text-white pointer-events-none"></span>
+    </div>
   <% end %>
 </nav>
