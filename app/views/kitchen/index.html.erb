@@ -13,8 +13,8 @@
         <% OrderItem.in_menu_order(order.order_items).each do |item| %>
           <li>
             <span class="font-bold"><%= item.quantity %>×</span> <%= item.display_name %>
-            <% item.order_item_modifiers.each do |m| %>
-              <span class="text-gray-400 text-sm block">— <%= m.name %></span>
+            <% item.modifier_labels.each do |label| %>
+              <span class="text-gray-400 text-sm block">— <%= label %></span>
             <% end %>
             <% if item.notes.present? %>
               <p class="text-yellow-400 font-bold text-lg"><%= item.notes %></p>

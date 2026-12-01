@@ -126,6 +126,7 @@ en:
         required_choice: "a required choice is missing"
         single_choice: "only one choice allowed"
         too_many_choices: "too many choices picked"
+        split_count: "the pieces don't add up"
         bad_quantity: "quantity too large"
       errors:
         generic: "Something went wrong. Please try again or call the branch."
@@ -4413,6 +4414,12 @@ en:
       add_to_order: "Add to order"
       kitchen_notes: "Kitchen notes"
       choose_required: "Choose an option for %{group}."
+      split_total: "%{count} pieces"
+      split_all: "All %{option}"
+      split_half: "Half and half"
+      split_done: "✓ Complete"
+      split_left: "%{count} left to place"
+      split_incomplete: "%{group}: place all %{count} pieces first."
       up_to: "up to %{count}"
       remove: "Remove"
       online_only_hint: "Needs internet"
@@ -4523,9 +4530,19 @@ en:
       send_to_kitchen_bar: "Send to kitchen / bar"
       note_prefix: "Note:"
     modifier:
+      split_total:
+        one: "%{count} piece"
+        other: "%{count} pieces"
+      split_all: "All %{option}"
+      split_half: "Half and half"
+      split_less: "One less %{option}"
+      split_more: "One more %{option}"
+      split_done: "✓ Complete"
+      split_left: "%{count} left to place"
       add_to_order: "Add to order"
       kitchen_notes: "Kitchen notes (optional)"
       quantity: "Quantity"
+      split_mismatch: "%{group}: the pieces must add up to the meal's count."
       up_to: "up to %{count}"
       required: "required"
     collect_payment:
@@ -4711,6 +4728,11 @@ en:
       list_heading: "All groups"
       required: "Required"
       multi_select: "Multi-select"
+      split: "Split by count"
+      split_label: "Split the pieces across the options"
+      split_hint: "Instead of one choice, the cashier enters how many pieces get each option (12 pieces: 4 hot + 8 cold). Each option's recipe is for one piece; set each item's piece count where the group is attached."
+      split_count_label: "Pieces to split"
+      split_count_aria: "Pieces to split for %{group}"
       required_label: "Required choice"
       required_hint: "Customer must pick one option on POS (radio buttons)."
       multi_select_label: "Allow multiple"
@@ -5262,6 +5284,11 @@ en:
         no_option_groups: "No option groups."
         edit_recipe: "Edit recipe"
         option_effects:
+          split:
+            one: "Split · %{count} piece"
+            other: "Split · %{count} pieces"
+          split_hint: "The cashier spreads the %{count} pieces across these options. Each option's ingredients are for one piece; the cost is the item with every piece on that option."
+          per_piece: "per piece"
           single: "One choice"
           multi: "Several choices"
           hint: "What each option adds (+) or removes (−) on top of the recipe above"
@@ -8385,6 +8412,7 @@ en:
           attributes:
             recipe_matrix:
               single_choice_only: "can only be ticked for a single-choice group"
+              split_group: "cannot be ticked for a split group (its options are counted per piece)"
         ticket:
           attributes:
             images: &ticket_image_errors
@@ -8753,6 +8781,8 @@ en:
         one: "Staff member"
         other: "Staff members"
     attributes:
+      menu_item_modifier_group:
+        split_count: "Pieces to split"
       ticket:
         customer: "Customer"
         opened_by: "Opened by"

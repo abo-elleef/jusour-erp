@@ -5,7 +5,7 @@ module Accounting
     ORDER_ITEM_LINE_REVENUE = <<~SQL.squish.freeze
       (order_items.quantity * order_items.unit_price_cents) +
       (order_items.quantity * COALESCE(
-        (SELECT SUM(order_item_modifiers.price_adjustment_cents)
+        (SELECT SUM(order_item_modifiers.price_adjustment_cents * order_item_modifiers.quantity)
          FROM order_item_modifiers
          WHERE order_item_modifiers.order_item_id = order_items.id), 0))
     SQL

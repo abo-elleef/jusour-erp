@@ -123,6 +123,7 @@ ar:
         unavailable: "لم يعد متاحاً"
         required_choice: "ينقصه اختيار مطلوب"
         single_choice: "مسموح باختيار واحد فقط"
+        split_count: "عدد القطع غير مكتمل"
         too_many_choices: "تم اختيار عدد أكبر من المسموح"
         bad_quantity: "الكمية كبيرة جداً"
       errors:
@@ -4527,6 +4528,12 @@ ar:
       add_to_order: "إضافة للطلب"
       kitchen_notes: "ملاحظات المطبخ"
       choose_required: "اختر خياراً لـ %{group}."
+      split_total: "%{count} قطعة"
+      split_all: "الكل %{option}"
+      split_half: "نص ونص"
+      split_done: "✓ مكتمل"
+      split_left: "باقي %{count} للتوزيع"
+      split_incomplete: "%{group}: وزّع الـ %{count} قطعة كلها أولاً."
       up_to: "حتى %{count}"
       remove: "حذف"
       online_only_hint: "يحتاج إنترنت"
@@ -4641,9 +4648,23 @@ ar:
       send_to_kitchen_bar: "إرسال للمطبخ / البار"
       note_prefix: "ملاحظة:"
     modifier:
+      split_total:
+        zero: "%{count} قطعة"
+        one: "قطعة واحدة"
+        two: "قطعتان"
+        few: "%{count} قطع"
+        many: "%{count} قطعة"
+        other: "%{count} قطعة"
+      split_all: "الكل %{option}"
+      split_half: "نص ونص"
+      split_less: "%{option} أقل واحدة"
+      split_more: "%{option} أكثر واحدة"
+      split_done: "✓ مكتمل"
+      split_left: "باقي %{count} للتوزيع"
       add_to_order: "إضافة للطلب"
       kitchen_notes: "ملاحظات المطبخ (اختياري)"
       quantity: "الكمية"
+      split_mismatch: "%{group}: لازم مجموع القطع يساوي عدد قطع الوجبة."
       up_to: "حتى %{count}"
       required: "مطلوب"
     collect_payment:
@@ -4839,6 +4860,11 @@ ar:
       list_heading: "كل المجموعات"
       required: "إلزامي"
       multi_select: "متعدد الاختيار"
+      split: "توزيع بالعدد"
+      split_label: "توزيع القطع على الاختيارات"
+      split_hint: "بدل اختيار واحد، يكتب الكاشير عدد القطع لكل اختيار (12 قطعة: 4 حار + 8 بارد). وصفة كل اختيار للقطعة الواحدة، وعدد قطع كل صنف يُحدَّد عند ربط المجموعة بالصنف."
+      split_count_label: "عدد القطع للتوزيع"
+      split_count_aria: "عدد القطع للتوزيع في %{group}"
       required_label: "اختيار إلزامي"
       required_hint: "يجب على العميل اختيار خيار واحد على نقطة البيع (أزرار اختيار)."
       multi_select_label: "السماح بعدة خيارات"
@@ -5390,6 +5416,15 @@ ar:
         no_option_groups: "لا توجد مجموعات معدّلات."
         edit_recipe: "تعديل الوصفة"
         option_effects:
+          split:
+            zero: "توزيع · %{count} قطعة"
+            one: "توزيع · قطعة واحدة"
+            two: "توزيع · قطعتان"
+            few: "توزيع · %{count} قطع"
+            many: "توزيع · %{count} قطعة"
+            other: "توزيع · %{count} قطعة"
+          split_hint: "الكاشير يوزّع الـ %{count} قطعة على هذه الاختيارات. مكونات كل اختيار للقطعة الواحدة، والتكلفة هي الصنف لو كل القطع على هذا الاختيار."
+          per_piece: "لكل قطعة"
           single: "اختيار واحد"
           multi: "أكثر من اختيار"
           hint: "ما يضيفه (+) أو يخصمه (−) كل اختيار فوق الوصفة أعلاه"
@@ -8577,6 +8612,7 @@ ar:
           attributes:
             recipe_matrix:
               single_choice_only: "يمكن اختيارها فقط لمجموعة اختيار واحد"
+              split_group: "لا يمكن اختيارها لمجموعة توزيع (اختياراتها تُحسب بالقطعة)"
         ticket:
           attributes:
             subject:
@@ -8945,6 +8981,8 @@ ar:
         one: "موظف"
         other: "موظفون"
     attributes:
+      menu_item_modifier_group:
+        split_count: "عدد القطع للتوزيع"
       ticket:
         customer: "العميل"
         opened_by: "من فتح التذكرة"

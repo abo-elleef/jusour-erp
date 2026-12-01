@@ -1,17 +1,27 @@
-<%# locals: groups, base_cost_cents %>
+<%# locals: attachments, base_cost_cents %>
 <%# Every variation of the item in one place: per option group, what each
     option adds (+) or removes (−) on top of the recipe above, and the full
-    cost of one item with that option (base + option). Read-only. %>
-<% groups.each do |group| %>
+    cost of one item with that option (base + option). Read-only.
+    A split group's options are per piece: the cost shown is the item with
+    all its pieces on that option. %>
+<% attachments.each do |attachment| %>
+  <% group = attachment.modifier_group %>
+  <% pieces = attachment.split? ? attachment.split_count.to_i : nil %>
   <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden mt-6">
     <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80">
       <h2 class="text-sm font-semibold text-gray-900">
         <%= group.name %>
         <span class="ms-2 text-[11px] font-semibold px-2 py-0.5 rounded-full border border-gray-200 bg-white text-gray-600">
-          <%= t(group.multi_select ? "admin.menu_items.show.option_effects.multi" : "admin.menu_items.show.option_effects.single") %>
+          <% if pieces %>
+            <%= t("admin.menu_items.show.option_effects.split", count: pieces) %>
+          <% else %>
+            <%= t(group.multi_select ? "admin.menu_items.show.option_effects.multi" : "admin.menu_items.show.option_effects.single") %>
+          <% end %>
         </span>
       </h2>
-      <p class="text-xs text-gray-500 mt-0.5"><%= t("admin.menu_items.show.option_effects.hint") %></p>
+      <p class="text-xs text-gray-500 mt-0.5">
+        <%= t(pieces ? "admin.menu_items.show.option_effects.split_hint" : "admin.menu_items.show.option_effects.hint", count: pieces) %>
+      </p>
     </div>
     <% if group.modifiers.empty? %>
       <p class="px-5 py-6 text-sm text-gray-500"><%= t("admin.menu_items.show.option_effects.no_options") %></p>
@@ -29,7 +39,7 @@
         <tbody class="divide-y divide-gray-100">
           <% group.modifiers.each do |modifier| %>
             <% lines = modifier.modifier_recipes.sort_by { |r| r.ingredient.name } %>
-            <% delta_cents = lines.sum { |r| (r.base_quantity * r.ingredient.cost_per_unit_cents).round } %>
+            <% delta_cents = lines.sum { |r| (r.base_quantity * r.ingredient.cost_per_unit_cents).round } * (pieces || 1) %>
             <tr class="align-top">
               <td class="p-3 ps-5 font-semibold text-gray-900"><%= modifier.name %></td>
               <td class="p-3">
@@ -44,6 +54,9 @@
                         </span>
                         <%= link_to r.ingredient.name, admin_inventory_ingredient_path(r.ingredient),
                               class: "text-amber-700 hover:text-amber-800", data: { turbo_frame: "_top" } %>
+                        <% if pieces %>
+                          <span class="text-xs text-gray-500"><%= t("admin.menu_items.show.option_effects.per_piece") %></span>
+                        <% end %>
                       </li>
                     <% end %>
                   </ul>

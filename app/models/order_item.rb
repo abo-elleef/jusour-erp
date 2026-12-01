@@ -57,13 +57,31 @@ class OrderItem < ApplicationRecord
   end
 
   # Same number either way: when the modifiers are already loaded (the totals
-  # preload them), add them up in Ruby instead of one SQL sum per line.
+  # preload them), add them up in Ruby instead of one SQL sum per line. A split
+  # choice (4 hot of 12) carries its price once per piece.
   def modifier_total_cents
     if order_item_modifiers.loaded?
-      order_item_modifiers.sum(&:price_adjustment_cents)
+      order_item_modifiers.sum { |m| m.price_adjustment_cents * m.quantity }
     else
-      order_item_modifiers.sum(:price_adjustment_cents)
+      order_item_modifiers.sum("price_adjustment_cents * quantity")
     end
+  end
+
+  # The chosen options as people read them (cart, order pages, receipt,
+  # kitchen tickets). On a split line every choice shows its count —
+  # "حار ×4", "بارد ×8" — so a lone "بارد" never reads as "the rest"; a line
+  # with no split reads as before.
+  def modifier_labels
+    counted = order_item_modifiers.any? { |choice| choice.quantity > 1 }
+    order_item_modifiers.map { |choice| counted ? "#{choice.name} ×#{choice.quantity}" : choice.name }
+  end
+
+  # The chosen options as stock deduction reads them: each one once per piece
+  # it got, so a split choice of 4 hot + 8 cold deducts 4 and 8 pieces. Every
+  # other choice has quantity 1 and appears once. The SQL readers
+  # (Inventory::ConsumptionByCombo, IngredientUsageService) expand the same way.
+  def consumption_modifiers
+    order_item_modifiers.flat_map { |choice| Array.new(choice.quantity) { choice.modifier } }
   end
 
   def tax_category

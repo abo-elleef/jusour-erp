@@ -97,8 +97,8 @@
               <span><%= item.quantity %>× <%= item.display_name %></span>
               <span class="tabular-nums shrink-0"><%= format_money(item.line_total_cents) %></span>
             </div>
-            <% item.order_item_modifiers.each do |mod| %>
-              <p class="text-xs text-gray-500 mt-0.5">+ <%= mod.name %></p>
+            <% item.modifier_labels.each do |label| %>
+              <p class="text-xs text-gray-500 mt-0.5">+ <%= label %></p>
             <% end %>
             <% if item.notes.present? %>
               <p class="text-xs text-amber-700 bg-amber-50 rounded-lg px-2 py-1 mt-1.5 italic"><%= item.notes %></p>

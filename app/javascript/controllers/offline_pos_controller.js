@@ -1,6 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 import { allOrders, deleteMeta, deviceCode, getMeta, getOrder, nextCounter, putOrder } from "utils/offline_db"
-import { computeTotals, formatMoney, lineTotal, parseAmountToCents } from "utils/offline_totals"
+import { computeTotals, formatMoney, lineTotal, modifierLabels, parseAmountToCents } from "utils/offline_totals"
 import { groupShowsPrices } from "utils/modifier_pricing"
 import { buildProductionTicket, buildReceipt, toBase64, widthCharsFor } from "utils/escpos_canvas"
 import { isReachable, syncQueuedOrders } from "utils/offline_sync"
@@ -364,7 +364,7 @@ export default class extends Controller {
   }
 
   lineHtml(line) {
-    const mods = (line.modifiers || []).map((m) => `<p class="text-xs text-gray-500">+ ${esc(m.name)}</p>`).join("")
+    const mods = modifierLabels(line.modifiers).map((label) => `<p class="text-xs text-gray-500">+ ${esc(label)}</p>`).join("")
     const note = line.notes ? `<p class="text-xs text-gray-500 italic">${esc(line.notes)}</p>` : ""
     const promo = line.promo_discount_cents ? `<p class="text-xs text-rose-700">${esc(line.promo_label || "")}</p>` : ""
     const round = "w-9 h-9 rounded-full border border-gray-200 bg-white text-lg leading-none hover:bg-gray-50"
@@ -420,6 +420,7 @@ export default class extends Controller {
 
     const groups = item.modifier_groups
       .map((group) => {
+        if (group.split_count) return this.splitGroupHtml(group)
         const showsPrices = groupShowsPrices(group, config.promos)
         const options = group.modifiers
           .map((m) => {
@@ -439,7 +440,7 @@ export default class extends Controller {
       .join("")
 
     return `
-      <div data-controller="modifier-pricing" data-modifier-pricing-config-value="${esc(JSON.stringify(config))}" data-action="change->modifier-pricing#refresh">
+      <div data-controller="modifier-pricing split-choice" data-modifier-pricing-config-value="${esc(JSON.stringify(config))}" data-action="change->modifier-pricing#refresh">
         <h3 class="text-xl font-bold tracking-tight">${esc(item.name)}</h3>
         <p class="mt-1 mb-4 flex items-baseline gap-2 tabular-nums" data-modifier-pricing-target="total"></p>
         ${groups}
@@ -450,6 +451,39 @@ export default class extends Controller {
           <button type="button" data-act="close-modal" class="flex-1 ${BTN_PLAIN}">${esc(this.t("cancel"))}</button>
         </div>
       </div>`
+  }
+
+  // A split group: the cashier spreads the meal's pieces across the options
+  // (4 hot + 8 cold of 12). Same markup and split-choice controller as the
+  // online till (pos/_split_choice_group): with two options, typing one fills
+  // the other with the rest.
+  splitGroupHtml(group) {
+    const button = "text-xs font-semibold text-amber-800 px-3 py-1.5 rounded-xl border border-amber-200 hover:bg-amber-50"
+    const step = "h-10 w-10 rounded-xl border border-gray-200 text-lg font-bold text-gray-700 hover:bg-gray-50"
+    const rows = group.modifiers
+      .map((m) => {
+        const id = `offline_split_${m.id}`
+        return `
+          <div class="flex items-center gap-3 min-h-12 px-3 rounded-xl bg-white border border-gray-200">
+            <label for="${esc(id)}" class="flex-1 text-sm font-medium">${esc(m.name)}</label>
+            <button type="button" class="${step}" data-action="split-choice#step" data-split-for="${esc(id)}" data-delta="-1">−</button>
+            <span class="w-20 shrink-0"><input type="text" id="${esc(id)}" inputmode="numeric" autocomplete="off" placeholder="0" data-split-count data-split-group="${esc(group.id)}" data-modifier="${esc(m.id)}" class="${INPUT} text-center text-lg font-bold tabular-nums" data-controller="arabic-numerals" data-action="input->arabic-numerals#normalize input->split-choice#type"></span>
+            <button type="button" class="${step}" data-action="split-choice#step" data-split-for="${esc(id)}" data-delta="1">+</button>
+          </div>`
+      })
+      .join("")
+    const quick = group.modifiers
+      .map((m) => `<button type="button" class="${button}" data-action="split-choice#all" data-split-for="offline_split_${esc(m.id)}">${esc(this.t("split_all", { option: m.name }))}</button>`)
+      .join("")
+    const half = group.modifiers.length === 2 ? `<button type="button" class="${button}" data-action="split-choice#half">${esc(this.t("split_half"))}</button>` : ""
+    return `
+      <fieldset class="mb-4 rounded-2xl border border-gray-200 bg-gray-50/80 p-3 space-y-2 data-[split-invalid=true]:border-red-400 data-[split-invalid=true]:bg-red-50" data-split-choice-target="group" data-split-total="${group.split_count}">
+        <legend class="text-sm font-semibold px-1">${esc(group.name)} <span class="text-xs font-medium text-gray-500">(${esc(this.t("split_total", { count: group.split_count }))})</span></legend>
+        ${rows}
+        <div class="flex flex-wrap items-center gap-2 pt-1">${quick}${half}
+          <span class="ms-auto text-xs font-semibold text-gray-600 tabular-nums" role="status" data-split-status data-done-text="${esc(this.t("split_done"))}" data-left-text="${esc(this.labelsValue.split_left || "")}"></span>
+        </div>
+      </fieldset>`
   }
 
   // The same methods as the online payment popup (pos/_payment_modal): cash,
@@ -698,10 +732,14 @@ export default class extends Controller {
     const item = items.find((candidate) => candidate.id === row.menu_item_id)
     if (!item) return null
     const choices = item.modifier_groups.flatMap((group) => group.modifiers)
+    const counts = row.modifier_quantities || {}
     const modifiers = (row.modifier_ids || [])
       .map((id) => choices.find((modifier) => modifier.id === id))
       .filter(Boolean)
-      .map((modifier) => ({ id: modifier.id, name: modifier.name, price_adjustment_cents: modifier.price_adjustment_cents }))
+      .map((modifier) => ({
+        id: modifier.id, name: modifier.name, price_adjustment_cents: modifier.price_adjustment_cents,
+        quantity: counts[modifier.id] || 1
+      }))
     const promo = this.promoFor(item, modifiers)
     return {
       uid: uuid(), menu_item_id: item.id, combo_id: null, name: item.name, quantity,
@@ -876,6 +914,24 @@ export default class extends Controller {
     const picked = []
 
     for (const group of item.modifier_groups) {
+      if (group.split_count) {
+        // Every piece placed, or nothing is added: the same rule as the online
+        // till and Orders::ResolveLine, since stock comes off these counts.
+        const inputs = [...modal.querySelectorAll(`[data-split-group='${group.id}']`)]
+        const counts = inputs.map((input) => [input.dataset.modifier, Number.parseInt(input.value, 10) || 0])
+        if (counts.reduce((sum, [, n]) => sum + n, 0) !== group.split_count) {
+          error.textContent = this.t("split_incomplete", { group: group.name, count: group.split_count })
+          error.classList.remove("hidden")
+          inputs[0]?.closest("fieldset")?.setAttribute("data-split-invalid", "true")
+          inputs[0]?.focus()
+          return
+        }
+        counts.filter(([, n]) => n > 0).forEach(([id, n]) => {
+          const modifier = group.modifiers.find((candidate) => candidate.id === id)
+          if (modifier) picked.push({ id: modifier.id, name: modifier.name, price_adjustment_cents: modifier.price_adjustment_cents, quantity: n })
+        })
+        continue
+      }
       const checked = [...modal.querySelectorAll(`[data-group='${group.id}']:checked`)]
       if (group.required && checked.length === 0) {
         error.textContent = this.t("choose_required", { group: group.name })

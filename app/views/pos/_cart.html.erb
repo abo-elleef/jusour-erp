@@ -29,9 +29,9 @@
         </div>
         <% if item.order_item_modifiers.any? %>
           <ul class="mt-1 space-y-0.5">
-            <% item.order_item_modifiers.each do |mod| %>
+            <% item.order_item_modifiers.zip(item.modifier_labels).each do |mod, label| %>
               <li class="text-xs text-stone-500">
-                + <%= mod.name %><% if mod.price_adjustment_cents != 0 %> · <%= format_money(mod.price_adjustment_cents) %><% end %>
+                + <%= label %><% if mod.price_adjustment_cents != 0 %> · <%= format_money(mod.price_adjustment_cents * mod.quantity) %><% end %>
               </li>
             <% end %>
           </ul>

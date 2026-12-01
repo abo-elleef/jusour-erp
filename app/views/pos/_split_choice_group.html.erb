@@ -1,0 +1,46 @@
+<%# locals: group, total %>
+<%# A split group in the add popup: the cashier spreads the meal's pieces
+    across the options — one count per option, the other filled in with the
+    rest when there are two. split_choice_controller.js keeps the counts in
+    range and stops Add until they make up the total. The count fields carry
+    data-modifier-option so the popup's Enter / Tab flow treats the group like
+    any other (pos_quick_add_controller.js). %>
+<% options = group.available_modifiers %>
+<fieldset class="mb-4 rounded-2xl border border-gray-200 bg-gray-50/80 p-3 space-y-2 data-[split-invalid=true]:border-red-400 data-[split-invalid=true]:bg-red-50"
+          data-split-choice-target="group" data-split-total="<%= total %>">
+  <legend class="text-sm font-semibold text-gray-900 px-1">
+    <%= group.name %>
+    <span class="text-xs font-medium text-gray-500">(<%= t("pos.modifier.split_total", count: total) %>)</span>
+  </legend>
+  <% options.each do |mod| %>
+    <div class="flex items-center gap-3 min-h-12 px-3 rounded-xl bg-white border border-gray-200">
+      <label for="split_<%= mod.id %>" class="flex-1 text-sm font-medium text-gray-900"><%= mod.name %></label>
+      <button type="button" class="h-10 w-10 rounded-xl border border-gray-200 text-lg font-bold text-gray-700 hover:bg-gray-50"
+              aria-label="<%= t("pos.modifier.split_less", option: mod.name) %>"
+              data-action="split-choice#step" data-split-for="split_<%= mod.id %>" data-delta="-1">−</button>
+      <%# The shared input class is full width; the box keeps the count short. %>
+      <span class="w-20 shrink-0">
+      <%= text_field_tag "split_quantities[#{mod.id}]", nil, id: "split_#{mod.id}",
+            inputmode: "numeric", autocomplete: "off", placeholder: "0",
+            class: "#{pos_input_class} text-center text-lg font-bold tabular-nums",
+            data: { split_count: true, modifier_option: true, controller: "arabic-numerals",
+                    action: "input->arabic-numerals#normalize input->split-choice#type focus->arabic-numerals#select" } %>
+      </span>
+      <button type="button" class="h-10 w-10 rounded-xl border border-gray-200 text-lg font-bold text-gray-700 hover:bg-gray-50"
+              aria-label="<%= t("pos.modifier.split_more", option: mod.name) %>"
+              data-action="split-choice#step" data-split-for="split_<%= mod.id %>" data-delta="1">+</button>
+    </div>
+  <% end %>
+  <div class="flex flex-wrap items-center gap-2 pt-1">
+    <% options.each do |mod| %>
+      <button type="button" class="text-xs font-semibold text-amber-800 px-3 py-1.5 rounded-xl border border-amber-200 hover:bg-amber-50"
+              data-action="split-choice#all" data-split-for="split_<%= mod.id %>"><%= t("pos.modifier.split_all", option: mod.name) %></button>
+    <% end %>
+    <% if options.size == 2 %>
+      <button type="button" class="text-xs font-semibold text-amber-800 px-3 py-1.5 rounded-xl border border-amber-200 hover:bg-amber-50"
+              data-action="split-choice#half"><%= t("pos.modifier.split_half") %></button>
+    <% end %>
+    <span class="ms-auto text-xs font-semibold text-gray-600 tabular-nums" role="status" data-split-status
+          data-done-text="<%= t("pos.modifier.split_done") %>" data-left-text="<%= t("pos.modifier.split_left") %>"></span>
+  </div>
+</fieldset>

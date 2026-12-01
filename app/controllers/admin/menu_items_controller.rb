@@ -79,8 +79,7 @@ module Admin
     def create
       @menu_item = MenuItem.new(menu_item_params)
       authorize @menu_item
-      if @menu_item.save
-        sync_modifier_groups!(@menu_item)
+      if save_with_modifier_groups { @menu_item.save }
         redirect_to admin_menu_items_path, notice: t("flash.menu_item.created")
       else
         load_modifier_groups_for_form
@@ -99,8 +98,7 @@ module Admin
 
     def update
       authorize @menu_item
-      if @menu_item.update(menu_item_params)
-        sync_modifier_groups!(@menu_item)
+      if save_with_modifier_groups { @menu_item.update(menu_item_params) }
         redirect_to admin_menu_items_path, notice: t("flash.menu_item.updated")
       else
         load_modifier_groups_for_form
@@ -160,7 +158,7 @@ module Admin
       # Every other option group: what each option adds or removes on top of
       # the recipe above. Groups ticked as "changes the recipe" are shown by
       # the matrix instead, where those option recipes are replaced.
-      @option_groups = @recipe_matrix.attachments.reject(&:recipe_matrix).map(&:modifier_group)
+      @option_groups = @recipe_matrix.attachments.reject(&:recipe_matrix)
     end
 
     # Completed sales of the item between two business days (this month by
@@ -198,6 +196,9 @@ module Admin
     def load_modifier_groups_for_form
       @all_modifier_groups = ModifierGroup.includes(:modifiers).ordered
       @assigned_modifier_group_ids = @menu_item.modifier_group_ids
+      # What was typed wins on a re-rendered form; otherwise the saved counts.
+      @split_counts = @menu_item.menu_item_modifier_groups.to_h { |l| [l.modifier_group_id, l.split_count] }
+        .merge(params.dig(:menu_item, :split_counts)&.to_unsafe_h.to_h)
     end
 
     def load_recipes_for_form
@@ -207,12 +208,31 @@ module Admin
       @recipe_ingredients = Ingredient.active.includes(:ingredient_units).where.not(id: assigned_ids).order(:name)
     end
 
+    # The item and its option groups save together: a split group attached
+    # without a piece count is a form error, not a half-saved item.
+    def save_with_modifier_groups
+      saved = false
+      MenuItem.transaction do
+        raise ActiveRecord::Rollback unless yield
+
+        sync_modifier_groups!(@menu_item)
+        saved = true
+      end
+      saved
+    rescue ActiveRecord::RecordInvalid => e
+      raise unless e.record.is_a?(MenuItemModifierGroup)
+
+      @menu_item.errors.add(:base, "#{e.record.modifier_group.name}: #{e.record.errors.full_messages.to_sentence}")
+      false
+    end
+
     def sync_modifier_groups!(menu_item)
       ids = Array(params.dig(:menu_item, :modifier_group_ids)).reject(&:blank?)
       menu_item.menu_item_modifier_groups.where.not(modifier_group_id: ids).destroy_all
       ids.each_with_index do |group_id, index|
         join = menu_item.menu_item_modifier_groups.find_or_initialize_by(modifier_group_id: group_id)
         join.position = index
+        join.split_count = params.dig(:menu_item, :split_counts, group_id).presence
         join.save!
       end
     end

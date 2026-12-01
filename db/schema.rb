@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_11_30_100000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_01_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pgcrypto"
@@ -1034,9 +1034,11 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_30_100000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.boolean "recipe_matrix", default: false, null: false
+    t.integer "split_count"
     t.index ["menu_item_id", "modifier_group_id"], name: "index_menu_item_modifier_groups_unique", unique: true
     t.index ["menu_item_id"], name: "index_menu_item_modifier_groups_on_menu_item_id"
     t.index ["modifier_group_id"], name: "index_menu_item_modifier_groups_on_modifier_group_id"
+    t.check_constraint "split_count IS NULL OR split_count > 0", name: "menu_item_modifier_groups_split_count_positive"
   end
 
   create_table "menu_items", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -1088,6 +1090,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_30_100000) do
     t.uuid "company_id", null: false
     t.integer "max_selections"
     t.string "public_name"
+    t.boolean "split", default: false, null: false
     t.index ["company_id"], name: "index_modifier_groups_on_company_id"
   end
 
@@ -1224,8 +1227,10 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_30_100000) do
     t.integer "price_adjustment_cents", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "quantity", default: 1, null: false
     t.index ["modifier_id"], name: "index_order_item_modifiers_on_modifier_id"
     t.index ["order_item_id"], name: "index_order_item_modifiers_on_order_item_id"
+    t.check_constraint "quantity > 0", name: "order_item_modifiers_quantity_positive"
   end
 
   create_table "order_items", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|

@@ -6,6 +6,15 @@ class MenuItemModifierGroup < ApplicationRecord
 
   validates :modifier_group_id, uniqueness: { scope: :menu_item_id }
   validate :matrix_group_is_single_choice
+  # A split group needs to know how many pieces this item spreads across its
+  # options; any other group has no count.
+  validates :split_count, numericality: { only_integer: true, greater_than: 0 }, if: :split?
+  validate :matrix_group_is_not_split
+  before_validation { self.split_count = nil unless split? }
+
+  def split?
+    modifier_group&.split?
+  end
 
   # The combination recipes are keyed on the ticked groups' options, so a
   # change to which groups are ticked leaves them describing combinations that
@@ -13,6 +22,12 @@ class MenuItemModifierGroup < ApplicationRecord
   after_commit :clear_combination_recipes, on: %i[update destroy], if: :matrix_changed?
 
   private
+
+  # Split options are counted per piece; a matrix row is one fixed recipe per
+  # choice, so the two cannot be combined.
+  def matrix_group_is_not_split
+    errors.add(:recipe_matrix, :split_group) if recipe_matrix && split?
+  end
 
   # A multi-select group would need a row per subset of its options; those
   # groups stay add-on-top.

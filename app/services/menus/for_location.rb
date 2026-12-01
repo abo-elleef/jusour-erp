@@ -22,7 +22,8 @@ module Menus
 
       menu_items = MenuItem.available_at_location(@location)
         .where(category_id: Category.shown_on(@channel).select(:id))
-        .includes(:category, :location_menu_items, image_attachment: :blob, modifier_groups: :modifiers)
+        .includes(:category, :location_menu_items, image_attachment: :blob, modifier_groups: :modifiers,
+                  menu_item_modifier_groups: :modifier_group)
         .joins(:category)
         # Grouped by category in the same order as the category rail, so "All"
         # reads category by category instead of mixing them by item position.

@@ -66,7 +66,9 @@ module Inventory
           "order_items.quantity",
           "orders.business_date",
           "#{hour} AS hour",
+          # One entry per piece a choice got, as OrderItem#consumption_modifiers.
           "ARRAY(SELECT oim.modifier_id FROM order_item_modifiers oim " \
+          "CROSS JOIN generate_series(1, oim.quantity) " \
           "WHERE oim.order_item_id = order_items.id ORDER BY oim.modifier_id) AS modifier_ids"
         )
         sql = "SELECT menu_item_id, modifier_ids, business_date, hour, SUM(quantity) FROM (#{per_line.to_sql}) lines " \
@@ -97,7 +99,8 @@ module Inventory
           matrix_groups.include?(m.modifier_group_id) || m.modifier_recipes.any? { |r| r.ingredient_id == @ingredient.id }
         end
         { quantity: mine.sum(&:base_quantity).to_d, cost_cents: mine.sum(&:cost_cents),
-          label_key: [menu_item_id, deciding.map(&:name).sort] }
+          # A split choice appears once per piece; label it "حار ×4", not four times.
+          label_key: [menu_item_id, deciding.map(&:name).tally.map { |name, n| n > 1 ? "#{name} ×#{n}" : name }.sort] }
       end
     end
 

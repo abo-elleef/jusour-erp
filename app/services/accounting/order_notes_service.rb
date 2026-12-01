@@ -160,7 +160,7 @@ module Accounting
             order: line.order,
             item_name: line.menu_item&.name || line.combo&.name,
             category: line.combo ? I18n.t("accounting.sales_reports.combos_category") : line.menu_item&.category&.name,
-            modifiers: line.order_item_modifiers.map(&:name),
+            modifiers: line.modifier_labels,
             quantity: line.quantity
           }
         end

@@ -24,7 +24,7 @@ module Printing
       # "+ Double • Extra cheese | no sauce", wrapped at word boundaries to `limit`
       # characters so a long list never runs off the paper. [] for a plain item.
       def self.detail_lines(item, limit:)
-        modifiers = item.order_item_modifiers.map(&:name).compact_blank
+        modifiers = item.modifier_labels.compact_blank
         parts = []
         parts << "+ #{modifiers.join(MODIFIER_SEPARATOR)}" if modifiers.any?
         parts << item.notes.to_s.squish if item.notes.present?

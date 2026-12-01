@@ -39,7 +39,10 @@ module Inventory
           .select(
             "order_items.menu_item_id",
             "order_items.quantity",
+            # One entry per piece a choice got (quantity), the same as
+            # OrderItem#consumption_modifiers.
             "ARRAY(SELECT oim.modifier_id FROM order_item_modifiers oim " \
+            "CROSS JOIN generate_series(1, oim.quantity) " \
             "WHERE oim.order_item_id = order_items.id ORDER BY oim.modifier_id) AS modifier_ids"
           )
         sql = "SELECT menu_item_id, modifier_ids, SUM(quantity) FROM (#{per_line.to_sql}) lines " \

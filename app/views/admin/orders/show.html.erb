@@ -86,8 +86,8 @@
                 <p class="font-semibold text-gray-900">
                   <%= item.quantity %>× <%= item.display_name %>
                 </p>
-                <% item.order_item_modifiers.each do |mod| %>
-                  <p class="text-xs text-gray-500 mt-0.5">+ <%= mod.name %></p>
+                <% item.modifier_labels.each do |label| %>
+                  <p class="text-xs text-gray-500 mt-0.5">+ <%= label %></p>
                 <% end %>
                 <% if item.notes.present? %>
                   <p class="text-xs text-amber-800 mt-1.5 bg-amber-50 border border-amber-100 rounded-lg px-2 py-1 inline-block">

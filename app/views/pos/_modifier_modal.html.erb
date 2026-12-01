@@ -1,13 +1,15 @@
 <% groups = menu_item.modifier_groups.includes(:modifiers).select { |group| group.available_modifiers.any? } %>
 <% pricing = modifier_pricing_config(menu_item, order.location, groups) %>
+<%# Split groups spread the meal's pieces across their options (4 hot + 8 cold). %>
+<% split_counts = menu_item.menu_item_modifier_groups.select(&:split?).to_h { |link| [link.modifier_group_id, link.split_count] } %>
 <%= turbo_frame_tag "modifier_modal" do %>
   <div class="fixed inset-0 bg-gray-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
     <div class="bg-white rounded-2xl border border-gray-200 p-6 max-w-md w-full text-gray-900 max-h-[90vh] overflow-y-auto">
       <%= form_with url: pos_order_items_path, method: :post, class: "enter-next",
             data: { turbo_stream: true, turbo_frame: "_top",
-                    controller: "modifier-pricing pos-quick-add",
+                    controller: "modifier-pricing pos-quick-add split-choice",
                     modifier_pricing_config_value: pricing.to_json,
-                    action: "change->modifier-pricing#refresh input->modifier-pricing#refresh keydown->pos-quick-add#keydown" } do %>
+                    action: "change->modifier-pricing#refresh input->modifier-pricing#refresh keydown->pos-quick-add#keydown submit->split-choice#guard" } do %>
         <h3 class="text-xl font-bold tracking-tight text-gray-900"><%= menu_item.name %></h3>
         <%# Filled by modifier-pricing; the server value shows until JS runs. %>
         <p class="mt-1 mb-4 flex items-baseline gap-2 tabular-nums" data-modifier-pricing-target="total">
@@ -24,6 +26,10 @@
                         action: "input->arabic-numerals#normalize input->pos-quick-add#digitsOnly focus->arabic-numerals#select" } %>
         </label>
         <% groups.each do |group| %>
+          <% if (total = split_counts[group.id]) %>
+            <%= render "pos/split_choice_group", group: group, total: total %>
+            <% next %>
+          <% end %>
           <% shows_prices = modifier_group_shows_prices?(group, pricing) %>
           <fieldset class="mb-4 rounded-2xl border border-gray-200 bg-gray-50/80 p-3 space-y-1.5">
             <legend class="text-sm font-semibold text-gray-900 px-1">

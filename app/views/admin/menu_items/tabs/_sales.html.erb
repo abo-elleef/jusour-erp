@@ -60,7 +60,7 @@
                       class: "font-medium text-amber-700 hover:text-amber-800", data: { turbo_frame: "_top" } %>
               </td>
               <td class="p-3 text-gray-600 whitespace-nowrap"><%= l(line.order.business_date) if line.order.business_date %></td>
-              <td class="p-3 text-gray-600"><%= line.order_item_modifiers.map(&:name).join(" · ").presence || "—" %></td>
+              <td class="p-3 text-gray-600"><%= line.modifier_labels.join(" · ").presence || "—" %></td>
               <td class="p-3 text-end tabular-nums"><%= number_with_precision(line.quantity, precision: 2, strip_insignificant_zeros: true) %></td>
               <td class="p-3 pe-5 text-end tabular-nums"><%= format_amount(line.line_revenue_cents) %></td>
             </tr>
