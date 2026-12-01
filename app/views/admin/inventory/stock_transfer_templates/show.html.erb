@@ -6,7 +6,7 @@
 <div class="max-w-7xl">
   <div class="flex flex-wrap justify-between items-start gap-4 mb-6">
     <div>
-      <h1 class="text-2xl font-bold tracking-tight text-gray-900"><%= @template.name %></h1>
+      <h1 class="text-2xl font-bold tracking-tight text-gray-900"><span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[bt_t("inventory.tools.stock_transfer_templates"), admin_inventory_stock_transfer_templates_path]] %></span><%= @template.name %></h1>
       <p class="text-gray-600 text-sm mt-1">
         <%= t("inventory.stock_transfer_templates.lines_count", count: @lines.size) %>
         ·
@@ -33,8 +33,6 @@
             class: "border border-gray-200 text-gray-700 text-sm font-semibold px-4 py-2 rounded-xl hover:bg-gray-50" %>
       <%= link_to t("actions.edit"), edit_admin_inventory_stock_transfer_template_path(@template),
             class: "border border-gray-200 text-gray-700 text-sm font-semibold px-4 py-2 rounded-xl hover:bg-gray-50" %>
-      <%= link_to t("inventory.stock_transfer_templates.back"), admin_inventory_stock_transfer_templates_path,
-            class: "text-sm font-semibold text-gray-600 hover:text-gray-900 px-4 py-2" %>
     </div>
   </div>
 

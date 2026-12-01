@@ -1,8 +1,5 @@
 <div class="max-w-5xl">
-  <div class="mb-4">
-    <%= link_to t("inventory.ingredients.back_to_inventory"), admin_inventory_ingredients_path, class: "text-gray-600 hover:underline text-sm" %>
-  </div>
-  <h1 class="text-2xl font-bold mb-1"><%= admin_page_title("low_stock") %></h1>
+  <h1 class="text-2xl font-bold mb-1"><span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[bt_t("inventory.tools.ingredients"), admin_inventory_ingredients_path]] %></span><%= admin_page_title("low_stock") %></h1>
   <p class="text-gray-600 text-sm mb-6"><%= t("inventory.ingredients.low_stock.description") %></p>
 
   <div class="bg-white rounded-lg shadow overflow-hidden">

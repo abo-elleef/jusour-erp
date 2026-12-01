@@ -32,13 +32,10 @@
 } %>
 
 <div class="max-w-6xl">
-  <div class="mb-4">
-    <%= link_to t("inventory.stock_takes.show.back_to_list"), admin_inventory_stock_takes_path, class: "text-sm text-gray-600 hover:text-gray-900" %>
-  </div>
-
   <div class="flex flex-wrap justify-between items-start gap-4 mb-6">
     <div>
-      <h1 class="text-2xl font-bold tracking-tight text-gray-900"><%= t("inventory.stock_takes.show.title") %></h1>
+      <h1 class="text-2xl font-bold tracking-tight text-gray-900"><span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[bt_t("inventory.tools.stock_takes"), admin_inventory_stock_takes_path]] %></span><%# The crumb already says "stock take", so the title names which one — its
+          date. On paper the crumb is hidden, so the word comes back there. %><span class="hidden print:inline"><%= t("inventory.stock_takes.show.title") %> — </span><%= l((@stock_take.started_at || @stock_take.created_at).to_date, format: :long) %></h1>
       <% if @stock_take.location %>
         <p class="text-amber-700 text-sm font-semibold mt-1"><%= @stock_take.location.name %></p>
       <% end %>

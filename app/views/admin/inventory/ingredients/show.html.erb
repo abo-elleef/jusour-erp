@@ -20,7 +20,11 @@
   <header class="flex flex-wrap justify-between items-start gap-4 mb-6">
     <div class="min-w-0">
       <div class="flex flex-wrap items-center gap-3">
-        <h1 class="text-2xl font-bold tracking-tight text-gray-900"><%= @ingredient.name %></h1>
+        <%# The way back sits in the title line as a breadcrumb, so it costs no row. %>
+        <h1 class="text-2xl font-bold tracking-tight text-gray-900">
+          <%= render "admin/title_crumbs", crumbs: [[bt_t("inventory.tools.ingredients"), admin_inventory_ingredients_path]] %>
+          <%= @ingredient.name %>
+        </h1>
         <% label, badge_class = ingredient_status_badge(@ingredient) %>
         <span class="text-xs font-semibold uppercase tracking-wide px-2.5 py-1 rounded-full <%= badge_class %>"><%= label %></span>
       </div>

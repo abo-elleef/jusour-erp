@@ -6,7 +6,11 @@
   <div class="flex flex-wrap justify-between items-start gap-4 mb-6 print-hide">
     <div>
       <div class="flex flex-wrap items-center gap-3">
-        <h1 class="text-2xl font-bold tracking-tight text-gray-900"><%= @stock_transfer.transfer_number %></h1>
+        <%# The way back sits in the title line as a breadcrumb, so it costs no row. %>
+        <h1 class="text-2xl font-bold tracking-tight text-gray-900">
+          <%= render "admin/title_crumbs", crumbs: [[bt_t("inventory.tools.stock_transfers"), admin_inventory_stock_transfers_path]] %>
+          <%= @stock_transfer.transfer_number %>
+        </h1>
         <span class="text-xs font-semibold uppercase tracking-wide px-2.5 py-1 rounded-full border <%= status_class %>"><%= status_label %></span>
         <% if @stock_transfer.closed_short? %>
           <span class="text-xs font-semibold uppercase tracking-wide px-2.5 py-1 rounded-full border border-red-200 bg-red-50 text-red-800">

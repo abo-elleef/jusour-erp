@@ -9,10 +9,8 @@
 
   <div class="flex flex-wrap justify-between items-start gap-4 mb-6">
     <div>
-      <%= link_to t("inventory.manufacturing.runs.back"), admin_inventory_manufacturing_runs_path,
-            class: "text-sm font-semibold text-gray-600 hover:text-gray-900 print-hide" %>
-      <div class="flex flex-wrap items-center gap-3 mt-2">
-        <h1 class="text-2xl font-bold tracking-tight text-gray-900"><%= @run.manufacturing_template.name %></h1>
+      <div class="flex flex-wrap items-center gap-3">
+        <h1 class="text-2xl font-bold tracking-tight text-gray-900"><span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[bt_t("inventory.manufacturing.runs.title"), admin_inventory_manufacturing_runs_path]] %></span><%= @run.manufacturing_template.name %></h1>
         <span class="font-mono text-sm font-semibold text-amber-700"><%= @run.run_number %></span>
         <% if @run.reversed? %>
           <span class="text-xs font-semibold uppercase tracking-wide px-2.5 py-1 rounded-full bg-red-100 text-red-800 border border-red-200">

@@ -3,7 +3,7 @@
 <% label_class = "block text-xs font-semibold text-gray-600 mb-1.5" %>
 
 <div class="max-w-xl">
-  <h1 class="text-2xl font-bold tracking-tight text-gray-900 mb-1"><%= t("inventory.stock_takes.index.start_heading") %></h1>
+  <h1 class="text-2xl font-bold tracking-tight text-gray-900 mb-1"><span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[bt_t("inventory.tools.stock_takes"), admin_inventory_stock_takes_path]] %></span><%= t("inventory.stock_takes.index.start_heading") %></h1>
   <p class="text-gray-600 text-sm mb-6"><%= t("inventory.stock_takes.index.start_hint") %></p>
 
   <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">

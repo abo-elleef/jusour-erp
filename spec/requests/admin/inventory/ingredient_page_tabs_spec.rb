@@ -29,6 +29,14 @@ RSpec.describe "Ingredient page tabs", type: :request do
     expect(response.body).not_to include(I18n.t("accounting.audit_history.hint"))
   end
 
+  it "links back to the ingredient list from the title line" do
+    get admin_inventory_ingredient_path(ingredient)
+
+    h1 = response.body[%r{<h1.*?</h1>}m]
+    expect(h1).to include(%(href="#{admin_inventory_ingredients_path}"))
+    expect(h1).to include(I18n.t("inventory.tools.ingredients"))
+  end
+
   it "lazy-loads a non-overview tab named in the URL" do
     get admin_inventory_ingredient_path(ingredient, tab: "history")
 
