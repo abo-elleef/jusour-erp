@@ -53,6 +53,12 @@ en:
 
   public:
     online_order:
+      split_total: "(%{count} pieces)"
+      split_all: "All %{option}"
+      split_half: "Half and half"
+      split_done: "✓ All set"
+      split_left: "%{count} left to choose"
+      split_incomplete: "%{group}: choose how all %{count} pieces come."
       add: "Add"
       add_to_cart: "Add to order"
       quantity: "Quantity"

@@ -1,6 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 import { applySelectionCaps, groupShowsPrices, priceFor, priceWithOption } from "utils/modifier_pricing"
-import { formatMoney } from "utils/offline_totals"
+import { formatMoney, modifierLabels } from "utils/offline_totals"
 
 // Customer self-ordering on the public menu.
 //
@@ -24,7 +24,14 @@ export default class extends Controller {
     startedAt: String,
     pickRequired: String,
     requiredLabel: String,
-    upTo: String
+    upTo: String,
+    // Split groups (12 pieces: 4 hot + 8 cold). Empty on a page that has none.
+    splitTotal: String,
+    splitAll: String,
+    splitHalf: String,
+    splitDone: String,
+    splitLeft: String,
+    splitIncomplete: String
   }
 
   connect() {
@@ -98,6 +105,7 @@ export default class extends Controller {
   }
 
   groupFieldset(group) {
+    if (group.split) return this.splitFieldset(group)
     const fieldset = document.createElement("fieldset")
     fieldset.dataset.groupId = group.id
     const legend = document.createElement("legend")
@@ -151,6 +159,101 @@ export default class extends Controller {
     return fieldset
   }
 
+  // A split group: the customer spreads the item's pieces across the options
+  // (12 pieces: 4 hot + 8 cold). The same split-choice controller as the POS
+  // keeps the counts in range; with two options, setting one fills the other.
+  splitFieldset(group) {
+    const wrap = document.createElement("div")
+    wrap.dataset.controller = "split-choice"
+    const fieldset = document.createElement("fieldset")
+    fieldset.dataset.groupId = group.id
+    fieldset.dataset.splitChoiceTarget = "group"
+    fieldset.dataset.splitTotal = group.split
+    fieldset.className = "space-y-1.5 rounded-lg data-[split-invalid=true]:ring-2 data-[split-invalid=true]:ring-rose-300"
+    const legend = document.createElement("legend")
+    legend.className = "mb-2 flex items-center gap-2 text-sm font-semibold text-stone-900"
+    legend.textContent = group.name
+    const total = document.createElement("span")
+    total.className = "text-xs font-normal text-stone-500"
+    total.textContent = this.splitTotalValue.replace("%{count}", group.split)
+    legend.append(total)
+    fieldset.append(legend)
+
+    const stepClass = "h-10 w-10 shrink-0 rounded-lg border border-stone-200 text-lg font-semibold text-stone-700 hover:bg-stone-50"
+    group.modifiers.forEach((mod) => {
+      const id = `split-${group.id}-${mod.id}`
+      const row = document.createElement("div")
+      row.className = "flex items-center gap-2 rounded-lg border border-stone-200 px-3 py-2"
+      const name = document.createElement("label")
+      name.htmlFor = id
+      name.className = "flex-1 text-sm text-stone-900"
+      name.textContent = mod.name
+      const less = this.stepButton("−", id, -1, stepClass)
+      const input = document.createElement("input")
+      input.type = "text"
+      input.id = id
+      input.inputMode = "numeric"
+      input.autocomplete = "off"
+      input.placeholder = "0"
+      input.dataset.splitCount = ""
+      input.dataset.splitGroup = group.id
+      input.dataset.modifier = mod.id
+      input.dataset.name = mod.name
+      input.dataset.controller = "arabic-numerals"
+      input.dataset.action = "input->arabic-numerals#normalize input->split-choice#type"
+      input.className = "w-14 shrink-0 rounded-lg border border-stone-200 py-2 text-center text-base font-semibold tabular-nums focus:border-amber-600 focus:outline-none focus:ring-2 focus:ring-amber-600/30"
+      const more = this.stepButton("+", id, 1, stepClass)
+      row.append(name, less, input, more)
+      fieldset.append(row)
+    })
+
+    const quick = document.createElement("div")
+    quick.className = "flex flex-wrap items-center gap-2 pt-1"
+    const chip = "rounded-full border border-amber-200 px-3 py-1 text-xs font-medium text-amber-900 hover:bg-amber-50"
+    group.modifiers.forEach((mod) => {
+      const button = document.createElement("button")
+      button.type = "button"
+      button.className = chip
+      button.dataset.action = "split-choice#all"
+      button.dataset.splitFor = `split-${group.id}-${mod.id}`
+      button.textContent = this.splitAllValue.replace("%{option}", mod.name)
+      quick.append(button)
+    })
+    if (group.modifiers.length === 2) {
+      const half = document.createElement("button")
+      half.type = "button"
+      half.className = chip
+      half.dataset.action = "split-choice#half"
+      half.textContent = this.splitHalfValue
+      quick.append(half)
+    }
+    const status = document.createElement("span")
+    status.className = "ms-auto text-xs font-medium text-stone-600 tabular-nums"
+    status.setAttribute("role", "status")
+    status.dataset.splitStatus = ""
+    status.dataset.doneText = this.splitDoneValue
+    status.dataset.leftText = this.splitLeftValue
+    quick.append(status)
+    fieldset.append(quick)
+    wrap.append(fieldset)
+    // The "choose all pieces" message goes as soon as the customer fixes it.
+    const clear = () => this.hideError(this.itemErrorTarget)
+    wrap.addEventListener("input", clear)
+    wrap.addEventListener("click", clear)
+    return wrap
+  }
+
+  stepButton(text, inputId, delta, className) {
+    const button = document.createElement("button")
+    button.type = "button"
+    button.className = className
+    button.textContent = text
+    button.dataset.action = "split-choice#step"
+    button.dataset.splitFor = inputId
+    button.dataset.delta = String(delta)
+    return button
+  }
+
   // ---- prices in the popup (same rule as the POS customize modal) -------
   // Every priced choice shows the whole item price if picked ("110.00", not
   // "+35.00"), and the header follows what is picked. Combos carry no pricing.
@@ -200,6 +303,19 @@ export default class extends Controller {
     event.preventDefault()
     const picked = []
     for (const group of this.item.groups) {
+      if (group.split) {
+        // Every piece placed, as the server checks (Orders::ResolveLine).
+        const inputs = [...this.itemGroupsTarget.querySelectorAll(`[data-split-group="${group.id}"]`)]
+        const counts = inputs.map((input) => [input, Number.parseInt(input.value, 10) || 0])
+        if (counts.reduce((sum, [, n]) => sum + n, 0) !== group.split) {
+          this.showError(this.itemErrorTarget, this.splitIncompleteValue.replace("%{group}", group.name).replace("%{count}", group.split))
+          inputs[0]?.closest("fieldset")?.setAttribute("data-split-invalid", "true")
+          inputs[0]?.focus()
+          return
+        }
+        counts.filter(([, n]) => n > 0).forEach(([input, n]) => picked.push({ id: input.dataset.modifier, name: input.dataset.name, quantity: n }))
+        continue
+      }
       const chosen = [...this.itemGroupsTarget.querySelectorAll(`input[name="group-${group.id}"]:checked`)]
       if (group.required && chosen.length === 0) {
         this.showError(this.itemErrorTarget, this.pickRequiredValue.replace("%{group}", group.name))
@@ -209,7 +325,8 @@ export default class extends Controller {
     }
 
     const note = this.itemNoteTarget.value.trim()
-    const modifierIds = picked.map((m) => m.id).sort()
+    // A split's counts are part of the line: 4 + 8 is not 6 + 6.
+    const modifierIds = picked.map((m) => (m.quantity ? `${m.id}x${m.quantity}` : m.id)).sort()
     const key = `${this.item.kind}:${this.item.id}:${modifierIds.join(",")}`
     const same = !note && this.cart.find((line) => line.key === key && !line.notes)
     if (same) {
@@ -284,7 +401,7 @@ export default class extends Controller {
       title.className = "text-sm font-medium text-stone-900"
       title.textContent = `${line.quantity} × ${line.name}`
       info.append(title)
-      const extra = [line.modifiers.map((m) => m.name).join("، "), line.notes].filter(Boolean).join(" — ")
+      const extra = [modifierLabels(line.modifiers).join("، "), line.notes].filter(Boolean).join(" — ")
       if (extra) {
         const detail = document.createElement("p")
         detail.className = "text-xs text-stone-500"
@@ -376,7 +493,8 @@ export default class extends Controller {
   cartPayload() {
     return this.cart.map((line) => {
       const item = line.kind === "combo" ? { combo_id: line.id } : { menu_item_id: line.id }
-      return { ...item, modifier_ids: line.modifiers.map((m) => m.id), quantity: line.quantity, notes: line.notes }
+      const split = Object.fromEntries(line.modifiers.filter((m) => m.quantity).map((m) => [m.id, m.quantity]))
+      return { ...item, modifier_ids: line.modifiers.map((m) => m.id), split_quantities: split, quantity: line.quantity, notes: line.notes }
     })
   }
 
