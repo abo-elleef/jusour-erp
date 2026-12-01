@@ -19,7 +19,7 @@ module Inventory
         # Netted per ingredient in one pass, so one FIFO draw per ingredient per line.
         totals = Inventory::LineConsumption.totals(
           menu_item: item.menu_item,
-          modifiers: item.order_item_modifiers.map(&:modifier),
+          modifiers: item.consumption_modifiers,
           units: item.quantity
         )
 

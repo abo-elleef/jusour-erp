@@ -67,7 +67,9 @@ module PosOfflineHelper
           combo_id: item.combo_id,
           quantity: item.quantity,
           notes: item.notes.presence,
-          modifier_ids: item.order_item_modifiers.map(&:modifier_id)
+          modifier_ids: item.order_item_modifiers.map(&:modifier_id),
+          # A split choice's pieces (4 hot of 12); the offline cart keeps them.
+          modifier_quantities: item.order_item_modifiers.to_h { |m| [m.modifier_id, m.quantity] }
         }
       end
     }

@@ -1,3 +1,5 @@
+import { modifierLabels, unitCents } from "utils/offline_totals"
+
 // Builds receipts and kitchen tickets as ESC/POS bytes in the browser.
 //
 // The server does this with ImageMagick plus an Arabic shaping/bidi port, because
@@ -425,7 +427,7 @@ export function buildReceipt(order, { labels, restaurant, footer, rtl, widthChar
   doc.row3(r.item, r.qty, r.price)
   doc.separator()
   order.items.forEach((line) => {
-    const unit = (line.unit_price_cents || 0) + (line.modifiers || []).reduce((s, m) => s + m.price_adjustment_cents, 0)
+    const unit = unitCents(line)
     // Item name and its details bold, like ReceiptBuilder on the server.
     doc.row3(line.name, String(line.quantity), money(unit * line.quantity), { boldLabel: true })
     // Every modifier and the note on one line, like the station tickets.
@@ -483,7 +485,7 @@ export function buildReceipt(order, { labels, restaurant, footer, rtl, widthChar
 // "+ Double • Extra cheese | no sauce" — TicketItemsTable on the Rails side.
 // doc.modifier wraps it when it is wider than the paper.
 function ticketDetail(line) {
-  const modifiers = (line.modifiers || []).map((m) => m.name).filter(Boolean)
+  const modifiers = modifierLabels(line.modifiers)
   const parts = []
   if (modifiers.length) parts.push(`+ ${modifiers.join(" • ")}`)
   if (line.notes && String(line.notes).trim()) parts.push(String(line.notes).trim().replace(/\s+/g, " "))

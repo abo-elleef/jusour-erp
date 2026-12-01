@@ -56,6 +56,16 @@
                 data: { controller: "arabic-numerals", action: "input->arabic-numerals#normalize" } %>
           <p class="text-xs text-gray-500 mt-1.5"><%= t("menu.modifier_groups.max_selections_hint") %></p>
         </div>
+        <%# Split: the cashier spreads the item's pieces across the options
+            (12 pieces: 4 hot + 8 cold); each option's recipe is per piece and
+            each item sets its piece count where the group is attached. %>
+        <label class="inline-flex items-center gap-3 cursor-pointer">
+          <%= f.check_box :split, class: "rounded border-gray-300 text-amber-600 focus:ring-amber-500/40" %>
+          <span>
+            <span class="block text-sm font-semibold text-gray-900"><%= t("menu.modifier_groups.split_label") %></span>
+            <span class="block text-xs text-gray-500 mt-0.5"><%= t("menu.modifier_groups.split_hint") %></span>
+          </span>
+        </label>
       </div>
     </div>
   </section>

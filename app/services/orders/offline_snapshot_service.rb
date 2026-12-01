@@ -134,7 +134,8 @@ module Orders
         tax_category: item.tax_category.presence || "food",
         promo: promo && promo_json(promo),
         promos: promos.map { |row| promo_json(row) },
-        modifier_groups: item.orderable_modifier_groups.map { |group| group_json(group) }
+        # A split group carries this meal's piece count (4 hot + 8 cold of 12).
+        modifier_groups: item.orderable_modifier_groups.map { |group| group_json(group, split_counts(item)[group.id]) }
       }
     end
 
@@ -150,13 +151,18 @@ module Orders
       }
     end
 
-        def group_json(group)
+    def split_counts(item)
+      item.menu_item_modifier_groups.select(&:split?).to_h { |link| [link.modifier_group_id, link.split_count] }
+    end
+
+    def group_json(group, split_count = nil)
       {
         id: group.id,
         name: group.name,
         required: group.required ? true : false,
         multi_select: group.multi_select ? true : false,
         max_selections: group.max_selections,
+        split_count: split_count,
         modifiers: group.available_modifiers.map do |modifier|
           { id: modifier.id, name: modifier.name, price_adjustment_cents: modifier.price_adjustment_cents }
         end

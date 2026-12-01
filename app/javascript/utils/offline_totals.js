@@ -11,9 +11,20 @@
 // Tax is done in integers: the rate arrives as a decimal string and a float would
 // turn a legitimate .5 into .4999999.
 
+// A split choice (4 hot of 12) carries its price once per piece, like
+// OrderItem#modifier_total_cents; every other choice has quantity 1.
 export function unitCents(line) {
-  const modifiers = (line.modifiers || []).reduce((sum, m) => sum + (m.price_adjustment_cents || 0), 0)
+  const modifiers = (line.modifiers || []).reduce((sum, m) => sum + (m.price_adjustment_cents || 0) * (m.quantity || 1), 0)
   return (line.unit_price_cents || 0) + modifiers
+}
+
+// The chosen options as people read them, like OrderItem#modifier_labels: on a
+// split line every choice shows its count ("حار ×4", "بارد ×8"); a line with
+// no split reads as before.
+export function modifierLabels(modifiers) {
+  const list = (modifiers || []).filter((m) => m && m.name)
+  const counted = list.some((m) => (m.quantity || 1) > 1)
+  return list.map((m) => (counted ? `${m.name} ×${m.quantity || 1}` : m.name))
 }
 
 export function lineTotal(line) {

@@ -64,7 +64,7 @@ module Orders
 
         Inventory::LineConsumption.totals(
           menu_item: item.menu_item,
-          modifiers: item.order_item_modifiers.map(&:modifier),
+          modifiers: item.consumption_modifiers,
           units: item.quantity
         ).each { |ingredient, quantity| totals[ingredient] += quantity }
       end

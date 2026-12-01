@@ -112,8 +112,24 @@
                   <% badges = [] %>
                   <% badges << t("menu.modifier_groups.required") if group.required? %>
                   <% badges << t("menu.modifier_groups.multi_select") if group.multi_select? %>
+                  <% badges << t("menu.modifier_groups.split") if group.split? %>
                   <% if badges.any? %> · <%= badges.join(" · ") %><% end %>
                 </span>
+                <% if group.split? %>
+                  <%# How many of this item's pieces the cashier spreads across
+                      the group's options (a 12-piece meal: 12). %>
+                  <span class="mt-2 flex items-center gap-2">
+                    <span class="text-xs font-semibold text-gray-600"><%= t("menu.modifier_groups.split_count_label") %></span>
+                    <%# The shared input class is full width; the box keeps it short. %>
+                    <span class="w-24 shrink-0">
+                    <%= text_field_tag "menu_item[split_counts][#{group.id}]", @split_counts[group.id],
+                          id: "split_count_#{group.id}", inputmode: "numeric", autocomplete: "off",
+                          aria: { label: t("menu.modifier_groups.split_count_aria", group: group.name) },
+                          class: "#{pos_input_class} tabular-nums",
+                          data: { controller: "arabic-numerals", action: "input->arabic-numerals#normalize" } %>
+                    </span>
+                  </span>
+                <% end %>
               </span>
             </label>
           <% end %>

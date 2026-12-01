@@ -21,12 +21,17 @@ module Orders
       end
     end
 
+    # quantities: { modifier_id => pieces } for split-group choices; every
+    # other choice counts once.
     Line = Struct.new(
       :menu_item, :combo, :modifiers, :quantity, :notes,
-      :unit_price_cents, :promo, keyword_init: true
+      :unit_price_cents, :promo, :quantities, keyword_init: true
     ) do
       def modifier_ids = modifiers.map(&:id).sort
-      def modifier_total_cents = modifiers.sum(&:price_adjustment_cents)
+      def quantity_for(modifier) = (quantities || {}).fetch(modifier.id, 1)
+      # What makes two lines the same line: the same choices with the same counts.
+      def choice_key = modifiers.map { |m| [m.id, quantity_for(m)] }.sort
+      def modifier_total_cents = modifiers.sum { |m| m.price_adjustment_cents * quantity_for(m) }
       def line_total_cents = (unit_price_cents + modifier_total_cents) * quantity
       def discount_cents = promo && promo.discount_cents.positive? ? promo.discount_cents * quantity : 0
       def name = menu_item&.name || combo&.name
@@ -39,11 +44,15 @@ module Orders
     end
 
     def initialize(location:, menu_item_id: nil, combo_id: nil, modifier_ids: [], quantity: 1, notes: nil,
-                   strict: false, promo_finder: nil, channel: nil)
+                   strict: false, promo_finder: nil, channel: nil, split_quantities: {})
       @location = location
       @menu_item_id = menu_item_id.presence
       @combo_id = combo_id.presence
-      @modifier_ids = Array(modifier_ids).map(&:to_s).reject(&:blank?).uniq
+      # Split-group counts typed on the register ({ option id => pieces }); an
+      # option with no pieces is not chosen.
+      @split_quantities = (split_quantities.respond_to?(:to_unsafe_h) ? split_quantities.to_unsafe_h : split_quantities.to_h)
+        .to_h { |id, n| [id.to_s, n.to_s.tr("٠١٢٣٤٥٦٧٨٩", "0123456789").to_i] }.select { |_, n| n.positive? }
+      @modifier_ids = (Array(modifier_ids).map(&:to_s) + @split_quantities.keys).reject(&:blank?).uniq
       @quantity = quantity.to_i
       @notes = notes.to_s.strip.presence
       @strict = strict
@@ -78,6 +87,7 @@ module Orders
 
       modifiers = allowed_modifiers(menu_item)
       check_groups!(menu_item, modifiers) if @strict
+      quantities = split_quantities_for(menu_item, modifiers)
 
       Line.new(
         menu_item: menu_item,
@@ -85,7 +95,8 @@ module Orders
         quantity: @quantity,
         notes: @notes,
         unit_price_cents: menu_item.price_cents_at(@location),
-        promo: @promo_finder.for_item(menu_item, modifier_ids: modifiers.map(&:id))
+        promo: @promo_finder.for_item(menu_item, modifier_ids: modifiers.map(&:id)),
+        quantities: quantities
       )
     end
 
@@ -101,13 +112,33 @@ module Orders
       modifiers.select(&:active?)
     end
 
+    # Pieces per chosen option of each split group, which must add up to the
+    # item's piece count — always, not only in strict mode, since stock is
+    # deducted from these numbers. A screen that only knows "pick one" (the
+    # offline register, an older online order) sends a single option with no
+    # count: it gets every piece, so a split never deducts too few.
+    def split_quantities_for(menu_item, modifiers)
+      menu_item.menu_item_modifier_groups.select(&:split?).each_with_object({}) do |link, quantities|
+        picks = modifiers.select { |m| m.modifier_group_id == link.modifier_group_id }
+        next if picks.empty?
+
+        counts = picks.to_h { |m| [m.id, @split_quantities[m.id.to_s]] }
+        if picks.size == 1 && counts.values.first.nil?
+          counts[picks.first.id] = link.split_count
+        end
+        raise Invalid.new(:split_count, link.modifier_group.name) unless counts.values.all? && counts.values.sum == link.split_count
+
+        quantities.merge!(counts)
+      end
+    end
+
     def check_groups!(menu_item, modifiers)
       picked_by_group = modifiers.group_by(&:modifier_group_id)
       menu_item.menu_item_modifier_groups.map(&:modifier_group).each do |group|
         picks = picked_by_group.fetch(group.id, [])
         # A required group with every option switched off is hidden, so it can't be required.
         raise Invalid.new(:required_choice, group.name) if group.required && picks.empty? && group.modifiers.active.exists?
-        raise Invalid.new(:single_choice, group.name) if !group.multi_select && picks.size > 1
+        raise Invalid.new(:single_choice, group.name) if !group.multi_select && !group.split && picks.size > 1
         raise Invalid.new(:too_many_choices, group.name) if group.max_selections && picks.size > group.max_selections
       end
     end

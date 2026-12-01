@@ -48,7 +48,7 @@ module Orders
         notes: @line.notes
       )
       @line.modifiers.each do |mod|
-        item.order_item_modifiers.create!(modifier: mod, name: mod.name,
+        item.order_item_modifiers.create!(modifier: mod, name: mod.name, quantity: @line.quantity_for(mod),
                                           price_adjustment_cents: mod.price_adjustment_cents)
       end
       Promos::SyncOrderItemDiscount.call(order_item: item)
@@ -56,10 +56,11 @@ module Orders
     end
 
     def same_line
-      wanted = @line.modifier_ids
+      # Same choices with the same split counts: 4 hot + 8 cold is not 6 + 6.
+      wanted = @line.choice_key
       @order.order_items.includes(:order_item_modifiers)
             .where(menu_item_id: @line.menu_item.id, unit_price_cents: @line.unit_price_cents, notes: [nil, ""])
-            .detect { |row| row.order_item_modifiers.map(&:modifier_id).compact.sort == wanted }
+            .detect { |row| row.order_item_modifiers.map { |m| [m.modifier_id, m.quantity] }.sort == wanted }
     end
   end
 end

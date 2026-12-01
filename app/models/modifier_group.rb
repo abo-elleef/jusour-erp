@@ -20,6 +20,17 @@ class ModifierGroup < ApplicationRecord
   # group is always "pick one".
   before_validation { self.max_selections = nil unless multi_select }
 
+  # A split group spreads an item's pieces across its options (12 pieces:
+  # 4 hot + 8 cold) instead of picking one, so it is never multi-select, and
+  # each option's recipe is for one piece. How many pieces an item splits is
+  # set where the group is attached (MenuItemModifierGroup#split_count).
+  before_validation do
+    if split
+      self.multi_select = false
+      self.max_selections = nil
+    end
+  end
+
   # The options a cashier or customer may pick. Filters the loaded list, so a
   # `includes(:modifiers)` preload still covers it. Admin screens use `modifiers`.
   def available_modifiers
@@ -36,7 +47,7 @@ class ModifierGroup < ApplicationRecord
     reject_if: proc { |attrs| attrs["name"].blank? }
 
   def self.ransackable_attributes(_auth_object = nil)
-    %w[name public_name required multi_select max_selections position]
+    %w[name public_name required multi_select max_selections position split]
   end
 
   def self.ransackable_associations(_auth_object = nil)

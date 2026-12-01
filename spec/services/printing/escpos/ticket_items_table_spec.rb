@@ -8,9 +8,9 @@ RSpec.describe Printing::Escpos::TicketItemsTable do
                                                        order_items: [], title: "Grill")
   end
 
+  # Tickets print OrderItem#modifier_labels (a split line reads "Hot ×4").
   def item(modifiers: [], notes: nil)
-    mods = modifiers.map { |name| instance_double(OrderItemModifier, name: name) }
-    instance_double(OrderItem, order_item_modifiers: mods, notes: notes)
+    instance_double(OrderItem, modifier_labels: modifiers, notes: notes)
   end
 
   def lines_for(...) = builder.send(:detail_lines, item(...))

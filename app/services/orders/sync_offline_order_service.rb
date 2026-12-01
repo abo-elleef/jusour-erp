@@ -106,19 +106,35 @@ module Orders
       )
       note_price_difference(item, menu_item, combo)
 
-      Array(line[:modifiers]).each do |raw|
-        modifier_row = raw.with_indifferent_access
-        modifier = Modifier.find_by(id: modifier_row[:id])
+      rows = Array(line[:modifiers]).map(&:with_indifferent_access)
+      modifiers = Modifier.where(id: rows.map { |row| row[:id] }).index_by(&:id)
+      rows.each do |modifier_row|
+        modifier = modifiers[modifier_row[:id]]
         next unless modifier
 
         item.order_item_modifiers.create!(
           modifier: modifier,
           name: modifier_row[:name].presence || modifier.name,
+          quantity: split_quantity(menu_item, modifier, modifier_row, rows, modifiers),
           price_adjustment_cents: modifier_row[:price_adjustment_cents].to_i
         )
       end
 
       record_promo(order, item, line, quantity)
+    end
+
+    # Pieces a choice got on a split group (4 hot of 12). The sale already
+    # happened, so nothing is refused: a count sent by the register is kept;
+    # an older cached register sends one pick with no count, and — as on the
+    # online till — that pick gets every piece, so stock never comes off short.
+    def split_quantity(menu_item, modifier, row, rows, modifiers)
+      return [row[:quantity].to_i, 1].max if row[:quantity].present?
+
+      link = menu_item&.menu_item_modifier_groups&.find { |l| l.modifier_group_id == modifier.modifier_group_id }
+      return 1 unless link&.split?
+
+      same_group = rows.count { |other| modifiers[other[:id]]&.modifier_group_id == modifier.modifier_group_id }
+      same_group == 1 ? link.split_count : 1
     end
 
     # The sale already happened at the price on the customer's receipt, so a price

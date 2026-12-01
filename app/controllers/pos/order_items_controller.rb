@@ -34,7 +34,7 @@ module Pos
       end
     rescue ItemUnavailableAtLocation
       redirect_to pos_path, alert: t("flash.pos.item_unavailable_at_location")
-    rescue TableBusy => e
+    rescue TableBusy, SplitMismatch => e
       # The add buttons post from inside the register, where a redirect is lost.
       respond_to do |format|
         format.turbo_stream do
@@ -98,6 +98,7 @@ module Pos
 
     class ItemUnavailableAtLocation < StandardError; end
     class TableBusy < StandardError; end
+    class SplitMismatch < StandardError; end
 
     def require_pos_access!
       return if current_user&.can_access_pos?
@@ -153,6 +154,7 @@ module Pos
       add_line(
         menu_item_id: params[:menu_item_id],
         modifier_ids: Array(params[:modifier_ids]) + Array(params[:modifier_group_selections]&.values),
+        split_quantities: params[:split_quantities] || {},
         quantity: params[:quantity],
         notes: params[:notes]
       )
@@ -161,7 +163,11 @@ module Pos
     def add_line(**attrs)
       line = Orders::ResolveLine.call(location: @order.location, **attrs)
       Orders::AddLineService.call(order: @order, line: line)
-    rescue Orders::ResolveLine::Invalid
+    rescue Orders::ResolveLine::Invalid => e
+      # The popup only lets a split through when it adds up; this is the
+      # server's own check (a stale screen, a hand-made request).
+      raise SplitMismatch, t("pos.modifier.split_mismatch", group: e.message) if e.code == :split_count
+
       raise ItemUnavailableAtLocation
     end
 
