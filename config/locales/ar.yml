@@ -1846,7 +1846,8 @@ ar:
         invoice: "الفاتورة"
         total_quantity: "الكمية المشتراة"
         total_spent: "إجمالي الإنفاق"
-        average_cost: "متوسط التكلفة / %{unit}"
+        average_cost: "متوسط التكلفة"
+        cost_per_unit: "%{amount} / %{unit}"
         empty: "لا توجد فواتير موردين مرحّلة تتضمن هذا المكون لهذه الفلاتر."
         price_chart:
           title: "سعر الشراء لكل %{unit}"

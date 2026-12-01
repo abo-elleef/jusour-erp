@@ -13,7 +13,7 @@ RSpec.describe "Ingredient Purchases tab", type: :request do
   let(:market) { Supplier.create!(name: "City Market", company: company) }
   let(:tomatoes) { create(:ingredient, company: company, name: "Tomatoes", unit: "kg") }
   let(:onions) { create(:ingredient, company: company, name: "Onions", unit: "kg") }
-  let(:money) { ->(cents) { ApplicationController.helpers.format_money(cents) } }
+  let(:money) { ->(cents) { ApplicationController.helpers.format_amount(cents) } }
 
   def invoice(supplier, date, **attrs)
     VendorInvoice.create!(supplier: supplier, user: owner, location: location, company: company,
@@ -71,6 +71,74 @@ RSpec.describe "Ingredient Purchases tab", type: :request do
     it "charts the price per unit on each invoice, one line per supplier, leaving void invoices out" do
       expect(response.body).to include('{"name":"City Market","data":[["2026-11-01",3.5]]}')
         .and include('{"name":"Fresh Farms","data":[["2026-10-01",2.5]]}')
+    end
+  end
+
+  context "when the ingredient has a count unit" do
+    before do
+      tomatoes.ingredient_units.create!(unit: Unit.create!(name: "crate", company: company), base_units_per_unit: 5, company: company)
+      tomatoes.reload.update!(count_unit: "crate")
+      get admin_inventory_ingredient_path(tomatoes, tab: "purchases"), headers: frame
+    end
+
+    it "charts the price per count unit instead of per main unit" do
+      expect(response.body).to include('{"name":"City Market","data":[["2026-11-01",17.5]]}')
+        .and include('{"name":"Fresh Farms","data":[["2026-10-01",12.5]]}')
+        .and include(CGI.escapeHTML(I18n.t("inventory.ingredients.purchases.price_chart.title", unit: "crate")))
+    end
+
+    it "shows the average cost in every unit, count unit first, each unit as a chip" do
+      rows = doc.css("[data-summary=average] li").map { |li| li.text.squish }
+
+      expect(rows).to eq(["#{money.call(1_416.67)} / crate", "#{money.call(283.33)} / #{ApplicationController.helpers.ingredient_unit_label("kg")}"])
+    end
+
+    it "shows the purchased quantity in the count unit, then the smaller units" do
+      total = doc.at_css("[data-summary=quantity] dd").text.delete(" \n")
+
+      expect(total).to eq("1crate+1#{ApplicationController.helpers.ingredient_unit_label("kg").delete(" ")}")
+    end
+  end
+
+  describe "sorting" do
+    let(:sorted_lines) do
+      invoice_links.map { |href| Rack::Utils.parse_query(URI(href).query)["at"] }
+    end
+    let(:ids) { ->(*lines) { lines.map { |line| ActionView::RecordIdentifier.dom_id(line) } } }
+
+    def get_sorted(sort, dir)
+      get admin_inventory_ingredient_path(tomatoes, tab: "purchases", sort: sort, dir: dir), headers: frame
+    end
+
+    it "sorts by total" do
+      get_sorted("total", "asc")
+
+      expect(sorted_lines).to eq(ids.call(newer_line, older_line, void_line))
+    end
+
+    it "sorts by supplier, newest first within a supplier" do
+      get_sorted("supplier", "asc")
+
+      expect(sorted_lines).to eq(ids.call(newer_line, void_line, older_line))
+    end
+
+    it "sorts unit price per main unit, so lines bought in other units compare fairly" do
+      crate = Unit.create!(name: "crate", company: company)
+      tomatoes.ingredient_units.create!(unit: crate, base_units_per_unit: 5, company: company)
+      # 1 crate = 5 kg for 1,500 → 3.00 / kg: between the 2.50 and 3.50 lines,
+      # though its 15.00 price per crate would put it first.
+      crate_line = invoice(farms, Date.new(2026, 10, 15)).vendor_invoice_lines
+        .create!(ingredient: tomatoes, quantity: 1, unit_ref: crate, line_total_cents: 1_500)
+
+      get_sorted("unit_price", "desc")
+
+      expect(sorted_lines).to eq(ids.call(void_line, newer_line, crate_line, older_line))
+    end
+
+    it "falls back to the invoice date for an unknown sort key" do
+      get_sorted("id; DROP TABLE users", "asc")
+
+      expect(sorted_lines).to eq(ids.call(older_line, newer_line, void_line))
     end
   end
 
