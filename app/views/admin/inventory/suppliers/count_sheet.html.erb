@@ -1,7 +1,7 @@
 <% content_for :title, t("inventory.suppliers.count_sheet.title", name: @supplier.name) %>
 
 <div class="max-w-7xl print:max-w-none">
-  <h1 class="text-2xl font-bold tracking-tight text-gray-900 mb-1">
+  <h1 class="text-2xl font-bold tracking-tight text-gray-900 mb-1"><span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[bt_t("inventory.tools.suppliers"), admin_inventory_suppliers_path], [@supplier.name, admin_inventory_supplier_path(@supplier, location_id: @stock_location&.id)]] %></span>
     <%= t("inventory.suppliers.count_sheet.title", name: @supplier.name) %>
   </h1>
 

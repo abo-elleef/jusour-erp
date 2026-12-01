@@ -3,7 +3,7 @@
 <div class="max-w-7xl print:max-w-none">
   <div class="flex flex-wrap justify-between items-start gap-4 mb-6 print:mb-4">
     <div>
-      <h1 class="text-2xl font-bold tracking-tight text-gray-900">
+      <h1 class="text-2xl font-bold tracking-tight text-gray-900"><span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[bt_t("inventory.tools.suppliers"), admin_inventory_suppliers_path], [@supplier.name, admin_inventory_supplier_path(@supplier, location_id: @stock_location&.id)]] %></span>
         <%= t("inventory.suppliers.purchase_request.title", name: @supplier.name) %>
       </h1>
       <p class="text-gray-600 text-sm mt-1">
@@ -19,9 +19,6 @@
       </p>
     </div>
     <div class="flex flex-wrap gap-2 shrink-0 print:hidden">
-      <%= link_to t("inventory.suppliers.purchase_request.back", name: @supplier.name),
-            admin_inventory_supplier_path(@supplier, location_id: @stock_location&.id),
-            class: "inline-flex text-sm font-semibold text-gray-700 hover:bg-gray-100 px-4 py-2 rounded-xl border border-gray-200 transition-colors" %>
       <% if @lines.any? %>
         <button type="button" onclick="window.print()"
               class="inline-flex text-sm font-semibold text-gray-700 hover:bg-gray-100 px-4 py-2 rounded-xl border border-gray-200 transition-colors cursor-pointer">

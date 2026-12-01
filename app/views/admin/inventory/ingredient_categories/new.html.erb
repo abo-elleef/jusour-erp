@@ -1,5 +1,5 @@
 
 <div class="max-w-3xl">
-  <h1 class="text-2xl font-bold tracking-tight text-gray-900 mb-6"><%= admin_page_title %></h1>
+  <h1 class="text-2xl font-bold tracking-tight text-gray-900 mb-6"><span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[bt_t("inventory.tools.ingredient_categories"), admin_inventory_ingredient_categories_path]] %></span><%= admin_page_title %></h1>
   <%= render "form", category: @category %>
 </div>

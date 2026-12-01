@@ -4,7 +4,11 @@
 <div class="max-w-6xl">
   <div class="flex flex-wrap justify-between items-start gap-4 mb-6">
     <div>
-      <h1 class="text-2xl font-bold tracking-tight text-gray-900"><%= @template.name %></h1>
+      <%# The way back sits in the title line as a breadcrumb, so it costs no row. %>
+      <h1 class="text-2xl font-bold tracking-tight text-gray-900">
+        <%= render "admin/title_crumbs", crumbs: [[bt_t("inventory.manufacturing.templates.title"), admin_inventory_manufacturing_templates_path]] %>
+        <%= @template.name %>
+      </h1>
       <p class="text-gray-600 text-sm mt-1">
         <%= t("inventory.manufacturing.templates.output") %>:
         <%= link_to @template.output_ingredient.name, admin_inventory_ingredient_path(@template.output_ingredient),
@@ -20,8 +24,6 @@
       <% end %>
       <%= link_to t("actions.edit"), edit_admin_inventory_manufacturing_template_path(@template),
             class: "border border-gray-200 text-gray-700 text-sm font-semibold px-4 py-2 rounded-xl hover:bg-gray-50" %>
-      <%= link_to t("inventory.manufacturing.templates.back"), admin_inventory_manufacturing_templates_path,
-            class: "text-sm font-semibold text-gray-600 hover:text-gray-900 px-4 py-2" %>
     </div>
   </div>
 

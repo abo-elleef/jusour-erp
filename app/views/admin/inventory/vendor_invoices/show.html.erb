@@ -14,7 +14,12 @@
   <div class="flex flex-wrap justify-between items-start gap-4 mb-6">
     <div>
       <div class="flex flex-wrap items-center gap-3">
-        <h1 class="text-2xl font-bold tracking-tight text-gray-900"><%= @vendor_invoice.invoice_number %></h1>
+        <%# The way back sits in the title line as a breadcrumb, so it costs no row.
+            Hidden on paper: a printed invoice has no use for a link. %>
+        <h1 class="text-2xl font-bold tracking-tight text-gray-900">
+          <span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[bt_t("inventory.tools.vendor_invoices"), admin_inventory_vendor_invoices_path]] %></span>
+          <%= @vendor_invoice.invoice_number %>
+        </h1>
         <% if @vendor_invoice.draft? %>
           <span class="text-xs font-semibold uppercase tracking-wide px-2.5 py-1 rounded-full border border-gray-300 border-dashed bg-white text-gray-500">
             <%= t("inventory.vendor_invoices.draft_badge") %>

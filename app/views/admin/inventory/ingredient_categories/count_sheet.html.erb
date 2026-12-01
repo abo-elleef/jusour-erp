@@ -1,7 +1,7 @@
 <% content_for :title, t("inventory.ingredient_categories.count_sheet.title", name: @category.name) %>
 
 <div class="max-w-7xl print:max-w-none">
-  <h1 class="text-2xl font-bold tracking-tight text-gray-900 mb-1">
+  <h1 class="text-2xl font-bold tracking-tight text-gray-900 mb-1"><span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[bt_t("inventory.tools.ingredient_categories"), admin_inventory_ingredient_categories_path]] %></span>
     <%= t("inventory.ingredient_categories.count_sheet.title", name: @category.name) %>
   </h1>
 

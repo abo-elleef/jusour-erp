@@ -2,7 +2,7 @@
 <% content_for :title, t("inventory.stock_takes.count_sheet.title", date: l(started_at.to_date, format: :long)) %>
 
 <div class="max-w-7xl print:max-w-none">
-  <h1 class="text-2xl font-bold tracking-tight text-gray-900 mb-1">
+  <h1 class="text-2xl font-bold tracking-tight text-gray-900 mb-1"><span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[bt_t("inventory.tools.stock_takes"), admin_inventory_stock_takes_path]] %></span>
     <%= t("inventory.stock_takes.count_sheet.title", date: l(started_at.to_date, format: :long)) %>
   </h1>
 
