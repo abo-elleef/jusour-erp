@@ -1817,7 +1817,8 @@ en:
         invoice: "Invoice"
         total_quantity: "Bought"
         total_spent: "Spent"
-        average_cost: "Average cost / %{unit}"
+        average_cost: "Average cost"
+        cost_per_unit: "%{amount} / %{unit}"
         empty: "No posted vendor invoices include this ingredient for these filters."
         price_chart:
           title: "Purchase price per %{unit}"

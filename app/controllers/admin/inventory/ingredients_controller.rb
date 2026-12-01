@@ -613,7 +613,9 @@ module Admin
         counted = scope.where.not(vendor_invoices: { payment_status: "void" }).to_a
         @purchased_quantity = counted.sum(&:base_quantity)
         @purchased_cents = counted.sum(&:line_total_cents)
-        @price_series = price_series(counted)
+        @average_costs = average_costs_per_unit(@purchased_cents, @purchased_quantity)
+        @chart_unit = @ingredient.default_count_unit
+        @price_series = price_series(counted, @ingredient.base_units_per(@chart_unit) || 1)
         @locations = filter_locations
         @suppliers = Supplier.active.order(:name)
       end
@@ -657,17 +659,50 @@ module Admin
         ::VendorInvoiceLine.where(ingredient_id: @ingredient.id).joins(:vendor_invoice).merge(::VendorInvoice.posted)
       end
 
-      # One line per supplier: the price per base unit on each invoice date. Two
-      # receipts from the same supplier on one day are averaged by quantity.
-      def price_series(lines)
+      # The average purchase cost in every unit of the ingredient: the count unit
+      # first, then the rest from largest to smallest, ending with the main unit.
+      def average_costs_per_unit(cents, quantity)
+        return [] unless quantity.positive?
+
+        per_main_unit = cents.to_d / quantity
+        count = @ingredient.default_count_unit
+        @ingredient.available_units
+          .filter_map { |unit| (factor = @ingredient.base_units_per(unit)) && [unit, factor] }
+          .sort_by { |unit, factor| [unit == count ? 0 : 1, -factor] }
+          .map { |unit, factor| [unit, ::Inventory::UnitCost.round(per_main_unit * factor)] }
+      end
+
+      # One line per supplier: the price per count unit (the unit staff buy and
+      # count in, not the small main unit) on each invoice date. Two receipts
+      # from the same supplier on one day are averaged by quantity.
+      def price_series(lines, units_per_chart_unit)
         lines.group_by { |line| line.vendor_invoice.supplier.name }.sort.map do |supplier, supplier_lines|
           points = supplier_lines.group_by { |line| line.vendor_invoice.invoice_date }.sort.to_h do |date, day_lines|
             quantity = day_lines.sum(&:base_quantity)
-            [date.to_s, quantity.zero? ? nil : (day_lines.sum(&:line_total_cents) / quantity / 100).round(2).to_f]
+            [date.to_s, quantity.zero? ? nil : (day_lines.sum(&:line_total_cents) * units_per_chart_unit.to_d / quantity / 100).round(2).to_f]
           end
           { name: supplier, data: points.compact }
         end
       end
+
+      # A line's quantity in the ingredient's main unit, so lines bought in
+      # different units sort together (a unit the ingredient no longer has
+      # counts as the main unit, as base_quantity does).
+      PURCHASE_BASE_QUANTITY_SQL = "vendor_invoice_lines.quantity * COALESCE((SELECT iu.base_units_per_unit " \
+        "FROM ingredient_units iu WHERE iu.ingredient_id = vendor_invoice_lines.ingredient_id " \
+        "AND iu.unit_id = vendor_invoice_lines.unit_id LIMIT 1), 1)"
+
+      # Purchases tab sort keys. Unit price sorts by price per main unit, the
+      # only figure comparable across lines bought in different units.
+      PURCHASE_SORTS = {
+        "date" => "vendor_invoices.invoice_date",
+        "invoice" => "vendor_invoices.invoice_number",
+        "supplier" => "(SELECT s.name FROM suppliers s WHERE s.id = vendor_invoices.supplier_id)",
+        "location" => "(SELECT l.name FROM locations l WHERE l.id = vendor_invoices.location_id)",
+        "quantity" => PURCHASE_BASE_QUANTITY_SQL,
+        "unit_price" => "vendor_invoice_lines.line_total_cents / NULLIF(#{PURCHASE_BASE_QUANTITY_SQL}, 0)",
+        "total" => "vendor_invoice_lines.line_total_cents"
+      }.freeze
 
       def purchases_scope
         @location_id = params[:location_id].presence
@@ -675,9 +710,13 @@ module Admin
         @start_date = filter_date(:start_date)
         @end_date = filter_date(:end_date)
 
+        @purchases_sort = PURCHASE_SORTS.key?(params[:sort]) ? params[:sort] : "date"
+        @purchases_direction = params[:dir] == "asc" ? "asc" : "desc"
+
         scope = purchase_lines
           .includes(:unit_ref, ingredient: { ingredient_units: :unit_ref }, vendor_invoice: %i[supplier location])
-          .order("vendor_invoices.invoice_date DESC, vendor_invoices.created_at DESC, vendor_invoice_lines.position")
+          .order(Arel.sql("#{PURCHASE_SORTS.fetch(@purchases_sort)} #{@purchases_direction} NULLS LAST, " \
+                          "vendor_invoices.invoice_date DESC, vendor_invoices.created_at DESC, vendor_invoice_lines.position"))
         scope = scope.where(vendor_invoices: { location_id: @location_id }) if @location_id
         scope = scope.where(vendor_invoices: { supplier_id: @supplier_id }) if @supplier_id
         scope = scope.where(vendor_invoices: { invoice_date: @start_date.. }) if @start_date
