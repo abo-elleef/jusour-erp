@@ -51,6 +51,12 @@ ar:
 
   public:
     online_order:
+      split_total: "(%{count} قطعة)"
+      split_all: "الكل %{option}"
+      split_half: "نص ونص"
+      split_done: "✓ تمام"
+      split_left: "باقي %{count} قطعة"
+      split_incomplete: "%{group}: اختار الـ %{count} قطعة كلها."
       add: "أضف"
       add_to_cart: "أضف للطلب"
       quantity: "الكمية"

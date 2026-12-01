@@ -12,6 +12,7 @@ module PublicOrderingHelper
   # (the call-center screen leaves them out on purpose).
   def orderable_item_json(item, location, details: false)
     groups = item.orderable_modifier_groups
+    split_counts = item.menu_item_modifier_groups.select(&:split?).to_h { |link| [link.modifier_group_id, link.split_count] }
     {
       kind: "menu_item", id: item.id, name: item.name,
       **(details ? orderable_details(item.description, item.image_for(:public_menu_large)) : {}),
@@ -21,6 +22,8 @@ module PublicOrderingHelper
         {
           id: group.id, name: group.display_name_for_public, required: group.required, multi: group.multi_select,
           max: group.max_selections,
+          # Pieces this item spreads across the options (12: 4 hot + 8 cold).
+          split: split_counts[group.id],
           modifiers: group.available_modifiers.map { |mod| { id: mod.id, name: mod.name } }
         }
       end
@@ -56,6 +59,14 @@ module PublicOrderingHelper
   def orderable_combo_json(combo, details: false)
     { kind: "combo", id: combo.id, name: combo.name, price: format_money(combo.price_cents), groups: [],
       **(details ? orderable_details(combo.description, nil) : {}) }.to_json
+  end
+
+  # A saved request line's options as people read them, like
+  # OrderItem#modifier_labels: on a split line every choice shows its count.
+  def snapshot_modifier_labels(modifiers)
+    list = Array(modifiers)
+    counted = list.any? { |m| m["quantity"].to_i > 1 }
+    list.map { |m| counted ? "#{m['name']} ×#{m['quantity'].to_i.clamp(1..)}" : m["name"] }
   end
 
   private

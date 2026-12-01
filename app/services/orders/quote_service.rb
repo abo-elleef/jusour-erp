@@ -6,6 +6,7 @@ module Orders
   # preview and for the price snapshot kept on the request.
   #
   #   Orders::QuoteService.call(location:, items: [{ "menu_item_id" => ..., "modifier_ids" => [...],
+  #                                                  "split_quantities" => { option_id => pieces },
   #                                                  "quantity" => 2, "notes" => "" }],
   #                             delivery_fee_cents: 2000)
   #
@@ -25,8 +26,10 @@ module Orders
           "lines" => lines.map do |line|
             {
               "menu_item_id" => line.menu_item&.id, "combo_id" => line.combo&.id, "name" => line.name,
+              # quantity: pieces a split choice got (4 hot of 12); 1 otherwise.
               "modifiers" => line.modifiers.map { |m| { "id" => m.id, "name" => m.name,
-                                                        "price_cents" => m.price_adjustment_cents } },
+                                                        "price_cents" => m.price_adjustment_cents,
+                                                        "quantity" => line.quantity_for(m) } },
               "quantity" => line.quantity, "notes" => line.notes,
               "unit_price_cents" => line.unit_price_cents, "line_total_cents" => line.line_total_cents,
               "discount_cents" => line.discount_cents
@@ -57,7 +60,8 @@ module Orders
         lines << ResolveLine.call(
           location: @location, strict: true, promo_finder: promo_finder, channel: :public,
           menu_item_id: raw["menu_item_id"], combo_id: raw["combo_id"],
-          modifier_ids: raw["modifier_ids"], quantity: raw["quantity"], notes: raw["notes"]
+          modifier_ids: raw["modifier_ids"], quantity: raw["quantity"], notes: raw["notes"],
+          split_quantities: raw["split_quantities"] || {}
         )
       rescue ResolveLine::Invalid => e
         errors[index] = e.code

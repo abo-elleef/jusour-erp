@@ -8,8 +8,11 @@ module OnlineOrderParams
   # The checkout posts multipart form data, because a prepaid order carries the
   # payment screenshot: the order itself arrives as one JSON field ("order") next
   # to the file. A plain JSON body (an older open tab) is still read.
+  # A cart line: split_quantities is { option id => pieces } for a split
+  # group (12 pieces: 4 hot + 8 cold).
+  ITEM_FIELDS = [:menu_item_id, :combo_id, :quantity, :notes, { modifier_ids: [], split_quantities: {} }].freeze
   ORDER_FIELDS = [:customer_name, :phone, :fulfillment, :delivery_area_id, :address, :note, :payment_method,
-                  :website, :started_at, { items: [:menu_item_id, :combo_id, :quantity, :notes, { modifier_ids: [] }] }].freeze
+                  :website, :started_at, { items: ITEM_FIELDS }].freeze
 
   private
 
@@ -28,7 +31,7 @@ module OnlineOrderParams
   end
 
   def cart_items
-    Array(params.permit(items: [:menu_item_id, :combo_id, :quantity, :notes, { modifier_ids: [] }])[:items])
+    Array(params.permit(items: ITEM_FIELDS)[:items])
       .map { |item| item.to_h }
   end
 

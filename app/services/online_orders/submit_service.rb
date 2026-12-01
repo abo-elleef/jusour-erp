@@ -155,11 +155,15 @@ module OnlineOrders
 
     def items
       @items ||= Array(@params[:items]).first(Orders::QuoteService::MAX_LINES).map do |raw|
-        raw = raw.respond_to?(:permit) ? raw.permit(:menu_item_id, :combo_id, :quantity, :notes, modifier_ids: []).to_h : raw.to_h
+        raw = raw.respond_to?(:permit) ? raw.permit(:menu_item_id, :combo_id, :quantity, :notes, modifier_ids: [], split_quantities: {}).to_h : raw.to_h
         raw = raw.stringify_keys
+        # Pieces per option of a split group (4 hot + 8 cold); priced and checked
+        # again on accept, since the saved cart goes back through the quote.
+        split = raw["split_quantities"].to_h.to_h { |id, n| [id.to_s, n.to_i] }.select { |_, n| n.positive? }
         {
           "menu_item_id" => raw["menu_item_id"].presence, "combo_id" => raw["combo_id"].presence,
           "modifier_ids" => Array(raw["modifier_ids"]).map(&:to_s), "quantity" => raw["quantity"].to_i,
+          "split_quantities" => split.presence,
           "notes" => raw["notes"].to_s.strip.first(200).presence
         }.compact
       end

@@ -60,7 +60,7 @@
           <li class="flex justify-between gap-3 py-2.5 text-sm">
             <div>
               <p class="font-medium text-stone-900"><%= line["quantity"] %> × <%= line["name"] %></p>
-              <% extra = [Array(line["modifiers"]).map { |m| m["name"] }.join("، ").presence, line["notes"]].compact %>
+              <% extra = [snapshot_modifier_labels(line["modifiers"]).join("، ").presence, line["notes"]].compact %>
               <% if extra.any? %><p class="text-xs text-stone-500"><%= extra.join(" — ") %></p><% end %>
             </div>
             <span class="tabular-nums text-stone-900"><%= format_money(line["line_total_cents"].to_i - line["discount_cents"].to_i) %></span>
