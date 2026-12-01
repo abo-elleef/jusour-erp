@@ -1,0 +1,122 @@
+<%# The three key stat cards, shown on the Overview tab only. Reorder point
+    and max live inside On hand as a level bar; cost-sync status is one line
+    on the Cost card. Needs IngredientsController#load_shell_stats. %>
+<% stat_label = "text-xs font-semibold text-gray-500 uppercase tracking-wide" %>
+<% stat_value = "text-2xl font-bold mt-1 text-gray-900 tabular-nums" %>
+<% inline_action = "mt-1 text-xs font-semibold underline underline-offset-2 hover:no-underline" %>
+<% status = @ingredient.stock_status %>
+<% on_hand_stat_class = case status
+                        when :out then "border-red-200 bg-red-50/40"
+                        when :low then "border-amber-200 bg-amber-50/40"
+                        when :near then "border-amber-100 bg-amber-50/30"
+                        else "border-gray-200 bg-white"
+                        end %>
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+    <div class="rounded-2xl border p-4 <%= on_hand_stat_class %>">
+      <p class="<%= stat_label %>"><%= t("inventory.ingredients.show.on_hand") %></p>
+      <p class="<%= stat_value %>"><%= stock_chips(@ingredient, @ingredient.quantity_on_hand) %></p>
+      <% if @ingredient.split_quantity(@ingredient.quantity_on_hand).first %>
+        <p class="text-sm text-gray-500 mt-1"><%= stock_chip(@ingredient.quantity_on_hand, @ingredient.unit) %></p>
+      <% end %>
+      <%= render "level_bar", on_hand: @ingredient.quantity_on_hand, reorder: @ingredient.reorder_threshold,
+            max: @ingredient.max_quantity, status: status, css: "mt-3" %>
+      <%# One row per level: a sentence with chips inside wraps badly in a
+          narrow card. %>
+      <dl class="mt-2 space-y-1 text-xs text-gray-500">
+        <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+          <dt><%= t("inventory.ingredients.show.reorder_at") %></dt>
+          <dd class="text-gray-700"><%= stock_chips(@ingredient, @ingredient.reorder_threshold) %></dd>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+          <dt><%= t("inventory.ingredients.show.max_quantity") %></dt>
+          <dd class="text-gray-700"><%= stock_chips(@ingredient, @ingredient.max_quantity) %></dd>
+        </div>
+      </dl>
+    </div>
+
+    <div class="rounded-2xl border border-gray-200 bg-white p-4">
+      <p class="<%= stat_label %>"><%= t("inventory.ingredients.show.cost_per_unit") %></p>
+      <p class="<%= stat_value %>"><%= format_money(@ingredient.cost_per_unit_cents) %></p>
+      <% if (pack = @ingredient.display_pack_unit_record) && pack.base_units_per_unit.to_d >= 1 %>
+        <p class="text-xs text-gray-600 mt-0.5 tabular-nums">
+          <%= t("inventory.ingredients.show.cost_per_pack", cost: format_money((@ingredient.cost_per_unit_cents.to_d * pack.base_units_per_unit.to_d).round),
+                unit: ingredient_unit_label(pack.unit), main: ingredient_unit_label(@ingredient.unit)) %>
+        </p>
+      <% end %>
+      <%# One status line: where the cost comes from, or what it disagrees with
+          plus the action that fixes it. %>
+      <% if @manufactured %>
+        <% if @ingredient.cost_source == "derived" %>
+          <p class="text-xs text-emerald-700 mt-2 font-medium">
+            <%= t("inventory.ingredients.cost_derive.derived_badge") %>
+            <% if @ingredient.cost_synced_at %>
+              · <%= t("inventory.ingredients.cost_derive.synced_at", time: time_ago_in_words(@ingredient.cost_synced_at)) %>
+            <% end %>
+          </p>
+          <% if @batch_cost_cents %>
+            <% if can_manage_inventory_settings? %>
+              <%= button_to t("inventory.ingredients.cost_derive.action_refresh"),
+                    sync_cost_from_batches_admin_inventory_ingredient_path(@ingredient),
+                    method: :post, class: "#{inline_action} text-gray-700" %>
+            <% end %>
+          <% else %>
+            <p class="text-xs text-gray-500 mt-1"><%= t("inventory.ingredients.cost_derive.no_batches_hint") %></p>
+          <% end %>
+        <% else %>
+          <% if @batch_cost_cents && @batch_cost_cents != @ingredient.cost_per_unit_cents.to_d %>
+            <p class="text-xs text-amber-800 mt-2 font-medium">
+              <%= t("inventory.ingredients.cost_derive.manual_badge") %> ·
+              <%= t("inventory.ingredients.cost_derive.batches_say", amount: format_amount(@batch_cost_cents)) %>
+            </p>
+            <% if can_manage_inventory_settings? %>
+              <%= button_to t("inventory.ingredients.cost_derive.action_switch"),
+                    sync_cost_from_batches_admin_inventory_ingredient_path(@ingredient),
+                    method: :post,
+                    form: { data: { turbo_confirm: t("inventory.ingredients.cost_derive.confirm",
+                                                     from: format_money(@ingredient.cost_per_unit_cents),
+                                                     to: format_money(@batch_cost_cents)) } },
+                    class: "#{inline_action} text-amber-800" %>
+            <% end %>
+          <% else %>
+            <p class="text-xs text-gray-500 mt-2"><%= t("inventory.ingredients.cost_derive.manual_badge") %></p>
+          <% end %>
+        <% end %>
+      <% elsif @last_invoice_cost %>
+        <% invoiced = @last_invoice_cost.unit_cost_cents %>
+        <% source_invoice = @last_invoice_cost.invoice %>
+        <% invoice_link = link_to source_invoice.invoice_number,
+             admin_inventory_vendor_invoice_path(source_invoice),
+             class: "font-semibold underline underline-offset-2 hover:no-underline" %>
+        <% if invoiced.to_d == @ingredient.cost_per_unit_cents.to_d %>
+          <p class="text-xs text-emerald-700 mt-2 font-medium">
+            <%= t("inventory.ingredients.cost_sync.in_sync_html", invoice: invoice_link) %>
+          </p>
+        <% else %>
+          <p class="text-xs text-amber-800 mt-2 font-medium">
+            <%= t("inventory.ingredients.cost_sync.differs_html",
+                  invoiced: format_money(invoiced), invoice: invoice_link) %>
+          </p>
+          <% if can_manage_inventory_settings? %>
+            <%= button_to t("inventory.ingredients.cost_sync.action"),
+                  sync_cost_from_last_invoice_admin_inventory_ingredient_path(@ingredient),
+                  method: :post,
+                  form: { data: { turbo_confirm: t("inventory.ingredients.cost_sync.confirm",
+                                                   from: format_money(@ingredient.cost_per_unit_cents),
+                                                   to: format_money(invoiced),
+                                                   invoice: @last_invoice_cost.invoice.invoice_number,
+                                                   count: @last_invoice_cost.invoice_count) } },
+                  class: "#{inline_action} text-amber-800" %>
+          <% end %>
+        <% end %>
+      <% else %>
+        <p class="text-xs text-gray-500 mt-2"><%= t("inventory.ingredients.show.cost_hint") %></p>
+      <% end %>
+    </div>
+
+    <div class="rounded-2xl border border-gray-200 bg-white p-4">
+      <p class="<%= stat_label %>"><%= t("inventory.ingredients.show.stock_value") %></p>
+      <p class="<%= stat_value %>"><%= format_money(@ingredient.stock_value_cents) %></p>
+      <p class="text-xs text-gray-500 mt-2"><%= t("inventory.ingredients.show.stock_value_hint") %></p>
+    </div>
+  </div>
+

@@ -1677,6 +1677,8 @@ ar:
         more_actions: "إجراءات أخرى"
         tabs:
           label: "أقسام المكون"
+          copy_link: "نسخ رابط هذا العرض (التبويب والفلاتر)"
+          copied: "تم نسخ الرابط"
           loading: "جارٍ التحميل…"
           overview: "نظرة عامة"
           movements: "الحركات"

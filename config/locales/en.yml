@@ -1650,6 +1650,8 @@ en:
         more_actions: "More actions"
         tabs:
           label: "Ingredient sections"
+          copy_link: "Copy link to this view (tab and filters)"
+          copied: "Link copied"
           loading: "Loading…"
           overview: "Overview"
           movements: "Movements"

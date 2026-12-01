@@ -80,9 +80,8 @@ module Admin
           # The admin layout is set explicitly, which overrides turbo-rails'
           # automatic frame layout.
           render "tab", layout: "turbo_rails/frame"
-        else
-          load_shell_stats
-          load_overview_tab if @tab == "overview"
+        elsif @tab == "overview"
+          load_overview_tab
         end
       end
 
@@ -584,7 +583,9 @@ module Admin
         }
       end
 
+      # The stat cards live on Overview only, so their figures load with it.
       def load_overview_tab
+        load_shell_stats
         load_balance_history_chart
       end
 
