@@ -2655,6 +2655,7 @@ ar:
         not_recorded: "لم يُسجَّل سبب"
       quick_count:
         reason_required: "الكمية تختلف عن النظام: اختر السبب ثم احفظ مرة أخرى."
+        large_count: "الكمية %{counted} %{unit} أكبر بكثير من رصيد النظام %{expected} %{unit}. راجع الوحدة، ثم علّم المربع واحفظ مرة أخرى."
         not_countable: "لا يمكن جرد هذا الصنف في هذا الفرع."
         quantity_required: "اكتب الكمية الموجودة (صفر أو أكثر)."
         unit_invalid: "اختر وحدة من وحدات هذا الصنف."
@@ -2721,6 +2722,11 @@ ar:
         note_placeholder: "ملاحظة (اختياري)"
         reasons_missing: "اختر سبباً لكل صنف به فرق قبل الإكمال (%{names})."
         reasons_missing_hint: "أصناف بها فرق بدون سبب: %{n}. اختر السبب، احفظ، ثم أكمل."
+        large_count_hint: "%{times}× رصيد النظام (%{expected}): راجع الوحدة"
+        large_counts: "%{n} صنف بكمية أكبر بكثير من رصيد النظام (%{names}). راجع الوحدة، ثم علّم المربع للإكمال."
+        large_counts_heading: "%{n} صنف بكمية أكبر بكثير من رصيد النظام: راجع الوحدة قبل الإكمال"
+        large_counts_system: "النظام كان"
+        large_counts_confirm: "راجعت هذه الكميات والوحدات وهي صحيحة"
         back_to_list: "← جرد المخزون"
         title: "جرد المخزون"
         supplier_filter: "تصفية المورد: %{name}"
@@ -7295,6 +7301,7 @@ ar:
         difference_none: "مطابق"
         quick_count:
           history: "سجل الجرد"
+          large_count_confirm: "الكمية والوحدة صحيحة، احفظ"
           reason: "السبب (عند وجود فرق)"
           reason_blank: "— اختر —"
           title: "جرد الآن"

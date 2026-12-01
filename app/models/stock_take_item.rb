@@ -15,6 +15,23 @@ class StockTakeItem < ApplicationRecord
   validates :reason, inclusion: { in: REASONS }, allow_blank: true
   validates :note, length: { maximum: 500 }
 
+  # A count this many times the system balance is far more often a number
+  # typed in one unit and saved in a bigger one (2500 grams saved as 2500
+  # "10 kg tubs" = 25 tonnes) than a real find, so it must be confirmed before
+  # it moves stock. The count_check Stimulus controller uses the same factor.
+  LARGE_COUNT_FACTOR = 5
+
+  # +base_counted+ and +expected+ in the ingredient's base unit. Only judged
+  # when the system has stock: with none there is nothing to compare with.
+  def self.large_count?(base_counted, expected)
+    expected = expected.to_d
+    expected.positive? && base_counted.to_d > expected * LARGE_COUNT_FACTOR
+  end
+
+  def large_count?
+    counted_quantity.present? && self.class.large_count?(base_counted_quantity, expected_quantity)
+  end
+
   def differs?
     variance.present? && !variance.to_d.zero?
   end

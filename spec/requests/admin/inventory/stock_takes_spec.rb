@@ -377,4 +377,83 @@ RSpec.describe "Admin::Inventory::StockTakes", type: :request do
       expect(Nokogiri::HTML(response.body).at("[data-testid=reason-cell]").text).to include(I18n.t("inventory.stock_takes.reasons.unknown", locale: :ar))
     end
   end
+
+  describe "large counts (usually a unit slip)" do
+    before { ingredient.ingredient_units.create!(unit: "kg", base_units_per_unit: 1000, company: company) unless ingredient.unit == "kg" }
+
+    def in_progress_take(counted:, unit:, expected: 42)
+      create(:ingredient_location, location: kitchen, ingredient: ingredient, quantity_on_hand: expected)
+      take = StockTake.create!(company: company, user: owner, location: kitchen, status: "in_progress", started_at: Time.current)
+      item = take.stock_take_items.create!(ingredient: ingredient, expected_quantity: expected)
+      item.update!(counted_quantity: counted, counted_unit: unit, reason: "unknown")
+      item.calculate_variance!
+      item.save!
+      take
+    end
+
+    it "flags a count far above the balance and refuses to complete until confirmed" do
+      take = in_progress_take(counted: 2500, unit: "kg")
+
+      get admin_inventory_stock_take_path(take)
+      box = Nokogiri::HTML(response.body).at("[data-testid=large-counts]")
+      expect(box.text).to include(ingredient.name)
+
+      expect { post complete_admin_inventory_stock_take_path(take) }.not_to have_enqueued_job(Inventory::CompleteStockTakeJob)
+      expect(response).to redirect_to(admin_inventory_stock_take_path(take))
+      expect(flash[:alert]).to include(ingredient.name)
+      expect(take.reload.status).to eq("in_progress")
+
+      expect {
+        post complete_admin_inventory_stock_take_path(take), params: { confirm_large_counts: "1" }
+      }.to have_enqueued_job(Inventory::CompleteStockTakeJob)
+    end
+
+    it "does not ask about an ordinary count" do
+      take = in_progress_take(counted: 40, unit: ingredient.unit)
+
+      get admin_inventory_stock_take_path(take)
+      expect(Nokogiri::HTML(response.body).at("[data-testid=large-counts]")).to be_nil
+      expect { post complete_admin_inventory_stock_take_path(take) }.to have_enqueued_job(Inventory::CompleteStockTakeJob)
+    end
+
+    it "holds a large Count now until the box is ticked, keeping what was typed" do
+      create(:ingredient_location, location: branch, ingredient: ingredient, quantity_on_hand: 42)
+      back = "/admin/accounting/ingredient_usage_reports?ingredient_id=x"
+      params = { location_id: branch.id, ingredient_id: ingredient.id, counted_quantity: "2500",
+                 counted_unit: "kg", reason: "miscount", return_to: back }
+
+      expect { post quick_count_admin_inventory_stock_takes_path, params: params }.not_to change(StockTake, :count)
+      expect(response).to redirect_to(back)
+      expect(flash[:quick_count]).to include("counted_quantity" => "2500", "reason" => "miscount", "large" => true)
+      expect(IngredientLocation.find_by(location: branch, ingredient: ingredient).quantity_on_hand.to_d).to eq(42)
+
+      expect {
+        post quick_count_admin_inventory_stock_takes_path, params: params.merge(confirm_large_count: "1")
+      }.to change(StockTake, :count).by(1)
+      expect(IngredientLocation.find_by(location: branch, ingredient: ingredient).quantity_on_hand.to_d).to eq(ingredient.reload.to_base(2500, "kg"))
+    end
+  end
+
+  describe "GET show sorting" do
+    it "sorts by difference, blank differences last" do
+      create(:ingredient_location, location: kitchen, ingredient: ingredient, quantity_on_hand: 10)
+      other = create(:ingredient, company: company, ingredient_category: category, name: "Zeta")
+      blank = create(:ingredient, company: company, ingredient_category: category, name: "Blank")
+      take = StockTake.create!(company: company, user: owner, location: kitchen, status: "in_progress", started_at: Time.current)
+      [[ingredient, 10, 4], [other, 10, 30], [blank, 10, nil]].each do |ing, expected, counted|
+        item = take.stock_take_items.create!(ingredient: ing, expected_quantity: expected, counted_quantity: counted)
+        item.calculate_variance!
+        item.save!
+      end
+
+      %w[variance variance_value unit].each do |key|
+        get admin_inventory_stock_take_path(take, sort: key, dir: "desc")
+        expect(response).to have_http_status(:ok)
+      end
+
+      get admin_inventory_stock_take_path(take, sort: "variance", dir: "desc")
+      names = Nokogiri::HTML(response.body).css("tbody tr td:nth-child(3)").map { |td| td.text.strip }
+      expect(names.first(3)).to eq(["Zeta", ingredient.name, "Blank"])
+    end
+  end
 end

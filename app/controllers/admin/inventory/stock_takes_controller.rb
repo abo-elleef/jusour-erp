@@ -3,7 +3,7 @@
 module Admin
   module Inventory
     class StockTakesController < BaseController
-      SORT_COLUMNS = %w[category name counted expected expected_value counted_value].freeze
+      SORT_COLUMNS = %w[category name counted unit variance expected expected_value counted_value variance_value].freeze
 
       before_action :set_stock_take, only: %i[show update complete cancel count_sheet]
 
@@ -39,6 +39,7 @@ module Admin
         @items = sort_items(@items)
         @variance_count = @items.count { |i| i.variance.present? && !i.variance.to_d.zero? }
         @missing_reason_count = @items.count(&:needs_reason?)
+        @large_count_items = @stock_take.status == "in_progress" ? @items.select(&:large_count?) : []
         @variance_value_cents = @items.sum { |i| i.variance_value_cents(location_cost: @unit_costs[i.ingredient_id]).to_i }
         @counted_value_cents = @items.sum { |i| i.counted_value_cents(location_cost: @unit_costs[i.ingredient_id]).to_i }
       end
@@ -131,6 +132,17 @@ module Admin
           end
         return redirect_to(back, alert: error) if error
 
+        # Far above the balance: usually a unit slip. Ask once, keeping what
+        # was typed, and save only when the box comes back ticked.
+        on_hand_now = IngredientLocation.find_by(ingredient: ingredient, location: location)&.quantity_on_hand
+        if params[:confirm_large_count] != "1" &&
+           StockTakeItem.large_count?(ingredient.to_base(counted, unit), on_hand_now)
+          flash[:quick_count] = params.permit(:counted_quantity, :counted_unit, :note, :reason).to_h.merge(large: true)
+          return redirect_to(back, alert: t("inventory.stock_takes.quick_count.large_count",
+            counted: fmt_qty(ingredient.to_base(counted, unit)), expected: fmt_qty(on_hand_now.to_d),
+            unit: helpers.ingredient_unit_label(ingredient.unit)))
+        end
+
         stock_take = StockTake.transaction do
           take = StockTake.create!(
             user: current_user, location: location, items_hand_picked: true,
@@ -150,7 +162,9 @@ module Admin
         end
         unless stock_take
           # Keep what was typed so the manager only has to pick the reason.
+          # A large count already confirmed stays confirmed.
           flash[:quick_count] = params.permit(:counted_quantity, :counted_unit, :note).to_h
+            .merge(large: params[:confirm_large_count] == "1", large_confirmed: params[:confirm_large_count] == "1")
           return redirect_to(back, alert: t("inventory.stock_takes.quick_count.reason_required"))
         end
 
@@ -209,6 +223,15 @@ module Admin
         if missing.any?
           redirect_to stock_take_path_with_sort, alert: t("inventory.stock_takes.show.reasons_missing",
             n: missing.size, names: missing.first(5).map { |i| i.ingredient.name }.join("، "))
+          return
+        end
+
+        # A count many times the system balance is usually a unit slip. Held
+        # back until the user ticks that they checked those lines.
+        large = @stock_take.status == "in_progress" ? @stock_take.lines_with_large_count : []
+        if large.any? && params[:confirm_large_counts] != "1"
+          redirect_to stock_take_path_with_sort, alert: t("inventory.stock_takes.show.large_counts",
+            n: large.size, names: large.first(5).map { |i| i.ingredient.name }.join("، "))
           return
         end
 
@@ -278,6 +301,8 @@ module Admin
         case @sort
         when "counted", "counted_value"
           items.partition { |item| item.counted_quantity.present? }
+        when "variance", "variance_value"
+          items.partition { |item| item.variance.present? }
         else
           [items, []]
         end
@@ -297,6 +322,12 @@ module Admin
           item.expected_value_cents(location_cost: cost).to_i
         when "counted_value"
           item.counted_value_cents(location_cost: cost).to_i
+        when "unit"
+          [helpers.ingredient_unit_label(item.counted_unit.presence || item.ingredient.default_count_unit).to_s, item.ingredient.name.to_s.downcase]
+        when "variance"
+          item.variance.to_d
+        when "variance_value"
+          item.variance_value_cents(location_cost: cost).to_i
         else
           item.ingredient.name.to_s.downcase
         end

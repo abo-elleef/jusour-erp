@@ -45,4 +45,10 @@ class StockTake < ApplicationRecord
   def lines_missing_reason
     stock_take_items.includes(:ingredient).select(&:needs_reason?)
   end
+
+  # Counted lines far above the system balance (StockTakeItem#large_count?).
+  # A take is not applied with any of these until the user confirms them.
+  def lines_with_large_count
+    stock_take_items.includes(ingredient: :ingredient_units).select(&:large_count?)
+  end
 end

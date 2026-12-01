@@ -141,10 +141,10 @@
                 <th class="p-3 text-right"><%= sort_header_link(t("inventory.stock_takes.show.table.expected"), :expected, **sort_opts) %></th>
                 <th class="p-3 text-right"><%= sort_header_link(t("inventory.stock_takes.show.table.expected_value"), :expected_value, **sort_opts) %></th>
                 <th class="p-3 text-right"><%= sort_header_link(t("inventory.stock_takes.show.table.counted"), :counted, **sort_opts) %></th>
-                <th class="p-3 text-left"><%= t("inventory.stock_takes.show.table.unit") %></th>
-                <th class="p-3 text-right"><%= t("inventory.stock_takes.show.table.variance") %></th>
+                <th class="p-3 text-left"><%= sort_header_link(t("inventory.stock_takes.show.table.unit"), :unit, **sort_opts) %></th>
+                <th class="p-3 text-right"><%= sort_header_link(t("inventory.stock_takes.show.table.variance"), :variance, **sort_opts) %></th>
                 <th class="p-3 text-right"><%= sort_header_link(t("inventory.stock_takes.show.table.counted_value"), :counted_value, **sort_opts) %></th>
-                <th class="p-3 pr-5 text-right"><%= t("inventory.stock_takes.show.table.variance_value") %></th>
+                <th class="p-3 pr-5 text-right"><%= sort_header_link(t("inventory.stock_takes.show.table.variance_value"), :variance_value, **sort_opts) %></th>
                 <th class="p-3 pr-5 text-left"><%= t("inventory.stock_takes.show.table.reason") %></th>
               </tr>
             </thead>
@@ -170,7 +170,14 @@
                 <% expected_value_cents = item.expected_value_cents(location_cost: location_cost) %>
                 <% counted_value_cents = item.counted_value_cents(location_cost: location_cost) %>
                 <% variance_value_cents = item.variance_value_cents(location_cost: location_cost) %>
-                <tr class="hover:bg-gray-100 transition-colors <%= 'bg-amber-50/40' if has_variance %>">
+                <tr class="hover:bg-gray-100 transition-colors <%= 'bg-amber-50/40' if has_variance %>"
+                    data-controller="count-check"
+                    data-count-check-expected-value="<%= item.expected_quantity.to_d.to_s('F') %>"
+                    data-count-check-factors-value="<%= available_units.to_h { |u| [u, item.ingredient.base_units_per(u).to_f] }.to_json %>"
+                    data-count-check-base-unit-value="<%= base_unit %>"
+                    data-count-check-base-label-value="<%= ingredient_unit_label(base_unit) %>"
+                    data-count-check-factor-value="<%= StockTakeItem::LARGE_COUNT_FACTOR %>"
+                    data-count-check-large-text-value="<%= t('inventory.stock_takes.show.large_count_hint') %>">
                   <td class="p-3 pl-5 text-gray-400 tabular-nums"><%= index %></td>
                   <td class="p-3 text-gray-600"><%= item.ingredient.ingredient_category.name %></td>
                   <td class="p-3">
@@ -200,16 +207,22 @@
                         converts those digits to ASCII as the user types. %>
                     <%= text_field_tag "stock_take_items[#{item.id}][counted_quantity]",
                           item.counted_quantity, inputmode: "decimal", autocomplete: "off",
-                          data: { controller: "arabic-numerals", action: "input->arabic-numerals#normalize" },
-                          class: "#{input_class} ml-auto" %>
+                          data: { controller: "arabic-numerals", action: "input->arabic-numerals#normalize input->count-check#check",
+                                  count_check_target: "quantity" },
+                          class: "#{input_class} ml-auto #{'border-red-400 bg-red-50' if item.large_count?}" %>
+                    <%# What the count comes to in the base unit, and a flag when it is
+                        far above the system balance (count-check controller). %>
+                    <span class="block mt-1 text-xs text-gray-500 max-w-[14rem] ml-auto" data-count-check-target="hint" data-testid="count-hint" hidden></span>
                   </td>
                   <td class="p-3 text-left">
                     <% if available_units.size > 1 %>
                       <%= select_tag "stock_take_items[#{item.id}][counted_unit]",
                             options_for_select(unit_opts, selected_unit),
-                            class: select_class %>
+                            class: select_class,
+                            data: { count_check_target: "unit", action: "change->count-check#check" } %>
                     <% else %>
-                      <%= hidden_field_tag "stock_take_items[#{item.id}][counted_unit]", selected_unit %>
+                      <%= hidden_field_tag "stock_take_items[#{item.id}][counted_unit]", selected_unit,
+                            data: { count_check_target: "unit" } %>
                       <span class="text-sm text-gray-600 whitespace-nowrap"><%= ingredient_unit_label(selected_unit) %></span>
                     <% end %>
                   </td>
@@ -262,10 +275,10 @@
               <th class="p-3 text-right"><%= sort_header_link(t("inventory.stock_takes.show.table.expected"), :expected, **sort_opts) %></th>
               <th class="p-3 text-right"><%= sort_header_link(t("inventory.stock_takes.show.table.expected_value"), :expected_value, **sort_opts) %></th>
               <th class="p-3 text-right"><%= sort_header_link(t("inventory.stock_takes.show.table.counted"), :counted, **sort_opts) %></th>
-              <th class="p-3 text-left"><%= t("inventory.stock_takes.show.table.unit") %></th>
-              <th class="p-3 text-right"><%= t("inventory.stock_takes.show.table.variance") %></th>
+              <th class="p-3 text-left"><%= sort_header_link(t("inventory.stock_takes.show.table.unit"), :unit, **sort_opts) %></th>
+              <th class="p-3 text-right"><%= sort_header_link(t("inventory.stock_takes.show.table.variance"), :variance, **sort_opts) %></th>
               <th class="p-3 text-right"><%= sort_header_link(t("inventory.stock_takes.show.table.counted_value"), :counted_value, **sort_opts) %></th>
-              <th class="p-3 pr-5 text-right"><%= t("inventory.stock_takes.show.table.variance_value") %></th>
+              <th class="p-3 pr-5 text-right"><%= sort_header_link(t("inventory.stock_takes.show.table.variance_value"), :variance_value, **sort_opts) %></th>
                 <th class="p-3 pr-5 text-left"><%= t("inventory.stock_takes.show.table.reason") %></th>
             </tr>
           </thead>
@@ -394,6 +407,30 @@
             <%= hidden_field_tag "stock_take_items[#{item.id}][counted_quantity]", item.counted_quantity %>
             <%= hidden_field_tag "stock_take_items[#{item.id}][counted_unit]",
                   item.counted_unit.presence || item.ingredient.default_count_unit %>
+          <% end %>
+          <% if @large_count_items.any? %>
+            <%# Saved counts far above the system balance: usually a unit slip.
+                Completing is refused until this box is ticked. %>
+            <div class="basis-full rounded-xl border border-red-300 bg-red-50 p-4" data-testid="large-counts">
+              <p class="text-sm font-semibold text-red-800"><%= t("inventory.stock_takes.show.large_counts_heading", n: @large_count_items.size) %></p>
+              <ul class="mt-2 text-sm text-red-900 space-y-1">
+                <% @large_count_items.each do |item| %>
+                  <% base = item.ingredient.unit %>
+                  <li>
+                    <span class="font-semibold"><%= item.ingredient.name %></span>:
+                    <%= number_with_precision(item.counted_quantity, precision: 3, strip_insignificant_zeros: true, delimiter: ",") %>
+                    <%= ingredient_unit_label(item.counted_unit.presence || base) %>
+                    = <%= number_with_precision(item.base_counted_quantity, precision: 3, strip_insignificant_zeros: true, delimiter: ",") %> <%= ingredient_unit_label(base) %>
+                    · <%= t("inventory.stock_takes.show.large_counts_system") %>
+                    <%= number_with_precision(item.expected_quantity, precision: 3, strip_insignificant_zeros: true, delimiter: ",") %> <%= ingredient_unit_label(base) %>
+                  </li>
+                <% end %>
+              </ul>
+              <label class="mt-3 flex items-center gap-2 text-sm font-semibold text-red-900">
+                <%= check_box_tag :confirm_large_counts, "1", false, data: { testid: "confirm-large-counts" } %>
+                <%= t("inventory.stock_takes.show.large_counts_confirm") %>
+              </label>
+            </div>
           <% end %>
           <%= submit_tag t("inventory.stock_takes.show.confirm_button"),
                 class: "bg-green-700 hover:bg-green-800 text-white text-sm font-semibold px-6 py-2.5 rounded-xl shadow-sm transition-colors",
