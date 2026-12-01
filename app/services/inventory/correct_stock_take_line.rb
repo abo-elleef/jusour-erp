@@ -13,9 +13,11 @@ module Inventory
   # Refuses, changing nothing, when the line cannot be undone exactly:
   # - the ingredient moved at this location after the correction (the balance
   #   and batch draw-downs since then were built on the wrong number);
-  # - the wrong correction was a removal (which batches it drew down is not
-  #   recorded, so they cannot be put back);
-  # - its overage batch has been drawn from.
+  # - its overage batch (wrong correction was an addition) has been drawn from.
+  #
+  # A wrong removal is undone by putting its quantity back as one batch at the
+  # cost the removal was booked at: which batches it drew down is not
+  # recorded, but the stock value comes back the same.
   #
   # Self-contained on purpose (no new methods on the job or models), so the
   # same file can be run on a server that does not have this commit yet.
@@ -111,7 +113,7 @@ module Inventory
         .where.not(id: old.id)
         .where("created_at >= ?", old.created_at)
       raise Error, "#{ingredient.name}: #{later.count} movement(s) since the take — cannot undo exactly" if later.exists?
-      raise Error, "#{ingredient.name}: the wrong correction was a removal — cannot undo exactly" unless old.quantity_delta.to_d.positive?
+      return unless old.quantity_delta.to_d.positive?
 
       batch = overage_batch(old)
       raise Error, "#{ingredient.name}: overage batch ADJ-#{old.id} not found" if batch.nil?
@@ -121,7 +123,18 @@ module Inventory
     end
 
     def undo!(old)
-      overage_batch(old).destroy!
+      if old.quantity_delta.to_d.positive?
+        overage_batch(old).destroy!
+      else
+        ingredient.stock_batches.create!(
+          location: take.location,
+          quantity_received: -old.quantity_delta.to_d,
+          quantity_remaining: -old.quantity_delta.to_d,
+          cost_per_unit_cents: Inventory::UnitCost.of(old.unit_cost_cents),
+          received_on: old.created_at.to_date,
+          batch_reference: "ADJ-#{old.id}-undo"
+        )
+      end
       location_stock.update!(quantity_on_hand: location_stock.quantity_on_hand.to_d - old.quantity_delta.to_d)
       old.destroy!
     end

@@ -84,11 +84,19 @@ RSpec.describe Inventory::CorrectStockTakeLine do
     expect(StockAdjustment.where(source: take).sum(:quantity_delta).to_d).to eq(24_958_000)
   end
 
-  it "refuses to undo a removal" do
-    take = applied_take(typed: 1, unit: "g")
+  it "undoes a wrong removal by putting the stock back at the removal's cost" do
+    take = applied_take(typed: 1.25, unit: "g") # meant 1.25 tubs = 12,500 g
+    item = take.stock_take_items.first
+    expect(on_hand).to eq(1.25)
 
-    expect do
-      described_class.new(item: take.stock_take_items.first, counted_quantity: 2500, counted_unit: "g").call
-    end.to raise_error(described_class::Error, /removal/)
+    described_class.new(item: item, counted_quantity: 1.25, counted_unit: "gallons").call
+
+    expect(item.reload.variance.to_d).to eq(12_500 - 42_000)
+    rows = StockAdjustment.where(source: take).to_a
+    expect(rows.size).to eq(1)
+    expect(rows.first.quantity_delta.to_d).to eq(-29_500)
+    expect(on_hand).to eq(12_500)
+    expect(batches.sum(:quantity_remaining).to_d).to eq(12_500)
+    expect(batches.where("batch_reference LIKE 'ADJ-%-undo'").sole.cost_per_unit_cents.to_d).to eq(14.6)
   end
 end
