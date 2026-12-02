@@ -15,6 +15,8 @@ class AttendanceStatus < ApplicationRecord
   validates :penalty_days, numericality: { greater_than_or_equal_to: 0 }
   validates :bonus_days, numericality: { greater_than_or_equal_to: 0 }
 
+  OFF_CODE = "off"
+
   scope :active, -> { where(active: true) }
   scope :ordered, -> { order(:position, :symbol) }
 
@@ -40,6 +42,10 @@ class AttendanceStatus < ApplicationRecord
       company.attendance_statuses.where(code: attrs[:code]).first ||
         company.attendance_statuses.create!(attrs)
     end
+  end
+
+  def off?
+    code == OFF_CODE
   end
 
   def paid?

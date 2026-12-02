@@ -15,10 +15,29 @@ class StaffAttendance < ApplicationRecord
 
   validates :date, presence: true
   validates :user_id, uniqueness: { scope: :date }
+  validate :off_days_within_monthly_limit, if: -> { attendance_status_id_changed? && attendance_status&.off? }
 
   scope :for_month, lambda { |month|
     month = month.to_date
     where(date: month.beginning_of_month..month.end_of_month)
   }
   scope :recorded, -> { where.not(attendance_status_id: nil) }
+
+  private
+
+  # No one gets more than the company's monthly O (planned off) limit.
+  def off_days_within_monthly_limit
+    limit = (company || user&.company)&.max_off_days_per_month.to_i
+    return if limit.zero? || date.blank?
+
+    taken = StaffAttendance.for_month(date)
+      .where(user_id: user_id)
+      .where.not(id: id)
+      .joins(:attendance_status)
+      .where(attendance_statuses: { code: AttendanceStatus::OFF_CODE })
+      .count
+    return if taken < limit
+
+    errors.add(:base, :off_days_limit, message: I18n.t("accounting.attendance.off_days_limit", count: limit))
+  end
 end

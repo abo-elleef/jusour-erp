@@ -114,4 +114,50 @@ RSpec.describe Accounting::AttendanceMonthService do
     expect(result.bonus_days).to eq(1)
     expect(result.base_pay_cents).to eq(310_000) # 300_000 + 1 * 10_000
   end
+
+  context "with a 26-day payroll base" do
+    # 260_000 cents / 26 = 10_000 daily rate.
+    let(:staff) { create(:user, company: company, monthly_salary_cents: 260_000) }
+
+    before do
+      setting = company.company_setting || company.create_company_setting!
+      setting.update!(payroll_days_base: 26)
+    end
+
+    it "uses salary / 26 for the daily rate" do
+      expect(staff.daily_rate_cents).to eq(10_000)
+    end
+
+    it "pays the full salary for a full month (rest days paid as O)" do
+      mark(april, 1..26, "present")
+      mark(april, 27..30, "off")
+      expect(call(april).base_pay_cents).to eq(260_000)
+    end
+
+    it "never pays more than the salary for extra worked days" do
+      mark(april, 1..28, "present") # 28 paid, days 29-30 blank
+      expect(call(april).base_pay_cents).to eq(240_000) # 260_000 - 2 * 10_000
+    end
+
+    it "deducts one day for A, half for H, two for X, and adds one for PP" do
+      mark(april, 1..25, "present")
+      mark(april, 26..26, "excused")       # -1
+      mark(april, 27..27, "half_day")      # -0.5
+      mark(april, 28..28, "unexcused")     # -2
+      mark(april, 29..29, "present_bonus") # +1
+      mark(april, 30..30, "off")           # 0
+      # -1 - 0.5 - 2 + 1 = -2.5 days → 260_000 - 25_000
+      expect(call(april).base_pay_cents).to eq(235_000)
+    end
+
+    it "counts blank days as unpaid (mid-month joiner)" do
+      mark(april, 16..30, "present") # 15 days
+      expect(call(april).base_pay_cents).to eq(110_000) # 260_000 - 15 * 10_000
+    end
+
+    it "never goes below zero" do
+      mark(april, 1..20, "unexcused")
+      expect(call(april).base_pay_cents).to eq(0)
+    end
+  end
 end

@@ -22,6 +22,7 @@ class User < ApplicationRecord
   INDEX_SORTABLE_COLUMNS = %w[name email role monthly_salary_cents created_at].freeze
   INDEX_DEFAULT_SORT = "name"
   INDEX_DEFAULT_SORT_DIRECTION = "asc"
+  # Default payroll day base; a company can change it (Company#payroll_days_base).
   WORK_DAYS_PER_MONTH = 30
   WORK_HOURS_PER_MONTH = 300
 
@@ -367,7 +368,7 @@ class User < ApplicationRecord
   def daily_rate_cents
     return 0 if monthly_salary_cents.to_i.zero?
 
-    (monthly_salary_cents.to_f / WORK_DAYS_PER_MONTH).round
+    (monthly_salary_cents.to_f / (company&.payroll_days_base || WORK_DAYS_PER_MONTH)).round
   end
 
   def monthly_payroll(payroll_month = Date.current, sort: nil, direction: nil)

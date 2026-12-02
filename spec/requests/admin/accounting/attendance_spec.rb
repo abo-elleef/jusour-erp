@@ -146,6 +146,52 @@ RSpec.describe "Admin::Accounting::Attendance", type: :request do
     end
   end
 
+  describe "monthly O (planned off) limit" do
+    before do
+      setting = company.company_setting || company.create_company_setting!
+      setting.update!(max_off_days_per_month: 4)
+    end
+
+    def cells(days, symbol)
+      days.map { |d| { user_id: staff.id, date: format("2026-04-%02d", d), symbol: symbol } }
+    end
+
+    it "saves up to the limit and refuses the rest, telling the grid what to put back" do
+      patch admin_accounting_attendance_path, params: { cells: cells(1..5, "O") }, as: :json
+
+      body = response.parsed_body
+      expect(body["ok"]).to be(true)
+      off = company.attendance_statuses.find_by!(code: "off")
+      expect(StaffAttendance.where(user: staff, attendance_status: off).count).to eq(4)
+      expect(body["rejected"]).to eq("#{staff.id}|2026-04-05" => "")
+      expect(body["errors"]).to eq([I18n.t("accounting.attendance.off_days_limit", count: 4)])
+      expect(body["summaries"][staff.id]["counts"]["O"]).to eq(4)
+    end
+
+    it "puts back the old symbol when an existing day is changed to a 5th O" do
+      patch admin_accounting_attendance_path, params: { cells: cells(1..4, "O") + cells(5..5, "P") }, as: :json
+      patch admin_accounting_attendance_path, params: { cells: cells(5..5, "O") }, as: :json
+
+      expect(response.parsed_body["rejected"]).to eq("#{staff.id}|2026-04-05" => "P")
+      expect(StaffAttendance.find_by(user: staff, date: Date.new(2026, 4, 5)).attendance_status.symbol).to eq("P")
+    end
+
+    it "allows O again in the next month" do
+      patch admin_accounting_attendance_path, params: { cells: cells(1..4, "O") }, as: :json
+      patch admin_accounting_attendance_path,
+        params: { cells: [{ user_id: staff.id, date: "2026-05-01", symbol: "O" }] }, as: :json
+
+      expect(response.parsed_body["rejected"]).to be_empty
+    end
+
+    it "has no limit when the setting is 0" do
+      company.company_setting.update!(max_off_days_per_month: 0)
+      patch admin_accounting_attendance_path, params: { cells: cells(1..6, "O") }, as: :json
+
+      expect(response.parsed_body["rejected"]).to be_empty
+    end
+  end
+
   describe "attendance change log" do
     let(:present) { company.attendance_statuses.find_by!(code: "present") }
     let(:absent)  { company.attendance_statuses.find_by!(code: "unexcused") }
