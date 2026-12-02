@@ -16,12 +16,43 @@
     <% if order.editing_placed? %>
       <%# A placed order reopened with the branch PIN. It goes back to the kitchen
           (and locks again) only when placed again; until then it cannot be charged. %>
+      <% if order.edit_reduces_items? && !policy(order).skip_branch_pin? %>
+        <%# Add-only branch, and something placed was taken off: the edit PIN
+            goes with the update (the server checks it again). %>
+        <button type="button" class="<%= pos_cart_filled_btn_class %>" data-pos-shortcut="place-order"
+                data-testid="update-order-needs-pin"
+                onclick="const d=document.getElementById('reduce-pin-dialog'); if(!d.open) d.showModal()">
+          <%= t("pos.cart.replace_order") %> <kbd class="pos-key-hint pos-key-hint--dark">F8</kbd>
+        </button>
+        <dialog id="reduce-pin-dialog"
+                class="m-auto rounded-[28px] shadow-2xl border-0 p-0 w-[22rem] max-w-[95vw] backdrop:bg-black/50 backdrop:backdrop-blur-sm text-start"
+                onclick="if(event.target===this)this.close()">
+          <%= form_with url: pos_submit_path, method: :patch, class: "p-6 space-y-3",
+                data: { turbo_frame: "_top", controller: "submit-once", action: "submit->submit-once#guard" } do %>
+            <h3 class="text-lg font-bold text-gray-900"><%= t("pos.cart.reduce_pin_title") %></h3>
+            <p class="text-sm text-gray-600"><%= t("pos.cart.reduce_pin_hint") %></p>
+            <%= pin_field_tag :pin, maxlength: 6, pattern: "[0-9]{6}", inputmode: "numeric",
+                  required: true, autofocus: true,
+                  placeholder: t("pos.orders.six_digit_pin_placeholder"),
+                  class: "#{pos_input_class} text-center text-2xl tracking-widest min-h-14" %>
+            <div class="flex gap-2">
+              <%= submit_tag t("pos.cart.replace_order"), data: { submit_once_target: "submit" },
+                    class: "flex-1 min-h-11 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-xl" %>
+              <button type="button" onclick="this.closest('dialog').close()"
+                      class="min-h-11 px-4 rounded-xl border border-gray-200 font-semibold text-gray-700">
+                <%= t("pos.manager_pin.cancel") %>
+              </button>
+            </div>
+          <% end %>
+        </dialog>
+      <% else %>
       <%= button_to pos_submit_path, method: :patch,
             form: { data: { turbo_frame: "_top", controller: "submit-once", action: "submit->submit-once#guard" } },
             data: { submit_once_target: "submit", pos_shortcut: "place-order" },
             disabled: order.order_items.empty?,
             class: pos_cart_filled_btn_class do %>
         <%= t("pos.cart.replace_order") %> <kbd class="pos-key-hint pos-key-hint--dark">F8</kbd>
+      <% end %>
       <% end %>
       <p class="text-xs text-stone-500 text-center"><%= t("pos.cart.replace_order_hint") %></p>
     <% else %>

@@ -5,6 +5,7 @@ class PosController < ApplicationController
   include OpenDrawerGate
   include AbandonedCartCleanup
   include PosCart
+  include BranchOrderPins
 
   layout "pos"
 
@@ -109,6 +110,14 @@ class PosController < ApplicationController
       return redirect_to pos_path, alert: fee_error, status: :see_other
     end
     replacing = order.editing_placed?
+    # Add-only branches: taking off something already placed needs the edit PIN here.
+    if replacing && (pin_error = order.with_lock { reduce_pin_error(order) })
+      return redirect_to pos_path, alert: pin_error, status: :see_other
+    end
+    if replacing && order.edit_reduces_items?
+      AuditLogEntry.record!(action: "order.reduce_with_pin", record: order, user: current_user,
+                            changes_snapshot: { "baseline" => order.edit_baseline, "updated" => order.edit_basket_snapshot })
+    end
     Orders::PlaceService.call(order, user: current_user)
     session.delete(:current_order_id)
     notice = replacing ? t("flash.pos.order_replaced", number: order.order_number) : t("flash.pos.order_placed", number: order.order_number)

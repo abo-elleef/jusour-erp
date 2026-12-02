@@ -12,6 +12,15 @@
           class: "inline-flex items-center gap-1.5 text-sm font-semibold text-white bg-amber-600 hover:bg-amber-700 px-3 py-1.5 rounded-xl transition-colors" do %>
       <%= t("pos.orders.continue_editing") %>
     <% end %>
+  <% elsif order.location&.add_only_edits_without_pin? %>
+    <%# Add-only branch: no PIN to reopen; "Update order" asks for it only if
+        something placed was taken off. %>
+    <%= button_to unlock_edit_pos_order_path(order, from: from), method: :post,
+          form_class: "inline-flex", form: { data: { turbo_frame: "_top" } },
+          title: t("pos.orders.edit_items_add_only_hint"),
+          class: "inline-flex items-center gap-1.5 text-sm font-semibold text-amber-800 hover:text-amber-900 px-3 py-1.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 transition-colors" do %>
+      <%= t("pos.orders.edit_items") %>
+    <% end %>
   <% else %>
     <% dialog_id = "unlock-edit-dialog-#{order.id}" %>
     <button type="button"
