@@ -42,7 +42,7 @@ module Orders
       SubmitService.validate_fulfillment!(@order)
       @order.with_lock do
         @order.recalculate_totals!
-        @order.update!(unlocked_for_edit_at: nil, unlocked_for_edit_by: nil,
+        @order.update!(unlocked_for_edit_at: nil, unlocked_for_edit_by: nil, edit_baseline: nil,
                        edit_count: @order.edit_count + 1)
       end
       AuditLogEntry.record!(action: "order.replace", record: @order, user: @user,

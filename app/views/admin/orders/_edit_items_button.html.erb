@@ -2,7 +2,7 @@
     managers go straight through; everyone else types the branch's edit-orders PIN. %>
 <% if policy(order).unlock_edit? %>
   <% button_class = "inline-flex items-center gap-1.5 text-sm font-semibold text-amber-800 hover:text-amber-900 px-3 py-1.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 transition-colors" %>
-  <% if order.editing_placed? || policy(order).skip_branch_pin? %>
+  <% if order.editing_placed? || policy(order).skip_branch_pin? || order.location&.add_only_edits_without_pin? %>
     <%= button_to unlock_edit_admin_order_path(order), method: :post, form_class: "inline-flex",
           class: button_class, title: t("admin.orders.edit_items_hint", branch: order.location&.name) do %>
       <%= t(order.editing_placed? ? "admin.orders.continue_editing" : "admin.orders.edit_items") %>

@@ -343,6 +343,34 @@ class Order < ApplicationRecord
     PLACED_STATUSES.include?(status) && !editing_placed? && never_paid?
   end
 
+  # At a branch with add_only_edits_without_pin, an order is reopened without the
+  # PIN and its placed basket is saved here. "Update order" then asks for the PIN
+  # only if edit_reduces_items?. Grouped by item (menu item or combo), so a line
+  # merged, split or re-made by the cart still compares to what was placed.
+  def edit_basket_snapshot
+    order_items.includes(:order_item_modifiers).each_with_object({}) do |item, basket|
+      key = item.menu_item_id ? "menu_item:#{item.menu_item_id}" : "combo:#{item.combo_id}"
+      entry = basket[key] ||= { "quantity" => 0, "value_cents" => 0 }
+      entry["quantity"] += item.quantity
+      entry["value_cents"] += (item.unit_price_cents + item.modifier_total_cents) * item.quantity
+    end
+  end
+
+  # True when, against the basket saved at reopening, an item has gone, its
+  # quantity went down, or its choices made it cheaper (before promos and
+  # discounts, which cashiers may change freely). Adding items, raising a
+  # quantity, or a choice that costs the same or more is not a reduction.
+  # Always false for an order reopened with the PIN (no baseline).
+  def edit_reduces_items?
+    return false unless editing_placed? && edit_baseline.present?
+
+    now = edit_basket_snapshot
+    edit_baseline.any? do |key, placed|
+      current = now[key] || { "quantity" => 0, "value_cents" => 0 }
+      current["quantity"] < placed["quantity"].to_i || current["value_cents"] < placed["value_cents"].to_i
+    end
+  end
+
   def amount_due_cents
     [(total_cents || 0) - settled_cents, 0].max
   end

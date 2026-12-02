@@ -124,6 +124,16 @@
         <%= location.edit_orders_pin_configured? ? t("admin.locations.fields.edit_orders_pin_set_hint") : t("admin.locations.fields.edit_orders_pin_hint") %>
       </p>
     </div>
+    <%# Off: every change to a placed order needs the edit PIN. On: reopening is
+        free, and the PIN is asked at "Update order" only when something placed
+        was removed, lowered or made cheaper. %>
+    <div class="flex items-start gap-3 rounded-xl border border-stone-200 bg-stone-50/80 p-4">
+      <%= f.check_box :add_only_edits_without_pin, class: "w-4 h-4 mt-0.5 text-amber-600 border-gray-300 rounded" %>
+      <div>
+        <%= f.label :add_only_edits_without_pin, t("admin.locations.fields.add_only_edits_without_pin"), class: "text-sm font-semibold text-gray-700" %>
+        <p class="text-xs text-gray-500 mt-1"><%= t("admin.locations.fields.add_only_edits_without_pin_hint") %></p>
+      </div>
+    </div>
     <%# Voids an order at the register. Six digits, kept apart from the edit PIN. %>
     <div>
       <% void_orders_pin_id = pin_field_id %>

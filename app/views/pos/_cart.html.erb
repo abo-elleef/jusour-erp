@@ -4,7 +4,10 @@
     <% if order.editing_placed? %>
       <div class="rounded-2xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-sm text-amber-900">
         <p class="font-semibold"><%= t("pos.cart.editing_placed_title", number: order.order_number) %></p>
-        <p class="text-xs mt-0.5"><%= t("pos.cart.editing_placed_hint") %></p>
+        <p class="text-xs mt-0.5"><%= t(order.edit_baseline.present? ? "pos.cart.editing_placed_add_only_hint" : "pos.cart.editing_placed_hint") %></p>
+        <% if order.edit_reduces_items? && !policy(order).skip_branch_pin? %>
+          <p class="text-xs mt-1 font-semibold text-red-700" data-testid="cart-reduce-pin-note"><%= t("pos.cart.reduce_pin_note") %></p>
+        <% end %>
       </div>
     <% end %>
     <% if order.order_items.empty? %>

@@ -4533,6 +4533,10 @@ en:
       replace_order_hint: "Prints the receipt and every kitchen ticket again, marked EDITED. Charge after updating."
       editing_placed_title: "Editing placed order %{number}"
       editing_placed_hint: "The kitchen still has the old version until you press Update order."
+      editing_placed_add_only_hint: "Adding items needs no PIN. Removing, lowering or making an item cheaper asks for the branch's edit-orders PIN when you press Update order."
+      reduce_pin_note: "An item placed before was removed or lowered: Update order will ask for the edit-orders PIN."
+      reduce_pin_title: "Items were taken off"
+      reduce_pin_hint: "This update removes, lowers or makes cheaper an item already placed. Enter the branch's edit-orders PIN to save it, or put the item back."
       send_to_kitchen_bar: "Send to kitchen / bar"
       note_prefix: "Note:"
     modifier:
@@ -4685,6 +4689,7 @@ en:
         complete: "Complete"
     orders:
       edit_items: "Edit items"
+      edit_items_add_only_hint: "Opens the order in the register. Adding items needs no PIN."
       continue_editing: "Continue editing"
       unlock_title: "Edit a placed order"
       unlock_hint: "Items are locked once an order is placed. Enter the branch's edit-orders PIN to change them."
@@ -5076,6 +5081,8 @@ en:
         edit_orders_pin_set_hint: "A PIN is set. Type 6 new digits to change it, or leave empty to keep it."
         void_orders_pin: "Void orders PIN"
         void_orders_pin_hint: "6 digits. Typed at the register to void a placed order. Separate from the edit-orders PIN."
+        add_only_edits_without_pin: "Allow adding items without PIN"
+        add_only_edits_without_pin_hint: "Cashiers reopen a placed, unpaid order without the edit-orders PIN. The PIN is asked when they update it only if an item already placed was removed, lowered or made cheaper. Order type, promos and delivery fee stay free to change."
         void_orders_pin_set_hint: "A PIN is set. Type 6 new digits to change it, or leave empty to keep it."
         table_count_hint: "The cashier picks a table from numbered buttons (1 to this number). Leave blank to type the table number by hand."
         table_service: "Table service (open table orders)"
@@ -8056,6 +8063,8 @@ en:
       order_replaced: "Order %{number} updated. Receipt and kitchen tickets printed again."
       order_unlocked: "Order %{number} is open for changes. Press Update order when done."
       finish_editing_first: "This order is being edited. Press Update order first, then charge it."
+      reduce_pin:
+        required: "Something placed was taken off. Enter the edit-orders PIN to update the order."
       unlock:
         not_unlockable: "Only a placed order with no payment on it can be edited. Use void or refund for a paid order."
         pin_not_set: "This branch has no edit-orders PIN yet. An admin sets it on the branch settings page."
