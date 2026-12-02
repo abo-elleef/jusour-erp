@@ -356,14 +356,32 @@ export default class extends Controller {
       .then((r) => r.json())
       .then((data) => {
         if (data.ok) {
+          this.revertRejected(data.rejected || {})
           this.applySummaries(data.summaries || {})
           this.applyAudits(data.audits || {})
-          this.setStatus(this.savedValue)
+          const errors = data.errors || []
+          this.setStatus(errors.length ? errors.join(" ") : this.savedValue)
+          if (errors.length) window.alert(errors.join("\n"))
         } else {
           this.setStatus(this.errorValue)
         }
       })
       .catch(() => this.setStatus(this.errorValue))
+  }
+
+  // Puts back cells the server refused (e.g. a 5th O day in the month) to
+  // the symbol they really have, without queueing another save.
+  revertRejected(rejected) {
+    Object.entries(rejected).forEach(([key, sym]) => {
+      const cell = this.cellByKey.get(key)
+      if (!cell) return
+      const old = cell.dataset.symbol
+      if (old && this.colorsValue[old]) cell.classList.remove(...this.colorsValue[old].split(" "))
+      if (sym && this.colorsValue[sym]) cell.classList.add(...this.colorsValue[sym].split(" "))
+      cell.textContent = sym || ""
+      cell.dataset.symbol = sym || ""
+      this.renderDots(cell)
+    })
   }
 
   // Keeps each cell's "recorded by / when" tooltip in sync after an autosave,

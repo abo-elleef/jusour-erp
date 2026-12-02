@@ -11,6 +11,16 @@ module Accounting
   # "Fully paid month" (every calendar day a paid status) short-circuits to the
   # full salary so a present 28- or 31-day month still pays exactly the monthly
   # salary rather than 28/30 or 31/30.
+  #
+  # A company whose payroll day base is not 30 (e.g. 26, Company#payroll_days_base)
+  # deducts instead of building up, because days × (salary / 26) would pay more
+  # than the salary in any month with more than 26 paid days:
+  #
+  #   base_pay = salary - (unpaid days + penalty days - bonus days) * (salary / base)
+  #
+  # where unpaid days = calendar days - payable days (blank days count as
+  # unpaid). The base-30 rule above is kept as-is so those companies' pay
+  # doesn't move.
   class AttendanceMonthService
     Result = Struct.new(
       :user,
@@ -40,13 +50,15 @@ module Accounting
       penalty  = records.sum { |r| r.attendance_status.penalty_days.to_d }
       in_month = @payroll_month.end_of_month.day
       salary   = @user.monthly_salary_cents.to_i
-      rate     = @user.daily_rate_cents # salary / 30
+      rate     = @user.daily_rate_cents # salary / payroll day base
       full     = payable == in_month
 
       # Full month → the salary already represents every day paid, so bonuses
       # (and any penalties, though a full month has none) apply on top.
       base_pay = if full
                    [salary + ((bonus - penalty) * rate).round, 0].max
+                 elsif deduct_missing_days?
+                   [salary - (((in_month - payable) + penalty - bonus) * rate).round, 0].max
                  else
                    [((payable + bonus - penalty) * rate).round, 0].max
                  end
@@ -62,6 +74,12 @@ module Accounting
         fully_paid_month: full,
         base_pay_cents: base_pay
       )
+    end
+
+    private
+
+    def deduct_missing_days?
+      (@user.company&.payroll_days_base || User::WORK_DAYS_PER_MONTH) != User::WORK_DAYS_PER_MONTH
     end
   end
 end

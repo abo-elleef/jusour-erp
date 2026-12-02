@@ -15,6 +15,8 @@ module Admin
       @allow_fractional_sales_quantities = Setting.allow_fractional_sales_quantities?
       @require_eleven_digit_phones = Setting.require_eleven_digit_phones?
       @drawer_close_mode = Setting.drawer_close_mode
+      @payroll_days_base = Current.company.payroll_days_base
+      @max_off_days_per_month = Current.company.max_off_days_per_month
       @lead_first_follow_up_days = Setting.lead_first_follow_up_days
       @lead_follow_up_every_days = Setting.lead_follow_up_every_days
       @notification_levels = ::Notifications::Levels.all
@@ -46,8 +48,15 @@ module Admin
 
         # Blank means off. The arabic-numerals controller converts digits as
         # the user types; convert here too in case JS didn't run.
-        days = params[key].to_s.tr("٠١٢٣٤٥٦٧٨٩", "0123456789").to_i
+        days = arabic_digits(params[key]).to_i
         Setting.set(key, days.clamp(0, 365))
+      end
+      if params.key?(:payroll_days_base)
+        days = arabic_digits(params[:payroll_days_base]).to_i
+        Setting.set("payroll_days_base", days) if days.between?(1, 31)
+      end
+      if params.key?(:max_off_days_per_month)
+        Setting.set("max_off_days_per_month", arabic_digits(params[:max_off_days_per_month]).to_i.clamp(0, 31))
       end
       if Setting::DRAWER_CLOSE_MODES.include?(params[:drawer_close_mode])
         Setting.set("drawer_close_mode", params[:drawer_close_mode])
@@ -63,6 +72,10 @@ module Admin
     end
 
     private
+
+    def arabic_digits(value)
+      value.to_s.tr("٠١٢٣٤٥٦٧٨٩", "0123456789")
+    end
 
     # Overrides only; a kind set back to its default drops out (Notifications::Levels).
     def update_notification_levels

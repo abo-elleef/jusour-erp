@@ -11,12 +11,14 @@ class Setting
     restrict_stock_transfers_to_source allow_fractional_sales_quantities
     drawer_close_mode require_eleven_digit_phones
     lead_first_follow_up_days lead_follow_up_every_days
+    payroll_days_base max_off_days_per_month
   ].freeze
 
   INTEGER_COLUMNS = %w[
     loyalty_earn_rate loyalty_redeem_threshold loyalty_redeem_value_cents
     print_agent_port print_code_page business_day_start_hour
     lead_first_follow_up_days lead_follow_up_every_days
+    payroll_days_base max_off_days_per_month
   ].freeze
 
   BOOLEAN_COLUMNS = %w[

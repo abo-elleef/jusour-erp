@@ -91,6 +91,10 @@ module Admin
         affected = []
         can_audit = current_user.can?("attendance:audit")
         audits = {}
+        # Cells the server refused (e.g. over the monthly O limit): key → the
+        # symbol the cell really has, so the grid can put it back.
+        rejected = {}
+        errors = []
 
         (params[:cells] || []).each do |cell|
           user = scoped_staff.find_by(id: cell[:user_id])
@@ -99,8 +103,14 @@ module Admin
           date = cell[:date].to_date
           month ||= date.beginning_of_month
           affected << user
+          key = "#{user.id}|#{date.iso8601}"
           record = apply_cell(user, date, cell[:symbol].to_s.strip)
-          audits["#{user.id}|#{date.iso8601}"] = audit_tooltip(record) if can_audit
+          if record&.errors&.any?
+            rejected[key] = user.staff_attendances.find_by(date: date)&.attendance_status&.symbol.to_s
+            errors |= record.errors.full_messages
+            next
+          end
+          audits[key] = audit_tooltip(record) if can_audit
         end
 
         month ||= parse_payroll_month
@@ -109,7 +119,7 @@ module Admin
             .merge(counts: symbol_counts_for(user, month))
         end.transform_keys(&:id)
 
-        render json: { ok: true, summaries: summaries, audits: audits }
+        render json: { ok: true, summaries: summaries, audits: audits, rejected: rejected, errors: errors }
       rescue ActiveRecord::RecordInvalid, Date::Error, ArgumentError => e
         render json: { ok: false, error: e.message }, status: :unprocessable_entity
       end
@@ -118,7 +128,8 @@ module Admin
 
       # Returns the saved record (for the audit tooltip), or nil when there was
       # nothing to do (clearing an already-blank day) or the symbol didn't
-      # match an active status.
+      # match an active status. A record that failed validation (over the
+      # monthly O limit) comes back unsaved with its errors.
       #
       # Clearing a day nils attendance_status on the SAME row rather than
       # destroying it — so the row's id (and its AuditLogEntry trail) stays
@@ -134,7 +145,7 @@ module Admin
         was_new = record.new_record?
         record.attendance_status_id = new_status_id
         record.recorded_by = current_user
-        record.save!
+        return record unless record.save
 
         log_attendance_change!(record, created: was_new) if was_new || record.saved_change_to_attendance_status_id?
         record

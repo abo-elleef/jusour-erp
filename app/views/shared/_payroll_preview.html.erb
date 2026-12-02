@@ -12,7 +12,7 @@
   <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80 flex flex-wrap justify-between items-start gap-3">
     <div>
       <h2 class="text-sm font-semibold text-gray-900"><%= t("staff.payroll.title") %></h2>
-      <p class="text-xs text-gray-500 mt-0.5"><%= t("staff.payroll.subtitle", days: User::WORK_DAYS_PER_MONTH) %></p>
+      <p class="text-xs text-gray-500 mt-0.5"><%= t("staff.payroll.subtitle", days: Current.company.payroll_days_base) %></p>
       <% if payroll_summary.finalized && payroll_summary.snapshot %>
         <p class="text-xs text-emerald-700 font-medium mt-1.5">
           <%= t("staff.payroll.recorded_on",

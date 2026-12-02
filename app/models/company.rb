@@ -117,6 +117,20 @@ class Company < ApplicationRecord
     PROFILE_FEATURE_DEFAULTS.dig(business_type, key) != false
   end
 
+  # Payroll day base: the daily rate is the monthly salary divided by this
+  # (company setting, 30 when never set). See Accounting::AttendanceMonthService
+  # for how a base other than 30 changes the pay rule.
+  def payroll_days_base
+    days = company_setting&.payroll_days_base.to_i
+    days.between?(1, 31) ? days : User::WORK_DAYS_PER_MONTH
+  end
+
+  # Most O (planned off) days one staff member may have in a month on the
+  # attendance grid. 0 = no limit.
+  def max_off_days_per_month
+    [company_setting&.max_off_days_per_month.to_i, 0].max
+  end
+
   def self.ransackable_attributes(_auth_object = nil)
     %w[name slug active created_at]
   end

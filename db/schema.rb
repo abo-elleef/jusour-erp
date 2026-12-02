@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_02_120000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_02_150000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pgcrypto"
@@ -295,6 +295,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_02_120000) do
     t.boolean "require_eleven_digit_phones", default: false, null: false
     t.integer "lead_first_follow_up_days", default: 1
     t.integer "lead_follow_up_every_days", default: 3
+    t.integer "payroll_days_base", default: 30, null: false
+    t.integer "max_off_days_per_month", default: 0, null: false
     t.index ["company_id"], name: "index_company_settings_on_company_id", unique: true
   end
 

@@ -5,7 +5,7 @@
   <div class="flex flex-wrap justify-between items-start gap-4 mb-5">
     <div>
       <h1 class="text-2xl font-bold tracking-tight text-gray-900"><%= t("accounting.monthly_payroll.title") %></h1>
-      <p class="text-sm text-gray-600 mt-1"><%= t("accounting.monthly_payroll.hint", days: User::WORK_DAYS_PER_MONTH) %></p>
+      <p class="text-sm text-gray-600 mt-1"><%= t("accounting.monthly_payroll.hint", days: Current.company.payroll_days_base) %></p>
     </div>
     <%= link_to t("accounting.monthly_payroll.export_csv"),
           admin_accounting_monthly_payroll_export_path(
