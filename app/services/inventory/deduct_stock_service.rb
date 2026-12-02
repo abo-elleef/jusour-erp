@@ -33,21 +33,14 @@ module Inventory
     private
 
     def deduct_fifo(ingredient, quantity_needed)
-      remaining = quantity_needed
       # Read before the draw-down below moves the average it is taken from.
       unit_cost_cents = Inventory::LocationUnitCost.call(ingredient: ingredient, location: @order.location)
 
       # Consume from the selling location's own FIFO batches; the location-scoped
       # adjustment then rolls the location on-hand up into the global total.
-      batches = ingredient.stock_batches.fifo_order.with_stock
+      batches = ingredient.stock_batches
       batches = batches.where(location: @order.location) if @order.location
-      batches.each do |batch|
-        break if remaining <= 0
-
-        deductable = [batch.quantity_remaining.to_d, remaining].min
-        batch.update!(quantity_remaining: batch.quantity_remaining.to_d - deductable)
-        remaining -= deductable
-      end
+      Inventory::BatchLedger.draw(batches, quantity_needed)
 
       StockAdjustment.create!(
         ingredient: ingredient,

@@ -68,17 +68,9 @@ module Inventory
     end
 
     def deduct_from_location!(ingredient, location, quantity, at:)
-      remaining = quantity.to_d
-      total_cost_cents = 0.to_d
-
-      ingredient.stock_batches.where(location: location).fifo_order.with_stock.each do |batch|
-        break if remaining <= 0
-
-        deductable = [batch.quantity_remaining.to_d, remaining].min
-        batch.update!(quantity_remaining: batch.quantity_remaining.to_d - deductable)
-        total_cost_cents += deductable * batch.cost_per_unit_cents.to_d
-        remaining -= deductable
-      end
+      draw = Inventory::BatchLedger.draw(Inventory::BatchLedger.batches_at(ingredient, location), quantity)
+      remaining = quantity.to_d - draw.taken
+      total_cost_cents = draw.cost_cents
 
       if remaining.positive?
         unless Setting.restrict_stock_transfers_to_source?
@@ -116,11 +108,10 @@ module Inventory
     def add_to_location!(ingredient, location, quantity, cost_per_unit_cents, at:)
       ensure_ingredient_at_location!(ingredient, location)
 
-      batch = StockBatch.create!(
+      batch = Inventory::BatchLedger.add(
         ingredient: ingredient,
         location: location,
-        quantity_received: quantity,
-        quantity_remaining: quantity,
+        quantity: quantity,
         cost_per_unit_cents: cost_per_unit_cents,
         received_on: @transfer.transferred_on,
         batch_reference: "XFER-#{@transfer.transfer_number}-#{@shipment.sequence}",

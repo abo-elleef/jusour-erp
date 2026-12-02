@@ -19,8 +19,8 @@ module Inventory
   # cost the removal was booked at: which batches it drew down is not
   # recorded, but the stock value comes back the same.
   #
-  # Self-contained on purpose (no new methods on the job or models), so the
-  # same file can be run on a server that does not have this commit yet.
+  # Batches go through Inventory::BatchLedger like every other movement, so a
+  # put-back first pays back a negative balance.
   class CorrectStockTakeLine
     Error = Class.new(StandardError)
 
@@ -117,7 +117,9 @@ module Inventory
 
       batch = overage_batch(old)
       raise Error, "#{ingredient.name}: overage batch ADJ-#{old.id} not found" if batch.nil?
-      if batch.quantity_remaining.to_d != batch.quantity_received.to_d || batch.stock_adjustments.exists?
+      # The part that paid back a negative balance was never in the batch.
+      untouched = batch.quantity_received.to_d - batch.deficit_covered.to_d
+      if batch.quantity_remaining.to_d != untouched || batch.stock_adjustments.exists?
         raise Error, "#{ingredient.name}: overage batch ADJ-#{old.id} has been drawn from"
       end
     end
@@ -126,10 +128,11 @@ module Inventory
       if old.quantity_delta.to_d.positive?
         overage_batch(old).destroy!
       else
-        ingredient.stock_batches.create!(
+        Inventory::BatchLedger.add(
+          ingredient: ingredient,
           location: take.location,
-          quantity_received: -old.quantity_delta.to_d,
-          quantity_remaining: -old.quantity_delta.to_d,
+          quantity: -old.quantity_delta.to_d,
+          balance_before: location_stock.quantity_on_hand,
           cost_per_unit_cents: Inventory::UnitCost.of(old.unit_cost_cents),
           received_on: old.created_at.to_date,
           batch_reference: "ADJ-#{old.id}-undo"

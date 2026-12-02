@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_01_090000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_02_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pgcrypto"
@@ -1714,6 +1714,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_01_090000) do
     t.uuid "vendor_invoice_line_id"
     t.uuid "location_id"
     t.decimal "provisional_cost_per_unit_cents", precision: 24, scale: 10
+    t.decimal "deficit_covered", precision: 15, scale: 3, default: "0.0", null: false
     t.index ["expires_on"], name: "index_stock_batches_on_expires_on"
     t.index ["ingredient_id"], name: "index_stock_batches_on_ingredient_id"
     t.index ["location_id"], name: "index_stock_batches_on_location_id"

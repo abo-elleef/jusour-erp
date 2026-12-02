@@ -14,6 +14,7 @@ RSpec.describe Sales::ConfirmCreditNoteService do
 
   before do
     Current.company = company
+    IngredientLocation.create!(ingredient: ingredient, location: location, quantity_on_hand: 1000, reorder_threshold: 0)
     StockBatch.create!(ingredient: ingredient, location: location, quantity_received: 1000,
       quantity_remaining: 1000, cost_per_unit_cents: 1_000, received_on: Date.current)
   end
