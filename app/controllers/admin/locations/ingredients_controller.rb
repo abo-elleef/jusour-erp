@@ -6,7 +6,7 @@ module Admin
       before_action :set_location
       before_action :set_ingredient_location, only: %i[update destroy]
 
-      SORT_COLUMNS = %w[code name branch_quantity status cost_per_unit_cents suppliers].freeze
+      SORT_COLUMNS = %w[name branch_quantity status cost_per_unit_cents stock_value].freeze
 
       def index
         authorize @location, :show?, policy_class: LocationPolicy
@@ -24,7 +24,9 @@ module Admin
         loc_id = @location.id
         @ingredients = apply_branch_sort(apply_branch_stock_filter(
           filtered
-            .includes(:ingredient_category, :suppliers, :unit_ref, :ingredient_units)
+            # The cost column lists every unit, count unit first: preload them
+            # for the page, not per row.
+            .includes(:ingredient_category, :unit_ref, :count_unit_ref, ingredient_units: :unit_ref)
             .select("ingredients.*, COALESCE((SELECT quantity_on_hand FROM ingredient_locations WHERE ingredient_id = ingredients.id AND location_id = '#{loc_id}' LIMIT 1), 0) AS branch_quantity")
         ))
 
@@ -40,8 +42,6 @@ module Admin
         }
 
         @has_positive_stock = il_map.values.any? { |il| il.quantity_on_hand > 0 }
-
-        @adjustment_types = StockAdjustment::ADJUSTMENT_TYPES
       end
 
       def update
@@ -60,30 +60,6 @@ module Admin
         @ingredient_location.destroy
         redirect_to admin_location_ingredients_path(@location),
           notice: t("flash.ingredient_location.removed")
-      end
-
-      def adjust
-        authorize @location, :update?, policy_class: LocationPolicy
-        ingredient = Ingredient.find(params[:id])
-        ensure_ingredient_assigned!(ingredient)
-        delta = ingredient.to_base(BigDecimal(params[:quantity_delta].to_s), params[:unit])
-
-        StockAdjustment.create!(
-          ingredient: ingredient,
-          user: current_user,
-          location: @location,
-          quantity_delta: delta,
-          unit: params[:unit].presence,
-          adjustment_type: params[:adjustment_type],
-          reason_notes: params[:reason_notes],
-          maintain_batches: true
-        )
-
-        redirect_to admin_location_ingredients_path(@location),
-          notice: t("flash.ingredient.adjusted")
-      rescue ActiveRecord::RecordInvalid => e
-        redirect_to admin_location_ingredients_path(@location),
-          alert: e.record.errors.full_messages.to_sentence
       end
 
       def clear_stock
@@ -120,12 +96,13 @@ module Admin
         bq  = "(SELECT COALESCE(quantity_on_hand, 0) FROM ingredient_locations WHERE ingredient_id = ingredients.id AND location_id = '#{@location.id}' LIMIT 1)"
         name_tiebreak = "LOWER(ingredients.name) ASC"
         case @sort
-        when "code"
-          scope.order(Arel.sql("LOWER(ingredients.code) #{dir}, #{name_tiebreak}"))
         when "branch_quantity"
           scope.order(Arel.sql("#{bq} #{dir}, #{name_tiebreak}"))
         when "cost_per_unit_cents"
           scope.order(Arel.sql("ingredients.cost_per_unit_cents #{dir}, #{name_tiebreak}"))
+        when "stock_value"
+          # Negative on-hand is valued at zero, as in Ingredient#value_cents_of.
+          scope.order(Arel.sql("GREATEST(COALESCE(#{bq}, 0), 0) * ingredients.cost_per_unit_cents #{dir}, #{name_tiebreak}"))
         when "status"
           scope.order(Arel.sql(<<~SQL.squish))
             CASE
@@ -133,12 +110,6 @@ module Admin
               WHEN #{bq} <= COALESCE(ingredients.reorder_threshold, 0) THEN 1
               ELSE 2
             END #{dir}, #{name_tiebreak}
-          SQL
-        when "suppliers"
-          scope.order(Arel.sql(<<~SQL.squish))
-            (SELECT COUNT(*) FROM supplier_ingredients
-             WHERE supplier_ingredients.ingredient_id = ingredients.id) #{dir},
-            #{name_tiebreak}
           SQL
         else
           scope.order(Arel.sql("#{name_tiebreak}"))
@@ -179,14 +150,6 @@ module Admin
 
       def ingredient_location_params
         params.require(:ingredient_location).permit(:reorder_threshold, :max_quantity)
-      end
-
-      def ensure_ingredient_assigned!(ingredient)
-        @location.ingredient_locations.find_or_create_by!(ingredient: ingredient) do |il|
-          il.reorder_threshold = ingredient.reorder_threshold
-          il.max_quantity      = ingredient.max_quantity
-          il.quantity_on_hand  = 0
-        end
       end
     end
   end

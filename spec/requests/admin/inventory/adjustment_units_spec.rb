@@ -64,3 +64,48 @@ RSpec.describe "Stock adjustments in an alternate unit", type: :request do
     expect(kitchen.ingredient_stock(oil).quantity_on_hand.to_d).to eq(500)
   end
 end
+
+# The branch list's own Adjust action is gone; the ingredient page's Adjust is
+# the one way in, so a location's first stock row must start from the
+# ingredient's levels there (as the old branch action and transfers did).
+RSpec.describe "First adjustment at a location", type: :request do
+  include Devise::Test::IntegrationHelpers
+
+  let(:company) { create(:company) }
+  let(:owner) { create(:user, :owner, company: company) }
+  let(:category) { create(:ingredient_category, company: company) }
+  let(:branch) { create(:location, company: company) }
+  let(:rice) do
+    create(:ingredient, company: company, ingredient_category: category, name: "Rice",
+                        reorder_threshold: 7, max_quantity: 40)
+  end
+
+  before do
+    Current.company = company
+    sign_in owner
+  end
+
+  def adjust!(delta)
+    post adjust_admin_inventory_ingredient_path(rice), params: {
+      location_id: branch.id, quantity_delta: delta, adjustment_type: "manual_add"
+    }
+  end
+
+  it "seeds the new location row with the ingredient's reorder and max levels" do
+    expect { adjust!("5") }.to change(IngredientLocation, :count).by(1)
+
+    row = IngredientLocation.find_by!(ingredient: rice, location: branch)
+    expect(row.quantity_on_hand).to eq(5)
+    expect(row.reorder_threshold).to eq(7)
+    expect(row.max_quantity).to eq(40)
+  end
+
+  it "leaves an existing location row's own levels alone" do
+    create(:ingredient_location, ingredient: rice, location: branch, quantity_on_hand: 1,
+                                 reorder_threshold: 2, max_quantity: 9)
+    adjust!("5")
+
+    row = IngredientLocation.find_by!(ingredient: rice, location: branch)
+    expect([row.quantity_on_hand, row.reorder_threshold, row.max_quantity]).to eq([6, 2, 9])
+  end
+end

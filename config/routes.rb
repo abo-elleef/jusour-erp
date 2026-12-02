@@ -341,7 +341,6 @@ Rails.application.routes.draw do
         end
       end
       resources :ingredients, only: %i[index update destroy], module: :locations do
-        member { post :adjust }
         collection { post :clear_stock }
       end
       resources :delivery_areas, except: [:show], module: :locations

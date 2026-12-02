@@ -110,6 +110,7 @@
 <%# ── Adjust stock modal ───────────────────────────────────────────────────── %>
 <% if can_manage_inventory_stock? %>
 <dialog id="adjust-stock-modal"
+        data-controller="hash-dialog" data-hash-dialog-hash-value="adjust"
         class="m-auto rounded-[28px] shadow-2xl border-0 p-0 w-[480px] max-w-[95vw] backdrop:bg-black/50 backdrop:backdrop-blur-sm"
         onclick="if(event.target===this)this.close()">
   <div class="px-6 pt-6 pb-4 border-b border-gray-100 flex items-center justify-between">

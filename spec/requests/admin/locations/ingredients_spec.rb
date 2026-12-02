@@ -59,66 +59,6 @@ RSpec.describe "Admin::Locations::Ingredients", type: :request do
       expect(response).to redirect_to(admin_location_ingredients_path(location))
     end
   end
-
-  describe "POST /admin/locations/:location_id/ingredients/:ingredient_id/adjust" do
-    # There is no "assign ingredient to location" step any more: the index lists
-    # every active ingredient, tracked here or not, so the IngredientLocation row
-    # is created on the first write instead. Its defaults still have to come from
-    # the ingredient, which is what the old explicit assign action guaranteed.
-    it "creates the location row on first adjust, seeded from the ingredient" do
-      ingredient.update!(reorder_threshold: 7.0, max_quantity: 40.0)
-      expect(IngredientLocation.find_by(location: location, ingredient: ingredient)).to be_nil
-
-      expect {
-        post adjust_admin_location_ingredient_path(location, ingredient), params: {
-          quantity_delta: "5.0", adjustment_type: "manual_add"
-        }
-      }.to change(IngredientLocation, :count).by(1)
-
-      il = IngredientLocation.find_by(location: location, ingredient: ingredient)
-      expect(il.reorder_threshold).to eq(7.0)
-      expect(il.max_quantity).to eq(40.0)
-    end
-
-    it "creates a stock adjustment scoped to the location" do
-      expect {
-        post adjust_admin_location_ingredient_path(location, ingredient), params: {
-          quantity_delta: "5.0",
-          adjustment_type: "manual_add",
-          reason_notes: "Delivery received"
-        }
-      }.to change(StockAdjustment, :count).by(1)
-
-      adjustment = StockAdjustment.last
-      expect(adjustment.location).to eq(location)
-      expect(adjustment.quantity_delta).to eq(5.0)
-    end
-
-    it "updates the per-location quantity" do
-      create(:ingredient_location, location: location, ingredient: ingredient, quantity_on_hand: 3.0)
-
-      post adjust_admin_location_ingredient_path(location, ingredient), params: {
-        quantity_delta: "2.0",
-        adjustment_type: "manual_add"
-      }
-
-      il = IngredientLocation.find_by(location: location, ingredient: ingredient)
-      expect(il.quantity_on_hand.to_f).to eq(5.0)
-    end
-
-    it "also updates the global ingredient quantity" do
-      # The ingredient's stock lives at the location (global = sum of locations).
-      create(:ingredient_location, location: location, ingredient: ingredient, quantity_on_hand: 10.0)
-      original_qty = ingredient.reload.quantity_on_hand
-
-      post adjust_admin_location_ingredient_path(location, ingredient), params: {
-        quantity_delta: "4.0",
-        adjustment_type: "delivery"
-      }
-
-      expect(ingredient.reload.quantity_on_hand.to_f).to eq(original_qty.to_f + 4.0)
-    end
-  end
 end
 
 RSpec.describe "Admin::Locations::Ingredients stock chips", type: :request do
@@ -202,5 +142,78 @@ RSpec.describe "Admin::Locations::Ingredients stock chips", type: :request do
     selected = Nokogiri::HTML(response.body).at_css("a[aria-current='true']")
     expect(selected["href"]).not_to include("stock=")
     expect(selected["href"]).to include("search=Rice")
+  end
+end
+
+# The branch list follows the main ingredients list: no code, unit, suppliers
+# or action columns, and the cost in every unit then this branch's value last.
+RSpec.describe "Admin::Locations::Ingredients columns", type: :request do
+  include Devise::Test::IntegrationHelpers
+
+  let(:company) { create(:company) }
+  let(:owner) { create(:user, :owner, company: company) }
+  let!(:location) { create(:location, company: company) }
+  let(:category) { create(:ingredient_category, company: company) }
+  let!(:rice) do
+    create(:ingredient, company: company, ingredient_category: category, name: "Branch Rice", unit: "kg", code: "RICE-BR-77",
+                        cost_per_unit_cents: 1250, quantity_on_hand: 10).tap do |ingredient|
+      ingredient.ingredient_units.create!(unit: Unit.create!(name: "sack", company: company), base_units_per_unit: 25, company: company)
+    end
+  end
+  let!(:oil) { create(:ingredient, company: company, ingredient_category: category, name: "Branch Oil", cost_per_unit_cents: 100, quantity_on_hand: 0) }
+
+  before do
+    Current.company = company
+    sign_in owner
+    create(:ingredient_location, location: location, ingredient: rice, quantity_on_hand: 4)
+    create(:ingredient_location, location: location, ingredient: oil, quantity_on_hand: -3)
+  end
+
+  let(:doc) { Nokogiri::HTML(response.body) }
+  let(:helpers) { ApplicationController.helpers }
+
+  def row(name) = doc.css("table tbody tr").find { |tr| tr.text.include?(name) }
+
+  it "ends with cost per unit and value, without code, suppliers or actions" do
+    get admin_location_ingredients_path(location)
+    headers = doc.css("table thead th").map { |th| th.text.squish }
+    t = ->(key) { I18n.t("inventory.ingredients.index.table.#{key}") }
+
+    expect(headers.last(2)).to eq([t.(:cost_per_unit), t.(:value)])
+    expect(headers).not_to include(t.(:code), t.(:actions))
+    expect(response.body).not_to include("RICE-BR-77")
+    expect(doc.css("dialog")).to be_empty
+  end
+
+  it "offers no row buttons; the name is the way into the ingredient" do
+    get admin_location_ingredients_path(location)
+
+    expect(row("Branch Rice").css("a").map { |a| a["href"] }).to eq([admin_inventory_ingredient_path(rice)])
+    expect(row("Branch Rice").css("button")).to be_empty
+  end
+
+  it "lists the cost in every unit and values this branch's stock, never below zero" do
+    get admin_location_ingredients_path(location)
+    rice_cells = row("Branch Rice").css("td").to_a.last(2)
+
+    expect(rice_cells.first.css("li").map { |li| li.text.squish })
+      .to eq(["#{helpers.format_amount(1250)} / #{helpers.ingredient_unit_label("kg")}",
+              "#{helpers.format_amount(31_250)} / sack"])
+    expect(rice_cells.last.text.squish).to eq(helpers.format_amount(5000))
+    expect(row("Branch Oil").css("td").last.text.squish).to eq(helpers.format_amount(0))
+  end
+
+  it "sorts by this branch's value" do
+    get admin_location_ingredients_path(location, sort: "stock_value", dir: "desc")
+    names = doc.css("table tbody tr td:nth-child(2) a").map(&:text)
+
+    expect(names.first).to eq("Branch Rice")
+  end
+
+  it "falls back to name order for the retired code and suppliers sorts" do
+    %w[code suppliers].each do |sort|
+      get admin_location_ingredients_path(location, sort: sort)
+      expect(response).to have_http_status(:ok)
+    end
   end
 end

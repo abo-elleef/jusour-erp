@@ -1133,18 +1133,6 @@ module ApplicationHelper
     "#{location.name} (#{t("admin.locations.type_#{location.location_type}")})"
   end
 
-  def ingredient_suppliers_summary(ingredient)
-    suppliers = ingredient.suppliers.sort_by(&:name)
-    return tag.span(t("accounting.shared.em_dash"), class: "text-gray-400") if suppliers.empty?
-
-    primary = suppliers.first
-    parts = [link_to(primary.name, admin_inventory_supplier_path(primary), class: "text-blue-600 hover:underline")]
-    if suppliers.size > 1
-      parts << tag.span(" +#{suppliers.size - 1}", class: "text-gray-500 text-xs")
-    end
-    safe_join(parts)
-  end
-
   def inventory_tool_link_class(active)
     base = "px-3 py-1.5 rounded-lg text-sm font-medium border transition-colors"
     active ? "#{base} bg-gray-900 text-white border-gray-900" : "#{base} bg-white text-gray-700 border-gray-200 hover:border-gray-300 hover:bg-gray-50"
