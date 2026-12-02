@@ -1,0 +1,32 @@
+<%# The list's "setup issues" link, loaded after the table (see
+    IngredientsController#setup_issues). Empty when nothing needs fixing. %>
+<%= turbo_frame_tag "ingredient_setup_issues", target: "_top" do %>
+  <% total = @units_setup_needed.to_i + @conversion_check_count.to_i %>
+  <% if total.positive? %>
+    <details class="relative">
+      <summary class="list-none cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-amber-200 bg-amber-50 text-amber-800 font-medium hover:bg-amber-100 [&::-webkit-details-marker]:hidden">
+        <svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+        </svg>
+        <%= t("inventory.ingredients.index.setup_issues", count: total) %>
+      </summary>
+      <div class="absolute end-0 z-20 mt-2 w-80 rounded-xl border border-gray-200 bg-white shadow-lg p-2 space-y-1">
+        <% if @units_setup_needed.to_i.positive? %>
+          <%= link_to admin_inventory_units_setup_index_path,
+                class: "block rounded-lg px-3 py-2 hover:bg-amber-50" do %>
+            <span class="block font-semibold text-amber-900"><%= t("inventory.units_setup.banner", count: @units_setup_needed) %></span>
+            <span class="block text-amber-700 text-xs mt-0.5"><%= t("inventory.units_setup.title") %> <span class="inline-block rtl:-scale-x-100" aria-hidden="true">→</span></span>
+          <% end %>
+        <% end %>
+        <% if @conversion_check_count.to_i.positive? %>
+          <%= link_to admin_inventory_unit_conversions_path(flag: "check", status: (@status unless @status == "active")),
+                class: "block rounded-lg px-3 py-2 hover:bg-amber-50" do %>
+            <span class="block font-semibold text-amber-900"><%= t("inventory.ingredients.index.conversion_checks", count: @conversion_check_count) %></span>
+            <span class="block text-gray-600 text-xs mt-0.5"><%= t("inventory.ingredients.index.conversion_checks_hint") %></span>
+            <span class="block text-amber-700 text-xs mt-0.5"><%= t("inventory.ingredients.index.conversion_checks_action") %></span>
+          <% end %>
+        <% end %>
+      </div>
+    </details>
+  <% end %>
+<% end %>

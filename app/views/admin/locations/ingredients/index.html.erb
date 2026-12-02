@@ -1,6 +1,6 @@
 <div class="max-w-full">
   <%# ── Header ──────────────────────────────────────────────────────── %>
-  <div class="flex flex-wrap justify-between items-start gap-4 mb-6">
+  <div class="flex flex-wrap justify-between items-center gap-4 mb-6">
     <div>
       <p class="text-sm text-gray-500 mb-1">
         <%= link_to t("inventory.tools.ingredients"), admin_inventory_ingredients_path, class: "hover:underline" %> /
@@ -8,7 +8,6 @@
       <h1 class="text-2xl font-bold tracking-tight text-gray-900">
         <%= @location.name %>
       </h1>
-      <p class="text-gray-600 text-sm mt-1"><%= t("admin.locations.ingredients_description") %></p>
     </div>
     <div class="flex flex-wrap gap-2 shrink-0">
       <% if policy(@location).update? && @has_positive_stock && !@location.central_kitchen? %>
@@ -21,28 +20,8 @@
     </div>
   </div>
 
-  <%# ── Stat tiles ──────────────────────────────────────────────────── %>
-  <div class="grid grid-cols-3 gap-4 mb-6">
-    <div class="bg-white rounded-lg shadow p-4 border-2 border-transparent">
-      <p class="text-sm text-gray-500"><%= t("inventory.ingredients.index.stats.active") %></p>
-      <p class="text-2xl font-bold mt-1"><%= @ingredients.size %></p>
-    </div>
-    <%= link_to admin_location_ingredients_path(@location, stock: "low", sort: @sort, dir: @direction),
-          class: "bg-white rounded-lg shadow p-4 border-2 transition-colors #{@stock_filter == 'low' ? 'border-amber-400 ring-1 ring-amber-200' : 'border-transparent hover:border-amber-200'}" do %>
-      <p class="text-sm text-gray-500"><%= t("inventory.ingredients.index.stats.low_stock") %></p>
-      <p class="text-2xl font-bold mt-1 text-red-600"><%= @low_stock_count %></p>
-      <p class="text-xs text-amber-600 mt-1"><%= t("inventory.ingredients.index.stats.click_to_filter") %></p>
-    <% end %>
-    <%= link_to admin_location_ingredients_path(@location, stock: "out", sort: @sort, dir: @direction),
-          class: "bg-white rounded-lg shadow p-4 border-2 transition-colors #{@stock_filter == 'out' ? 'border-red-500 ring-1 ring-red-200' : 'border-transparent hover:border-red-200'}" do %>
-      <p class="text-sm text-gray-500"><%= t("inventory.ingredients.index.stats.out_of_stock") %></p>
-      <p class="text-2xl font-bold mt-1 text-red-700"><%= @out_of_stock_count %></p>
-      <p class="text-xs text-amber-600 mt-1"><%= t("inventory.ingredients.index.stats.click_to_filter") %></p>
-    <% end %>
-  </div>
-
   <%# ── Search + filter bar ─────────────────────────────────────────── %>
-  <div class="bg-white rounded-lg shadow p-4 mb-4">
+  <div class="bg-white rounded-lg shadow p-4 mb-4 space-y-3">
     <%= form_with url: admin_location_ingredients_path(@location), method: :get,
           class: "flex flex-wrap gap-3 items-end" do %>
       <%= hidden_field_tag :stock, @stock_filter if @stock_filter.present? %>
@@ -64,6 +43,26 @@
         <% end %>
       </div>
     <% end %>
+
+    <%# Stock chips: each counts the rows it would list, within the search, and
+        clicking the selected one goes back to all. %>
+    <% chip_params = { search: @search.presence, sort: @sort, dir: @direction }.compact %>
+    <div class="flex flex-wrap items-center gap-2 text-sm">
+      <span class="text-gray-500 me-1"><%= t("inventory.ingredients.index.stock_filter") %>:</span>
+      <% [[nil, t("inventory.ingredients.index.stock_all"), :all, "bg-gray-900 text-white border-gray-900", "text-gray-700"],
+          ["low", t("inventory.ingredients.index.stats.low_stock"), :low, "bg-amber-500 text-white border-amber-500", "text-amber-700"],
+          ["out", t("inventory.ingredients.index.stats.out_of_stock"), :out, "bg-red-600 text-white border-red-600", "text-red-700"],
+          ["expiring", t("inventory.ingredients.index.stats.expiring"), :expiring, "bg-orange-500 text-white border-orange-500", "text-orange-700"]].each do |value, label, key, on_class, count_class| %>
+        <% selected = @stock_filter.to_s == value.to_s %>
+        <%= link_to admin_location_ingredients_path(@location, chip_params.merge(stock: (value unless selected))),
+              class: "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border font-medium transition-colors #{selected ? on_class : 'border-gray-200 text-gray-700 hover:bg-gray-100'}",
+              title: (t("inventory.ingredients.index.expiring_within_days", days: StockBatch::EXPIRING_SOON_DAYS) if key == :expiring),
+              aria: { current: (selected ? "true" : nil) } do %>
+          <%= label %>
+          <span class="tabular-nums font-bold <%= selected ? '' : count_class %>"><%= @stock_counts[key] %></span>
+        <% end %>
+      <% end %>
+    </div>
   </div>
 
   <%# ── Table ───────────────────────────────────────────────────────── %>

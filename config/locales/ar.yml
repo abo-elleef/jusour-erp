@@ -47,7 +47,6 @@ ar:
       products: "المنتجات"
       product_categories: "فئات المنتجات"
       new_product: "منتج جديد"
-      products_description: "كل منتج في مخزونك — الأرصدة والتكاليف ونقاط إعادة الطلب."
 
   public:
     online_order:
@@ -1514,15 +1513,12 @@ ar:
         purchase_unit_hint: "تُستخدم في طلبات الشراء من المورد (وحدات كاملة، تقريب لأعلى)."
         add: "إضافة وحدة"
       index:
-        description: "متابعة مستويات المخزون والموردين وتكلفة المكونات."
         new_button: "مكون جديد"
         export_csv: "تصدير المخزون (CSV)"
         stats:
-          active: "المكونات النشطة"
           low_stock: "مخزون منخفض"
           out_of_stock: "نفد المخزون"
           expiring: "قرب انتهاء الصلاحية"
-          click_to_filter: "انقر للتصفية"
         search_label: "بحث المكونات"
         search_placeholder: "الاسم أو الكود…"
         category: "التصنيف"
@@ -1536,17 +1532,16 @@ ar:
         status_active: "نشط"
         status_inactive: "غير نشط"
         status_all: "الكل"
-        showing:
-          one: "عرض %{count} مكون"
-          other: "عرض %{count} مكونات"
-        remove_low_stock_filter: "إزالة تصفية المخزون المنخفض"
-        remove_out_of_stock_filter: "إزالة تصفية نفاد المخزون"
+        stock_filter: "المخزون"
+        stock_all: "الكل"
+        setup_issues:
+          one: "مشكلة إعداد واحدة"
+          other: "%{count} مشكلات إعداد"
         conversion_checks:
           one: "معامل تحويل واحد يحتاج مراجعة"
           other: "%{count} معاملات تحويل تحتاج مراجعة"
         conversion_checks_hint: "التحويل لا يتفق مع الوحدتين اللتين يحوّل بينهما."
         conversion_checks_action: "مراجعة التحويلات ←"
-        remove_expiring_filter: "إزالة تصفية قرب انتهاء الصلاحية"
         expiring_within_days: "ينتهي خلال %{days} أيام"
         branch_stock:
           title: "عرض المخزون حسب الفرع"
@@ -5180,7 +5175,6 @@ ar:
       menu_items_description: "التحكم في العناصر المتاحة في هذا الموقع."
       menu_item_globally_inactive: "غير نشط على مستوى الشركة"
       ingredients_title: "مخزون الموقع"
-      ingredients_description: "عيّن المكونات لهذا الموقع وأدر مستويات المخزون هنا."
       assign_ingredient: "تعيين مكون"
       assign_ingredient_hint: "تتبع مخزون مكون في هذا الموقع. يمكنك تعديل الكميات بعد التعيين."
       assign_button: "تعيين"

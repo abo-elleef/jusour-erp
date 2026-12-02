@@ -178,7 +178,79 @@ RSpec.describe "Admin::Inventory::Ingredients index location filter", type: :req
     everywhere
     get admin_inventory_ingredients_path(location_id: branch_a.id)
 
-    link = Nokogiri::HTML(response.body).at_css("a[href*='status=inactive']")
+    link = Nokogiri::HTML(response.body).at_css("a[href*='stock=low']")
     expect(link["href"]).to include("location_id=#{branch_a.id}")
+  end
+end
+
+RSpec.describe "Admin::Inventory::Ingredients index stock chips", type: :request do
+  include Devise::Test::IntegrationHelpers
+
+  let(:company) { create(:company) }
+  let(:owner) { create(:user, :owner, company: company) }
+  let(:category) { create(:ingredient_category, company: company) }
+  let(:other_category) { create(:ingredient_category, company: company) }
+
+  def ingredient(name, qty:, threshold:, cat: category)
+    create(:ingredient, company: company, ingredient_category: cat, name: name,
+      quantity_on_hand: qty, reorder_threshold: threshold)
+  end
+
+  def chip_count(stock)
+    doc = Nokogiri::HTML(response.body)
+    chip = doc.css("a[href*='/admin/inventory/ingredients']").find do |a|
+      href = a["href"]
+      stock ? href.include?("stock=#{stock}") : (a["aria-current"] == "true")
+    end
+    chip.at_css("span.tabular-nums").text.to_i
+  end
+
+  before do
+    Current.company = company
+    sign_in owner
+    ingredient("Low Rice", qty: 2, threshold: 5)
+    ingredient("Out Flour", qty: 0, threshold: 5)
+    ingredient("Negative Dough", qty: -3, threshold: 0)
+    ingredient("Unset Zero", qty: 0, threshold: 0)
+    ingredient("Fine Oil", qty: 50, threshold: 5)
+    ingredient("Other Low", qty: 1, threshold: 4, cat: other_category)
+  end
+
+  it "counts low apart from out, and never an item without a threshold as low" do
+    get admin_inventory_ingredients_path
+
+    expect(chip_count(nil)).to eq(6)
+    expect(chip_count("low")).to eq(2)
+    expect(chip_count("out")).to eq(3)
+  end
+
+  it "lists only the low rows that are not out under the Low chip" do
+    get admin_inventory_ingredients_path(stock: "low")
+
+    expect(response.body).to include("Low Rice", "Other Low")
+    expect(response.body).not_to include("Out Flour")
+    expect(response.body).not_to include("Unset Zero")
+  end
+
+  it "counts within the other filters" do
+    get admin_inventory_ingredients_path(q: { ingredient_category_id_eq: other_category.id })
+
+    expect(chip_count("low")).to eq(1)
+    expect(chip_count("out")).to eq(0)
+  end
+
+  it "takes the selected chip off when it is clicked again" do
+    get admin_inventory_ingredients_path(stock: "out")
+
+    selected = Nokogiri::HTML(response.body).at_css("a[aria-current='true']")
+    expect(selected.text).to include(I18n.t("inventory.ingredients.index.stats.out_of_stock"))
+    expect(selected["href"]).not_to include("stock=")
+  end
+
+  it "offers the status as a dropdown in the filter form" do
+    get admin_inventory_ingredients_path(status: "inactive")
+
+    select = Nokogiri::HTML(response.body).at_css("form select[name='status']")
+    expect(select.at_css("option[selected]")["value"]).to eq("inactive")
   end
 end

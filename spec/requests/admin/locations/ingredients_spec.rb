@@ -120,3 +120,87 @@ RSpec.describe "Admin::Locations::Ingredients", type: :request do
     end
   end
 end
+
+RSpec.describe "Admin::Locations::Ingredients stock chips", type: :request do
+  include Devise::Test::IntegrationHelpers
+
+  let(:company) { create(:company) }
+  let(:owner) { create(:user, :owner, company: company) }
+  let(:location) { create(:location, company: company, name: "Westside Branch") }
+  let(:other_location) { create(:location, company: company, name: "Eastside Branch") }
+
+  def ingredient(name, active: true)
+    create(:ingredient, company: company, name: name, active: active)
+  end
+
+  def stock(ingredient, qty:, threshold: 0, at: location)
+    create(:ingredient_location, location: at, ingredient: ingredient,
+      quantity_on_hand: qty, reorder_threshold: threshold)
+  end
+
+  def chip_count(stock)
+    doc = Nokogiri::HTML(response.body)
+    chip = doc.css("a.rounded-full").find do |a|
+      stock ? a["href"].include?("stock=#{stock}") : a["aria-current"] == "true"
+    end
+    chip.at_css("span.tabular-nums").text.to_i
+  end
+
+  before do
+    Current.company = company
+    sign_in owner
+
+    stock(ingredient("Low Rice"), qty: 2, threshold: 5)
+    stock(ingredient("Out Flour"), qty: 0, threshold: 5)
+    ingredient("Never Here Salt") # no stock row at this branch: shown as out
+    stock(ingredient("Fine Oil"), qty: 50, threshold: 5)
+    stock(ingredient("Retired Sugar", active: false), qty: 0, threshold: 5) # not listed
+    stock(ingredient("Elsewhere Low"), qty: 1, threshold: 5, at: other_location)
+  end
+
+  it "counts exactly the rows each chip lists" do
+    get admin_location_ingredients_path(location)
+
+    expect(chip_count(nil)).to eq(5)
+    expect(chip_count("low")).to eq(1)
+    # Out Flour, Never Here Salt, and Elsewhere Low (nothing at this branch);
+    # the inactive Retired Sugar is not listed, so not counted.
+    expect(chip_count("out")).to eq(3)
+
+    get admin_location_ingredients_path(location, stock: "out")
+    expect(response.body).to include("Out Flour", "Never Here Salt", "Elsewhere Low")
+    expect(response.body).not_to include("Retired Sugar")
+    expect(response.body).not_to include("Low Rice")
+  end
+
+  it "counts within the search" do
+    get admin_location_ingredients_path(location, search: "Flour")
+
+    expect(chip_count(nil)).to eq(1)
+    expect(chip_count("low")).to eq(0)
+    expect(chip_count("out")).to eq(1)
+  end
+
+  it "counts and lists batches expiring at this branch only" do
+    rice = Ingredient.find_by!(name: "Low Rice")
+    oil = Ingredient.find_by!(name: "Fine Oil")
+    StockBatch.create!(ingredient: rice, location: location, quantity_received: 2, quantity_remaining: 2,
+      cost_per_unit_cents: 100, received_on: Date.current, expires_on: Date.current + 1)
+    StockBatch.create!(ingredient: oil, location: other_location, quantity_received: 2, quantity_remaining: 2,
+      cost_per_unit_cents: 100, received_on: Date.current, expires_on: Date.current + 1)
+
+    get admin_location_ingredients_path(location, stock: "expiring")
+
+    expect(chip_count(nil)).to eq(1) # the selected chip: Expiring
+    expect(response.body).to include("Low Rice")
+    expect(response.body).not_to include("Fine Oil")
+  end
+
+  it "takes the selected chip off when it is clicked again, keeping the search" do
+    get admin_location_ingredients_path(location, stock: "low", search: "Rice")
+
+    selected = Nokogiri::HTML(response.body).at_css("a[aria-current='true']")
+    expect(selected["href"]).not_to include("stock=")
+    expect(selected["href"]).to include("search=Rice")
+  end
+end

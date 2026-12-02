@@ -11,28 +11,33 @@ module Admin
       def index
         authorize @location, :show?, policy_class: LocationPolicy
 
-        @stock_filter = params[:stock].presence
+        @stock_filter = %w[low out expiring].include?(params[:stock]) ? params[:stock] : nil
         @search       = params[:search].to_s.strip
         @sort         = SORT_COLUMNS.include?(params[:sort].to_s) ? params[:sort].to_s : "name"
         @direction    = params[:dir].to_s == "desc" ? "desc" : "asc"
 
-        # All active ingredients, left-joined to this location's stock rows so
-        # every ingredient appears even if the branch has never tracked it.
+        # All active ingredients, so every ingredient appears even if the branch
+        # has never tracked it; the stock chips count within the same list.
+        filtered = Ingredient.active
+        filtered = filtered.where("ingredients.name ILIKE :q OR ingredients.code ILIKE :q", q: "%#{@search}%") if @search.present?
+
         loc_id = @location.id
-        base = Ingredient.active
-          .includes(:ingredient_category, :suppliers, :unit_ref, :ingredient_units)
-          .select("ingredients.*, COALESCE((SELECT quantity_on_hand FROM ingredient_locations WHERE ingredient_id = ingredients.id AND location_id = '#{loc_id}' LIMIT 1), 0) AS branch_quantity")
-
-        base = base.where("ingredients.name ILIKE :q OR ingredients.code ILIKE :q", q: "%#{@search}%") if @search.present?
-
-        @ingredients = apply_branch_sort(apply_branch_stock_filter(base))
+        @ingredients = apply_branch_sort(apply_branch_stock_filter(
+          filtered
+            .includes(:ingredient_category, :suppliers, :unit_ref, :ingredient_units)
+            .select("ingredients.*, COALESCE((SELECT quantity_on_hand FROM ingredient_locations WHERE ingredient_id = ingredients.id AND location_id = '#{loc_id}' LIMIT 1), 0) AS branch_quantity")
+        ))
 
         il_map = @location.ingredient_locations.index_by(&:ingredient_id)
         @ingredient_location_map = il_map
 
-        @low_stock_count  = il_map.values.count { |il| il.stock_status == :low }
-        @out_of_stock_count = il_map.values.count { |il| il.stock_status == :out }
-        @total_tracked    = il_map.size
+        # Each chip counts the rows it would list if clicked.
+        @stock_counts = {
+          all: filtered.count,
+          low: branch_low(filtered).count,
+          out: branch_out(filtered).count,
+          expiring: branch_expiring(filtered).count
+        }
 
         @has_positive_stock = il_map.values.any? { |il| il.quantity_on_hand > 0 }
 
@@ -142,19 +147,34 @@ module Admin
 
       def apply_branch_stock_filter(scope)
         case @stock_filter
-        when "low"
-          scope.where(
-            "ingredients.id IN (SELECT ingredient_id FROM ingredient_locations WHERE location_id = ? AND quantity_on_hand > 0 AND reorder_threshold IS NOT NULL AND quantity_on_hand <= reorder_threshold)",
-            @location.id
-          )
-        when "out"
-          scope.where(
-            "ingredients.id IN (SELECT ingredient_id FROM ingredient_locations WHERE location_id = ? AND quantity_on_hand <= 0)",
-            @location.id
-          )
-        else
-          scope
+        when "low" then branch_low(scope)
+        when "out" then branch_out(scope)
+        when "expiring" then branch_expiring(scope)
+        else scope
         end
+      end
+
+      # The rows whose badge reads "Low" here: stock above zero but at or under
+      # this branch's reorder threshold (IngredientLocation#stock_status).
+      def branch_low(scope)
+        scope.where(
+          "ingredients.id IN (SELECT ingredient_id FROM ingredient_locations WHERE location_id = ? AND quantity_on_hand > 0 AND reorder_threshold IS NOT NULL AND quantity_on_hand <= reorder_threshold)",
+          @location.id
+        )
+      end
+
+      # The rows whose badge reads "Out" here: nothing on hand, including an
+      # ingredient this branch has never held stock of (no row at all).
+      def branch_out(scope)
+        scope.where(
+          "ingredients.id NOT IN (SELECT ingredient_id FROM ingredient_locations WHERE location_id = ? AND quantity_on_hand > 0)",
+          @location.id
+        )
+      end
+
+      # Ingredients with a batch at this branch that expires soon.
+      def branch_expiring(scope)
+        scope.where(id: StockBatch.expiring_soon.where(location_id: @location.id).select(:ingredient_id))
       end
 
       def ingredient_location_params

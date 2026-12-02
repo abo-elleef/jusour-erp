@@ -49,7 +49,6 @@ en:
       products: "Products"
       product_categories: "Product categories"
       new_product: "New product"
-      products_description: "Every product you stock — balances, costs, and reorder points."
 
   public:
     online_order:
@@ -1487,15 +1486,12 @@ en:
         purchase_unit_hint: "Use this unit on vendor purchase requests (whole units, rounded up)."
         add: "Add unit"
       index:
-        description: "Track stock levels, suppliers, and ingredient costs."
         new_button: "New ingredient"
         export_csv: "Export stock (CSV)"
         stats:
-          active: "Active ingredients"
           low_stock: "Low stock"
           out_of_stock: "Out of stock"
           expiring: "Expiring soon"
-          click_to_filter: "Click to filter"
         search_label: "Search ingredients"
         search_placeholder: "Name or code…"
         category: "Category"
@@ -1509,17 +1505,16 @@ en:
         status_active: "Active"
         status_inactive: "Inactive"
         status_all: "All"
-        showing:
-          one: "Showing %{count} ingredient"
-          other: "Showing %{count} ingredients"
-        remove_low_stock_filter: "Remove low stock filter"
-        remove_out_of_stock_filter: "Remove out of stock filter"
+        stock_filter: "Stock"
+        stock_all: "All"
+        setup_issues:
+          one: "1 setup issue"
+          other: "%{count} setup issues"
         conversion_checks:
           one: "1 unit rate needs a look"
           other: "%{count} unit rates need a look"
         conversion_checks_hint: "A conversion disagrees with the units it converts between."
         conversion_checks_action: "Review conversions →"
-        remove_expiring_filter: "Remove expiring soon filter"
         expiring_within_days: "Expiring within %{days} days"
         branch_stock:
           title: "View stock by branch"
@@ -5048,7 +5043,6 @@ en:
       menu_items_description: "Control which items are available at this location."
       menu_item_globally_inactive: "Inactive company-wide"
       ingredients_title: "Location Stock"
-      ingredients_description: "Assign ingredients to this location and manage stock levels here."
       assign_ingredient: "Assign ingredient"
       assign_ingredient_hint: "Track stock for an ingredient at this location. You can adjust quantities after assigning."
       assign_button: "Assign"
