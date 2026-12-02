@@ -6,7 +6,7 @@ module Admin
 
     before_action { require_feature!(:menu) }
 
-    before_action :set_order, only: %i[show void unlock_edit refund change_payment_method]
+    before_action :set_order, only: %i[show receipt void unlock_edit refund change_payment_method]
 
     # Sortable columns -> the SQL they order by. Whitelisted: the sort key comes from
     # the URL, so it must never reach the query as text. Cashier, customer and item
@@ -57,6 +57,17 @@ module Admin
         @refund_treasuries = refund_treasuries
         @suggested_refund_treasury = @order.suggested_refund_treasury
       end
+    end
+
+    # The customer receipt on 80mm paper, printed from the admin's own browser: an
+    # order looked into days later is printed where the admin is, not at the
+    # branch's printer. The customer's receipt as it is, plus who printed it and when.
+    def receipt
+      authorize @order, :show?
+      @order_items = OrderItem.in_menu_order(@order.order_items.includes(:combo, :order_item_modifiers, :order_discounts, menu_item: :category))
+      @payments = @order.payments.where(status: "completed").order(:created_at)
+      @void_event = @order.order_events.includes(:user).where(event_type: "void").order(:created_at).last if @order.cancelled?
+      render layout: "print_receipt"
     end
 
     def change_payment_method

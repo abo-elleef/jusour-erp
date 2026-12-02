@@ -5180,6 +5180,9 @@ en:
       clear_filters: "Clear filters"
       pagination_aria: "Pagination"
       back_to_list: "← Orders"
+      print_receipt: "Print receipt"
+      receipt:
+        printed_by: "Printed by %{name} · %{at}"
       meta_line: "%{datetime} · Cashier: %{cashier}"
       stats_total: "Total"
       stats_items: "Items"
