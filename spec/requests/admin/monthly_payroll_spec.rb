@@ -11,6 +11,11 @@ RSpec.describe "Admin::Accounting::MonthlyPayroll", type: :request do
 
   before { Current.company = company }
 
+  # The export is UTF-16LE with a BOM (see ExcelCsv); decode it for assertions.
+  def excel_csv_text
+    response.body.b[2..].force_encoding(Encoding::UTF_16LE).encode(Encoding::UTF_8)
+  end
+
   describe "GET /admin/accounting/monthly_payroll" do
     before { sign_in owner }
 
@@ -142,8 +147,8 @@ RSpec.describe "Admin::Accounting::MonthlyPayroll", type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(response.headers["Content-Disposition"]).to include("monthly-payroll-2026-07.csv")
-      expect(response.body).to include(I18n.t("accounting.monthly_payroll.base_salary"))
-      expect(response.body).to include(I18n.t("accounting.monthly_payroll.attendance_pay"))
+      expect(excel_csv_text).to include(I18n.t("accounting.monthly_payroll.base_salary"))
+      expect(excel_csv_text).to include(I18n.t("accounting.monthly_payroll.attendance_pay"))
     end
 
     it "exports zero remaining pay when penalties beyond the month's pay are waived" do
@@ -163,7 +168,7 @@ RSpec.describe "Admin::Accounting::MonthlyPayroll", type: :request do
       get admin_accounting_monthly_payroll_export_path, params: { payroll_month: payroll_month.strftime("%Y-%m") }
 
       expect(response).to have_http_status(:ok)
-      rows = CSV.parse(response.body)
+      rows = CSV.parse(excel_csv_text, col_sep: "\t")
       row = rows.find { |r| r[0] == "Over Penalized" }
       totals_row = rows.last
 

@@ -6,6 +6,7 @@ module Admin
   module Accounting
     class MonthlyPayrollController < BaseController
       include StaffLocationFilter
+      include ExcelCsv
 
       def index
         @payroll_month = parse_payroll_month
@@ -22,7 +23,7 @@ module Admin
 
         respond_to do |format|
           format.html
-          format.csv { send_data generate_csv, filename: export_filename }
+          format.csv { send_excel_csv generate_csv, filename: export_filename }
         end
       end
 
@@ -100,9 +101,7 @@ module Admin
         @sort = parse_index_sort_param
         @sort_direction = parse_index_sort_direction_param
         @rows = sorted_payroll_rows
-        send_data generate_csv,
-          filename: export_filename,
-          type: "text/csv"
+        send_excel_csv generate_csv, filename: export_filename
       end
 
       private
@@ -166,7 +165,7 @@ module Admin
       end
 
       def generate_csv
-        CSV.generate(headers: true) do |csv|
+        generate_excel_csv do |csv|
           csv << [
             t("accounting.shift_logs.employee"),
             t("accounting.monthly_payroll.base_salary"),
