@@ -166,11 +166,10 @@ module Inventory
     end
 
     def return_to_source!(ingredient, quantity, cost_per_unit_cents, at:)
-      batch = StockBatch.create!(
+      batch = Inventory::BatchLedger.add(
         ingredient: ingredient,
         location: @transfer.from_location,
-        quantity_received: quantity,
-        quantity_remaining: quantity,
+        quantity: quantity,
         cost_per_unit_cents: cost_per_unit_cents,
         received_on: @transfer.transferred_on,
         batch_reference: "#{arrival_batch_reference}-REV",

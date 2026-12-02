@@ -112,32 +112,24 @@ class StockAdjustment < ApplicationRecord
 
   # Keep the location's batch ledger in step with a manual adjustment so the
   # stock is FIFO-costed and transferable. Adds create a batch at the override
-  # or the movement's unit cost, so the batch and the movement agree on value;
-  # removals draw down existing batches oldest-first.
+  # or the movement's unit cost, so the batch and the movement agree on value,
+  # paying back any negative balance first; removals draw down existing
+  # batches oldest-first. See Inventory::BatchLedger.
   def sync_location_batches
     if quantity_delta.to_d.positive?
       cost = Inventory::UnitCost.of(batch_cost_per_unit_cents.nil? ? unit_cost_cents : batch_cost_per_unit_cents)
-      ingredient.stock_batches.create!(
+      Inventory::BatchLedger.add(
+        ingredient: ingredient,
         location: location,
-        quantity_received: quantity_delta,
-        quantity_remaining: quantity_delta,
+        quantity: quantity_delta,
+        # update_ingredient_stock has already booked this row.
+        balance_before: balance_after.to_d - quantity_delta.to_d,
         cost_per_unit_cents: cost,
         received_on: Date.current,
         batch_reference: "ADJ-#{id}"
       )
     else
-      draw_down_batches(quantity_delta.to_d.abs)
-    end
-  end
-
-  def draw_down_batches(amount)
-    remaining = amount
-    ingredient.stock_batches.where(location: location).fifo_order.with_stock.each do |batch|
-      break if remaining <= 0
-
-      take = [batch.quantity_remaining.to_d, remaining].min
-      batch.update!(quantity_remaining: batch.quantity_remaining.to_d - take)
-      remaining -= take
+      Inventory::BatchLedger.draw(Inventory::BatchLedger.batches_at(ingredient, location), quantity_delta.to_d.abs)
     end
   end
 end

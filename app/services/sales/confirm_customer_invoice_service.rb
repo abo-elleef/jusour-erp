@@ -165,16 +165,9 @@ module Sales
     # a location-scoped adjustment so on-hand drops. (On-hand may go negative — the
     # app permits that; a low-stock alert fires if warranted.)
     def deduct_fifo(ingredient, quantity)
-      remaining = quantity
       # Read before the draw-down below moves the average it is taken from.
       unit_cost_cents = Inventory::LocationUnitCost.call(ingredient: ingredient, location: @invoice.location)
-      ingredient.stock_batches.where(location: @invoice.location).fifo_order.with_stock.each do |batch|
-        break if remaining <= 0
-
-        deductable = [batch.quantity_remaining.to_d, remaining].min
-        batch.update!(quantity_remaining: batch.quantity_remaining.to_d - deductable)
-        remaining -= deductable
-      end
+      Inventory::BatchLedger.draw(Inventory::BatchLedger.batches_at(ingredient, @invoice.location), quantity)
 
       StockAdjustment.create!(
         ingredient: ingredient,

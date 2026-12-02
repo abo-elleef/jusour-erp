@@ -16,6 +16,7 @@ RSpec.describe "Admin::Sales step-2 UI", type: :request do
   before do
     Current.company = company
     sign_in owner
+    IngredientLocation.create!(ingredient: ingredient, location: location, quantity_on_hand: 100, reorder_threshold: 0)
     StockBatch.create!(ingredient: ingredient, location: location, quantity_received: 100,
       quantity_remaining: 100, cost_per_unit_cents: 1_000, received_on: Date.current)
   end

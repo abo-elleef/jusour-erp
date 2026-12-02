@@ -56,13 +56,16 @@ class ManufacturingRun < ApplicationRecord
       .last
   end
 
-  # Undo is allowed only while the produced batch is still fully unused.
+  # Undo is allowed only while the produced batch is still fully unused. The
+  # part that paid back a negative balance (deficit_covered) was never in the
+  # batch to use, so it does not count as used.
   def reversible?
     return false if reversed?
     return false if location_id.blank?
 
     batch = output_batch
-    batch.present? && batch.quantity_remaining.to_d >= batch.quantity_received.to_d
+    batch.present? &&
+      batch.quantity_remaining.to_d + batch.deficit_covered.to_d >= batch.quantity_received.to_d
   end
 
   private

@@ -161,3 +161,59 @@ namespace :inventory do
     end
   end
 end
+
+namespace :inventory do
+  desc "Bring stock batches back to max(0, balance) per ingredient+location " \
+       "(dry run; APPLY=1 to save; COMPANY_ID / LOCATION_ID to narrow; VERBOSE=1 lists every batch change)"
+  task resync_batches: :environment do
+    apply = ENV["APPLY"] == "1"
+    verbose = ENV["VERBOSE"] == "1"
+
+    pairs = IngredientLocation.pluck(:ingredient_id, :location_id) |
+            StockBatch.distinct.pluck(:ingredient_id, :location_id)
+    pairs.select! { |_, loc| loc.to_s == ENV["LOCATION_ID"] } if ENV["LOCATION_ID"].present?
+    ingredients = Ingredient.unscoped.where(id: pairs.map(&:first).uniq)
+    ingredients = ingredients.where(company_id: ENV["COMPANY_ID"]) if ENV["COMPANY_ID"].present?
+    ingredients = ingredients.index_by(&:id)
+    locations = Location.unscoped.where(id: pairs.map(&:last).compact.uniq).index_by(&:id)
+    companies = Company.where(id: ingredients.values.map(&:company_id).uniq).pluck(:id, :name).to_h
+
+    totals = Hash.new { |h, k| h[k] = { items: 0, trimmed: 0.to_d, trimmed_value: 0.to_d, added: 0.to_d, expired_trimmed: 0.to_d } }
+    puts apply ? "APPLYING batch resync" : "DRY RUN (APPLY=1 to save)"
+
+    pairs.sort_by { |ing, loc| [ingredients[ing]&.company_id.to_s, loc.to_s, ingredients[ing]&.name.to_s] }.each do |ing_id, loc_id|
+      ingredient = ingredients[ing_id] or next
+      location = loc_id && locations[loc_id]
+      next if loc_id && location.nil?
+
+      service = Inventory::ResyncLocationBatches.new(ingredient: ingredient, location: location)
+      result = apply ? service.call : service.plan
+      next unless result.changed?
+
+      key = "#{companies[ingredient.company_id]} | #{location&.name || '(no location)'}"
+      t = totals[key]
+      t[:items] += 1
+      t[:trimmed] += result.trimmed
+      t[:trimmed_value] += result.changes.sum { |c| [c.from - c.to, 0].max * StockBatch.find(c.batch_id).cost_per_unit_cents.to_d } / 100
+      t[:expired_trimmed] += result.changes.select { |c| c.expires_on && c.expires_on < Date.current }.sum { |c| c.from - c.to }
+      t[:added] += result.added.to_d
+
+      line = "#{location&.name || '(no location)'} | #{ingredient.name} | balance #{result.balance.round(3).to_s('F')} | " \
+             "batches #{result.batches_before.round(3).to_s('F')} -> #{result.target.round(3).to_s('F')}"
+      line += " | adds #{result.added.round(3).to_s('F')}" if result.added
+      puts line
+      next unless verbose
+
+      result.changes.each do |c|
+        puts "    #{c.batch_reference.presence || c.batch_id} received #{c.received_on} expires #{c.expires_on || '-'}: " \
+             "#{c.from.round(3).to_s('F')} -> #{c.to.round(3).to_s('F')}"
+      end
+    end
+
+    puts "\nSummary (company | location: items, quantity trimmed, of which expired, value trimmed EGP, quantity added)"
+    totals.each do |key, t|
+      puts "#{key}: #{t[:items]} items, trimmed #{t[:trimmed].round(3).to_s('F')}, expired #{t[:expired_trimmed].round(3).to_s('F')}, " \
+           "value #{t[:trimmed_value].round}, added #{t[:added].round(3).to_s('F')}"
+    end
+  end
+end

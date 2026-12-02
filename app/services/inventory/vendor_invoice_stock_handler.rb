@@ -19,13 +19,12 @@ module Inventory
 
       ensure_ingredient_at_location!(line.ingredient, location)
 
-      batch = StockBatch.create!(
+      batch = Inventory::BatchLedger.add(
         ingredient: line.ingredient,
         location: location,
+        quantity: qty,
         supplier: @invoice.supplier,
         vendor_invoice_line: line,
-        quantity_received: qty,
-        quantity_remaining: qty,
         cost_per_unit_cents: line.base_unit_price_cents,
         received_on: @invoice.received_on,
         expires_on: line.expires_on,
@@ -61,8 +60,9 @@ module Inventory
       qty = line.base_quantity
       # The batch may already be partially (or fully) drawn down by production,
       # sales, or other consumption. Reversing still removes the full received
-      # quantity — quantity_remaining can go negative here, mirroring how
-      # ingredient/location on-hand is already allowed to go negative.
+      # quantity from the balance (which may go negative), but the batches give
+      # up only what they hold: this line's batch first, then the location's
+      # others oldest-first. A batch never goes below zero.
       location = batch.location || @invoice.location
 
       StockAdjustment.create!(
@@ -76,9 +76,14 @@ module Inventory
         reason_notes: "Reversed vendor invoice #{@invoice.invoice_number} edit"
       )
 
+      from_batch = [[batch.quantity_remaining.to_d, 0].max, qty].min
       # Unlink the batch from this line so receive_line can attach a fresh one.
-      batch.update!(quantity_remaining: batch.quantity_remaining.to_d - qty,
+      batch.update!(quantity_remaining: batch.quantity_remaining.to_d - from_batch,
                     vendor_invoice_line_id: nil)
+      rest = qty - from_batch
+      return unless rest.positive?
+
+      Inventory::BatchLedger.draw(Inventory::BatchLedger.batches_at(line.ingredient, location), rest)
     end
 
     private

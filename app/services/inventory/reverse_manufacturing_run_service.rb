@@ -54,7 +54,9 @@ module Inventory
 
     def remove_unused_output!
       batch = output_batch
-      quantity = batch.quantity_remaining.to_d
+      # The full output comes off the balance, including any part that paid back
+      # a deficit; the batch only ever held the rest.
+      quantity = batch.quantity_remaining.to_d + batch.deficit_covered.to_d
       batch.update!(quantity_remaining: 0)
 
       StockAdjustment.create!(

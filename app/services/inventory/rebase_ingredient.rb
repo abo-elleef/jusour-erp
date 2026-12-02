@@ -45,7 +45,7 @@ module Inventory
       "ingredients" => [%w[quantity_on_hand reorder_threshold max_quantity], "id"],
       "ingredient_locations" => [%w[quantity_on_hand reorder_threshold max_quantity], "ingredient_id"],
       "stock_adjustments" => [%w[quantity_delta balance_after], "ingredient_id"],
-      "stock_batches" => [%w[quantity_received quantity_remaining], "ingredient_id"],
+      "stock_batches" => [%w[quantity_received quantity_remaining deficit_covered], "ingredient_id"],
       "stock_take_items" => [%w[expected_quantity variance], "ingredient_id"],
       "stock_transfer_lines" => [%w[quantity_requested quantity_sent quantity_received], "ingredient_id"]
     }.freeze

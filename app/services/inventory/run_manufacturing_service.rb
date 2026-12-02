@@ -98,17 +98,10 @@ module Inventory
     # Consume the input from this location's FIFO batches, and record the
     # consumption against the location so its on-hand drops too.
     def deduct_input!(ingredient, quantity, run)
-      remaining = quantity
       # Read before the draw-down below moves the average it is taken from.
       unit_cost_cents = Inventory::LocationUnitCost.call(ingredient: ingredient, location: @location)
 
-      ingredient.stock_batches.where(location: @location).fifo_order.with_stock.each do |batch|
-        break if remaining <= 0
-
-        deductable = [batch.quantity_remaining.to_d, remaining].min
-        batch.update!(quantity_remaining: batch.quantity_remaining.to_d - deductable)
-        remaining -= deductable
-      end
+      Inventory::BatchLedger.draw(Inventory::BatchLedger.batches_at(ingredient, @location), quantity)
 
       StockAdjustment.create!(
         ingredient: ingredient,
@@ -130,11 +123,10 @@ module Inventory
                               0
                             end
 
-      batch = StockBatch.create!(
+      batch = Inventory::BatchLedger.add(
         ingredient: output_ingredient,
         location: @location,
-        quantity_received: output_quantity,
-        quantity_remaining: output_quantity,
+        quantity: output_quantity,
         cost_per_unit_cents: cost_per_unit_cents,
         received_on: @occurred_on,
         expires_on: @occurred_on + @shelf_life_days.days,

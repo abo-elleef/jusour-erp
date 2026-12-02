@@ -131,7 +131,10 @@ RSpec.describe Inventory::UpdateVendorInvoiceService do
     invoice = receive_invoice!(quantity: 4)
     line = invoice.vendor_invoice_lines.first
     original_batch = line.stock_batch
-    original_batch.update!(quantity_remaining: 1)
+    # 3 of the 4 received were used.
+    StockAdjustment.create!(ingredient: ingredient, user: user, location: location, quantity_delta: -3,
+                            adjustment_type: "consumption", maintain_batches: true)
+    expect(original_batch.reload.quantity_remaining.to_f).to eq(1.0)
 
     described_class.new(
       invoice,
@@ -153,16 +156,19 @@ RSpec.describe Inventory::UpdateVendorInvoiceService do
       }
     ).call
 
-    # The already-consumed portion is reflected as a negative remainder on the
-    # old (now unlinked) batch, mirroring how on-hand is already allowed to go
-    # negative elsewhere; a fresh batch carries the newly edited quantity.
-    expect(original_batch.reload.quantity_remaining.to_f).to eq(-3.0)
+    # Reversing the 4 takes the 1 left in the old (now unlinked) batch and
+    # leaves the balance at -3; the batch never goes below zero. The re-received
+    # 3 then pay that deficit back, so the fresh batch keeps nothing: all 3
+    # were used already.
+    expect(original_batch.reload.quantity_remaining.to_f).to eq(0.0)
     expect(original_batch.vendor_invoice_line_id).to be_nil
 
     line.reload
     expect(line.quantity.to_f).to eq(3.0)
-    expect(line.stock_batch.quantity_remaining.to_f).to eq(3.0)
-    expect(ingredient.reload.quantity_on_hand.to_f).to eq(3.0)
+    expect(line.stock_batch.quantity_received.to_f).to eq(3.0)
+    expect(line.stock_batch.quantity_remaining.to_f).to eq(0.0)
+    expect(line.stock_batch.deficit_covered.to_f).to eq(3.0)
+    expect(ingredient.reload.quantity_on_hand.to_f).to eq(0.0)
   end
 
   it "allows editing a fully paid invoice and re-syncs payment status when the total rises" do
