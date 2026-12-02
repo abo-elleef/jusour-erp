@@ -31,7 +31,7 @@ RSpec.describe "Alternate units on the ingredients list", type: :request do
   end
 
   it "says nothing about the review while every rate adds up" do
-    get admin_inventory_ingredients_path
+    get setup_issues_admin_inventory_ingredients_path
 
     expect(response.body).not_to include(I18n.t("inventory.ingredients.index.conversion_checks_action"))
   end
@@ -43,8 +43,15 @@ RSpec.describe "Alternate units on the ingredients list", type: :request do
       ingredient
     end
 
-    it "points at the review, filtered to the rates that need one" do
+    it "loads the setup issues after the list rather than with it" do
       get admin_inventory_ingredients_path
+
+      expect(response.body).not_to include(I18n.t("inventory.ingredients.index.conversion_checks", count: 1))
+      expect(response.body).to include(setup_issues_admin_inventory_ingredients_path)
+    end
+
+    it "points at the review, filtered to the rates that need one" do
+      get setup_issues_admin_inventory_ingredients_path
 
       expect(response.body).to include(I18n.t("inventory.ingredients.index.conversion_checks", count: 1))
       expect(response.body).to include(admin_inventory_unit_conversions_path(flag: "check"))
@@ -53,10 +60,10 @@ RSpec.describe "Alternate units on the ingredients list", type: :request do
     it "counts the inactive ones too when the list is showing them" do
       mushrooms.update!(active: false)
 
-      get admin_inventory_ingredients_path
+      get setup_issues_admin_inventory_ingredients_path
       expect(response.body).not_to include(I18n.t("inventory.ingredients.index.conversion_checks_action"))
 
-      get admin_inventory_ingredients_path(status: "all")
+      get setup_issues_admin_inventory_ingredients_path(status: "all")
       expect(response.body).to include(I18n.t("inventory.ingredients.index.conversion_checks", count: 1))
     end
   end
@@ -76,11 +83,10 @@ RSpec.describe "Alternate units on the ingredients list", type: :request do
     get admin_inventory_ingredients_path
     ActiveSupport::Notifications.unsubscribe(subscriber)
 
-    # One load for the rows on the page, one for the conversion review banner,
-    # one for the units setup banner — per page, never per row.
-    expect(queries[:conversions].size).to eq(3)
-    # The units they convert to are preloaded, not fetched one conversion at a time
-    # (the units setup banner preloads its own two: main units and pack units).
-    expect(queries[:units].size).to be <= 6
+    # One load for the rows on the page — never per row. The conversion review
+    # and units setup checks load separately (setup_issues), after the list.
+    expect(queries[:conversions].size).to eq(1)
+    # The units they convert to are preloaded, not fetched one conversion at a time.
+    expect(queries[:units].size).to be <= 2
   end
 end

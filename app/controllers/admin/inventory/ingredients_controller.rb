@@ -14,38 +14,36 @@ module Admin
       def index
         authorize_inventory_index!
 
-        @stock_filter = params[:stock].presence
+        @stock_filter = %w[low out expiring].include?(params[:stock]) ? params[:stock] : nil
         @status = %w[active inactive all].include?(params[:status]) ? params[:status] : "active"
         @supplier_id = resolve_supplier_filter(params[:supplier_id])
         @location_id = resolve_location_filter(params[:location_id])
         @sort = SORT_COLUMNS.include?(params[:sort].to_s) ? params[:sort].to_s : "name"
         @direction = params[:dir].to_s == "desc" ? "desc" : "asc"
         @q = Ingredient.ransack(params[:q])
+        filtered = filtered_scope
         # The alternate units are listed under each base unit, so they are
         # eager-loaded with their own unit records — two extra queries for the
         # whole page rather than two per row.
-        scope = @q.result.includes(:ingredient_category, :suppliers, :unit_ref, ingredient_units: :unit_ref)
-        scope = scope.active if @status == "active"
-        scope = scope.where(active: false) if @status == "inactive"
-        scope = apply_supplier_filter(scope)
-        scope = apply_location_filter(scope)
-        @ingredients = apply_sort(apply_stock_filter(scope))
+        @ingredients = apply_sort(apply_stock_filter(
+          filtered.includes(:ingredient_category, :suppliers, :unit_ref, ingredient_units: :unit_ref)
+        ))
 
         respond_to do |format|
           format.html do
             @suppliers = Supplier.active.order(:name)
             @filtered = @stock_filter.present? || params[:q].present? || @status != "active" ||
               @supplier_id.present? || @location_id.present?
-            @low_stock_count = Ingredient.active.low_stock.count
-            @out_of_stock_count = Ingredient.active.out_of_stock.count
-            @expiring_count = Ingredient.active.expiring_soon.count
-            @total_ingredients = Ingredient.active.count
+            # Each stock chip counts the rows it would list if clicked, so the
+            # counts follow every other filter on the page.
+            @stock_counts = {
+              all: filtered.count,
+              low: filtered.below_reorder.count,
+              out: filtered.out_of_stock.count,
+              expiring: filtered.expiring_soon.count
+            }
             @accessible_locations = Location.active.ordered
               .where(id: current_user.accessible_location_ids)
-            @conversion_check_count = conversion_check_count
-            @units_setup_needed = ::Inventory::UnitsSetupProposal.new(
-              ingredients: Ingredient.includes(:unit_ref, ingredient_units: :unit_ref)
-            ).needed_count
           end
           format.csv do
             send_data stock_by_location_csv(@ingredients),
@@ -209,6 +207,21 @@ module Admin
         redirect_to admin_inventory_ingredient_path(@ingredient), notice: t("flash.ingredient.adjusted")
       rescue ActiveRecord::RecordInvalid => e
         redirect_to admin_inventory_ingredient_path(@ingredient), alert: e.record.errors.full_messages.to_sentence
+      end
+
+      # The "setup issues" link on the list (unit setup + conversion review). Both
+      # checks walk every ingredient's units, which is the heaviest work the list
+      # had, so the list loads it afterwards in a lazy frame instead of making
+      # the table wait for a warning.
+      def setup_issues
+        authorize_inventory_index!
+
+        @status = %w[active inactive all].include?(params[:status]) ? params[:status] : "active"
+        @conversion_check_count = conversion_check_count
+        @units_setup_needed = ::Inventory::UnitsSetupProposal.new(
+          ingredients: Ingredient.includes(:unit_ref, ingredient_units: :unit_ref)
+        ).needed_count
+        render partial: "setup_issues", layout: false
       end
 
       def low_stock
@@ -378,9 +391,17 @@ module Admin
         )
       end
 
+      # The list's filters except the stock chip: what the chips count within.
+      def filtered_scope
+        scope = @q.result
+        scope = scope.active if @status == "active"
+        scope = scope.where(active: false) if @status == "inactive"
+        apply_location_filter(apply_supplier_filter(scope))
+      end
+
       def apply_stock_filter(scope)
         case @stock_filter
-        when "low" then scope.low_stock
+        when "low" then scope.below_reorder
         when "out" then scope.out_of_stock
         when "expiring" then scope.expiring_soon.includes(:stock_batches)
         else scope

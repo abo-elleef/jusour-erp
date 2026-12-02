@@ -531,7 +531,10 @@ Rails.application.routes.draw do
           post :sync_cost_from_last_invoice
           post :sync_cost_from_batches
         end
-        collection { get :low_stock }
+        collection do
+          get :low_stock
+          get :setup_issues
+        end
         resources :supplier_ingredients, only: %i[create update destroy]
         resource :consolidation, only: %i[new create], controller: "ingredient_consolidations"
       end

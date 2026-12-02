@@ -1,10 +1,9 @@
 <% content_for :title, admin_page_title %>
 
 <div class="max-w-full">
-  <div class="flex flex-wrap justify-between items-start gap-4 mb-6">
+  <div class="flex flex-wrap justify-between items-center gap-4 mb-6">
     <div>
       <h1 class="text-2xl font-bold"><%= admin_page_title %></h1>
-      <p class="text-gray-600 text-sm mt-1"><%= bt_t("inventory.ingredients.index.description") %></p>
     </div>
     <div class="flex flex-wrap gap-2 shrink-0">
       <%= link_to admin_inventory_ingredients_path(request.query_parameters.merge(format: :csv)),
@@ -44,71 +43,9 @@
   <% selected_location_label = location_options_json.find { |opt| opt[:value].to_s == selected_location_value }&.dig(:label) ||
     t("inventory.ingredients.index.all_locations") %>
 
-  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-    <%= link_to admin_inventory_ingredients_path(sort: @sort, dir: @direction),
-          class: "bg-white rounded-lg shadow p-4 border-2 transition-colors #{@stock_filter.blank? && !@filtered ? 'border-amber-400 ring-1 ring-amber-200' : 'border-transparent hover:border-gray-200'}" do %>
-      <p class="text-sm text-gray-500"><%= t("inventory.ingredients.index.stats.active") %></p>
-      <p class="text-2xl font-bold mt-1"><%= @total_ingredients %></p>
-    <% end %>
-
-    <%= link_to admin_inventory_ingredients_path(index_filter_params.merge(stock: "low")),
-          class: "bg-white rounded-lg shadow p-4 border-2 transition-colors #{@stock_filter == 'low' ? 'border-red-400 ring-1 ring-red-200' : 'border-transparent hover:border-red-200'}" do %>
-      <p class="text-sm text-gray-500"><%= t("inventory.ingredients.index.stats.low_stock") %></p>
-      <p class="text-2xl font-bold mt-1 text-red-600"><%= @low_stock_count %></p>
-      <p class="text-xs text-amber-600 mt-1"><%= t("inventory.ingredients.index.stats.click_to_filter") %></p>
-    <% end %>
-
-    <%= link_to admin_inventory_ingredients_path(index_filter_params.merge(stock: "out")),
-          class: "bg-white rounded-lg shadow p-4 border-2 transition-colors #{@stock_filter == 'out' ? 'border-red-500 ring-1 ring-red-200' : 'border-transparent hover:border-red-200'}" do %>
-      <p class="text-sm text-gray-500"><%= t("inventory.ingredients.index.stats.out_of_stock") %></p>
-      <p class="text-2xl font-bold mt-1 text-red-700"><%= @out_of_stock_count %></p>
-      <p class="text-xs text-amber-600 mt-1"><%= t("inventory.ingredients.index.stats.click_to_filter") %></p>
-    <% end %>
-
-    <%= link_to admin_inventory_ingredients_path(index_filter_params.merge(stock: "expiring")),
-          class: "bg-white rounded-lg shadow p-4 border-2 transition-colors #{@stock_filter == 'expiring' ? 'border-orange-400 ring-1 ring-orange-200' : 'border-transparent hover:border-orange-200'}" do %>
-      <p class="text-sm text-gray-500"><%= t("inventory.ingredients.index.stats.expiring") %></p>
-      <p class="text-2xl font-bold mt-1 text-orange-600"><%= @expiring_count %></p>
-      <p class="text-xs text-amber-600 mt-1"><%= t("inventory.ingredients.index.stats.click_to_filter") %></p>
-    <% end %>
-  </div>
-
-  <%# A pointer to the conversion review when it disagrees with a rate. The list
-      shows what each rate is; only the review can say whether it is right. %>
-  <% if @units_setup_needed.to_i.positive? %>
-    <%= link_to admin_inventory_units_setup_index_path,
-          class: "flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 mb-4 text-sm hover:bg-amber-100 transition-colors" do %>
-      <span class="font-semibold text-amber-900"><%= t("inventory.units_setup.banner", count: @units_setup_needed) %></span>
-      <span class="text-amber-800 underline"><%= t("inventory.units_setup.title") %></span>
-    <% end %>
-  <% end %>
-  <% if @conversion_check_count.to_i.positive? %>
-    <%= link_to admin_inventory_unit_conversions_path(flag: "check", status: (@status unless @status == "active")),
-          class: "flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 mb-4 text-sm hover:bg-amber-100 transition-colors" do %>
-      <svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
-      </svg>
-      <span class="font-semibold text-amber-900">
-        <%= t("inventory.ingredients.index.conversion_checks", count: @conversion_check_count) %>
-      </span>
-      <span class="text-amber-800"><%= t("inventory.ingredients.index.conversion_checks_hint") %></span>
-      <span class="ms-auto font-semibold text-amber-700"><%= t("inventory.ingredients.index.conversion_checks_action") %></span>
-    <% end %>
-  <% end %>
-
-  <div class="flex items-center gap-1.5 mb-4 text-sm">
-    <span class="text-gray-500 me-1"><%= t("inventory.ingredients.index.status_filter") %>:</span>
-    <% [["active", "status_active"], ["inactive", "status_inactive"], ["all", "status_all"]].each do |val, key| %>
-      <%= link_to t("inventory.ingredients.index.#{key}"),
-            admin_inventory_ingredients_path(index_filter_params.merge(status: val)),
-            class: "px-3 py-1.5 rounded-lg font-medium border transition-colors #{@status == val ? 'bg-gray-900 text-white border-gray-900' : 'text-gray-700 border-gray-200 hover:bg-gray-100'}" %>
-    <% end %>
-  </div>
-
   <div class="bg-white rounded-lg shadow p-4 mb-4">
     <%= search_form_for @q, url: admin_inventory_ingredients_path, method: :get, class: "space-y-3" do |f| %>
       <%= hidden_field_tag :stock, @stock_filter if @stock_filter.present? %>
-      <%= hidden_field_tag :status, @status if @status != "active" %>
       <%= hidden_field_tag :sort, @sort if @sort != "name" %>
       <%= hidden_field_tag :dir, @direction if @direction != "asc" || @sort != "name" %>
       <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
@@ -118,7 +55,7 @@
                 placeholder: t("inventory.ingredients.index.search_placeholder"),
                 class: "w-full border border-gray-300 rounded-lg px-3 py-2" %>
         </div>
-        <div class="md:col-span-3" data-searchable-select-options="<%= category_options_json.to_json %>">
+        <div class="md:col-span-2" data-searchable-select-options="<%= category_options_json.to_json %>">
           <%= f.label :ingredient_category_id_eq, t("inventory.ingredients.index.category"), class: "block text-sm font-medium text-gray-700 mb-1" %>
           <div class="relative"
                data-controller="searchable-select"
@@ -193,33 +130,41 @@
                 class="hidden overflow-auto rounded-xl border border-gray-200 bg-white shadow-lg py-1"></ul>
           </div>
         </div>
+        <div class="md:col-span-1">
+          <%= label_tag :status, t("inventory.ingredients.index.status_filter"), class: "block text-sm font-medium text-gray-700 mb-1" %>
+          <%= select_tag :status,
+                options_for_select(%w[active inactive all].map { |val| [t("inventory.ingredients.index.status_#{val}"), val] }, @status),
+                class: "w-full border border-gray-300 rounded-lg px-3 py-2" %>
+        </div>
         <div class="md:col-span-2 flex gap-2">
           <%= f.submit t("actions.apply_filters"), class: "flex-1 bg-gray-900 hover:bg-gray-800 text-white px-4 py-2 rounded-lg text-sm font-medium" %>
         </div>
       </div>
-      <div class="flex flex-wrap items-center gap-3 text-sm">
+      <%# Stock chips: each counts the rows it would list, within the other
+          filters, and clicking the selected one goes back to all. %>
+      <div class="flex flex-wrap items-center gap-2 text-sm">
+        <span class="text-gray-500 me-1"><%= t("inventory.ingredients.index.stock_filter") %>:</span>
+        <% [[nil, t("inventory.ingredients.index.stock_all"), :all, "bg-gray-900 text-white border-gray-900", "text-gray-700"],
+            ["low", t("inventory.ingredients.index.stats.low_stock"), :low, "bg-amber-500 text-white border-amber-500", "text-amber-700"],
+            ["out", t("inventory.ingredients.index.stats.out_of_stock"), :out, "bg-red-600 text-white border-red-600", "text-red-700"],
+            ["expiring", t("inventory.ingredients.index.stats.expiring"), :expiring, "bg-orange-500 text-white border-orange-500", "text-orange-700"]].each do |value, label, key, on_class, count_class| %>
+          <% selected = @stock_filter.to_s == value.to_s %>
+          <%= link_to admin_inventory_ingredients_path(index_filter_params.except(:stock).merge(stock: (value unless selected))),
+                class: "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border font-medium transition-colors #{selected ? on_class : 'border-gray-200 text-gray-700 hover:bg-gray-100'}",
+                title: (t("inventory.ingredients.index.expiring_within_days", days: StockBatch::EXPIRING_SOON_DAYS) if key == :expiring),
+                aria: { current: (selected ? "true" : nil) } do %>
+            <%= label %>
+            <span class="tabular-nums font-bold <%= selected ? '' : count_class %>"><%= @stock_counts[key] %></span>
+          <% end %>
+        <% end %>
         <% if @filtered %>
-          <%= link_to t("inventory.ingredients.index.clear_filters"), admin_inventory_ingredients_path(sort: @sort, dir: @direction), class: "text-amber-600 hover:underline font-medium" %>
+          <%= link_to t("inventory.ingredients.index.clear_filters"), admin_inventory_ingredients_path(sort: @sort, dir: @direction), class: "ms-2 text-amber-600 hover:underline font-medium" %>
         <% end %>
-        <% if @stock_filter == "low" %>
-          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-100 text-red-800 text-xs font-medium">
-            <%= t("inventory.ingredients.index.stats.low_stock") %>
-            <%= link_to "×", admin_inventory_ingredients_path(index_filter_params.except(:stock)), class: "hover:text-red-900 ml-0.5", aria: { label: t("inventory.ingredients.index.remove_low_stock_filter") } %>
-          </span>
-        <% elsif @stock_filter == "out" %>
-          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-100 text-red-800 text-xs font-medium">
-            <%= t("inventory.ingredients.index.stats.out_of_stock") %>
-            <%= link_to "×", admin_inventory_ingredients_path(index_filter_params.except(:stock)), class: "hover:text-red-900 ml-0.5", aria: { label: t("inventory.ingredients.index.remove_out_of_stock_filter") } %>
-          </span>
-        <% elsif @stock_filter == "expiring" %>
-          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 text-xs font-medium">
-            <%= t("inventory.ingredients.index.expiring_within_days", days: StockBatch::EXPIRING_SOON_DAYS) %>
-            <%= link_to "×", admin_inventory_ingredients_path(index_filter_params.except(:stock)), class: "hover:text-orange-900 ml-0.5", aria: { label: t("inventory.ingredients.index.remove_expiring_filter") } %>
-          </span>
-        <% end %>
-        <span class="text-gray-500">
-          <%= t("inventory.ingredients.index.showing", count: @ingredients.size) %>
-        </span>
+        <div class="ms-auto">
+          <%= turbo_frame_tag "ingredient_setup_issues",
+                src: setup_issues_admin_inventory_ingredients_path(status: (@status unless @status == "active")),
+                loading: "lazy", target: "_top" %>
+        </div>
       </div>
     <% end %>
   </div>

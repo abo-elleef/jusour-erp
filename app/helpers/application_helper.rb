@@ -390,8 +390,7 @@ module ApplicationHelper
       "inventory.tools.ingredient_categories"    => "glossary.distribution.product_categories",
       "admin.pages.ingredients.title"            => "glossary.distribution.products",
       "admin.pages.ingredient_categories.title"  => "glossary.distribution.product_categories",
-      "inventory.ingredients.index.new_button"   => "glossary.distribution.new_product",
-      "inventory.ingredients.index.description"  => "glossary.distribution.products_description"
+      "inventory.ingredients.index.new_button"   => "glossary.distribution.new_product"
     }
   }.freeze
 
