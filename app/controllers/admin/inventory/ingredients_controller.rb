@@ -9,7 +9,7 @@ module Admin
         only: %i[show edit update destroy adjust adjustments batches sync_cost_from_last_invoice
                  sync_cost_from_batches]
 
-      SORT_COLUMNS = %w[code name quantity_on_hand suppliers status cost_per_unit_cents stock_value].freeze
+      SORT_COLUMNS = %w[name quantity_on_hand status cost_per_unit_cents stock_value].freeze
 
       def index
         authorize_inventory_index!
@@ -22,11 +22,11 @@ module Admin
         @direction = params[:dir].to_s == "desc" ? "desc" : "asc"
         @q = Ingredient.ransack(params[:q])
         filtered = filtered_scope
-        # The alternate units are listed under each base unit, so they are
-        # eager-loaded with their own unit records — two extra queries for the
-        # whole page rather than two per row.
+        # The cost column lists every unit, count unit first, so the alternate
+        # units and the count unit are eager-loaded with their unit records —
+        # a few queries for the whole page rather than a few per row.
         @ingredients = apply_sort(apply_stock_filter(
-          filtered.includes(:ingredient_category, :suppliers, :unit_ref, ingredient_units: :unit_ref)
+          filtered.includes(:ingredient_category, :unit_ref, :count_unit_ref, ingredient_units: :unit_ref)
         ))
 
         respond_to do |format|
@@ -219,14 +219,14 @@ module Admin
         @status = %w[active inactive all].include?(params[:status]) ? params[:status] : "active"
         @conversion_check_count = conversion_check_count
         @units_setup_needed = ::Inventory::UnitsSetupProposal.new(
-          ingredients: Ingredient.includes(:unit_ref, ingredient_units: :unit_ref)
+          ingredients: Ingredient.includes(:unit_ref, :count_unit_ref, ingredient_units: :unit_ref)
         ).needed_count
         render partial: "setup_issues", layout: false
       end
 
       def low_stock
         authorize_inventory_index!
-        @ingredients = Ingredient.active.low_stock.includes(:ingredient_category, :unit_ref, :count_unit_ref, ingredient_units: :unit_ref).order(:name)
+        @ingredients = Ingredient.active.low_stock.includes(:ingredient_category, :unit_ref, ingredient_units: :unit_ref).order(:name)
         render :low_stock
       end
 
@@ -448,20 +448,12 @@ module Admin
       def apply_sort(scope)
         dir_sql = @direction == "desc" ? "DESC" : "ASC"
         case @sort
-        when "code"
-          scope.order(Arel.sql("LOWER(ingredients.code) #{dir_sql}"))
         when "quantity_on_hand"
           scope.order(quantity_on_hand: @direction.to_sym)
         when "cost_per_unit_cents"
           scope.order(cost_per_unit_cents: @direction.to_sym)
         when "stock_value"
           scope.order(Arel.sql("(ingredients.quantity_on_hand * ingredients.cost_per_unit_cents) #{dir_sql}"))
-        when "suppliers"
-          scope.order(Arel.sql(<<~SQL.squish))
-            (SELECT COUNT(*) FROM supplier_ingredients
-             WHERE supplier_ingredients.ingredient_id = ingredients.id) #{dir_sql},
-            LOWER(ingredients.name) ASC
-          SQL
         when "status"
           scope.order(Arel.sql(<<~SQL.squish))
             CASE
@@ -686,12 +678,7 @@ module Admin
       def average_costs_per_unit(cents, quantity)
         return [] unless quantity.positive?
 
-        per_main_unit = cents.to_d / quantity
-        count = @ingredient.default_count_unit
-        @ingredient.available_units
-          .filter_map { |unit| (factor = @ingredient.base_units_per(unit)) && [unit, factor] }
-          .sort_by { |unit, factor| [unit == count ? 0 : 1, -factor] }
-          .map { |unit, factor| [unit, ::Inventory::UnitCost.round(per_main_unit * factor)] }
+        @ingredient.unit_costs(cents.to_d / quantity)
       end
 
       # One line per supplier: the price per count unit (the unit staff buy and

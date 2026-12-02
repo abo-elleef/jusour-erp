@@ -96,6 +96,12 @@ class StockAdjustment < ApplicationRecord
       # Adjust the location; its roll-up recomputes the ingredient's global
       # on-hand as the sum of all locations, so the two stay consistent.
       il = IngredientLocation.find_or_initialize_by(ingredient: ingredient, location: location)
+      # A location's first stock row starts from the ingredient's reorder and
+      # max levels, as transfers and vendor invoices seed theirs.
+      if il.new_record?
+        il.reorder_threshold = ingredient.reorder_threshold.to_d
+        il.max_quantity = ingredient.max_quantity.to_d
+      end
       il.quantity_on_hand = il.quantity_on_hand.to_d + quantity_delta.to_d
       il.save!
       update_columns(balance_after: il.quantity_on_hand)

@@ -2,8 +2,8 @@
 
 require "rails_helper"
 
-# The list carries each ingredient's alternate units and their rates, so the
-# conversions can be read across the catalog without opening every ingredient.
+# The list's cost column restates the cost in every unit the ingredient has,
+# count unit first, so a pack's price can be read without opening it.
 RSpec.describe "Alternate units on the ingredients list", type: :request do
   include Devise::Test::IntegrationHelpers
 
@@ -14,20 +14,34 @@ RSpec.describe "Alternate units on the ingredients list", type: :request do
   before { Current.company = company }
 
   let!(:oil) do
-    ingredient = create(:ingredient, company: company, ingredient_category: category, name: "Oil", unit: "ml")
+    ingredient = create(:ingredient, company: company, ingredient_category: category, name: "Oil", unit: "ml",
+                                     cost_per_unit_cents: 2)
     ingredient.ingredient_units.create!(unit: "gallons", base_units_per_unit: 3785, purchase_unit: true, company: company)
     ingredient
   end
 
   before { sign_in owner }
 
-  it "lists the alternate unit and its rate next to the base unit" do
+  def cost_rows(name)
+    row = Nokogiri::HTML(response.body).css("table tbody tr").find { |tr| tr.text.include?(name) }
+    row.css("ul li").map { |li| li.text.squish }
+  end
+
+  def label(unit) = ApplicationController.helpers.ingredient_unit_label(unit)
+  def amount(cents) = ApplicationController.helpers.format_amount(cents)
+
+  it "shows the cost in every unit, the biggest pack after the main unit" do
     get admin_inventory_ingredients_path
 
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("3785")
-    expect(response.body).to include(Ingredient.unit_display_label("gallons"))
-    expect(response.body).to include(I18n.t("inventory.ingredients.show.units.purchase"))
+    expect(cost_rows("Oil")).to eq(["#{amount(2)} / #{label("ml")}", "#{amount(7570)} / #{label("gallons")}"])
+  end
+
+  it "puts the count unit first when one is set" do
+    oil.update!(count_unit: "gallons")
+    get admin_inventory_ingredients_path
+
+    expect(cost_rows("Oil")).to eq(["#{amount(7570)} / #{label("gallons")}", "#{amount(2)} / #{label("ml")}"])
   end
 
   it "says nothing about the review while every rate adds up" do
@@ -72,6 +86,8 @@ RSpec.describe "Alternate units on the ingredients list", type: :request do
     Array.new(3) do |i|
       other = create(:ingredient, company: company, ingredient_category: category, name: "Spice #{i}", unit: "kg")
       other.ingredient_units.new(unit: "g", base_units_per_unit: 0.001, company: company).tap { |iu| iu.save!(validate: false) } # legacy: smaller than the main unit
+      other.ingredient_units.create!(unit: Unit.find_or_create_by!(name: "sack", company: company), base_units_per_unit: 25, company: company)
+      other.reload.update_columns(count_unit_id: Unit.find_by!(name: "sack", company: company).id)
     end
 
     queries = Hash.new { |h, k| h[k] = [] }
@@ -86,7 +102,8 @@ RSpec.describe "Alternate units on the ingredients list", type: :request do
     # One load for the rows on the page — never per row. The conversion review
     # and units setup checks load separately (setup_issues), after the list.
     expect(queries[:conversions].size).to eq(1)
-    # The units they convert to are preloaded, not fetched one conversion at a time.
-    expect(queries[:units].size).to be <= 2
+    # The units they convert to, and each row's count unit (the cost column
+    # leads with it), are preloaded, not fetched one row at a time.
+    expect(queries[:units].size).to be <= 3
   end
 end

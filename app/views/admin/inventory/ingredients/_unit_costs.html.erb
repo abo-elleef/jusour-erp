@@ -1,0 +1,14 @@
+<%# An ingredient's cost restated in each of its units, count unit first
+    (Ingredient#unit_costs). Same grid as the Purchases tab's average cost:
+    amounts, slashes and unit chips line up; text-right is physical so
+    2-decimal amounts line up on the decimal point. Used by the ingredients
+    list and the branch stock list. %>
+<ul class="inline-grid grid-cols-[auto_auto_auto] items-center gap-x-1.5 gap-y-1 text-sm">
+  <% ingredient.unit_costs(ingredient.cost_per_unit_cents).each_with_index do |(unit, cents), index| %>
+    <li class="contents <%= index.zero? ? "font-semibold text-gray-900" : "text-gray-500" %>">
+      <span class="tabular-nums text-right" dir="ltr"><%= format_amount(cents) %></span>
+      <span class="text-gray-300">/</span>
+      <span class="justify-self-start <%= ApplicationHelper::STOCK_UNIT_CHIP_CLASS %>"><%= ingredient_unit_label(unit) %></span>
+    </li>
+  <% end %>
+</ul>

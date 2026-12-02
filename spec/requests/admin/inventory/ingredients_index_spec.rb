@@ -254,3 +254,66 @@ RSpec.describe "Admin::Inventory::Ingredients index stock chips", type: :request
     expect(select.at_css("option[selected]")["value"]).to eq("inactive")
   end
 end
+
+RSpec.describe "Admin::Inventory::Ingredients index columns", type: :request do
+  include Devise::Test::IntegrationHelpers
+
+  let(:company) { create(:company) }
+  let(:owner) { create(:user, :owner, company: company) }
+  let(:category) { create(:ingredient_category, company: company) }
+  let!(:ingredient) do
+    create(:ingredient, company: company, ingredient_category: category, name: "Column Rice",
+           code: "RICE-XYZ-01", cost_per_unit_cents: 1250, quantity_on_hand: 4,
+           reorder_threshold: 2, max_quantity: 10)
+  end
+
+  before do
+    Current.company = company
+    sign_in owner
+  end
+
+  def headers
+    Nokogiri::HTML(response.body).css("table thead th").map { |th| th.text.squish }
+  end
+
+  it "ends with cost per unit and value, without code, unit, suppliers or actions" do
+    get admin_inventory_ingredients_path
+    t = ->(key) { I18n.t("inventory.ingredients.index.table.#{key}") }
+
+    expect(headers.last(2)).to eq([t.(:cost_per_unit), t.(:value)])
+    expect(headers).not_to include(t.(:code), t.(:actions))
+    expect(response.body).not_to include("RICE-XYZ-01")
+  end
+
+  it "offers no row buttons; the name is the way into the ingredient" do
+    get admin_inventory_ingredients_path
+    row = Nokogiri::HTML(response.body).css("table tbody tr").first
+
+    expect(row.css("a").map { |a| a["href"] }).to eq([admin_inventory_ingredient_path(ingredient)])
+  end
+
+  it "shows cost and value as bare numbers" do
+    get admin_inventory_ingredients_path
+    cost, value = Nokogiri::HTML(response.body).css("table tbody tr").first.css("td").to_a.last(2)
+    helpers = ApplicationController.helpers
+
+    expect(cost.css("li").map { |li| li.text.squish })
+      .to eq(["#{helpers.format_amount(1250)} / #{helpers.ingredient_unit_label(ingredient.unit)}"])
+    expect(value.text.squish).to eq(helpers.format_amount(5000))
+  end
+
+  it "falls back to name order for the retired code and suppliers sorts" do
+    %w[code suppliers].each do |sort|
+      get admin_inventory_ingredients_path(sort: sort)
+      expect(response).to have_http_status(:ok)
+    end
+  end
+
+  it "opens the Adjust dialog from an #adjust link on the ingredient page" do
+    get admin_inventory_ingredient_path(ingredient)
+    dialog = Nokogiri::HTML(response.body).at_css("dialog#adjust-stock-modal")
+
+    expect(dialog["data-controller"]).to eq("hash-dialog")
+    expect(dialog["data-hash-dialog-hash-value"]).to eq("adjust")
+  end
+end

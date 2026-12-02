@@ -135,10 +135,15 @@ class Ingredient < ApplicationRecord
   # whole store's reported value. Floor the value at zero and let the quantity
   # column show the negative so it still gets noticed and corrected.
   def stock_value_cents
-    quantity = quantity_on_hand.to_d
+    value_cents_of(quantity_on_hand)
+  end
+
+  # The same valuation for any quantity of it, e.g. one branch's on-hand.
+  def value_cents_of(quantity)
+    quantity = quantity.to_d
     return 0 if quantity.negative?
 
-    (quantity * cost_per_unit_cents).round
+    (quantity * cost_per_unit_cents.to_d).round
   end
 
   # All units this ingredient can be measured in: its base unit plus any
@@ -191,6 +196,20 @@ class Ingredient < ApplicationRecord
     return count_unit if count_unit.present? && available_units.include?(count_unit)
 
     unit
+  end
+
+  # A cost per main unit (cents) restated in every unit: [[unit, cents], ...],
+  # count unit first, then the biggest pack down. Used by the list's cost
+  # column and the Purchases tab's average cost. Works off the loaded
+  # ingredient_units, so it adds no query when they are preloaded.
+  def unit_costs(cents_per_main_unit)
+    return [] if cents_per_main_unit.nil?
+
+    count = default_count_unit
+    available_units
+      .filter_map { |u| (factor = base_units_per(u)) && [u, factor] }
+      .sort_by { |u, factor| [u == count ? 0 : 1, -factor] }
+      .map { |u, factor| [u, ::Inventory::UnitCost.round(cents_per_main_unit.to_d * factor)] }
   end
 
   # available_units with `first` moved to the front — a picker's first option

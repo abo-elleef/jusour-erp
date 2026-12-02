@@ -73,19 +73,19 @@
         <thead class="bg-gray-50 border-b text-xs font-semibold text-gray-500 uppercase tracking-wide">
           <tr>
             <th class="p-3 pl-4 w-12 text-gray-400"><%= t("shared.row_index") %></th>
-            <th class="p-3"><%= sort_header_link(t("inventory.ingredients.index.table.code"), :code, **sort_opts) %></th>
             <th class="p-3"><%= sort_header_link(t("inventory.ingredients.index.table.ingredient"), :name, **sort_opts) %></th>
-            <th class="p-3"><%= t("inventory.ingredients.index.table.unit") %></th>
             <th class="p-3"><%= sort_header_link(t("admin.locations.branch_stock"), :branch_quantity, **sort_opts) %></th>
-            <th class="p-3"><%= sort_header_link(t("inventory.ingredients.index.table.suppliers"), :suppliers, **sort_opts) %></th>
             <th class="p-3"><%= sort_header_link(t("inventory.ingredients.index.table.status"), :status, **sort_opts) %></th>
-            <th class="p-3 pr-4 text-right"><%= t("inventory.ingredients.index.table.actions") %></th>
+            <%# Same columns as the main ingredients list: cost in every unit
+                (sorted on the main-unit cost), then this branch's stock value. %>
+            <th class="p-3 text-right"><%= sort_header_link(t("inventory.ingredients.index.table.cost_per_unit"), :cost_per_unit_cents, **sort_opts) %></th>
+            <th class="p-3 pr-4 text-right"><%= sort_header_link(t("inventory.ingredients.index.table.value"), :stock_value, **sort_opts) %></th>
           </tr>
         </thead>
         <tbody class="divide-y divide-gray-100 table-zebra">
           <% if @ingredients.empty? %>
             <tr>
-              <td colspan="8" class="p-12 text-center">
+              <td colspan="6" class="p-12 text-center">
                 <p class="text-gray-600 font-medium mb-1"><%= t("inventory.ingredients.index.empty_title") %></p>
                 <p class="text-gray-500 text-sm">
                   <%= @search.present? || @stock_filter.present? ?
@@ -106,14 +106,11 @@
 
             <tr class="hover:bg-gray-50/80 <%= branch_status == :out ? 'bg-red-50/30' : branch_status == :low ? 'bg-amber-50/30' : '' %>">
               <td class="p-3 pl-4 text-gray-400 tabular-nums"><%= index + 1 %></td>
-              <td class="p-3 font-mono text-xs font-semibold text-amber-700 whitespace-nowrap"><%= ingredient.code %></td>
               <td class="p-3">
                 <%= link_to ingredient.name, admin_inventory_ingredient_path(ingredient),
                       class: "font-medium text-blue-600 hover:underline" %>
                 <p class="text-xs text-gray-500 mt-0.5"><%= ingredient.ingredient_category.name %></p>
               </td>
-              <td class="p-3 text-gray-700 whitespace-nowrap"><%= ingredient_unit_label(ingredient.unit) %></td>
-
               <%# Branch stock + bar %>
               <td class="p-3 min-w-[150px]">
                 <div class="font-medium text-gray-900 tabular-nums whitespace-nowrap">
@@ -135,10 +132,6 @@
                 </p>
               </td>
 
-              <td class="p-3 text-gray-600 max-w-[180px]">
-                <%= ingredient_suppliers_summary(ingredient) %>
-              </td>
-
               <td class="p-3">
                 <% case branch_status
                    when :out %>
@@ -150,20 +143,10 @@
                 <% end %>
               </td>
 
-              <td class="p-3 pr-4 text-right">
-                <div class="flex items-center justify-end gap-2">
-                  <%= link_to t("actions.view"), admin_inventory_ingredient_path(ingredient),
-                        class: "text-xs font-semibold text-gray-700 hover:bg-gray-100 px-3 py-1.5 rounded-xl border border-gray-200 transition-colors" %>
-                  <% if policy(@location).update? %>
-                    <button type="button"
-                            class="text-xs font-semibold text-amber-700 hover:bg-amber-50 px-3 py-1.5 rounded-xl border border-amber-200 transition-colors"
-                            data-action="click->modal#open"
-                            data-modal-id="adjust-modal-<%= ingredient.id %>">
-                      <%= t("inventory.ingredients.index.adjust") %>
-                    </button>
-                  <% end %>
-                </div>
+              <td class="p-3 text-right whitespace-nowrap">
+                <%= render "admin/inventory/ingredients/unit_costs", ingredient: ingredient %>
               </td>
+              <td class="p-3 pr-4 text-right font-medium whitespace-nowrap tabular-nums"><%= format_amount(ingredient.value_cents_of(branch_qty)) %></td>
             </tr>
           <% end %>
         </tbody>
@@ -171,93 +154,5 @@
     </div>
   </div>
 
-  <%# ── Adjust modals (one per ingredient, hidden by default) ───────── %>
-  <% if policy(@location).update? %>
-    <% @ingredients.each do |ingredient| %>
-      <dialog id="adjust-modal-<%= ingredient.id %>"
-              class="rounded-2xl shadow-xl border border-gray-200 p-0 w-full max-w-md backdrop:bg-black/40 m-auto"
-              style="position: fixed; inset: 0; margin: auto;"
-              data-controller="modal"
-              data-modal-id-value="adjust-modal-<%= ingredient.id %>">
-        <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-          <div>
-            <h2 class="text-base font-bold text-gray-900"><%= ingredient.name %></h2>
-            <p class="text-xs text-gray-500 mt-0.5"><%= t("inventory.ingredients.index.adjust") %> · <%= @location.name %></p>
-          </div>
-          <button type="button"
-                  class="text-gray-400 hover:text-gray-700 p-1 rounded-lg hover:bg-gray-100 transition-colors"
-                  data-action="click->modal#close"
-                  aria-label="<%= t("actions.close") %>">
-            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
-            </svg>
-          </button>
-        </div>
-
-        <%= form_with url: adjust_admin_location_ingredient_path(@location, ingredient),
-              method: :post,
-              class: "px-6 py-5 space-y-4" do %>
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <%= label_tag :quantity_delta, t("inventory.ingredients.show.quantity_delta"), class: "block text-xs font-semibold text-gray-600 mb-1.5" %>
-              <%= number_field_tag :quantity_delta, nil,
-                    step: 0.001, required: true,
-                    placeholder: "+5 or −2",
-                    class: "w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" %>
-            </div>
-            <div>
-              <%= label_tag :unit, t("inventory.ingredients.alternate_units.unit"), class: "block text-xs font-semibold text-gray-600 mb-1.5" %>
-              <%= select_tag :unit,
-                    options_for_select(ingredient.available_units.map { |u| [ingredient_unit_label(u), u] }, ingredient.unit),
-                    class: "w-full border border-gray-300 rounded-lg px-3 py-2 text-sm appearance-none" %>
-            </div>
-          </div>
-          <div>
-            <%= label_tag :adjustment_type, t("inventory.ingredients.show.adjustment_type"), class: "block text-xs font-semibold text-gray-600 mb-1.5" %>
-            <%= select_tag :adjustment_type,
-                  options_for_select(
-                    StockAdjustment::ADJUSTMENT_TYPES.map { |type| [inventory_adjustment_type_label(type), type] },
-                    "manual_add"
-                  ),
-                  class: "w-full border border-gray-300 rounded-lg px-3 py-2 text-sm appearance-none" %>
-          </div>
-          <div>
-            <%= label_tag :reason_notes, t("inventory.ingredients.show.notes_placeholder"), class: "block text-xs font-semibold text-gray-600 mb-1.5" %>
-            <%= text_field_tag :reason_notes, nil,
-                  placeholder: t("inventory.ingredients.show.notes_placeholder"),
-                  class: "w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" %>
-          </div>
-          <div class="flex gap-3 pt-1">
-            <%= submit_tag t("inventory.ingredients.show.apply_adjustment"),
-                  class: "flex-1 bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm transition-colors cursor-pointer" %>
-            <button type="button"
-                    data-action="click->modal#close"
-                    class="px-4 py-2.5 rounded-xl border border-gray-200 text-gray-700 text-sm font-medium hover:bg-gray-50 transition-colors">
-              <%= t("actions.cancel") %>
-            </button>
-          </div>
-        <% end %>
-      </dialog>
-    <% end %>
-  <% end %>
 </div>
 
-<script>
-// Lightweight <dialog> controller — no Stimulus dependency needed.
-// Opens the native <dialog> matching data-modal-id on the button.
-document.addEventListener("click", function(e) {
-  const openBtn = e.target.closest("[data-action='click->modal#open']");
-  if (openBtn) {
-    const id = openBtn.dataset.modalId;
-    document.getElementById(id)?.showModal();
-  }
-  const closeBtn = e.target.closest("[data-action='click->modal#close']");
-  if (closeBtn) {
-    closeBtn.closest("dialog")?.close();
-  }
-});
-// Click backdrop to close
-document.addEventListener("click", function(e) {
-  if (e.target.tagName === "DIALOG") e.target.close();
-});
-</script>
