@@ -5312,6 +5312,9 @@ ar:
       clear_filters: "مسح التصفية"
       pagination_aria: "ترقيم الصفحات"
       back_to_list: "← الطلبات"
+      print_receipt: "طباعة الإيصال"
+      receipt:
+        printed_by: "طبعه %{name} · %{at}"
       meta_line: "%{datetime} · الكاشير: %{cashier}"
       stats_total: "الإجمالي"
       stats_items: "الأصناف"

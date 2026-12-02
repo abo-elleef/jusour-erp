@@ -1,0 +1,118 @@
+<%# The order's customer receipt on 80mm paper, printed from the admin's browser.
+    The same lines as the printed receipt (Printing::Escpos::ReceiptBuilder): keep
+    the two in step. The only addition is the last line, who printed it and when. %>
+<% content_for :title, @order.display_number %>
+<% line = "flex justify-between gap-2" %>
+<% rule = "border-t border-dashed border-black my-1.5" %>
+<% logo = Printing::ReceiptLogo.attachment_for(location: @order.location, company: @order.company) %>
+<% logo_url = logo ? url_for(logo) : Printing::Config.receipt_logo_url.presence %>
+<div data-controller="auto-print" data-testid="order-receipt">
+  <div class="text-center">
+    <% if logo_url %>
+      <%= image_tag logo_url, alt: "", class: "mx-auto max-h-16 mb-1" %>
+    <% end %>
+    <p class="font-bold"><%= @order.company.receipt_name(location: @order.location) %></p>
+    <p class="text-lg font-bold"><%= @order.display_number %></p>
+    <p class="tabular-nums" dir="ltr"><%= @order.ticket_time.strftime("%d/%m/%Y %I:%M %p") %></p>
+    <p class="text-base font-bold"><%= @order.fulfillment_summary %></p>
+  </div>
+
+  <% if @order.cancelled? %>
+    <div class="<%= rule %>"></div>
+    <div class="text-center font-bold" data-testid="order-receipt-void">
+      <p class="text-base"><%= t("printing.receipt.voided") %></p>
+      <% if @void_event&.description.present? %>
+        <p><%= t("printing.receipt.void_reason", reason: @void_event.description) %></p>
+      <% end %>
+      <% if @void_event&.user&.name.present? %>
+        <p><%= t("printing.receipt.voided_by", name: @void_event.user.name) %></p>
+      <% end %>
+      <% if @void_event %>
+        <p class="font-normal tabular-nums"><%= l(@void_event.created_at, format: :ticket) %></p>
+      <% end %>
+    </div>
+  <% end %>
+
+  <% if @order.customer || (@order.delivery? && @order.delivery_address.present?) %>
+    <div class="font-bold mt-2">
+      <% if @order.customer %>
+        <% if @order.customer.name.present? %><p><%= @order.customer.display_name %></p><% end %>
+        <% @order.customer.contact_phones.each do |phone| %>
+          <p class="text-base tabular-nums" dir="ltr"><%= phone %></p>
+        <% end %>
+      <% end %>
+      <% if @order.delivery? && @order.delivery_address.present? %>
+        <p><%= @order.delivery_address %></p>
+      <% end %>
+    </div>
+  <% end %>
+
+  <div class="<%= rule %>"></div>
+  <div class="<%= line %> font-bold">
+    <span class="flex-1"><%= t("printing.receipt.item") %></span>
+    <span class="w-8 text-center"><%= t("printing.receipt.qty") %></span>
+    <span class="w-16 text-end"><%= t("printing.receipt.price") %></span>
+  </div>
+  <div class="<%= rule %>"></div>
+  <% @order_items.each do |item| %>
+    <div class="<%= line %>" data-testid="order-receipt-item">
+      <span class="flex-1 font-bold"><%= item.display_name %></span>
+      <span class="w-8 text-center tabular-nums"><%= item.quantity %></span>
+      <span class="w-16 text-end tabular-nums"><%= format_amount(item.line_total_cents) %></span>
+    </div>
+    <% Printing::Escpos::TicketItemsTable.detail_lines(item, limit: 1_000).each do |detail| %>
+      <p class="font-bold text-[11px]"><%= detail %></p>
+    <% end %>
+    <div class="<%= rule %>"></div>
+  <% end %>
+
+  <div class="<%= line %>"><span><%= t("printing.receipt.subtotal") %></span><span class="tabular-nums"><%= format_amount(@order.subtotal_cents) %></span></div>
+  <% if @order.discount_cents.positive? %>
+    <div class="<%= line %>"><span><%= t("printing.receipt.discount") %></span><span class="tabular-nums"><%= format_amount(-@order.discount_cents) %></span></div>
+  <% end %>
+  <% if @order.tip_cents.positive? %>
+    <div class="<%= line %>"><span><%= t("printing.receipt.tip") %></span><span class="tabular-nums"><%= format_amount(@order.tip_cents) %></span></div>
+  <% end %>
+  <% if @order.delivery_fee_cents.positive? %>
+    <% if @order.delivery? %>
+      <div class="<%= line %> font-bold"><span><%= t("printing.receipt.total_without_delivery") %></span><span class="tabular-nums"><%= format_amount(@order.total_cents - @order.delivery_fee_cents) %></span></div>
+    <% end %>
+    <div class="<%= line %>"><span><%= t("printing.receipt.delivery_fee") %></span><span class="tabular-nums"><%= format_amount(@order.delivery_fee_cents) %></span></div>
+  <% end %>
+  <div class="<%= rule %>"></div>
+  <div class="<%= line %> text-sm font-bold"><span><%= t("printing.receipt.total") %></span><span class="tabular-nums"><%= format_amount(@order.total_cents) %></span></div>
+  <div class="<%= rule %>"></div>
+
+  <% if @payments.any? %>
+    <p><%= t("printing.receipt.payments") %></p>
+    <% @payments.each do |payment| %>
+      <div class="<%= line %> ps-2"><span class="font-bold"><%= payment_method_label(payment.payment_method) %></span><span class="tabular-nums"><%= format_amount(payment.amount_cents) %></span></div>
+    <% end %>
+  <% end %>
+  <% cash = @payments.select { |p| p.payment_method == "cash" } %>
+  <% change = cash.one? ? cash.first.amount_cents - @order.total_cents : 0 %>
+  <% if change.positive? %>
+    <div class="<%= line %>"><span><%= t("printing.receipt.change") %></span><span class="tabular-nums"><%= format_amount(change) %></span></div>
+  <% end %>
+  <% refunded = @order.cancelled? ? @order.payments.sum(:refunded_amount_cents) : 0 %>
+  <% if refunded.positive? %>
+    <div class="<%= line %> font-bold"><span><%= t("printing.receipt.refunded") %></span><span class="tabular-nums"><%= format_amount(refunded) %></span></div>
+  <% end %>
+
+  <% if @order.notes.present? %>
+    <div class="<%= rule %>"></div>
+    <div class="text-center">
+      <p class="font-bold"><%= t("printing.receipt.order_notes") %></p>
+      <p><%= @order.notes %></p>
+    </div>
+  <% end %>
+
+  <div class="<%= rule %>"></div>
+  <% if @order.customer %>
+    <p class="text-center mt-1"><%= t("printing.receipt.loyalty", points: @order.customer.loyalty_points) %></p>
+  <% end %>
+  <p class="text-center mt-2"><%= Printing::Config.receipt_footer_text.presence || t("printing.receipt.thank_you") %></p>
+  <p class="text-center text-[10px] mt-2" data-testid="order-receipt-printed">
+    <%= t("admin.orders.receipt.printed_by", name: current_user.name, at: l(Time.current, format: :short)) %>
+  </p>
+</div>

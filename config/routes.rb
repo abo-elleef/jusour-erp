@@ -326,6 +326,7 @@ Rails.application.routes.draw do
     resources :online_order_requests, path: "online-orders", only: %i[index show]
     resources :orders, only: %i[index show] do
       member do
+        get :receipt
         post :void
         post :unlock_edit
         post :refund
