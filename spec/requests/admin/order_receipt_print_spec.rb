@@ -30,6 +30,17 @@ RSpec.describe "Admin order receipt print", type: :request do
     order
   end
 
+  it "links back to the orders list, with its filters, from the title line" do
+    order = paid_order
+    get admin_order_path(order, q: { status_eq: "completed" })
+
+    h1 = Nokogiri::HTML(response.body).at("h1")
+    back = h1.at_css("a")
+    expect(back.text).to eq(I18n.t("admin.orders.title"))
+    expect(back["href"]).to start_with(admin_orders_path)
+    expect(CGI.unescape(back["href"])).to include("q[status_eq]=completed")
+  end
+
   it "links to the receipt from the order page, in a new tab" do
     order = paid_order
     get admin_order_path(order)

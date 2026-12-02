@@ -5307,7 +5307,6 @@ ar:
       empty_description_filtered: "جرّب تعديل التصفية أو اختر يوماً آخر."
       clear_filters: "مسح التصفية"
       pagination_aria: "ترقيم الصفحات"
-      back_to_list: "← الطلبات"
       print_receipt: "طباعة الإيصال"
       receipt:
         printed_by: "طبعه %{name} · %{at}"
