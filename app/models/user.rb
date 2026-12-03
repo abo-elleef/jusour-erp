@@ -55,6 +55,8 @@ class User < ApplicationRecord
   validate :employment_end_not_before_start
   before_validation :assign_wages_account_code, on: :create
   before_validation :sync_hourly_rate_from_monthly_salary
+  # Open months' day-based/overtime bonuses and penalties follow the new rate.
+  after_update_commit :recalculate_payroll_adjustments, if: :saved_change_to_monthly_salary_cents?
   before_validation { self.balance_deduction_cents = nil unless balance_deduction_cents.to_i.positive? }
 
   scope :active, -> { where(active: true) }
@@ -478,6 +480,10 @@ class User < ApplicationRecord
 
   def assign_payroll_access_token
     self.payroll_access_token ||= SecureRandom.urlsafe_base64(24)
+  end
+
+  def recalculate_payroll_adjustments
+    Accounting::RecalculatePayrollAdjustments.call(users: [self])
   end
 
   def sync_hourly_rate_from_monthly_salary

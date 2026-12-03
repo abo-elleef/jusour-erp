@@ -274,3 +274,63 @@ namespace :accounting do
     Current.company = nil
   end
 end
+
+# Recalculates day-based and overtime bonuses/penalties in open (not finalized)
+# months from each staff member's current salary.
+#
+# Their amounts used to be fixed at the salary of the day they were recorded,
+# while base pay follows the current salary — so a salary change mid-month left
+# the month's total wrong. Salary and payroll-day-base changes now recalculate
+# on their own; this repairs what was recorded before that.
+#
+# Dry-run (prints every change, writes nothing):
+#   bin/rails payroll_adjustments:recalculate_open_months
+#
+# Apply:
+#   APPLY=1 bin/rails payroll_adjustments:recalculate_open_months
+#
+# Optional tenant filter: COMPANY="SAQR Fried Chicken" (name, slug or id)
+namespace :payroll_adjustments do
+  desc "Recalculate day-based/overtime bonuses and penalties in open months from the current salary"
+  task recalculate_open_months: :environment do
+    apply = ENV["APPLY"].to_s == "1"
+    company_key = ENV["COMPANY"].presence
+    companies = Company.all
+    if company_key
+      company = Company.find_by(id: company_key) if company_key.match?(/\A[0-9a-f-]{36}\z/i)
+      company ||= Company.find_by(slug: company_key) || Company.find_by(name: company_key)
+      abort "Company not found: #{company_key.inspect}" unless company
+      companies = [company]
+    end
+
+    puts "Mode: #{apply ? "APPLY" : "DRY-RUN (set APPLY=1 to write)"}"
+    total = []
+    ActiveRecord::Base.transaction do
+      companies.each do |co|
+        Current.company = co
+        changes = Accounting::RecalculatePayrollAdjustments.call(users: User.unscoped.where(company_id: co.id).to_a,
+                                                                apply: apply)
+        next if changes.empty?
+
+        puts "\n#{co.name}"
+        changes.group_by { |c| [c.user, c.adjustment.payroll_month] }
+               .sort_by { |(u, m), _| [m, u.name.to_s] }
+               .each do |(user, month), list|
+          puts format("  %-28s %s  %2d row(s)  pay %+10.2f", user.name.to_s[0, 28], month.strftime("%Y-%m"),
+                      list.size, list.sum(&:pay_delta_cents) / 100.0)
+          list.sort_by { |c| c.adjustment.happened_at }.each do |c|
+            a = c.adjustment
+            puts format("      #%s %s %-7s %-11s %10.2f -> %10.2f", a.id.to_s[0, 8], a.happened_at, a.kind,
+                        a.unit_type, c.old_cents / 100.0, c.new_cents / 100.0)
+          end
+        end
+        total.concat(changes)
+      end
+    end
+    puts "\n#{total.size} adjustment(s) #{apply ? "updated" : "would change"}; " \
+         "net pay effect #{format("%+.2f", total.sum(&:pay_delta_cents) / 100.0)}"
+    puts "Dry run — nothing written. Re-run with APPLY=1." unless apply
+  ensure
+    Current.company = nil
+  end
+end

@@ -53,7 +53,12 @@ module Admin
       end
       if params.key?(:payroll_days_base)
         days = arabic_digits(params[:payroll_days_base]).to_i
-        Setting.set("payroll_days_base", days) if days.between?(1, 31)
+        if days.between?(1, 31) && days != Current.company.payroll_days_base
+          Setting.set("payroll_days_base", days)
+          # The daily rate changed for everyone: open months' day-based
+          # bonuses and penalties follow it.
+          ::Accounting::RecalculatePayrollAdjustments.call(users: Current.company.reload.users.to_a)
+        end
       end
       if params.key?(:max_off_days_per_month)
         Setting.set("max_off_days_per_month", arabic_digits(params[:max_off_days_per_month]).to_i.clamp(0, 31))
