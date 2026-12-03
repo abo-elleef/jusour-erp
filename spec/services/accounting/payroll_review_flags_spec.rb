@@ -123,6 +123,112 @@ RSpec.describe Accounting::PayrollReviewFlags do
     end
   end
 
+  def adjustment(user, month, kind, cents, notes: nil)
+    PayrollAdjustment.create!(user: user, recorded_by: owner, kind: kind, unit_type: "fixed",
+                              amount_cents: cents, payroll_month: month, happened_at: month, notes: notes)
+  end
+
+  def flag(user, month, key) = flags_for(user, month).find { |f| f.key == key }
+
+  describe "missing salary" do
+    it "flags an employee with no base salary, as red" do
+      staff.update!(monthly_salary_cents: 0)
+      expect(flag(staff, june, :missing_salary)).to be_red
+    end
+
+    it "does not flag a normal salary" do
+      mark_present(staff, june, 30)
+      expect(keys_for(staff, june)).not_to include(:missing_salary)
+    end
+  end
+
+  describe "worked but paid nothing" do
+    it "flags working days with a zero net salary, and the waived penalties" do
+      mark_present(staff, june, 5) # 50,000 earned
+      adjustment(staff, june, "penalty", 60_000, notes: "Damage")
+
+      expect(flag(staff, june, :zero_pay)).to be_red
+      expect(flag(staff, june, :zero_pay).args[:days]).to eq(5)
+      expect(flag(staff, june, :penalties_waived).args[:amount_cents]).to eq(10_000)
+    end
+  end
+
+  describe "attendance above base salary" do
+    it "flags attendance pay over the full monthly salary" do
+      mark_present(staff, june, 29)
+      StaffAttendance.create!(company: company, user: staff, recorded_by: owner, date: june + 29.days,
+                              attendance_status: company.attendance_statuses.find_by!(code: "present_bonus"))
+
+      # Full month plus one bonus day at 10,000 a day.
+      expect(flag(staff, june, :attendance_above_base).args[:above_cents]).to eq(10_000)
+    end
+
+    it "does not flag a full month at the base salary" do
+      mark_present(staff, june, 30)
+      expect(keys_for(staff, june)).to be_empty
+    end
+  end
+
+  describe "bonuses" do
+    before { mark_present(staff, june, 30) }
+
+    it "flags a bonus above 20% of the base salary" do
+      adjustment(staff, june, "bonus", 70_000, notes: "Eid")
+
+      expect(keys_for(staff, june)).to eq([:large_bonus])
+      expect(flag(staff, june, :large_bonus).args[:percent]).to eq(23)
+    end
+
+    it "flags a bonus with no note" do
+      adjustment(staff, june, "bonus", 10_000)
+
+      expect(keys_for(staff, june)).to eq([:bonus_without_note])
+      expect(flag(staff, june, :bonus_without_note).args[:count]).to eq(1)
+    end
+
+    it "does not flag a small bonus with a note" do
+      adjustment(staff, june, "bonus", 10_000, notes: "Good month")
+      expect(keys_for(staff, june)).to be_empty
+    end
+  end
+
+  describe "large penalties" do
+    it "flags penalties above 20% of the base salary" do
+      mark_present(staff, june, 30)
+      adjustment(staff, june, "penalty", 70_000, notes: "Damage")
+
+      expect(keys_for(staff, june)).to eq([:large_penalties])
+    end
+  end
+
+  describe "joined or left this month" do
+    it "flags a start date inside the month" do
+      staff.update!(employment_start_on: june + 14.days)
+      expect(flag(staff, june, :joined_this_month).args[:date]).to eq(june + 14.days)
+    end
+
+    it "flags an end date inside the month" do
+      staff.update!(employment_end_on: june + 19.days)
+      expect(flag(staff, june, :left_this_month).args[:date]).to eq(june + 19.days)
+    end
+
+    it "does not flag the months around them" do
+      staff.update!(employment_end_on: june + 19.days)
+      mark_present(staff, Date.new(2026, 5, 1), 31)
+      expect(keys_for(staff, Date.new(2026, 5, 1))).not_to include(:joined_this_month, :left_this_month)
+    end
+  end
+
+  describe "old debt" do
+    it "flags money owed from before the month, not this month's own advance" do
+      advance(staff, 100_000, Date.new(2026, 5, 10))
+      mark_present(staff, june, 30)
+
+      expect(flag(staff, june, :old_debt).args[:amount_cents]).to eq(100_000)
+      expect(keys_for(staff, Date.new(2026, 5, 1))).not_to include(:old_debt)
+    end
+  end
+
   describe "big change against last month" do
     before do
       mark_present(staff, june, 30)

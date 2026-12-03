@@ -200,7 +200,6 @@
           <% month_param = @payroll_month.strftime("%Y-%m") %>
           <% @table_rows.each_with_index do |row, index| %>
             <% flags = @review_flags.fetch(row.user.id, []) %>
-            <% flag_keys = flags.map(&:key) %>
             <% stripe = if flags.any?(&:red?) then "border-s-4 border-s-red-500"
                         elsif flags.any? then "border-s-4 border-s-amber-400"
                         else "border-s-4 border-s-transparent" end %>
@@ -221,10 +220,10 @@
                   </div>
                 <% end %>
               </td>
-              <td class="p-3 text-end tabular-nums text-gray-700">
+              <td class="p-3 text-end tabular-nums text-gray-700 <%= payroll_review_cell_class(flags, :missing_salary) %>">
                 <%= format_money(row.base_salary_cents) %>
               </td>
-              <td class="p-3 text-end tabular-nums <%= 'bg-red-50' if flag_keys.include?(:no_attendance) %>">
+              <td class="p-3 text-end tabular-nums <%= payroll_review_cell_class(flags, :no_attendance, :attendance_above_base) %>">
                 <%= format_money(row.attendance_pay_cents) %>
                 <% if !row.user.attendance_paid? %>
                   <%# Fixed monthly salary: attendance doesn't change pay, so no "No attendance" flag either. %>
@@ -233,15 +232,15 @@
                   <div class="text-[11px] font-normal text-gray-400 whitespace-nowrap"><%= days_label %></div>
                 <% end %>
               </td>
-              <td class="p-3 text-end tabular-nums text-red-700">
+              <td class="p-3 text-end tabular-nums text-red-700 <%= payroll_review_cell_class(flags, :large_penalties, :penalties_waived) %>">
                 −<%= format_money(row.penalties_cents) %>
                 <% if row.penalties_waived_cents.to_i.positive? %>
                   <div class="text-[11px] font-normal text-emerald-700 whitespace-nowrap"><%= t("staff.payroll.waiver.waived", amount: format_amount(row.penalties_waived_cents)) %></div>
                 <% end %>
               </td>
-              <td class="p-3 text-end tabular-nums text-emerald-700">+<%= format_money(row.bonuses_cents) %></td>
-              <td class="p-3 text-end tabular-nums text-blue-700 <%= 'bg-red-50' if flag_keys.include?(:paid_more_than_earned) %>">−<%= format_money(row.paid_cents) %></td>
-              <td class="p-3 text-end font-semibold tabular-nums text-gray-900">
+              <td class="p-3 text-end tabular-nums text-emerald-700 <%= payroll_review_cell_class(flags, :large_bonus, :bonus_without_note) %>">+<%= format_money(row.bonuses_cents) %></td>
+              <td class="p-3 text-end tabular-nums text-blue-700 <%= payroll_review_cell_class(flags, :paid_more_than_earned) %>">−<%= format_money(row.paid_cents) %></td>
+              <td class="p-3 text-end font-semibold tabular-nums text-gray-900 <%= payroll_review_cell_class(flags, :zero_pay) %>">
                 <%= format_money(row.payout_cents) %>
               </td>
               <td class="p-3 text-center">
