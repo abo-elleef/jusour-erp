@@ -83,6 +83,59 @@ RSpec.describe "Paying a month's payroll after it ends" do
     expect(staff.staff_paid_cents_for_month(october)).to eq(300_000)
   end
 
+  # أحمد صالح, November 2026: a shortage voucher on 1 November, October paid
+  # on the 4th. October pays October in full; the voucher is November's.
+  describe "a voucher dated between the month's end and payday" do
+    before do
+      Accounting::FinalizePayrollService.new(staff, october, finalized_by: owner).call
+      Accounting::RecordVoucherService.new(direction: Voucher::PAYMENT, treasury: treasury, user: owner,
+                                           amount_cents: 9_000, voucher_date: Date.new(2026, 11, 1),
+                                           party_type: "User", party_id: staff.id).call
+      snapshot = PayrollSnapshot.find_by(user: staff, payroll_month: october)
+      Accounting::PayOutPayrollService.new(snapshot, treasury: treasury, paid_by: owner,
+                                                     paid_on: Date.new(2026, 11, 4)).call
+    end
+
+    it "doesn't come off the earlier month's payout" do
+      expect(PayrollSnapshot.find_by(user: staff, payroll_month: october).remaining_pay_cents).to eq(300_000)
+    end
+
+    it "comes off the next month only, with nothing carried in" do
+      nov = Accounting::MonthlyPayrollService.new(staff, november).build_calculated
+
+      expect(nov.paid_cents).to eq(9_000)
+      expect(nov.payout_cents).to eq(300_000 - 9_000)
+    end
+  end
+
+  it "doesn't carry an earlier month's salary paid after this month ended into this month" do
+    Accounting::FinalizePayrollService.new(staff, october, finalized_by: owner).call
+    travel_to Time.zone.local(2026, 12, 2, 12)
+    snapshot = PayrollSnapshot.find_by(user: staff, payroll_month: october)
+    Accounting::PayOutPayrollService.new(snapshot, treasury: treasury, paid_by: owner,
+                                                   paid_on: Date.new(2026, 12, 1)).call
+
+    nov = Accounting::MonthlyPayrollService.new(staff, november).build_calculated
+    expect(nov.payout_cents).to eq(300_000)
+  end
+
+  it "counts a manual journal entry on the account in its month, like a voucher" do
+    voucher = Accounting::RecordVoucherService.new(direction: Voucher::PAYMENT, treasury: treasury, user: owner,
+                                                   amount_cents: 83_500, voucher_date: Date.new(2026, 11, 14),
+                                                   party_type: "User", party_id: staff.id).call
+    je = JournalEntry.create!(company: company, created_by: owner, date: Date.new(2026, 11, 14),
+                              description: "Settle", entry_number: "JE-TEST-1", entry_type: "manual")
+    je.lines.create!(account_code: 5027, account_name: "Rent", account_type: "expense",
+                     debit_cents: 83_500, credit_cents: 0)
+    je.lines.create!(account_code: staff.account_code, account_name: staff.account_name, account_type: "liability",
+                     debit_cents: 0, credit_cents: 83_500)
+
+    nov = Accounting::MonthlyPayrollService.new(staff, november).build_calculated
+    expect(voucher).to be_persisted
+    expect(nov.paid_cents).to eq(0)
+    expect(nov.payout_cents).to eq(300_000)
+  end
+
   it "re-finalizing voids the late payout and doesn't count it as paid during the month" do
     first = finalize
     old_voucher = first.payout_voucher

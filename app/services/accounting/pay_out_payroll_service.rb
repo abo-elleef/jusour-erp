@@ -7,7 +7,7 @@ module Accounting
   # month's last day, the money paid on the 3rd or 4th of the next.
   #
   # Without an amount it pays what the snapshot still owes
-  # (PayrollSnapshot#payout_due_cents as of the payment day).
+  # (PayrollSnapshot#payout_due_cents).
   class PayOutPayrollService
     def initialize(snapshot, treasury:, paid_by:, paid_on: nil, amount_cents: nil)
       @snapshot = snapshot
@@ -22,7 +22,7 @@ module Accounting
       @snapshot.with_lock do
         next if @snapshot.paid_out?
 
-        amount = @amount_cents || @snapshot.payout_due_cents(on: @paid_on)
+        amount = @amount_cents || @snapshot.payout_due_cents
         next unless amount.positive?
 
         user = @snapshot.user
