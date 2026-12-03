@@ -113,8 +113,8 @@ RSpec.describe "Admin::Accounting::MonthlyPayroll", type: :request do
         params: { payroll_month: Date.current.strftime("%Y-%m"), location_id: downtown.id }
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to match(%r{font-medium w-48">\s*<a [^>]*>Branch Cashier</a>})
-      expect(response.body).not_to match(%r{font-medium w-48">\s*<a [^>]*>Other Branch</a>})
+      expect(response.body).to match(%r{font-medium w-48[^"]*">\s*<a [^>]*>Branch Cashier</a>})
+      expect(response.body).not_to match(%r{font-medium w-48[^"]*">\s*<a [^>]*>Other Branch</a>})
     end
 
     it "sorts rows by net pay descending" do
