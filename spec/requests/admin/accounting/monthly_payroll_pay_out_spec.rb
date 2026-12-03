@@ -90,14 +90,16 @@ RSpec.describe "Paying out recorded payroll", type: :request do
     expect(flash[:notice]).to eq(I18n.t("flash.payroll_snapshot.nothing_to_pay"))
   end
 
-  it "doesn't pay again what was already paid by hand after the month ended" do
+  # Every month stands on its own: a voucher dated after the month ended is
+  # the next month's, even when it comes before payday.
+  it "pays the whole month when a voucher went out after it ended, and counts that voucher in November" do
     Accounting::RecordVoucherService.new(direction: Voucher::PAYMENT, treasury: safe, user: owner,
-                                         amount_cents: 300_000, voucher_date: Date.new(2026, 11, 2),
+                                         amount_cents: 30_000, voucher_date: Date.new(2026, 11, 2),
                                          party_type: "User", party_id: mona.id).call
 
-    expect { pay_out }.to change(Voucher, :count).by(1)
-    expect(snapshot_for(mona).paid_out?).to be(false)
-    expect(snapshot_for(omar).paid_out?).to be(true)
+    expect { pay_out }.to change(Voucher, :count).by(2)
+    expect(snapshot_for(mona).remaining_pay_cents).to eq(300_000)
+    expect(mona.staff_paid_cents_for_month(Date.new(2026, 11, 1))).to eq(30_000)
   end
 
   it "takes the month's own advance off the pay when the month was locked" do
@@ -130,7 +132,7 @@ RSpec.describe "Paying out recorded payroll", type: :request do
     end
 
     it "pays the whole month and leaves the debt owed" do
-      expect(snapshot_for(karim).payout_due_cents(on: paid_on)).to eq(200_000)
+      expect(snapshot_for(karim).payout_due_cents).to eq(200_000)
 
       pay_out(user_id: karim.id)
 
@@ -144,12 +146,12 @@ RSpec.describe "Paying out recorded payroll", type: :request do
       expect(row.payout_cents).to eq(200_000)
     end
 
-    it "takes off what was paid by hand after the month ended" do
+    it "doesn't take off a voucher dated after the month ended" do
       Accounting::RecordVoucherService.new(direction: Voucher::PAYMENT, treasury: safe, user: owner,
                                            amount_cents: 40_000, voucher_date: Date.new(2026, 11, 2),
                                            party_type: "User", party_id: karim.id).call
 
-      expect(snapshot_for(karim).payout_due_cents(on: paid_on)).to eq(160_000)
+      expect(snapshot_for(karim).payout_due_cents).to eq(200_000)
     end
   end
 
@@ -188,7 +190,7 @@ RSpec.describe "Paying out recorded payroll", type: :request do
 
     expect(voucher.reload.voided_at).to be_present
     expect(snapshot_for(mona).paid_out?).to be(false)
-    expect(snapshot_for(mona).payout_due_cents(on: paid_on)).to eq(300_000)
+    expect(snapshot_for(mona).payout_due_cents).to eq(300_000)
   end
 
   describe "salary vouchers" do

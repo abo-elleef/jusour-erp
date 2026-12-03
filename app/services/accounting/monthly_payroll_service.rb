@@ -63,27 +63,25 @@ module Accounting
 
     Payout = Struct.new(:debt_cents, :max_deduction_cents, :deduction_cents, :payout_cents, keyword_init: true)
 
-    # What finalizing a month pays out, given where the account stood before
-    # the month's earnings were credited (balance_before: + owed to them,
-    # − they owe the company) and what was already paid to them or eaten
-    # during the month (month_payments: vouchers and staff meals).
+    # What a month pays out: the month's own pay less what was already paid
+    # to them or eaten during that same month (vouchers, staff meals, manual
+    # entries on their account). Every month stands on its own:
     #
-    # Money they owed the company before the month began is not touched: it is
-    # repaid separately, by a receipt voucher (Staff debts report), after they
-    # have their full salary. Only the month's own payments come off the pay:
+    #   payout = max(net_pay − month_payments, 0)
     #
-    #   opening = balance_before + month_payments
-    #   payout  = max(max(opening, 0) + net_pay − month_payments, 0)
-    #
-    # If the month's payments exceed what they were owed, the excess stays on
+    # Nothing is carried in from earlier months. Money still owed to them from
+    # an earlier month stays on that month (and on their account); money they
+    # owe the company is repaid separately, by a receipt voucher (Staff debts
+    # report). If the month's payments exceed its pay, the excess stays on
     # their account as a debt.
-    def self.payout_for(balance_before_cents:, net_pay_cents:, month_payments_cents: 0)
+    #
+    # balance_before_cents (the account before the month's earnings) only
+    # feeds debt_cents, for display.
+    def self.payout_for(net_pay_cents:, month_payments_cents: 0, balance_before_cents: 0)
       net = [net_pay_cents.to_i, 0].max
-      payments = month_payments_cents.to_i
-      opening = balance_before_cents.to_i + payments
 
       Payout.new(debt_cents: [-balance_before_cents.to_i, 0].max, max_deduction_cents: 0, deduction_cents: 0,
-                 payout_cents: [[opening, 0].max + net - payments, 0].max)
+                 payout_cents: [net - month_payments_cents.to_i, 0].max)
     end
 
     # Penalties come out of what the month leaves after its own payments —
@@ -129,7 +127,9 @@ module Accounting
       penalties      = adjustments.penalties.sum(:amount_cents)
       bonuses        = adjustments.bonuses.sum(:amount_cents)
       meals_total    = staff_meals_for_month
-      paid           = payments.sum(&:signed_amount_cents) * -1
+      # Vouchers, plus any manual journal entry on their account in the month
+      # (e.g. one that cancels a voucher), so the month's payout sees it.
+      paid           = (payments.sum(&:signed_amount_cents) * -1) + @user.staff_manual_entries_cents_for_month(@payroll_month)
       waived         = if @waive_penalties
                          self.class.penalties_waived_for(penalties_cents: penalties,
                                                          earned_cents: attendance_pay + bonuses,

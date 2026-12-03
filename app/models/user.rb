@@ -412,6 +412,14 @@ class User < ApplicationRecord
     staff_balance_cents(as_of: month.end_of_month) + late_payouts.sum(&:signed_amount_cents)
   end
 
+  # Manual journal entries (no source document) on this employee's account
+  # dated in the month, as money paid to them: debits less credits.
+  def staff_manual_entries_cents_for_month(month)
+    month = month.to_date.beginning_of_month
+    lines = staff_account_lines.where(journal_entries: { source_record_type: nil, date: month..month.end_of_month })
+    lines.sum(:debit_cents) - lines.sum(:credit_cents)
+  end
+
   # Paid out less received back, for the month.
   def staff_paid_cents_for_month(month)
     staff_vouchers_for_month(month).sum(&:signed_amount_cents) * -1

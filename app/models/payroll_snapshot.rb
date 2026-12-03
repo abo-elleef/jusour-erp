@@ -48,27 +48,17 @@ class PayrollSnapshot < ApplicationRecord
   end
 
   # What a month recorded with "pay later" still owes, as finalizing would
-  # have paid it (see MonthlyPayrollService.payout_for): the month's pay, plus
-  # anything owed to them from before, less what was paid to them or eaten
-  # during the month. Money they owe the company from earlier months is not
-  # kept back; it is repaid separately.
-  #
-  # Less anything paid to them since the month ended — vouchers and staff
-  # meals, but not later months' salaries — so a month already paid by hand is
-  # never paid twice, and an advance or meal early in the new month, before
-  # payday, comes off this payout too.
-  def payout_due_cents(on: Date.current)
+  # have paid it (see MonthlyPayrollService.payout_for): the month's pay less
+  # what was paid to them or eaten during that month, as recorded. Vouchers
+  # dated after the month ends belong to the next month and don't come off
+  # this payout, even when they come before payday.
+  def payout_due_cents
     return 0 if paid_out?
 
-    month_end = payroll_month.end_of_month
-    balance_before = user.staff_balance_cents(as_of: month_end) - net_pay_cents
-    due = ::Accounting::MonthlyPayrollService.payout_for(
-      balance_before_cents: balance_before,
+    ::Accounting::MonthlyPayrollService.payout_for(
       net_pay_cents: net_pay_cents,
       month_payments_cents: advances_cents.to_i + staff_meals_cents.to_i
     ).payout_cents
-    paid_since = [movement_since_month_end_cents(month_end, on.to_date), 0].min
-    (due + paid_since).clamp(0..)
   end
 
   scope :for_month, ->(month) { where(payroll_month: month.to_date.beginning_of_month) }
@@ -78,15 +68,6 @@ class PayrollSnapshot < ApplicationRecord
   }
 
   private
-
-  def movement_since_month_end_cents(month_end, on)
-    return 0 unless on > month_end
-
-    lines = user.staff_account_lines
-                .where(journal_entries: { date: (month_end + 1)..on })
-                .where.not(journal_entries: { source_record_type: "PayrollSnapshot" })
-    lines.sum(:credit_cents) - lines.sum(:debit_cents)
-  end
 
   def normalize_payroll_month
     return if payroll_month.blank?
