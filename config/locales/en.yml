@@ -865,14 +865,7 @@ en:
 
   staff:
     index:
-      description: "Manage team accounts, roles, and POS access."
       new_button: "New staff member"
-      stats_total: "Total"
-      stats_owners: "Owners"
-      stats_managers: "Managers"
-      stats_accountants: "Accountants"
-      stats_cashiers: "Cashiers"
-      stats_kitchen: "Kitchen"
       filters: "Filters"
       filters_hint: "Search by name or email, or filter by role, status, and location"
       search: "Search"
@@ -968,7 +961,8 @@ en:
       what_moves: "What moves to the successor"
       what_stays: "History stays as it was: invoices they recorded or sold, closed leads, activity entries and payroll. The successor sees the old invoices through the customers they now own."
       successor: "Successor"
-      pick_successor: "Pick who takes over"
+      handover_heading: "Hand over to"
+      pick_successor: "Search for who takes over"
       successor_hint: "Any active staff member. Each moved customer, lead and ticket gets a timeline entry."
       retired_on: "Leaving date"
       note: "Note (optional)"

@@ -25,10 +25,19 @@ RSpec.describe "Admin::Users", type: :request do
         expect(response.body).to include(I18n.t("staff.index.new_button"))
       end
 
-      it "shows inactive staff and their status" do
+      it "lists only active staff by default" do
         inactive = create(:user, company: company, name: "Former Staff", active: false)
 
         get admin_users_path
+
+        expect(response).to have_http_status(:ok)
+        expect(response.body).not_to include(inactive.name)
+      end
+
+      it "shows inactive staff and their status when All statuses is picked" do
+        inactive = create(:user, company: company, name: "Former Staff", active: false)
+
+        get admin_users_path, params: { q: { active_eq: "" } }
 
         expect(response).to have_http_status(:ok)
         expect(response.body).to include(inactive.name)
