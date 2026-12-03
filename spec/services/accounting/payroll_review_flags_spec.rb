@@ -117,6 +117,12 @@ RSpec.describe Accounting::PayrollReviewFlags do
       expect(flag.args[:parts]).to eq([:advances])
     end
 
+    it "does not flag recorded advances that no longer show as vouchers" do
+      # Months recorded under the old advances table read 0 advances live.
+      PayrollSnapshot.find_by!(user: staff, payroll_month: june).update_columns(advances_cents: 300_000)
+      expect(keys_for(staff, june)).not_to include(:changed_after_recording)
+    end
+
     it "does not flag a salary raise given later" do
       staff.update!(monthly_salary_cents: 500_000)
       expect(keys_for(staff, june)).to be_empty
@@ -205,6 +211,11 @@ RSpec.describe Accounting::PayrollReviewFlags do
     it "flags a start date inside the month" do
       staff.update!(employment_start_on: june + 14.days)
       expect(flag(staff, june, :joined_this_month).args[:date]).to eq(june + 14.days)
+    end
+
+    it "does not flag a start on the 1st, a full month" do
+      staff.update!(employment_start_on: june)
+      expect(keys_for(staff, june)).not_to include(:joined_this_month)
     end
 
     it "flags an end date inside the month" do

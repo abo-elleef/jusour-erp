@@ -86,7 +86,10 @@ module Accounting
       changed << :attendance if %i[payable_days bonus_days penalty_days].any? { |f| snapshot.public_send(f).to_d != live.public_send(f).to_d }
       changed << :penalties if snapshot.penalties_cents.to_i != live.penalties_cents.to_i
       changed << :bonuses if snapshot.bonuses_cents.to_i != live.bonuses_cents.to_i
-      changed << :advances if snapshot.advances_cents.to_i != advances_excluding_payout(live, snapshot)
+      # Only more paid than recorded: money handed out after the figures were
+      # locked. Less would mostly be months recorded under the old advances
+      # table (before advances became vouchers), where the live side reads 0.
+      changed << :advances if advances_excluding_payout(live, snapshot) > snapshot.advances_cents.to_i
       changed << :staff_meals if snapshot.staff_meals_cents.to_i != live.staff_meals_cents.to_i
       return if changed.empty?
 
@@ -176,7 +179,8 @@ module Accounting
 
     def joined_this_month(row)
       date = row.user.employment_start_on
-      return unless date && month_range.cover?(date)
+      # Starting on the 1st is a full month, not a partial one.
+      return unless date && date > @payroll_month && month_range.cover?(date)
 
       Flag.new(key: :joined_this_month, severity: :amber, args: { date: date })
     end
