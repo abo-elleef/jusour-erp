@@ -69,7 +69,9 @@ RSpec.describe "Staff debts report", type: :request do
     it "counts a repayment this month against what is due and what they owe" do
       voucher!(Voucher::RECEIPT, 40_000)
 
-      get admin_accounting_staff_debts_reports_path
+      # Ask for the voucher's month: on days 1-5 the picker defaults to the
+      # previous month (PayrollMonthParam::GRACE_DAYS).
+      get admin_accounting_staff_debts_reports_path(payroll_month: Date.current.strftime("%Y-%m"))
 
       row = report_row("Karim Debtor")
       expect(row.text).to include("11,600.00") # 12,000 − 400
@@ -81,7 +83,7 @@ RSpec.describe "Staff debts report", type: :request do
       receipt = voucher!(Voucher::RECEIPT, 40_000)
       receipt.void!(user: owner, reason: :entered_in_error)
 
-      get admin_accounting_staff_debts_reports_path
+      get admin_accounting_staff_debts_reports_path(payroll_month: Date.current.strftime("%Y-%m"))
 
       row = report_row("Karim Debtor")
       expect(row.css("td")[2].text).to include("12,000.00")
