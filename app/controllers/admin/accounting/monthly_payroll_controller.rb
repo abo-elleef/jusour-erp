@@ -14,6 +14,12 @@ module Admin
         @sort = parse_index_sort_param
         @sort_direction = parse_index_sort_direction_param
         @rows = sorted_payroll_rows
+        @review_flags = ::Accounting::PayrollReviewFlags.for_rows(@rows, @payroll_month)
+        @review_red_count = @review_flags.count { |_, flags| flags.any?(&:red?) }
+        # The cards and bulk buttons always cover the whole month; only the
+        # table narrows to the rows that need a look.
+        @review_only = params[:review] == "1"
+        @table_rows = @review_only ? @rows.select { |r| @review_flags.key?(r.user.id) } : @rows
         @finalized_count = @rows.count(&:finalized)
         @pending_count = @rows.count - @finalized_count
         # Recorded to pay later, and still owed something.

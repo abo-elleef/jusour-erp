@@ -34,6 +34,9 @@ module Accounting
       :payments,
       :finalized,
       :snapshot,
+      # For a recorded month: what the figures would be if recorded now, so the
+      # page can point out ones that changed after recording. Nil for drafts.
+      :calculated,
       keyword_init: true
     ) do
       # What the company still has to hand over to this employee for the
@@ -280,7 +283,8 @@ module Accounting
         adjustments: calculated.adjustments,
         payments: calculated.payments,
         finalized: true,
-        snapshot: snapshot
+        snapshot: snapshot,
+        calculated: calculated
       )
     end
   end

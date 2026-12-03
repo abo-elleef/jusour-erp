@@ -44,6 +44,38 @@ RSpec.describe "Admin::Accounting::MonthlyPayroll", type: :request do
       end
     end
 
+    it "flags rows that need review and can show only those" do
+      present = company.attendance_statuses.find_by!(code: "present")
+      flagged = create(:user, company: company, role: "cashier", name: "Flagged Fatma",
+                              monthly_salary_cents: 300_000, employment_start_on: Date.new(2026, 1, 1))
+      clean = create(:user, company: company, role: "cashier", name: "Clean Karim",
+                            monthly_salary_cents: 300_000, employment_start_on: Date.new(2026, 1, 1))
+      30.times do |i|
+        StaffAttendance.create!(company: company, user: clean, recorded_by: owner,
+                                attendance_status: present, date: Date.new(2026, 6, 1) + i.days)
+      end
+
+      get admin_accounting_monthly_payroll_path, params: { payroll_month: "2026-06" }
+      expect(response.body).to include(I18n.t("accounting.monthly_payroll.review.card_title"))
+      expect(response.body).to include(I18n.t("accounting.monthly_payroll.review.no_attendance"))
+      expect(response.body).to include(">#{flagged.name}</a>", ">#{clean.name}</a>")
+
+      get admin_accounting_monthly_payroll_path, params: { payroll_month: "2026-06", review: "1" }
+      expect(response.body).to include(">#{flagged.name}</a>")
+      expect(response.body).not_to include(">#{clean.name}</a>")
+    end
+
+    it "labels a fixed-salary employee instead of flagging missing attendance" do
+      create(:user, company: company, role: "cashier", name: "Fixed Farid", monthly_salary_cents: 300_000,
+                    employment_start_on: Date.new(2026, 1, 1))
+      allow_any_instance_of(User).to receive(:attendance_paid?).and_return(false) # rubocop:disable RSpec/AnyInstance
+
+      get admin_accounting_monthly_payroll_path, params: { payroll_month: "2026-06" }
+
+      expect(response.body).to include(I18n.t("accounting.monthly_payroll.fixed_salary"))
+      expect(response.body).not_to include(I18n.t("accounting.monthly_payroll.review.no_attendance"))
+    end
+
     it "renders staff salary portal links for the selected month" do
       staff = create(:user, company: company, role: "cashier", monthly_salary_cents: 300_000,
                             employment_start_on: Date.new(2026, 1, 1))
@@ -81,7 +113,7 @@ RSpec.describe "Admin::Accounting::MonthlyPayroll", type: :request do
         params: { payroll_month: Date.current.strftime("%Y-%m"), location_id: downtown.id }
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to match(%r{font-medium w-48">\s*<a [^>]*>Branch Cashier</a>\s*</td>})
+      expect(response.body).to match(%r{font-medium w-48">\s*<a [^>]*>Branch Cashier</a>})
       expect(response.body).not_to match(%r{font-medium w-48">\s*<a [^>]*>Other Branch</a>})
     end
 

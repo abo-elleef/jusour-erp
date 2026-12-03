@@ -21,6 +21,7 @@
   <%= form_with url: admin_accounting_monthly_payroll_path, method: :get, class: "flex flex-wrap gap-4 items-end mb-6" do %>
     <%= hidden_field_tag :sort, @sort %>
     <%= hidden_field_tag :direction, @sort_direction %>
+    <%= hidden_field_tag :review, "1" if @review_only %>
     <div>
       <label class="block text-xs font-semibold text-gray-600 mb-1.5"><%= t("staff.payroll.month") %></label>
       <%= month_field_tag :payroll_month, @payroll_month.strftime("%Y-%m"), class: pos_input_class %>
@@ -44,10 +45,10 @@
   <% end %>
 
   <% if @rows.any? %>
-    <%# 3. The month in four numbers %>
+    <%# 3. The month in five numbers %>
     <% still_to_pay_cents = @rows.reject(&:finalized).sum { |r| [r.payout_cents, 0].max } %>
     <% awaiting_cents = @awaiting_payout_rows.sum(&:payout_cents) %>
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
       <div class="rounded-2xl border border-gray-200 bg-white p-4">
         <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide"><%= t("accounting.monthly_payroll.total_obligation") %></p>
         <p class="text-2xl font-bold text-gray-900 tabular-nums mt-1"><%= format_money(@rows.sum(&:net_pay_cents)) %></p>
@@ -66,6 +67,36 @@
         <p class="text-2xl font-bold text-amber-800 tabular-nums mt-1"><%= format_money(still_to_pay_cents) %></p>
         <p class="text-xs text-amber-700 mt-1.5"><%= t("accounting.monthly_payroll.still_to_pay_hint", count: @pending_count) %></p>
       </div>
+      <%# Rows worth a second look before payday (Accounting::PayrollReviewFlags). %>
+      <% review_count = @review_flags.size %>
+      <% review_link_params = request.query_parameters.merge(payroll_month: @payroll_month.strftime("%Y-%m")) %>
+      <% review_link_params = @review_only ? review_link_params.except("review") : review_link_params.merge(review: "1") %>
+      <% review_card_class = if review_count.zero?
+           "border-emerald-200 bg-emerald-50/40"
+         elsif @review_red_count.positive?
+           "border-red-300 bg-red-50/60 hover:bg-red-50"
+         else
+           "border-amber-300 bg-amber-50/60 hover:bg-amber-50"
+         end %>
+      <%= link_to admin_accounting_monthly_payroll_path(review_link_params),
+            class: "block rounded-2xl border p-4 transition-colors #{review_card_class} #{'ring-2 ring-offset-1 ring-gray-900' if @review_only}" do %>
+        <p class="text-xs font-semibold uppercase tracking-wide <%= @review_red_count.positive? ? 'text-red-800' : 'text-gray-500' %>"><%= t("accounting.monthly_payroll.review.card_title") %></p>
+        <p class="text-2xl font-bold tabular-nums mt-1 <%= review_count.zero? ? 'text-emerald-700' : (@review_red_count.positive? ? 'text-red-700' : 'text-amber-800') %>">
+          <%= review_count %> <span class="text-sm font-semibold text-gray-400">/ <%= @rows.size %></span>
+        </p>
+        <p class="text-xs mt-1.5 <%= @review_red_count.positive? ? 'text-red-700' : 'text-gray-500' %>">
+          <% if review_count.zero? %>
+            <%= t("accounting.monthly_payroll.review.card_clear") %>
+          <% elsif @review_red_count.positive? %>
+            <%= t("accounting.monthly_payroll.review.card_red_hint", count: @review_red_count) %>
+          <% else %>
+            <%= t("accounting.monthly_payroll.review.card_amber_hint") %>
+          <% end %>
+          <% if review_count.positive? || @review_only %>
+            · <span class="font-semibold underline"><%= t(@review_only ? "accounting.monthly_payroll.review.card_show_all" : "accounting.monthly_payroll.review.card_show") %></span>
+          <% end %>
+        </p>
+      <% end %>
     </div>
 
     <%# 4. One place to record or pay everyone: the same treasury and date feed both buttons. %>
@@ -108,6 +139,13 @@
     <% end %>
   <% end %>
 
+  <% if @review_only %>
+    <p class="text-sm text-gray-600 mb-3"><%= t("accounting.monthly_payroll.review.filtered_notice") %>
+      <%= link_to t("accounting.monthly_payroll.review.card_show_all"),
+            admin_accounting_monthly_payroll_path(request.query_parameters.except("review").merge(payroll_month: @payroll_month.strftime("%Y-%m"))),
+            class: "font-semibold text-amber-700 hover:underline" %>
+    </p>
+  <% end %>
   <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
     <div class="overflow-x-auto">
     <table class="w-full text-sm min-w-[1100px]">
@@ -158,24 +196,40 @@
         </tr>
       </thead>
       <tbody class="divide-y divide-gray-100 table-zebra">
-        <% if @rows.any? %>
+        <% if @table_rows.any? %>
           <% month_param = @payroll_month.strftime("%Y-%m") %>
-          <% @rows.each_with_index do |row, index| %>
+          <% @table_rows.each_with_index do |row, index| %>
+            <% flags = @review_flags.fetch(row.user.id, []) %>
+            <% flag_keys = flags.map(&:key) %>
+            <% stripe = if flags.any?(&:red?) then "border-s-4 border-s-red-500"
+                        elsif flags.any? then "border-s-4 border-s-amber-400"
+                        else "border-s-4 border-s-transparent" end %>
             <tr class="hover:bg-gray-100">
-              <td class="p-3 ps-5 text-gray-400 tabular-nums"><%= table_row_number(index) %></td>
+              <td class="p-3 ps-4 text-gray-400 tabular-nums <%= stripe %>"><%= table_row_number(index) %></td>
               <td class="p-3 font-medium w-48">
                 <%= link_to row.user.name, admin_user_path(row.user, payroll_month: month_param),
                       class: "font-semibold text-gray-900 hover:text-amber-700 transition-colors" %>
                 <% if row.user.employment_end_on %>
                   <span class="block text-xs font-normal text-gray-500"><%= t("staff.payroll.left_on", date: l(row.user.employment_end_on)) %></span>
                 <% end %>
+                <% if flags.any? %>
+                  <div class="flex flex-wrap gap-1 mt-1">
+                    <% flags.each do |flag| %>
+                      <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap cursor-help <%= flag.red? ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-800' %>"
+                            title="<%= payroll_review_flag_detail(flag) %>"><%= payroll_review_flag_label(flag) %></span>
+                    <% end %>
+                  </div>
+                <% end %>
               </td>
               <td class="p-3 text-end tabular-nums text-gray-700">
                 <%= format_money(row.base_salary_cents) %>
               </td>
-              <td class="p-3 text-end tabular-nums">
+              <td class="p-3 text-end tabular-nums <%= 'bg-red-50' if flag_keys.include?(:no_attendance) %>">
                 <%= format_money(row.attendance_pay_cents) %>
-                <% if (days_label = payroll_attendance_days_label(row)) %>
+                <% if !row.user.attendance_paid? %>
+                  <%# Fixed monthly salary: attendance doesn't change pay, so no "No attendance" flag either. %>
+                  <div class="text-[11px] font-normal text-gray-500 whitespace-nowrap"><%= t("accounting.monthly_payroll.fixed_salary") %></div>
+                <% elsif (days_label = payroll_attendance_days_label(row)) %>
                   <div class="text-[11px] font-normal text-gray-400 whitespace-nowrap"><%= days_label %></div>
                 <% end %>
               </td>
@@ -186,7 +240,7 @@
                 <% end %>
               </td>
               <td class="p-3 text-end tabular-nums text-emerald-700">+<%= format_money(row.bonuses_cents) %></td>
-              <td class="p-3 text-end tabular-nums text-blue-700">−<%= format_money(row.paid_cents) %></td>
+              <td class="p-3 text-end tabular-nums text-blue-700 <%= 'bg-red-50' if flag_keys.include?(:paid_more_than_earned) %>">−<%= format_money(row.paid_cents) %></td>
               <td class="p-3 text-end font-semibold tabular-nums text-gray-900">
                 <%= format_money(row.payout_cents) %>
               </td>
@@ -242,22 +296,22 @@
           <% end %>
         <% else %>
           <tr>
-            <td colspan="<%= can_record_payroll ? 11 : 10 %>" class="p-8 text-center text-gray-500"><%= t("accounting.monthly_payroll.empty") %></td>
+            <td colspan="<%= can_record_payroll ? 11 : 10 %>" class="p-8 text-center text-gray-500"><%= @review_only && @rows.any? ? t("accounting.monthly_payroll.review.filtered_empty") : t("accounting.monthly_payroll.empty") %></td>
           </tr>
         <% end %>
       </tbody>
-      <% if @rows.any? %>
+      <% if @table_rows.any? %>
         <tfoot class="border-t border-gray-200 bg-gray-50/80 font-semibold">
           <tr>
             <td class="p-3 ps-5"></td>
             <td class="p-3"><%= t("accounting.monthly_payroll.totals") %></td>
-            <td class="p-3 text-end tabular-nums"><%= format_money(@rows.sum(&:base_salary_cents)) %></td>
-            <td class="p-3 text-end tabular-nums"><%= format_money(@rows.sum(&:attendance_pay_cents)) %></td>
-            <td class="p-3 text-end tabular-nums text-red-700">−<%= format_money(@rows.sum(&:penalties_cents)) %></td>
-            <td class="p-3 text-end tabular-nums text-emerald-700">+<%= format_money(@rows.sum(&:bonuses_cents)) %></td>
-            <td class="p-3 text-end tabular-nums text-blue-700">−<%= format_money(@rows.sum(&:paid_cents)) %></td>
-            <td class="p-3 text-end tabular-nums text-gray-900"><%= format_money(@rows.sum(&:payout_cents)) %></td>
-            <td class="p-3 text-center text-xs text-gray-500"><%= t("accounting.monthly_payroll.recorded_summary", recorded: @finalized_count, total: @rows.size) %></td>
+            <td class="p-3 text-end tabular-nums"><%= format_money(@table_rows.sum(&:base_salary_cents)) %></td>
+            <td class="p-3 text-end tabular-nums"><%= format_money(@table_rows.sum(&:attendance_pay_cents)) %></td>
+            <td class="p-3 text-end tabular-nums text-red-700">−<%= format_money(@table_rows.sum(&:penalties_cents)) %></td>
+            <td class="p-3 text-end tabular-nums text-emerald-700">+<%= format_money(@table_rows.sum(&:bonuses_cents)) %></td>
+            <td class="p-3 text-end tabular-nums text-blue-700">−<%= format_money(@table_rows.sum(&:paid_cents)) %></td>
+            <td class="p-3 text-end tabular-nums text-gray-900"><%= format_money(@table_rows.sum(&:payout_cents)) %></td>
+            <td class="p-3 text-center text-xs text-gray-500"><%= t("accounting.monthly_payroll.recorded_summary", recorded: @table_rows.count(&:finalized), total: @table_rows.size) %></td>
             <td class="p-3"></td>
             <% if can_record_payroll %>
               <td class="p-3 pe-5"></td>

@@ -2068,6 +2068,37 @@ module ApplicationHelper
     label
   end
 
+  # Short chip text for a monthly payroll review flag (Accounting::PayrollReviewFlags).
+  def payroll_review_flag_label(flag)
+    case flag.key
+    when :big_change
+      sign = flag.args[:percent].positive? ? "+" : "−"
+      t("accounting.monthly_payroll.review.big_change",
+        percent: "#{sign}#{flag.args[:percent].abs}",
+        month: l(flag.args[:previous_month], format: "%B"))
+    else
+      t("accounting.monthly_payroll.review.#{flag.key}")
+    end
+  end
+
+  # Tooltip for the chip: the numbers behind the flag.
+  def payroll_review_flag_detail(flag)
+    case flag.key
+    when :changed_after_recording
+      parts = flag.args[:parts].map { |p| t("accounting.monthly_payroll.review.parts.#{p}") }
+      t("accounting.monthly_payroll.review.changed_after_recording_detail", parts: parts.to_sentence)
+    when :paid_more_than_earned
+      t("accounting.monthly_payroll.review.paid_more_than_earned_detail",
+        paid: format_amount(flag.args[:paid_cents]), earned: format_amount(flag.args[:earned_cents]))
+    when :big_change
+      t("accounting.monthly_payroll.review.big_change_detail",
+        amount: format_amount(flag.args[:previous_cents]),
+        month: l(flag.args[:previous_month], format: "%B %Y"))
+    else
+      t("accounting.monthly_payroll.review.#{flag.key}_detail")
+    end
+  end
+
   def notification_type_label(type)
     return t("notifications.types.unknown") if type.blank?
 
