@@ -14,7 +14,7 @@
     <% if @analysis.rows.any? %>
       <%= link_to t("actions.export_csv"),
             admin_accounting_category_analysis_index_path(format: :csv, start_date: @start_date, end_date: @end_date,
-              kind: @kind, category_ids: @category_ids, granularity: @analysis.granularity),
+              kind: @kind, category_ids: @category_ids, granularity: @analysis.granularity, location_id: @location_id),
             class: "inline-flex items-center gap-2 text-sm font-semibold text-gray-700 hover:bg-gray-100 px-4 py-2.5 rounded-xl border border-gray-200 transition-colors shrink-0" %>
     <% end %>
   </div>
@@ -45,6 +45,12 @@
                     ::Accounting::CategoryAnalysisService::KINDS.map { |k|
                       [t("accounting.category_analysis.kind.#{k}"), k]
                     }, @kind),
+                  class: "#{input_class} appearance-none" %>
+          </div>
+          <div class="min-w-[12rem]">
+            <%= label_tag :location_id, t("accounting.shared.branch"), class: label_class %>
+            <%= select_tag :location_id,
+                  branch_filter_options(@location_id),
                   class: "#{input_class} appearance-none" %>
           </div>
           <div class="min-w-[9rem]">
@@ -216,7 +222,7 @@
           the narrow bucket dates out of the shared session range — see
           SessionDateRange#transient_date_range?. %>
       <% drill_url = ->(row, from, to) {
-           params = { category_id: row.category.id, start_date: from, end_date: to, transient_range: 1 }
+           params = { category_id: row.category.id, start_date: from, end_date: to, transient_range: 1, location_id: @location_id }.compact
            row.kind == :expense ? admin_accounting_expenses_path(params) : admin_accounting_incomes_path(params)
          } %>
       <% previous_label = t("accounting.shared.date_range_value", start: l(@analysis.previous_start, format: :long), end: l(@analysis.previous_end, format: :long)) %>

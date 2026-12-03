@@ -5,6 +5,7 @@ class Expense < ApplicationRecord
   include MoneyInputs
   include VoucherSettleable
   include Partyable
+  include BranchAssignable
 
   audited associated_with: :company
 
@@ -37,14 +38,16 @@ class Expense < ApplicationRecord
   after_destroy :remove_treasury_ledger
 
   def self.ransackable_attributes(_auth_object = nil)
-    %w[description expense_date amount_cents is_auto_generated expense_category_id treasury_id]
+    %w[description expense_date amount_cents is_auto_generated expense_category_id treasury_id location_id]
   end
 
   def self.ransackable_associations(_auth_object = nil)
-    %w[expense_category user treasury]
+    %w[expense_category user treasury location]
   end
 
   private
+
+  def branch_category = expense_category
 
   # Legacy only. A supplier payment used to write an Expense so that it showed
   # up as one, while the entry for it belonged to

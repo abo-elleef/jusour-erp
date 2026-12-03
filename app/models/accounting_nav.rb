@@ -74,6 +74,8 @@ module AccountingNav
           description: "accounting.financial_statements.balance_sheet_description" },
         { controller: "financial_statements", action: "profit_loss",   label: "accounting.nav.profit_loss",   path: :profit_loss_admin_accounting_financial_statements_path,   permission: "accounting:reports",
           description: "accounting.financial_statements.profit_loss_description" },
+        { controller: "financial_statements", action: "profit_loss_by_branch", label: "accounting.nav.profit_loss_by_branch", path: :profit_loss_by_branch_admin_accounting_financial_statements_path, permission: "accounting:reports",
+          description: "accounting.branch_profit_loss.description" },
         { controller: "financial_statements", action: "cash_flow",     label: "accounting.nav.cash_flow",     path: :cash_flow_admin_accounting_financial_statements_path,     permission: "accounting:reports",
           description: "accounting.cash_flow.description" },
         { controller: "financial_statements", action: "profit_vs_cash", label: "accounting.nav.profit_vs_cash", path: :profit_vs_cash_admin_accounting_financial_statements_path, permission: "accounting:reports",

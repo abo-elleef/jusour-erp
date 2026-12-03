@@ -7,10 +7,17 @@ module Accounting
   class ChartOfAccountsService
     attr_reader :start_date, :end_date
 
-    def initialize(start_date: nil, end_date: nil)
+    # location: narrows the revenue and expense figures to one branch — a
+    # location id, or JournalEntry::COMPANY_WIDE for entries with no branch.
+    # nil reads every entry. Balance-sheet figures ignore it: a branch has no
+    # balance sheet of its own here.
+    def initialize(start_date: nil, end_date: nil, location: nil)
       @start_date = start_date
       @end_date   = end_date
+      @location   = location.presence
     end
+
+    attr_reader :location
 
     AccountLine = Struct.new(
       :code, :name, :account_type, :subtype, :balance_cents, :normal_balance,
@@ -381,6 +388,7 @@ module Accounting
         if @start_date && @end_date
           je_scope = je_scope.where(journal_entries: { date: @start_date..@end_date })
         end
+        je_scope = for_branch(je_scope)
         lines = FIXED_EXPENSE_ACCOUNTS.filter_map do |acct|
           total = je_scope.where(account_code: acct[:code]).sum(:debit_cents)
           next if total == 0
@@ -553,7 +561,14 @@ module Accounting
       scope = JournalEntryLine.joins(:journal_entry)
         .where(journal_entries: { company_id: Current.company.id })
       scope = scope.where(journal_entries: { date: @start_date..@end_date }) if @start_date && @end_date
-      scope
+      for_branch(scope)
+    end
+
+    def for_branch(scope)
+      return scope unless @location
+
+      location_id = @location == JournalEntry::COMPANY_WIDE ? nil : @location
+      scope.where(journal_entries: { location_id: location_id })
     end
   end
 end

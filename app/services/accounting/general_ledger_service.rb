@@ -10,7 +10,10 @@ module Accounting
   class GeneralLedgerService
     attr_reader :account
 
-    def initialize(account:, start_date:, end_date:)
+    # location: one branch's lines (or JournalEntry::COMPANY_WIDE for lines on
+    # no branch); nil for all. The opening balance is narrowed the same way.
+    def initialize(account:, start_date:, end_date:, location: nil)
+      @location = location.presence
       @account = account
       @start_date = start_date
       @end_date = end_date
@@ -57,7 +60,10 @@ module Accounting
     end
 
     def scope
-      JournalEntryLine.joins(:journal_entry).where("#{TrialBalanceService::KEY_SQL} = ?", @account.key)
+      scope = JournalEntryLine.joins(:journal_entry).where("#{TrialBalanceService::KEY_SQL} = ?", @account.key)
+      return scope unless @location
+
+      scope.where(journal_entries: { location_id: @location == JournalEntry::COMPANY_WIDE ? nil : @location })
     end
   end
 end

@@ -5903,6 +5903,7 @@ ar:
   accounting:
     nav_label: "المحاسبة"
     nav:
+      profit_loss_by_branch: "أ.خ حسب الفرع"
       dashboard: "تحليل المبيعات"
       sales: "المبيعات"
       food_cost: "تكلفة الطعام"
@@ -6195,6 +6196,13 @@ ar:
         empty: "لا توجد مستحقات لأي مورد حاليًا."
         table_hint: "اضغط على المورد لفتح كشف حسابه. غير مخصص = الرصيد الدفتري ناقص الفواتير المفتوحة: أرصدة افتتاحية أو دفعات مقدمة أو مدفوعات غير مربوطة بفاتورة. الفواتير القديمة غير المعلَّمة كتاريخية تظهر هنا في خانة أكثر من 90 يوم."
         unallocated_hint: "رصيد دفتري غير مربوط بفاتورة مفتوحة"
+    branch_profit_loss:
+      title: "الأرباح والخسائر حسب الفرع"
+      link: "حسب الفرع"
+      description: "قائمة الأرباح والخسائر بعمود لكل فرع. مجموع الأعمدة يساوي الإجمالي، وهو رقم قائمة الأرباح والخسائر."
+      stock_change: "تغير المخزون"
+      stock_change_hint: "مخزون أول المدة − آخر المدة، محسوب للشركة كلها"
+      note: "كل رقم مأخوذ من القيود المسجلة على ذلك الفرع. عمود «الشركة كلها» يضم كل ما ليس له فرع: المصاريف المشتركة، والرواتب، وقيود السندات، وأي شيء أُدخل بدون فرع. المخزون يُحسب للشركة كلها، لذلك تغير المخزون في ذلك العمود، ومجمل ربح الفرع = المبيعات ناقص المشتريات."
     profit_vs_cash:
       title: "الربح مقابل النقد"
       description: "لماذا يختلف الربح في قائمة الأرباح والخسائر عن النقد الذي دخل الخزنة."
@@ -6770,6 +6778,14 @@ ar:
       reversed_yes: "نعم"
       reversed_no: "لا"
     shared:
+      branch: "الفرع"
+      whole_company: "الشركة كلها"
+      whole_company_only: "الشركة كلها فقط (بدون فرع)"
+      all_branches: "كل الفروع"
+      inactive_branch: "غير نشط"
+      branch_hint: "اتركه «الشركة كلها» للمصاريف المشتركة بين كل الفروع، مثل إيجار المقر الرئيسي. اختر فرعًا ليظهر في أرباح وخسائر ذلك الفرع."
+      requires_branch: "الفرع إجباري"
+      requires_branch_hint: "لا يمكن حفظ قيد في هذا التصنيف بدون فرع. القيود التلقائية لا تتأثر."
       date_range: "الفترة الزمنية"
       date_range_value: "%{start} – %{end}"
       start: "البداية"
@@ -8687,6 +8703,7 @@ ar:
   activerecord:
     errors:
       messages:
+        required_by_category: "الفرع مطلوب لهذا التصنيف"
         # belongs_to without a record. Arabic's errors.format drops the
         # attribute name, so the message itself must carry it.
         required: "%{attribute} مطلوب"
@@ -9065,6 +9082,12 @@ ar:
         one: "موظف"
         other: "موظفون"
     attributes:
+      expense:
+        location_id: "الفرع"
+      income:
+        location_id: "الفرع"
+      journal_entry:
+        location_id: "الفرع"
       menu_item_modifier_group:
         split_count: "عدد القطع للتوزيع"
       ticket:

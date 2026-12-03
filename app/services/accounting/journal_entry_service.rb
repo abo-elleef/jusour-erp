@@ -705,6 +705,7 @@ module Accounting
 
         JournalEntry.create!(
           company:             Current.company,
+          location_id:         location_id_for(source),
           created_by:          user,
           entry_number:        JournalEntry.next_entry_number(Current.company.id),
           date:                date,
@@ -714,6 +715,21 @@ module Accounting
           source_record_id:    source&.id,
           lines_attributes:    lines_data
         )
+      end
+
+      # The branch an entry belongs to is its source document's: a day's sales
+      # (the source is the location itself), an expense or income, a vendor or
+      # customer invoice, an order, a drawer. Anything without one — a voucher,
+      # a transfer, payroll, a loan — is company-wide.
+      #
+      # Taken from the source at every posting rather than passed by each
+      # caller, so a branch changed on an expense moves its entry with it the
+      # next time it reposts, and no posting method can forget it.
+      def location_id_for(source)
+        return source.id if source.is_a?(::Location)
+        return nil unless source.respond_to?(:location_id)
+
+        source.location_id
       end
 
       # Build a debit line hash. `account` is anything Accountable (a model

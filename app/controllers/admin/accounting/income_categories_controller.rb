@@ -70,7 +70,7 @@ module Admin
       end
 
       def category_params
-        params.require(:income_category).permit(:name, :category_type, :position)
+        params.require(:income_category).permit(:name, :category_type, :position, :requires_location)
       end
     end
   end

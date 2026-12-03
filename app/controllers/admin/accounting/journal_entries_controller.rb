@@ -10,11 +10,13 @@ module Admin
       def index
         parse_date_range
 
-        scope = JournalEntry.includes(:lines, :created_by)
+        scope = JournalEntry.includes(:lines, :created_by, :location)
                             .on_date_range(@start_date, @end_date)
                             .ordered
 
         scope = scope.by_type(params[:entry_type]) if params[:entry_type].present?
+        @location_filter = params[:location_id].presence
+        scope = scope.for_location(@location_filter) if @location_filter
 
         @account_code = params[:account_code].presence
         if @account_code
@@ -148,7 +150,7 @@ module Admin
 
       def journal_entry_params
         params.require(:journal_entry).permit(
-          :date, :description,
+          :date, :description, :location_id,
           lines_attributes: %i[account_encoded debit_pounds credit_pounds notes]
         )
       end

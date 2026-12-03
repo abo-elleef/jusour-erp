@@ -34,7 +34,10 @@ module Accounting
       end
     end
 
-    def initialize(start_date:, end_date:, kind: nil, category_ids: nil, granularity: nil)
+    # location_id: one branch, or JournalEntry::COMPANY_WIDE for records with no
+    # branch; blank for all.
+    def initialize(start_date:, end_date:, kind: nil, category_ids: nil, granularity: nil, location_id: nil)
+      @location_id = location_id.presence
       @start_date = start_date
       @end_date = end_date
       @kind = KINDS.include?(kind.to_s) ? kind.to_s : "both"
@@ -78,6 +81,7 @@ module Accounting
       scope = (kind == :expense ? Expense : Income)
         .where(date_column => @start_date..@end_date)
       scope = scope.where(category_key => @category_ids) if @category_ids
+      scope = scope.for_location(@location_id) if @location_id
 
       # Aggregated in the database: a year of entries is far too many to load.
       totals = scope.group(category_key, date_column).pluck(
@@ -120,6 +124,7 @@ module Accounting
         category_key = kind == :expense ? :expense_category_id : :income_category_id
         scope = model.where(date_column => previous_range)
         scope = scope.where(category_key => @category_ids) if @category_ids
+        scope = scope.for_location(@location_id) if @location_id
         scope.group(category_key).sum(:amount_cents).transform_values(&:to_i)
       end
     end

@@ -9,16 +9,7 @@ module Admin
         parse_date_range(default_start: Date.current.beginning_of_year)
         @coa = ::Accounting::ChartOfAccountsService.new(start_date: @start_date, end_date: @end_date)
 
-        @opening_snapshot = InventorySnapshot.where(company: Current.company)
-          .on_or_before(@start_date).first
-        @closing_snapshot = InventorySnapshot.where(company: Current.company)
-          .on_or_before(@end_date).first
-
-        # Opening and closing may be the same snapshot if the same date was chosen;
-        # closing should be <= end_date and opening <= start_date and != closing.
-        if @opening_snapshot && @closing_snapshot && @opening_snapshot.id == @closing_snapshot.id
-          @opening_snapshot = nil
-        end
+        @opening_snapshot, @closing_snapshot = stock_snapshots
 
         @opening_cents = @opening_snapshot&.value_cents.to_i
         @closing_cents = @closing_snapshot&.value_cents.to_i
@@ -35,6 +26,17 @@ module Admin
                       disposition: "inline"
           end
         end
+      end
+
+      # The P&L side by side per branch. Uses the same stock snapshots as the
+      # P&L so the total column's profit is the P&L's own figure.
+      def profit_loss_by_branch
+        parse_date_range(default_start: Date.current.beginning_of_year)
+        opening, closing = stock_snapshots
+        @report = ::Accounting::BranchProfitLossService.new(
+          start_date: @start_date, end_date: @end_date,
+          opening_stock_cents: opening&.value_cents, closing_stock_cents: closing&.value_cents
+        )
       end
 
       def balance_sheet_lines
@@ -158,6 +160,15 @@ module Admin
       end
 
       private
+
+      # Opening and closing may be the same snapshot if the same date was chosen;
+      # closing should be <= end_date and opening <= start_date and != closing.
+      def stock_snapshots
+        opening = InventorySnapshot.where(company: Current.company).on_or_before(@start_date).first
+        closing = InventorySnapshot.where(company: Current.company).on_or_before(@end_date).first
+        opening = nil if opening && closing && opening.id == closing.id
+        [opening, closing]
+      end
 
       # UTF-8 BOM so Excel renders the Arabic columns instead of mojibake — the
       # same trick the other exports use.

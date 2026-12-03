@@ -45,6 +45,9 @@ module Accounting
         description: description,
         amount_cents: @amount_cents,
         expense_date: @invoice.received_on,
+        # Follows the invoice, so moving the invoice to another branch moves
+        # its freight with it.
+        location_id: @invoice.location_id,
         recurrence: "one_time",
         is_auto_generated: true
       }

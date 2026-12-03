@@ -17,6 +17,9 @@
       </p>
     </div>
     <div class="flex items-center gap-2">
+      <%= link_to t("accounting.branch_profit_loss.link"),
+            profit_loss_by_branch_admin_accounting_financial_statements_path(start_date: @start_date, end_date: @end_date),
+            class: "inline-flex items-center gap-1.5 text-sm font-medium text-gray-700 border border-gray-300 bg-white hover:bg-gray-50 px-4 py-2 rounded-xl transition-colors" %>
       <%= link_to t("accounting.financial_statements.download_pdf"),
             profit_loss_admin_accounting_financial_statements_path(
               start_date: @start_date, end_date: @end_date, format: :pdf

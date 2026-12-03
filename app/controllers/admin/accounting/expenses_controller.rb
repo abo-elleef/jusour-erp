@@ -16,11 +16,12 @@ module Admin
       def index
         parse_date_range(default_start: Date.current.beginning_of_month)
         @q = Expense.ransack(params[:q])
-        scope = @q.result.includes(:expense_category, :user, :treasury, :source_record)
+        scope = @q.result.includes(:expense_category, :user, :treasury, :source_record, :location)
         scope = scope.on_date_range(@start_date, @end_date)
         scope = scope.where(is_auto_generated: false) if params[:manual_only] == "1"
         scope = scope.where(expense_category_id: params[:category_id]) if params[:category_id].present?
         scope = scope.where(treasury_id: params[:treasury_id]) if params[:treasury_id].present?
+        scope = scope.for_location(params[:location_id]) if params[:location_id].present?
         @total_count = scope.count
         totals_scope = scope.unscope(:includes)
         @total_active_cents  = totals_scope.sum(:amount_cents)
@@ -51,6 +52,7 @@ module Admin
         @active_category_id = params[:category_id].presence
         totals_by_category_scope = Expense.joins(:expense_category).on_date_range(@start_date, @end_date)
         totals_by_category_scope = totals_by_category_scope.where(treasury_id: params[:treasury_id]) if params[:treasury_id].present?
+        totals_by_category_scope = totals_by_category_scope.for_location(params[:location_id]) if params[:location_id].present?
         @totals_by_category = totals_by_category_scope
           .group("expense_categories.id", "expense_categories.name")
           .sum(:amount_cents)
@@ -136,7 +138,7 @@ module Admin
           csv << [
             t("accounting.shared.start"), t("accounting.shared.category"),
             t("accounting.shared.description"), t("accounting.shared.amount"),
-            t("accounting.shared.treasury"), t("accounting.shared.reference_number"),
+            t("accounting.shared.treasury"), t("accounting.shared.branch"), t("accounting.shared.reference_number"),
             t("accounting.shared.recorded_by"), t("accounting.export.source")
           ]
           scope.find_each do |record|
@@ -146,6 +148,7 @@ module Admin
               record.description,
               helpers.format_money(record.amount_cents),
               record.treasury&.name,
+              record.location&.name || t("accounting.shared.whole_company"),
               record.reference_number,
               record.user&.name,
               record.is_auto_generated? ? t("accounting.shared.auto") : t("accounting.export.manual")
@@ -167,6 +170,9 @@ module Admin
           .where("account_code >= 5000 AND account_code < 6000")
         base = base.where(journal_entries: { date: start_date.. })  if start_date
         base = base.where(journal_entries: { date: ..end_date })    if end_date
+        # Same branch as the list above, read from the entry the way every
+        # branch report reads it.
+        base = base.merge(JournalEntry.for_location(params[:location_id])) if params[:location_id].present?
 
         # Net debit per account code (debit - credit = expense amount). Grouped
         # on the code alone: `account_name` is a snapshot taken when each line
@@ -205,7 +211,7 @@ module Admin
       def expense_params
         params.require(:expense).permit(
           :expense_category_id, :treasury_id, :description, :amount_pounds, :expense_date,
-          :recurrence, :reference_number, :receipt_image, :party_selection
+          :recurrence, :reference_number, :receipt_image, :party_selection, :location_id
         )
       end
     end

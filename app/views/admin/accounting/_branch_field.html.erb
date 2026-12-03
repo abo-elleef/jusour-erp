@@ -1,0 +1,15 @@
+<%# One branch (or warehouse) for an expense, income or manual journal entry.
+    Blank is the whole company — the default, and the right choice for costs
+    every branch shares. A record already on a branch that has since been
+    deactivated keeps it in the list, so saving the form doesn't drop it.
+    locals: form, record %>
+<% locations = Location.active.ordered.to_a %>
+<% locations << record.location if record.location && !locations.include?(record.location) %>
+<div>
+  <%= form.label :location_id, t("accounting.shared.branch"), class: "block text-xs font-semibold text-gray-600 mb-1.5" %>
+  <%= form.select :location_id,
+        locations.map { |l| [l.name, l.id] },
+        { include_blank: t("accounting.shared.whole_company") },
+        class: "#{pos_input_class} appearance-none" %>
+  <p class="text-xs text-gray-500 mt-1.5"><%= t("accounting.shared.branch_hint") %></p>
+</div>

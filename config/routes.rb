@@ -406,6 +406,7 @@ Rails.application.routes.draw do
       resources :financial_statements, only: [] do
         collection do
           get  :profit_loss
+          get  :profit_loss_by_branch
           get  :balance_sheet
           get  :cash_flow
           get  :profit_vs_cash
