@@ -2081,9 +2081,31 @@ module ApplicationHelper
     end
   end
 
+  # Background for a payroll cell that one of the row's flags is about:
+  # red if any matching flag is red, amber otherwise, nothing if none match.
+  def payroll_review_cell_class(flags, *keys)
+    matching = flags.select { |f| keys.include?(f.key) }
+    return "" if matching.empty?
+
+    matching.any?(&:red?) ? "bg-red-50" : "bg-amber-50"
+  end
+
   # Tooltip for the chip: the numbers behind the flag.
   def payroll_review_flag_detail(flag)
     case flag.key
+    when :zero_pay
+      t("accounting.monthly_payroll.review.zero_pay_detail",
+        days: number_with_precision(flag.args[:days], precision: 2, strip_insignificant_zeros: true))
+    when :attendance_above_base
+      t("accounting.monthly_payroll.review.attendance_above_base_detail", amount: format_amount(flag.args[:above_cents]))
+    when :large_bonus, :large_penalties
+      t("accounting.monthly_payroll.review.#{flag.key}_detail", percent: flag.args[:percent])
+    when :bonus_without_note
+      t("accounting.monthly_payroll.review.bonus_without_note_detail", count: flag.args[:count])
+    when :penalties_waived, :old_debt
+      t("accounting.monthly_payroll.review.#{flag.key}_detail", amount: format_amount(flag.args[:amount_cents]))
+    when :joined_this_month, :left_this_month
+      t("accounting.monthly_payroll.review.#{flag.key}_detail", date: l(flag.args[:date]))
     when :changed_after_recording
       parts = flag.args[:parts].map { |p| t("accounting.monthly_payroll.review.parts.#{p}") }
       t("accounting.monthly_payroll.review.changed_after_recording_detail", parts: parts.to_sentence)

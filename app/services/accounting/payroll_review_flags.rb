@@ -17,6 +17,9 @@ module Accounting
 
     # Net salary moving this much against last month is worth a look.
     BIG_CHANGE_RATIO = 0.25
+    # Bonuses or penalties above this share of the base salary.
+    LARGE_BONUS_RATIO = 0.2
+    LARGE_PENALTY_RATIO = 0.2
 
     SEVERITY_ORDER = { red: 0, amber: 1 }.freeze
 
@@ -40,9 +43,19 @@ module Accounting
       @rows.each_with_object({}) do |row, result|
         flags = [
           no_attendance(row),
+          missing_salary(row),
+          zero_pay(row),
           changed_after_recording(row),
           paid_more_than_earned(row),
-          big_change(row, previous[row.user.id])
+          attendance_above_base(row),
+          big_change(row, previous[row.user.id]),
+          large_bonus(row),
+          bonus_without_note(row),
+          large_penalties(row),
+          penalties_waived(row),
+          joined_this_month(row),
+          left_this_month(row),
+          old_debt(row)
         ].compact
         next if flags.empty?
 
@@ -73,7 +86,10 @@ module Accounting
       changed << :attendance if %i[payable_days bonus_days penalty_days].any? { |f| snapshot.public_send(f).to_d != live.public_send(f).to_d }
       changed << :penalties if snapshot.penalties_cents.to_i != live.penalties_cents.to_i
       changed << :bonuses if snapshot.bonuses_cents.to_i != live.bonuses_cents.to_i
-      changed << :advances if snapshot.advances_cents.to_i != advances_excluding_payout(live, snapshot)
+      # Only more paid than recorded: money handed out after the figures were
+      # locked. Less would mostly be months recorded under the old advances
+      # table (before advances became vouchers), where the live side reads 0.
+      changed << :advances if advances_excluding_payout(live, snapshot) > snapshot.advances_cents.to_i
       changed << :staff_meals if snapshot.staff_meals_cents.to_i != live.staff_meals_cents.to_i
       return if changed.empty?
 
@@ -102,6 +118,91 @@ module Accounting
                args: { paid_cents: month_payments, earned_cents: earned })
     end
 
+    # No base salary at all, or an attendance-paid employee with no daily
+    # rate: pay can only come out wrong.
+    def missing_salary(row)
+      no_salary = row.base_salary_cents.to_i <= 0
+      no_rate = row.user.attendance_paid? && row.daily_rate_cents.to_i <= 0
+      return unless no_salary || no_rate
+
+      Flag.new(key: :missing_salary, severity: :red, args: {})
+    end
+
+    # Worked days but the month pays nothing (penalties ate it, or the rate
+    # is missing). Advances are a separate flag; this looks at earnings.
+    def zero_pay(row)
+      return unless row.attendance_recorded && row.payable_days.to_d.positive?
+      return if row.net_pay_cents.to_i.positive?
+      return if missing_salary(row) # already says why
+
+      Flag.new(key: :zero_pay, severity: :red, args: { days: row.payable_days.to_d })
+    end
+
+    # Extra or bonus days took attendance pay over the full monthly salary.
+    def attendance_above_base(row)
+      return unless row.attendance_recorded
+      return unless row.base_salary_cents.to_i.positive?
+      return unless row.attendance_pay_cents.to_i > row.base_salary_cents.to_i
+
+      Flag.new(key: :attendance_above_base, severity: :amber,
+               args: { above_cents: row.attendance_pay_cents.to_i - row.base_salary_cents.to_i })
+    end
+
+    def large_bonus(row)
+      return unless large?(row.bonuses_cents, row.base_salary_cents, LARGE_BONUS_RATIO)
+
+      Flag.new(key: :large_bonus, severity: :amber,
+               args: { percent: percent_of(row.bonuses_cents, row.base_salary_cents) })
+    end
+
+    # A bonus with nothing written on it: nobody can tell later why it was given.
+    def bonus_without_note(row)
+      count = adjustments(row).count { |a| a.kind == "bonus" && a.notes.blank? }
+      return unless count.positive?
+
+      Flag.new(key: :bonus_without_note, severity: :amber, args: { count: count })
+    end
+
+    def large_penalties(row)
+      return unless large?(row.penalties_cents, row.base_salary_cents, LARGE_PENALTY_RATIO)
+
+      Flag.new(key: :large_penalties, severity: :amber,
+               args: { percent: percent_of(row.penalties_cents, row.base_salary_cents) })
+    end
+
+    # Penalties would have pushed the month below zero, so the cap waived part.
+    def penalties_waived(row)
+      return unless row.penalties_waived_cents.to_i.positive?
+
+      Flag.new(key: :penalties_waived, severity: :amber, args: { amount_cents: row.penalties_waived_cents.to_i })
+    end
+
+    def joined_this_month(row)
+      date = row.user.employment_start_on
+      # Starting on the 1st is a full month, not a partial one.
+      return unless date && date > @payroll_month && month_range.cover?(date)
+
+      Flag.new(key: :joined_this_month, severity: :amber, args: { date: date })
+    end
+
+    # The final settlement month.
+    def left_this_month(row)
+      date = row.user.employment_end_on
+      return unless date && month_range.cover?(date)
+
+      Flag.new(key: :left_this_month, severity: :amber, args: { date: date })
+    end
+
+    # Owed the company before this month began. It isn't taken from this
+    # month's pay (repaid by receipt voucher), but worth knowing before cash
+    # changes hands.
+    def old_debt(row)
+      balance = row.user.staff_month_end_balance_cents(@payroll_month.prev_month)
+      return unless balance.negative?
+
+      Flag.new(key: :old_debt, severity: :amber, args: { amount_cents: -balance })
+    end
+
     def big_change(row, previous_snapshot)
       return unless previous_snapshot
 
@@ -115,6 +216,22 @@ module Accounting
       Flag.new(key: :big_change, severity: :amber,
                args: { percent: (ratio * 100).round, previous_cents: before,
                        previous_month: @payroll_month.prev_month })
+    end
+
+    def month_range
+      @payroll_month..@payroll_month.end_of_month
+    end
+
+    def adjustments(row)
+      (row.calculated || row).adjustments.to_a
+    end
+
+    def large?(cents, base_cents, ratio)
+      base_cents.to_i.positive? && cents.to_i > base_cents.to_i * ratio
+    end
+
+    def percent_of(cents, base_cents)
+      (cents.to_i * 100.0 / base_cents.to_i).round
     end
   end
 end
