@@ -22,6 +22,10 @@ module Admin
         @table_rows = @review_only ? @rows.select { |r| @review_flags.key?(r.user.id) } : @rows
         @finalized_count = @rows.count(&:finalized)
         @pending_count = @rows.count - @finalized_count
+        # Record all leaves out red-flagged rows: each is checked and recorded
+        # from its own row.
+        @held_back_count = @rows.count { |r| !r.finalized && red_flagged?(r) }
+        @recordable_count = @pending_count - @held_back_count
         # Recorded to pay later, and still owed something.
         @awaiting_payout_rows = @rows.select { |r| r.finalized && !r.snapshot.paid_out? && r.payout_cents.positive? }
         @treasuries = Treasury.active.payable.visible_to(current_user).ordered
@@ -41,10 +45,18 @@ module Admin
         treasury = resolve_bulk_treasury
         paid_on = bulk_paid_on
         finalized = 0
+        held_back = 0
+        rows = payroll_staff_rows
+        @review_flags = ::Accounting::PayrollReviewFlags.for_rows(rows, @payroll_month)
 
-        payroll_staff_rows.each do |row|
+        rows.each do |row|
           next unless row.user.employed_in?(@payroll_month)
           next if row.finalized
+
+          if red_flagged?(row)
+            held_back += 1
+            next
+          end
 
           ::Accounting::FinalizePayrollService.new(
             row.user,
@@ -56,8 +68,14 @@ module Admin
           finalized += 1
         end
 
-        notice = finalized.positive? ? t("flash.payroll_snapshot.bulk_recorded", count: finalized) : t("flash.payroll_snapshot.all_recorded")
-        redirect_to admin_accounting_monthly_payroll_path(payroll_index_params), notice: notice
+        notice = if finalized.positive?
+                   t("flash.payroll_snapshot.bulk_recorded", count: finalized)
+                 elsif held_back.zero?
+                   t("flash.payroll_snapshot.all_recorded")
+                 end
+        held_note = t("flash.payroll_snapshot.bulk_held_back", count: held_back) if held_back.positive?
+        redirect_to admin_accounting_monthly_payroll_path(payroll_index_params.merge(held_back.positive? ? { review: "1" } : {})),
+          notice: [notice, held_note].compact.join(" ")
       rescue ActiveRecord::RecordInvalid => e
         redirect_to admin_accounting_monthly_payroll_path(payroll_index_params),
           alert: e.record.errors.full_messages.to_sentence
@@ -111,6 +129,10 @@ module Admin
       end
 
       private
+
+      def red_flagged?(row)
+        @review_flags.fetch(row.user.id, []).any?(&:red?)
+      end
 
       def sorted_payroll_rows
         ::Accounting::MonthlyPayrollService.sort_rows(

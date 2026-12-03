@@ -1,0 +1,71 @@
+<%# locals: row:, payroll_month:, treasuries:, default_treasury: %>
+<%# One line per row. The treasury and date come from the panel above the
+    table (payroll-shared-fields keeps these hidden fields in step with it);
+    the employee's own payroll page keeps the full per-action form
+    (admin/users/_payroll_finalize_button). %>
+<% user = row.user %>
+<% snapshot = row.snapshot %>
+<% month_param = payroll_month.strftime("%Y-%m") %>
+<% snapshot_params = { payroll_month: month_param, return_to: "monthly_payroll" } %>
+<% default_paid_on = [Date.current, payroll_month.beginning_of_month].max %>
+<% btn = "inline-flex items-center text-xs font-semibold px-3 py-1.5 rounded-xl border transition-colors cursor-pointer" %>
+<% shared_fields = capture do %>
+  <%= hidden_field_tag "payroll_snapshot[treasury_id]", default_treasury&.id, id: nil,
+        data: { payroll_shared_fields_target: "treasury" } %>
+  <%= hidden_field_tag "payroll_snapshot[paid_on]", default_paid_on, id: nil,
+        data: { payroll_shared_fields_target: "date" } %>
+<% end %>
+
+<div class="inline-flex flex-wrap items-center justify-end gap-1.5">
+  <% if row.finalized %>
+    <%# Recorded to pay later: pay this one employee now. %>
+    <% if !snapshot.paid_out? && row.payout_cents.positive? %>
+      <%= form_with url: admin_accounting_monthly_payroll_pay_out_path(payroll_month: month_param, user_id: user.id),
+            method: :post, class: "inline",
+            data: { turbo_confirm: t("staff.payroll.pay_now_confirm", amount: format_amount(row.payout_cents), name: user.name) } do %>
+        <%= shared_fields %>
+        <%= submit_tag t("staff.payroll.pay_now"),
+              class: "#{btn} bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600" %>
+      <% end %>
+    <% end %>
+    <% if policy(snapshot).destroy? %>
+      <%= button_to admin_user_payroll_snapshot_path(user, **snapshot_params),
+            method: :delete,
+            form: { class: "inline",
+                    data: { turbo_confirm: t("staff.payroll.undo_record_confirm", name: user.name,
+                                                                                    month: l(payroll_month, format: "%B %Y")) } },
+            class: "inline-flex items-center justify-center w-8 h-8 rounded-lg border border-red-200 text-red-700 hover:bg-red-50 transition-colors",
+            title: t("staff.payroll.undo_record"),
+            aria: { label: "#{t('staff.payroll.undo_record')} — #{user.name}" } do %>
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 rtl:-scale-x-100" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 14 4 9l5-5" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+        </svg>
+      <% end %>
+    <% end %>
+  <% elsif row.payout_cents.positive? %>
+    <%= form_with url: admin_user_payroll_snapshot_path(user, **snapshot_params), method: :post, class: "inline-flex items-center gap-1.5" do %>
+      <%= shared_fields %>
+      <%# Ticked by default; unticked, the waived part carries as debt. %>
+      <% if row.penalties_waived_cents.to_i.positive? %>
+        <%= hidden_field_tag "payroll_snapshot[waive_penalties]", "0", id: nil %>
+        <label class="inline-flex items-center gap-1 text-[11px] text-gray-700 cursor-pointer whitespace-nowrap"
+               title="<%= t("staff.payroll.waiver.field_hint") %>">
+          <%= check_box_tag "payroll_snapshot[waive_penalties]", "1", true, id: "waive_penalties_#{user.id}",
+                class: "rounded border-gray-300 text-amber-600 focus:ring-amber-500" %>
+          <%= t("staff.payroll.waiver.field", amount: format_amount(row.penalties_waived_cents)) %>
+        </label>
+      <% end %>
+      <%= submit_tag t("staff.payroll.record_payroll"),
+            class: "#{btn} bg-amber-600 hover:bg-amber-700 text-white border-amber-600" %>
+    <% end %>
+  <% else %>
+    <%# Nothing left to pay (fully advanced): record only, after a confirm. %>
+    <%= button_to t("staff.payroll.record_payroll"),
+          admin_user_payroll_snapshot_path(user, **snapshot_params),
+          method: :post,
+          form: { class: "inline", data: { turbo_confirm: t("staff.payroll.record_fully_advanced_confirm") } },
+          class: "#{btn} bg-amber-600 hover:bg-amber-700 text-white border-amber-600",
+          title: t("staff.payroll.fully_advanced_hint") %>
+  <% end %>
+</div>

@@ -7604,6 +7604,7 @@ en:
       salary_link: "Staff salary link"
       record_all: "Record all"
       record_all_count: "Record all (%{count})"
+      row_actions_hint: "The buttons in each row use the same treasury and date."
       actions_hint: "Record locks each month's figures. Pay sends the money to everyone already recorded, from the treasury and on the date chosen."
       pay_all:
         one: "Pay %{count} recorded salary"
@@ -7619,6 +7620,7 @@ en:
         card_clear: "Nothing stands out"
         card_show: "Show only these"
         card_show_all: "Show everyone"
+        held_back_hint: "Record all leaves out %{count} employees with red flags: check each one and record it from its row."
         filtered_notice: "Showing only employees that need review."
         filtered_empty: "Nobody needs review this month."
         no_attendance: "No attendance"
@@ -8268,6 +8270,7 @@ en:
         one: "Payroll recorded for %{count} staff member."
         other: "Payroll recorded for %{count} staff members."
       all_recorded: "All payroll for this month is already recorded."
+      bulk_held_back: "Employees with red flags left out: %{count}. Check each one and record it from its row."
       bulk_paid:
         one: "Paid %{count} staff member."
         other: "Paid %{count} staff members."

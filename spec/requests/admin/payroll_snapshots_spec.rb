@@ -177,8 +177,10 @@ RSpec.describe "Admin payroll snapshots", type: :request do
     before { sign_in owner }
 
     it "records payroll for all pending staff and debits treasuries" do
-      staff
-      second_staff = create(:user, company: company, role: "kitchen", monthly_salary_cents: 200_000)
+      # Fixed salary: no attendance needed, so nothing holds them back.
+      staff.update!(attendance_paid: false)
+      second_staff = create(:user, company: company, role: "kitchen", monthly_salary_cents: 200_000,
+                                   attendance_paid: false)
 
       expect do
         post admin_accounting_monthly_payroll_finalize_all_path(payroll_month: payroll_month.strftime("%Y-%m")),
@@ -194,6 +196,46 @@ RSpec.describe "Admin payroll snapshots", type: :request do
       expect(response).to redirect_to(admin_accounting_monthly_payroll_path(payroll_month: payroll_month.strftime("%Y-%m")))
       expect(PayrollSnapshot.pluck(:user_id)).to contain_exactly(staff.id, second_staff.id)
       expect(treasury.reload.balance_cents).to eq(0)
+    end
+
+    it "leaves out staff with red review flags and lands on the review list" do
+      staff.update!(attendance_paid: false)
+      no_attendance = create(:user, company: company, role: "kitchen", monthly_salary_cents: 200_000)
+
+      expect do
+        post admin_accounting_monthly_payroll_finalize_all_path(payroll_month: payroll_month.strftime("%Y-%m")),
+          params: { payroll_snapshot: { treasury_id: "", paid_on: payroll_month.end_of_month } }
+      end.to change(PayrollSnapshot, :count).by(1)
+
+      expect(PayrollSnapshot.pluck(:user_id)).to eq([staff.id])
+      expect(PayrollSnapshot.where(user: no_attendance)).to be_empty
+      expect(response).to redirect_to(admin_accounting_monthly_payroll_path(payroll_month: payroll_month.strftime("%Y-%m"), review: "1"))
+      expect(flash[:notice]).to include(I18n.t("flash.payroll_snapshot.bulk_held_back", count: 1))
+    end
+
+    it "records nothing when every pending employee is red-flagged" do
+      staff # attendance-paid, no attendance marked
+
+      expect do
+        post admin_accounting_monthly_payroll_finalize_all_path(payroll_month: payroll_month.strftime("%Y-%m")),
+          params: { payroll_snapshot: { treasury_id: "", paid_on: payroll_month.end_of_month } }
+      end.not_to change(PayrollSnapshot, :count)
+
+      expect(flash[:notice]).to eq(I18n.t("flash.payroll_snapshot.bulk_held_back", count: 1))
+    end
+  end
+
+  describe "GET monthly payroll, Record all button" do
+    before { sign_in owner }
+
+    it "counts only rows without red flags and explains the rest" do
+      staff.update!(attendance_paid: false)
+      create(:user, company: company, role: "kitchen", monthly_salary_cents: 200_000)
+
+      get admin_accounting_monthly_payroll_path(payroll_month: payroll_month.strftime("%Y-%m"))
+
+      expect(response.body).to include(I18n.t("accounting.monthly_payroll.record_all_count", count: 1))
+      expect(response.body).to include(I18n.t("accounting.monthly_payroll.review.held_back_hint", count: 1))
     end
   end
 end

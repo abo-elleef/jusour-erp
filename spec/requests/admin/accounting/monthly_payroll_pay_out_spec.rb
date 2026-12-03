@@ -37,6 +37,20 @@ RSpec.describe "Paying out recorded payroll", type: :request do
 
   def snapshot_for(user) = PayrollSnapshot.find_by(user: user, payroll_month: october)
 
+  it "gives each row a one-line Pay button that uses the panel's treasury and date" do
+    safe
+    get admin_accounting_monthly_payroll_path(payroll_month: "2026-10")
+
+    doc = Nokogiri::HTML(response.body)
+    # One treasury picker on the page: the panel's. Rows carry hidden copies.
+    expect(doc.css("select[name='payroll_snapshot[treasury_id]']").size).to eq(1)
+    row_form = doc.css("form[action*='pay_out'][action*='user_id=#{mona.id}']").first
+    expect(row_form).to be_present
+    expect(row_form.at_css("input[type=hidden][name='payroll_snapshot[treasury_id]'][data-payroll-shared-fields-target=treasury]")).to be_present
+    expect(row_form.at_css("input[type=hidden][name='payroll_snapshot[paid_on]'][data-payroll-shared-fields-target=date]")).to be_present
+    expect(row_form.at_css("input[type=submit]")["value"]).to eq(I18n.t("staff.payroll.pay_now"))
+  end
+
   it "shows the recorded month as waiting to be paid" do
     get admin_accounting_monthly_payroll_path(payroll_month: "2026-10")
 
@@ -140,8 +154,9 @@ RSpec.describe "Paying out recorded payroll", type: :request do
   end
 
   it "offers record and pay in one form, sharing one treasury and date" do
+    # Fixed salary, so no red "no attendance" flag keeps her out of Record all.
     sara = create(:user, company: company, role: "cashier", name: "Sara", monthly_salary_cents: 200_000,
-                  employment_start_on: Date.new(2026, 1, 1))
+                  employment_start_on: Date.new(2026, 1, 1), attendance_paid: false)
     sara.update!(monthly_salary_cents: 200_000)
 
     get admin_accounting_monthly_payroll_path(payroll_month: "2026-10")
