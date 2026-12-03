@@ -87,6 +87,8 @@ class User < ApplicationRecord
 
   validates :assigned_treasury, presence: true, on: :update
   before_create :ensure_assigned_treasury
+  # Owners keep a fixed salary by default (unless explicitly set off/on).
+  before_create { self.attendance_paid = false if owner? && !attendance_paid_changed? }
   validate :assigned_treasury_must_be_valid_cash_drawer, if: -> { assigned_treasury.present? }
 
   # Location scope — the "where" axis of authorization (permissions are "what").
@@ -221,10 +223,11 @@ class User < ApplicationRecord
     end
   end
 
-  # Everyone except owners is paid from daily attendance. Owners keep a fixed
-  # monthly salary even if attendance is logged for them.
+  # Per-employee: on = base pay comes from daily attendance; off = fixed
+  # monthly salary (attendance may still be logged but does not change pay).
+  # Owners start off; everyone else starts on.
   def attendance_paid?
-    !owner?
+    attendance_paid
   end
 
   # Effective permission keys for this user — the assigned role's, or (during

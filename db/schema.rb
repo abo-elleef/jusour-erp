@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_02_150000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_03_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pgcrypto"
@@ -2233,6 +2233,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_02_150000) do
     t.date "employment_end_on"
     t.boolean "menu_trends_digest", default: true, null: false
     t.boolean "day_summary_email", default: true, null: false
+    t.boolean "attendance_paid", default: true, null: false
     t.index ["active"], name: "index_users_on_active"
     t.index ["assigned_treasury_id"], name: "index_users_on_assigned_treasury_id"
     t.index ["company_id", "email"], name: "index_users_on_company_id_and_email", unique: true

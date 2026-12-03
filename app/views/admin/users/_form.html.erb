@@ -50,6 +50,14 @@
         </div>
 
         <div>
+          <label class="inline-flex items-center gap-2 text-sm text-gray-700">
+            <%= f.check_box :attendance_paid, class: "rounded border-gray-300 text-amber-600 focus:ring-amber-500/40" %>
+            <%= t("staff.payroll.attendance_paid") %>
+          </label>
+          <p class="text-xs text-gray-500 mt-1.5"><%= t("staff.payroll.attendance_paid_hint") %></p>
+        </div>
+
+        <div>
           <%= f.label :balance_deduction_pounds, t("staff.payroll.deduction.plan_field"), class: label_class %>
           <%# text_field, not number_field: arabic-numerals turns Arabic-Indic digits into ASCII. %>
           <%= f.text_field :balance_deduction_pounds, inputmode: "decimal", autocomplete: "off",
@@ -104,6 +112,7 @@
           <div>
             <p class="<%= label_class %>"><%= t("staff.payroll.monthly_salary") %></p>
             <p class="text-sm text-gray-700 font-medium"><%= format_money(user.monthly_salary_cents) %></p>
+            <p class="text-xs text-gray-500 mt-1"><%= t(user.attendance_paid? ? "staff.payroll.attendance_paid" : "staff.payroll.fixed_salary") %></p>
           </div>
         <% end %>
       <% end %>
