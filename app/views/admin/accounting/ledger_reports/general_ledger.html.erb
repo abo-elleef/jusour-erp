@@ -16,6 +16,10 @@
       <%= select_tag :account, grouped_options_for_select(account_options, @account&.key),
             include_blank: t("accounting.ledger.general_ledger.pick_account"), class: pos_input_class %>
     </div>
+    <div class="min-w-[12rem]">
+      <%= label_tag :location_id, t("accounting.shared.branch"), class: label_class %>
+      <%= select_tag :location_id, branch_filter_options(params[:location_id]), class: "#{pos_input_class} appearance-none" %>
+    </div>
   <% end %>
 
   <% if @account.nil? %>

@@ -34,7 +34,13 @@
       <p class="text-sm text-gray-600"><%= @journal_entry.description %></p>
       <p class="text-xs text-gray-400 mt-1">
         <%= l(@journal_entry.date, format: :long) %> &middot;
-        <%= t("accounting.journal_entries.recorded_by", name: @journal_entry.created_by.name) %>
+        <%= t("accounting.journal_entries.recorded_by", name: @journal_entry.created_by.name) %> &middot;
+        <%= t("accounting.shared.branch") %>:
+        <% if @journal_entry.location %>
+          <%= link_to @journal_entry.location.name, admin_location_path(@journal_entry.location), class: "hover:underline" %>
+        <% else %>
+          <%= t("accounting.shared.whole_company") %>
+        <% end %>
       </p>
     </div>
     <div class="flex items-center gap-2">

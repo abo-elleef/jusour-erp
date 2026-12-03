@@ -37,6 +37,11 @@
                 placeholder: t("accounting.journal_entries.form.description_placeholder") %>
         </div>
       </div>
+      <%# Only revenue and expense lines are read by branch; a branch on an
+          entry that moves only balance-sheet accounts changes no report. %>
+      <div class="sm:max-w-xs">
+        <%= render "admin/accounting/branch_field", form: f, record: @journal_entry %>
+      </div>
     </div>
 
     <%# Lines %>

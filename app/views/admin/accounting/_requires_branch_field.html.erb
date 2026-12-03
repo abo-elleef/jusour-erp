@@ -1,0 +1,10 @@
+<%# locals: form %>
+<div>
+  <label class="flex items-start gap-2.5 text-sm text-gray-700">
+    <%= form.check_box :requires_location, class: "mt-0.5 rounded border-gray-300" %>
+    <span>
+      <span class="font-semibold"><%= t("accounting.shared.requires_branch") %></span>
+      <span class="block text-xs text-gray-500 mt-0.5"><%= t("accounting.shared.requires_branch_hint") %></span>
+    </span>
+  </label>
+</div>

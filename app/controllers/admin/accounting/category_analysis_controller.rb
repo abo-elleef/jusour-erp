@@ -13,13 +13,15 @@ module Admin
         @kind = params[:kind].presence_in(::Accounting::CategoryAnalysisService::KINDS) || "both"
         @category_ids = Array(params[:category_ids]).compact_blank
         @granularity = params[:granularity]
+        @location_id = params[:location_id].presence
 
         @analysis = ::Accounting::CategoryAnalysisService.new(
           start_date: @start_date,
           end_date: @end_date,
           kind: @kind,
           category_ids: @category_ids,
-          granularity: @granularity
+          granularity: @granularity,
+          location_id: @location_id
         ).call
 
         respond_to do |format|

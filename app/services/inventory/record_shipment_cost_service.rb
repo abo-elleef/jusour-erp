@@ -32,6 +32,7 @@ module Inventory
           treasury: @treasury,
           amount_cents: @amount_cents,
           expense_date: @incurred_on,
+          location_id: @shipment.location_id,
           description: description_text
         )
         cost = ShipmentCost.create!(

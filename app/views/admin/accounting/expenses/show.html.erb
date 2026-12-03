@@ -35,10 +35,20 @@
 
   <%# Details card %>
   <div class="rounded-2xl border border-gray-200 bg-white divide-y divide-gray-100 mb-4">
-    <div class="grid grid-cols-2 sm:grid-cols-4 divide-x divide-gray-100 rtl:divide-x-reverse">
+    <div class="grid grid-cols-2 sm:grid-cols-5 divide-x divide-gray-100 rtl:divide-x-reverse">
       <div class="px-5 py-4">
         <p class="text-xs text-gray-400 mb-1"><%= t("accounting.shared.treasury") %></p>
         <p class="text-sm font-semibold text-gray-900"><%= @expense.treasury&.name || t("accounting.shared.em_dash") %></p>
+      </div>
+      <div class="px-5 py-4">
+        <p class="text-xs text-gray-400 mb-1"><%= t("accounting.shared.branch") %></p>
+        <p class="text-sm font-semibold text-gray-900">
+          <% if @expense.location %>
+            <%= link_to @expense.location.name, admin_location_path(@expense.location), class: "hover:underline" %>
+          <% else %>
+            <%= t("accounting.shared.whole_company") %>
+          <% end %>
+        </p>
       </div>
       <div class="px-5 py-4">
         <p class="text-xs text-gray-400 mb-1"><%= t("accounting.shared.reference_number") %></p>

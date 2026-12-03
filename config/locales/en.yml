@@ -5747,6 +5747,7 @@ en:
   accounting:
     nav_label: "Accounting"
     nav:
+      profit_loss_by_branch: "P&L by branch"
       dashboard: "Dashboard"
       sales: "Sales"
       food_cost: "Food cost"
@@ -6039,6 +6040,13 @@ en:
         empty: "Nothing is owed to any supplier right now."
         table_hint: "Click a supplier to open their statement. Unallocated = ledger balance minus open invoices: opening balances, advances, or payments not applied to an invoice. Old invoices not yet marked historical show up here as 90+ days."
         unallocated_hint: "Ledger balance not tied to an open invoice"
+    branch_profit_loss:
+      title: "P&L by branch"
+      link: "By branch"
+      description: "The profit and loss statement with one column per branch. The columns add up to the total, which is the P&L figure."
+      stock_change: "Stock change"
+      stock_change_hint: "Opening − closing stock, counted for the whole company"
+      note: "Each figure comes from the journal entries booked to that branch. Whole company holds everything with no branch: shared costs, payroll, vouchers' entries and anything entered without one. Stock is counted for the whole company, so the stock change sits in that column and branch gross profit is sales less purchases."
     profit_vs_cash:
       title: "Profit vs Cash"
       description: "Why the profit on the P&L is not the cash that reached the safe."
@@ -6616,6 +6624,14 @@ en:
       reversed_yes: "Yes"
       reversed_no: "No"
     shared:
+      branch: "Branch"
+      whole_company: "Whole company"
+      whole_company_only: "Whole company only (no branch)"
+      all_branches: "All branches"
+      inactive_branch: "inactive"
+      branch_hint: "Leave as Whole company for costs every branch shares, like head-office rent. Pick a branch to see it in that branch's P&L."
+      requires_branch: "Branch required"
+      requires_branch_hint: "Entries in this category can't be saved without a branch. Automatic entries are not affected."
       date_range: "Date range"
       date_range_value: "%{start} – %{end}"
       start: "Start"
@@ -8487,6 +8503,7 @@ en:
   activerecord:
     errors:
       messages:
+        required_by_category: "is required for this category"
         # belongs_to without a record. Arabic's errors.format drops the
         # attribute name, so the message itself must carry it.
         required: "must be chosen"
@@ -8865,6 +8882,12 @@ en:
         one: "Staff member"
         other: "Staff members"
     attributes:
+      expense:
+        location_id: "Branch"
+      income:
+        location_id: "Branch"
+      journal_entry:
+        location_id: "Branch"
       menu_item_modifier_group:
         split_count: "Pieces to split"
       ticket:

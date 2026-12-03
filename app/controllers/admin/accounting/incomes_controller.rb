@@ -16,11 +16,12 @@ module Admin
       def index
         parse_date_range(default_start: Date.current.beginning_of_month)
         @q = Income.ransack(params[:q])
-        scope = @q.result.includes(:income_category, :user, :treasury)
+        scope = @q.result.includes(:income_category, :user, :treasury, :location)
         scope = scope.on_date_range(@start_date, @end_date)
         scope = scope.where(is_auto_generated: false) if params[:manual_only] == "1"
         scope = scope.where(income_category_id: params[:category_id]) if params[:category_id].present?
         scope = scope.where(treasury_id: params[:treasury_id]) if params[:treasury_id].present?
+        scope = scope.for_location(params[:location_id]) if params[:location_id].present?
 
         @total_count = scope.count
         @range_sums = [
@@ -44,6 +45,7 @@ module Admin
         @active_category_id = params[:category_id].presence
         totals_by_category_scope = Income.joins(:income_category).on_date_range(@start_date, @end_date)
         totals_by_category_scope = totals_by_category_scope.where(treasury_id: params[:treasury_id]) if params[:treasury_id].present?
+        totals_by_category_scope = totals_by_category_scope.for_location(params[:location_id]) if params[:location_id].present?
         @totals_by_category = totals_by_category_scope
           .group("income_categories.id", "income_categories.name")
           .sum(:amount_cents)
@@ -129,7 +131,7 @@ module Admin
           csv << [
             t("accounting.shared.start"), t("accounting.shared.category"),
             t("accounting.shared.description"), t("accounting.shared.amount"),
-            t("accounting.shared.treasury"), t("accounting.shared.reference_number"),
+            t("accounting.shared.treasury"), t("accounting.shared.branch"), t("accounting.shared.reference_number"),
             t("accounting.shared.recorded_by"), t("accounting.export.source")
           ]
           scope.find_each do |record|
@@ -139,6 +141,7 @@ module Admin
               record.description,
               helpers.format_money(record.amount_cents),
               record.treasury&.name,
+              record.location&.name || t("accounting.shared.whole_company"),
               record.reference_number,
               record.user&.name,
               record.is_auto_generated? ? t("accounting.shared.auto") : t("accounting.export.manual")
@@ -154,7 +157,7 @@ module Admin
       def income_params
         params.require(:income).permit(
           :income_category_id, :treasury_id, :description, :amount_pounds, :income_date,
-          :recurrence, :reference_number, :receipt_image, :party_selection
+          :recurrence, :reference_number, :receipt_image, :party_selection, :location_id
         )
       end
     end

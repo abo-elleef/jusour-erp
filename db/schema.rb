@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_03_120000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_04_100100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pgcrypto"
@@ -545,6 +545,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_03_120000) do
     t.datetime "updated_at", null: false
     t.uuid "company_id", null: false
     t.integer "account_code", null: false
+    t.boolean "requires_location", default: false, null: false
     t.index ["company_id", "account_code"], name: "index_expense_categories_on_company_id_and_account_code", unique: true
     t.index ["company_id", "name"], name: "index_expense_categories_on_company_id_and_name", unique: true
     t.index ["company_id"], name: "index_expense_categories_on_company_id"
@@ -568,10 +569,12 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_03_120000) do
     t.datetime "reversed_at"
     t.string "party_type"
     t.uuid "party_id"
+    t.uuid "location_id"
     t.index ["company_id"], name: "index_expenses_on_company_id"
     t.index ["expense_category_id"], name: "index_expenses_on_expense_category_id"
     t.index ["expense_date"], name: "index_expenses_on_expense_date"
     t.index ["is_auto_generated"], name: "index_expenses_on_is_auto_generated"
+    t.index ["location_id"], name: "index_expenses_on_location_id"
     t.index ["party_type", "party_id"], name: "index_expenses_on_party"
     t.index ["reversed_at"], name: "index_expenses_on_reversed_at"
     t.index ["source_record_type", "source_record_id"], name: "index_expenses_on_source_record_type_and_source_record_id"
@@ -659,6 +662,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_03_120000) do
     t.datetime "updated_at", null: false
     t.uuid "company_id", null: false
     t.integer "account_code", null: false
+    t.boolean "requires_location", default: false, null: false
     t.index ["company_id", "account_code"], name: "index_income_categories_on_company_id_and_account_code", unique: true
     t.index ["company_id", "name"], name: "index_income_categories_on_company_id_and_name", unique: true
     t.index ["company_id"], name: "index_income_categories_on_company_id"
@@ -682,10 +686,12 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_03_120000) do
     t.datetime "reversed_at"
     t.string "party_type"
     t.uuid "party_id"
+    t.uuid "location_id"
     t.index ["company_id"], name: "index_incomes_on_company_id"
     t.index ["income_category_id"], name: "index_incomes_on_income_category_id"
     t.index ["income_date"], name: "index_incomes_on_income_date"
     t.index ["is_auto_generated"], name: "index_incomes_on_is_auto_generated"
+    t.index ["location_id"], name: "index_incomes_on_location_id"
     t.index ["party_type", "party_id"], name: "index_incomes_on_party"
     t.index ["reversed_at"], name: "index_incomes_on_reversed_at"
     t.index ["source_record_type", "source_record_id"], name: "index_incomes_on_source_record_type_and_source_record_id"
@@ -794,10 +800,12 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_03_120000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.uuid "reversal_of_id"
+    t.uuid "location_id"
     t.index ["company_id", "date"], name: "index_journal_entries_on_company_id_and_date"
     t.index ["company_id", "entry_number"], name: "index_journal_entries_on_company_id_and_entry_number", unique: true
     t.index ["company_id"], name: "index_journal_entries_on_company_id"
     t.index ["created_by_id"], name: "index_journal_entries_on_created_by_id"
+    t.index ["location_id"], name: "index_journal_entries_on_location_id"
     t.index ["reversal_of_id"], name: "index_journal_entries_on_reversal_of_id"
     t.index ["source_record_type", "source_record_id"], name: "idx_on_source_record_type_source_record_id_459d508040"
   end
@@ -2463,6 +2471,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_03_120000) do
   add_foreign_key "expense_categories", "companies"
   add_foreign_key "expenses", "companies"
   add_foreign_key "expenses", "expense_categories"
+  add_foreign_key "expenses", "locations"
   add_foreign_key "expenses", "treasuries"
   add_foreign_key "expenses", "users"
   add_foreign_key "fixed_asset_payments", "companies"
@@ -2477,6 +2486,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_03_120000) do
   add_foreign_key "income_categories", "companies"
   add_foreign_key "incomes", "companies"
   add_foreign_key "incomes", "income_categories"
+  add_foreign_key "incomes", "locations"
   add_foreign_key "incomes", "treasuries"
   add_foreign_key "incomes", "users"
   add_foreign_key "ingredient_categories", "companies"
@@ -2494,6 +2504,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_03_120000) do
   add_foreign_key "inventory_snapshots", "companies"
   add_foreign_key "journal_entries", "companies"
   add_foreign_key "journal_entries", "journal_entries", column: "reversal_of_id"
+  add_foreign_key "journal_entries", "locations"
   add_foreign_key "journal_entries", "users", column: "created_by_id"
   add_foreign_key "journal_entry_lines", "journal_entries"
   add_foreign_key "journal_entry_lines", "treasuries"

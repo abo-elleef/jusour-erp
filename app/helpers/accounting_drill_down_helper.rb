@@ -13,8 +13,10 @@
 # list that cannot add up to the number that was clicked. They stay on the journal,
 # which is where their detail actually lives.
 module AccountingDrillDownHelper
-  def pnl_drill_down_path(account_code, start_date:, end_date:)
-    range = { start_date: start_date, end_date: end_date }
+  # location_id narrows the list to one branch (or JournalEntry::COMPANY_WIDE),
+  # so a cell on the P&L by branch opens exactly the rows it adds up.
+  def pnl_drill_down_path(account_code, start_date:, end_date:, location_id: nil)
+    range = { start_date: start_date, end_date: end_date, location_id: location_id }.compact
 
     if (category = ExpenseCategory.find_by(account_code: account_code))
       admin_accounting_expenses_path(range.merge(category_id: category.id))

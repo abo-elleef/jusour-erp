@@ -5,6 +5,7 @@ class Income < ApplicationRecord
   include MoneyInputs
   include VoucherSettleable
   include Partyable
+  include BranchAssignable
 
   audited associated_with: :company
 
@@ -35,14 +36,16 @@ class Income < ApplicationRecord
   after_destroy :remove_treasury_ledger
 
   def self.ransackable_attributes(_auth_object = nil)
-    %w[description income_date amount_cents is_auto_generated income_category_id treasury_id]
+    %w[description income_date amount_cents is_auto_generated income_category_id treasury_id location_id]
   end
 
   def self.ransackable_associations(_auth_object = nil)
-    %w[income_category user treasury]
+    %w[income_category user treasury location]
   end
 
   private
+
+  def branch_category = income_category
 
   def voucher_direction = Voucher::RECEIPT
   def settlement_date   = income_date

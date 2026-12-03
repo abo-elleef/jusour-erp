@@ -14,8 +14,9 @@
   </div>
   <%= render "admin/accounting/date_range_form" %>
 
-  <div class="mb-4">
+  <div class="mb-4 flex flex-wrap gap-3">
     <%= render "admin/accounting/treasury_filter" %>
+    <%= render "admin/accounting/branch_filter" %>
   </div>
 
   <%# Search bar %>
@@ -42,7 +43,7 @@
   <% end %>
 
   <%# Tab switcher %>
-  <% base_params = { start_date: @start_date, end_date: @end_date, category_id: params[:category_id], treasury_id: params[:treasury_id] }.compact_blank %>
+  <% base_params = { start_date: @start_date, end_date: @end_date, category_id: params[:category_id], treasury_id: params[:treasury_id], location_id: params[:location_id] }.compact_blank %>
   <div class="flex gap-1 mb-6 border-b border-gray-200">
     <%= link_to t("accounting.expenses.tabs.transactions"),
           admin_accounting_expenses_path(base_params.merge(tab: "transactions")),
@@ -136,7 +137,7 @@
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-3">
         <% @totals_by_category.each do |(category_id, category_name), cents| %>
           <% active = @active_category_id == category_id.to_s %>
-          <% filter_params = { start_date: @start_date, end_date: @end_date, treasury_id: params[:treasury_id] }.compact_blank %>
+          <% filter_params = { start_date: @start_date, end_date: @end_date, treasury_id: params[:treasury_id], location_id: params[:location_id] }.compact_blank %>
           <% filter_params[:category_id] = category_id unless active %>
           <%= link_to admin_accounting_expenses_path(filter_params),
                 class: "rounded-2xl border p-3 transition-colors #{active ? 'border-amber-400 bg-amber-50 ring-1 ring-amber-400' : 'border-gray-200 bg-white hover:border-amber-300 hover:bg-amber-50/50'}" do %>
@@ -158,6 +159,7 @@
             <th class="p-3 text-start"><%= t("accounting.shared.day") %></th>
             <th class="p-3 text-start"><%= t("accounting.shared.category") %></th>
             <th class="p-3 text-start"><%= t("accounting.shared.treasury") %></th>
+            <th class="p-3 text-start"><%= t("accounting.shared.branch") %></th>
             <th class="p-3 text-start"><%= t("accounting.shared.description") %></th>
             <th class="p-3 text-end"><%= t("order.labels.total") %></th>
             <th class="p-3 pe-5 text-end"></th>
@@ -172,6 +174,7 @@
               <td class="p-3"><%= l(expense.expense_date, format: :long) %></td>
               <td class="p-3"><%= expense.expense_category.name %></td>
               <td class="p-3 text-gray-600"><%= expense.treasury&.name || t("accounting.shared.em_dash") %></td>
+              <td class="p-3 text-gray-600"><%= expense.location&.name || t("accounting.shared.whole_company") %></td>
               <td class="p-3">
                 <%= expense.description %>
                 <% if expense.is_auto_generated? %><span class="text-xs text-gray-400"><%= t("accounting.shared.auto") %></span><% end %>
@@ -194,7 +197,7 @@
         <tfoot class="border-t-2 border-gray-200 bg-gray-50/80 text-sm">
           <% if @system_cents > 0 %>
             <tr class="border-t border-gray-100">
-              <td colspan="5" class="p-3 ps-5 text-xs text-gray-500">
+              <td colspan="6" class="p-3 ps-5 text-xs text-gray-500">
                 <%= t("accounting.expenses.totals.system_controlled") %>
               </td>
               <td class="p-3 text-end tabular-nums text-gray-600 font-medium">
@@ -205,7 +208,7 @@
           <% end %>
           <% if @custom_cents > 0 %>
             <tr class="border-t border-gray-100">
-              <td colspan="5" class="p-3 ps-5 text-xs text-gray-500">
+              <td colspan="6" class="p-3 ps-5 text-xs text-gray-500">
                 <%= t("accounting.expenses.totals.custom_controlled") %>
               </td>
               <td class="p-3 text-end tabular-nums text-gray-600 font-medium">
@@ -215,7 +218,7 @@
             </tr>
           <% end %>
           <tr class="border-t border-gray-200">
-            <td colspan="5" class="p-3 ps-5 text-xs font-bold text-gray-700 uppercase tracking-wide">
+            <td colspan="6" class="p-3 ps-5 text-xs font-bold text-gray-700 uppercase tracking-wide">
               <%= t("accounting.expenses.totals.grand_total") %>
             </td>
             <td class="p-3 text-end tabular-nums font-black text-gray-900">

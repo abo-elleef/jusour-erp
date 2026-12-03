@@ -33,7 +33,8 @@ module Admin
         @account = ::Accounting::TrialBalanceService.account_for(params[:account])
         return render(:general_ledger) unless @account
 
-        @ledger = ::Accounting::GeneralLedgerService.new(account: @account, start_date: @start_date, end_date: @end_date)
+        @ledger = ::Accounting::GeneralLedgerService.new(account: @account, start_date: @start_date, end_date: @end_date,
+                                                         location: params[:location_id])
         if print_mode? || request.format.csv?
           @lines = @ledger.lines.to_a
         else

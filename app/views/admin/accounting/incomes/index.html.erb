@@ -15,8 +15,9 @@
   </div>
   <%= render "admin/accounting/date_range_form" %>
 
-  <div class="mb-4">
+  <div class="mb-4 flex flex-wrap gap-3">
     <%= render "admin/accounting/treasury_filter" %>
+    <%= render "admin/accounting/branch_filter" %>
   </div>
 
   <%# Search bar %>
@@ -62,6 +63,7 @@
           <th class="p-3 text-start"><%= t("accounting.shared.day") %></th>
           <th class="p-3 text-start"><%= t("accounting.shared.category") %></th>
           <th class="p-3 text-start"><%= t("accounting.shared.treasury") %></th>
+          <th class="p-3 text-start"><%= t("accounting.shared.branch") %></th>
           <th class="p-3 text-start"><%= t("accounting.shared.description") %></th>
           <th class="p-3 text-end"><%= t("order.labels.total") %></th>
           <th class="p-3 pe-5 text-end"></th>
@@ -76,6 +78,7 @@
             <td class="p-3"><%= l(income.income_date, format: :long) %></td>
             <td class="p-3"><%= income.income_category.name %></td>
             <td class="p-3 text-gray-600"><%= income.treasury&.name || t("accounting.shared.em_dash") %></td>
+            <td class="p-3 text-gray-600"><%= income.location&.name || t("accounting.shared.whole_company") %></td>
             <td class="p-3">
               <%= income.description %>
               <% if income.is_auto_generated? %><span class="text-xs text-gray-400"><%= t("accounting.shared.auto") %></span><% end %>

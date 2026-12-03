@@ -5,11 +5,21 @@ class JournalEntry < ApplicationRecord
 
   ENTRY_TYPES = %w[auto manual].freeze
 
+  # The filter value meaning "no branch" — company-wide entries only. A blank
+  # filter means every entry.
+  COMPANY_WIDE = "company"
+
   belongs_to :created_by, class_name: "User"
   has_many   :lines, class_name: "JournalEntryLine", dependent: :destroy
   accepts_nested_attributes_for :lines
 
   belongs_to :source_record, polymorphic: true, optional: true
+
+  # The branch the entry's P&L lines belong to; empty means the whole company.
+  # Set from the source document when posted automatically, picked by hand on a
+  # manual entry. Read by every branch report, so a branch figure and the
+  # company figure are always the same lines.
+  belongs_to :location, optional: true
 
   # Numbers are generated per company (see .next_entry_number), so uniqueness is
   # scoped the same way — a global scope collided across tenants.
@@ -19,10 +29,14 @@ class JournalEntry < ApplicationRecord
   validates :entry_type,   inclusion: { in: ENTRY_TYPES }
 
   validate :lines_must_balance, if: -> { lines.any? }
+  validate :location_in_company
 
   scope :ordered,       -> { order(date: :desc, entry_number: :desc) }
   scope :on_date_range, ->(from, to) { where(date: from..to) }
   scope :by_type,       ->(t) { where(entry_type: t) }
+  scope :for_location, ->(location_id) {
+    location_id == COMPANY_WIDE ? where(location_id: nil) : where(location_id: location_id)
+  }
   scope :for_source,    ->(record) { where(source_record_type: record.class.name, source_record_id: record.id) }
 
   def total_debits_cents  = lines.sum(&:debit_cents)
@@ -50,6 +64,14 @@ class JournalEntry < ApplicationRecord
   end
 
   private
+
+  # Unscoped for the same reason as BranchAssignable#location_in_company.
+  def location_in_company
+    return if location_id.blank? || company_id.nil?
+    return if ::Location.unscoped.where(id: location_id, company_id: company_id).exists?
+
+    errors.add(:location_id, :invalid)
+  end
 
   def lines_must_balance
     return if total_debits_cents == total_credits_cents
