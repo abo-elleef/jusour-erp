@@ -157,10 +157,14 @@
             class: "font-semibold text-amber-700 hover:underline" %>
     </p>
   <% end %>
-  <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
-    <%# Its own screen-high scroll box: the sideways scrollbar stays on screen,
-        headings and totals stay pinned, and # + employee stay pinned at the start. %>
-    <div class="overflow-auto max-h-[calc(100vh-5rem)]">
+  <%# Edge to edge: cancels <main>'s side padding (px-4 / lg:px-6). %>
+  <section class="-mx-4 lg:-mx-6 border-y border-gray-200 bg-white overflow-hidden">
+    <%# Its own scroll box, at most exactly the height of <main>'s visible area
+        (the screen less the 3.5rem top bar below lg; the full screen from lg):
+        scrolled into place it fills the whole area, its sideways scrollbar is
+        on screen, headings and totals stay pinned, and # + employee stay
+        pinned at the start. %>
+    <div class="overflow-auto max-h-[calc(100vh-3.5rem)] lg:max-h-screen">
     <table class="w-full text-sm min-w-[1100px]">
       <% can_record_payroll = policy(PayrollSnapshot).create? %>
       <%# A line on the end side of the pinned employee column (left in Arabic). %>
