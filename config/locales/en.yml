@@ -7604,6 +7604,7 @@ en:
       salary_link: "Staff salary link"
       record_all: "Record all"
       record_all_count: "Record all (%{count})"
+      row_actions_hint: "The buttons in each row use the same treasury and date."
       actions_hint: "Record locks each month's figures. Pay sends the money to everyone already recorded, from the treasury and on the date chosen."
       pay_all:
         one: "Pay %{count} recorded salary"
