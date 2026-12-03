@@ -7292,6 +7292,8 @@ en:
       signature_payer: "Received from"
       signature_recipient: "Received by"
       void_confirm: "Void %{number}? The money goes back to the treasury and the entry is removed."
+      payroll_payout_note: "This voucher pays %{employee}'s salary for %{month}. It can't be voided on its own; to correct it, undo the month on the payroll page."
+      payroll_payout_link: "Open %{month} payroll"
       actions:
         print: "Print"
         void: "Void"

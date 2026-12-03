@@ -181,6 +181,38 @@ RSpec.describe "Paying out recorded payroll", type: :request do
     expect(Voucher.count).to eq(0)
   end
 
+  describe "the payout voucher" do
+    before { pay_out(user_id: mona.id) }
+
+    let(:voucher) { snapshot_for(mona).payout_voucher }
+
+    it "can't be voided on its own" do
+      expect(VoucherPolicy.new(owner, voucher).destroy?).to be(false)
+
+      delete admin_accounting_voucher_path(voucher)
+
+      expect(voucher.reload).not_to be_voided
+      expect(snapshot_for(mona).paid_out?).to be(true)
+      expect(safe.reload.balance_cents).to eq(700_000)
+    end
+
+    it "shows no Void button and points to the payroll month instead" do
+      get admin_accounting_voucher_path(voucher)
+
+      expect(response.body).not_to include(I18n.t("accounting.vouchers.actions.void"))
+      expect(response.body).to include(admin_accounting_monthly_payroll_path(payroll_month: "2026-10"))
+    end
+
+    it "leaves other staff vouchers voidable" do
+      Current.company = company
+      advance = Accounting::RecordVoucherService.new(direction: Voucher::PAYMENT, treasury: safe, user: owner,
+                                                     amount_cents: 10_000, voucher_date: paid_on,
+                                                     party_type: "User", party_id: mona.id).call
+
+      expect(VoucherPolicy.new(owner, advance).destroy?).to be(true)
+    end
+  end
+
   it "re-recording a paid month voids its payout and leaves it owed again" do
     pay_out
     voucher = snapshot_for(mona).payout_voucher
