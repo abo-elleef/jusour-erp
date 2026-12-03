@@ -129,6 +129,8 @@ module Orders
       {
         id: item.id,
         name: item.name,
+        # Printed under the name on offline station/pick tickets (TicketItemsTable).
+        kitchen_details: item.kitchen_details,
         category_id: item.category_id,
         price_cents: item.price_cents_at(@location),
         tax_category: item.tax_category.presence || "food",

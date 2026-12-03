@@ -523,6 +523,9 @@ export function buildProductionTicket(order, items, title, { labels, rtl, widthC
   doc.separator()
   items.forEach((line) => {
     doc.row(line.name, String(line.quantity), { padded: true, boldValue: true, boldLabel: true, valueColumn: true, labelPx: ITEM_NAME_PX })
+    // What an offer holds, under its name — TicketItemsTable#kitchen_details_lines.
+    const contents = String(line.kitchen_details || "").trim().replace(/\s+/g, " ")
+    if (contents) doc.modifier(`= ${contents}`, { columns: 2, padded: true, bold: true, px: ITEM_DETAIL_PX })
     // Every modifier and the note on one line — TicketItemsTable#detail_lines.
     const detail = ticketDetail(line)
     if (detail) doc.modifier(detail, { columns: 2, padded: true, bold: true, px: ITEM_DETAIL_PX })

@@ -742,7 +742,7 @@ export default class extends Controller {
       }))
     const promo = this.promoFor(item, modifiers)
     return {
-      uid: uuid(), menu_item_id: item.id, combo_id: null, name: item.name, quantity,
+      uid: uuid(), menu_item_id: item.id, combo_id: null, name: item.name, kitchen_details: item.kitchen_details || null, quantity,
       unit_price_cents: item.price_cents, tax_category: item.tax_category, notes: row.notes || null, modifiers,
       promo_id: promo?.id || null, promo_label: promo?.label || null, promo_discount_cents: promo?.discount_cents || 0,
       routing_ids: [item.id]
@@ -806,6 +806,7 @@ export default class extends Controller {
         menu_item_id: item.id,
         combo_id: null,
         name: item.name,
+        kitchen_details: item.kitchen_details || null,
         quantity: 1,
         unit_price_cents: item.price_cents,
         tax_category: item.tax_category,
