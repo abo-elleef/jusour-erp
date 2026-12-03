@@ -140,8 +140,9 @@ RSpec.describe "Paying out recorded payroll", type: :request do
   end
 
   it "offers record and pay in one form, sharing one treasury and date" do
+    # Fixed salary, so no red "no attendance" flag keeps her out of Record all.
     sara = create(:user, company: company, role: "cashier", name: "Sara", monthly_salary_cents: 200_000,
-                  employment_start_on: Date.new(2026, 1, 1))
+                  employment_start_on: Date.new(2026, 1, 1), attendance_paid: false)
     sara.update!(monthly_salary_cents: 200_000)
 
     get admin_accounting_monthly_payroll_path(payroll_month: "2026-10")

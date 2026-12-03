@@ -120,10 +120,10 @@
                 class: "#{pos_input_class} text-sm" %>
         </div>
         <div class="flex flex-wrap gap-2">
-          <% if @pending_count.positive? %>
-            <%= submit_tag t("accounting.monthly_payroll.record_all_count", count: @pending_count),
+          <% if @recordable_count.positive? %>
+            <%= submit_tag t("accounting.monthly_payroll.record_all_count", count: @recordable_count),
                   class: "text-sm font-semibold bg-amber-600 hover:bg-amber-700 text-white px-4 py-2.5 rounded-xl transition-colors cursor-pointer",
-                  data: { turbo_confirm: t("accounting.monthly_payroll.record_all_confirm", count: @pending_count) } %>
+                  data: { turbo_confirm: t("accounting.monthly_payroll.record_all_confirm", count: @recordable_count) } %>
           <% end %>
           <% if @awaiting_payout_rows.any? %>
             <%# Months recorded to pay later: the money goes out now, dated the day chosen. %>
@@ -135,6 +135,17 @@
           <% end %>
         </div>
         <p class="basis-full text-xs text-gray-500"><%= t("accounting.monthly_payroll.actions_hint") %></p>
+        <% if @held_back_count.positive? %>
+          <%# Red-flagged rows never go through Record all: checked and recorded one by one. %>
+          <p class="basis-full text-xs font-semibold text-red-700">
+            <%= t("accounting.monthly_payroll.review.held_back_hint", count: @held_back_count) %>
+            <% unless @review_only %>
+              <%= link_to t("accounting.monthly_payroll.review.card_show"),
+                    admin_accounting_monthly_payroll_path(request.query_parameters.merge(payroll_month: @payroll_month.strftime("%Y-%m"), review: "1")),
+                    class: "underline hover:text-red-800" %>
+            <% end %>
+          </p>
+        <% end %>
       <% end %>
     <% end %>
   <% end %>
