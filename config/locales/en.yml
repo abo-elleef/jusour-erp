@@ -7576,6 +7576,15 @@ en:
     monthly_payroll:
       title: "Monthly payroll"
       export_csv: "Export CSV"
+      print_vouchers: "Print salary vouchers (%{count})"
+      print_vouchers_hint: "Every salary payment voucher of this month, one per page"
+      voucher_link_title: "Salary payment voucher"
+      vouchers_page:
+        title: "Salary vouchers — %{month}"
+        summary: "Vouchers: %{count} · Total: %{amount}"
+        empty: "No salary has been paid out for this month yet."
+        back: "Back to payroll"
+        print: "Print all"
       hint: "Salaries are based on a fixed %{days}-day work month. Record payroll to lock amounts for each month."
       base_salary: "Base salary"
       attendance_pay: "Attendance pay"

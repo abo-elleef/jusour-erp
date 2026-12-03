@@ -190,4 +190,54 @@ RSpec.describe "Paying out recorded payroll", type: :request do
     expect(snapshot_for(mona).paid_out?).to be(false)
     expect(snapshot_for(mona).payout_due_cents(on: paid_on)).to eq(300_000)
   end
+
+  describe "salary vouchers" do
+    let!(:downtown) { create(:location, company: company, name: "Downtown") }
+
+    before do
+      mona.update!(all_locations: false)
+      mona.locations = [downtown]
+      pay_out
+    end
+
+    it "links each paid row to its voucher and offers printing them all" do
+      get admin_accounting_monthly_payroll_path(payroll_month: "2026-10")
+
+      doc = Nokogiri::HTML(response.body)
+      voucher = snapshot_for(mona).payout_voucher
+      expect(doc.at_css("a[href='#{admin_accounting_voucher_path(voucher)}']").text).to eq(voucher.number)
+      expect(response.body).to include(I18n.t("accounting.monthly_payroll.print_vouchers", count: 2))
+    end
+
+    it "prints every payout voucher of the month on its own page" do
+      get admin_accounting_monthly_payroll_vouchers_path(payroll_month: "2026-10")
+
+      expect(response).to have_http_status(:ok)
+      sheets = Nokogiri::HTML(response.body).css("[data-voucher-sheet]")
+      expect(sheets.size).to eq(2)
+      expect(sheets.map(&:text).join).to include(snapshot_for(mona).payout_voucher.number,
+                                                 snapshot_for(omar).payout_voucher.number)
+    end
+
+    it "respects the location filter" do
+      get admin_accounting_monthly_payroll_vouchers_path(payroll_month: "2026-10", location_id: downtown.id)
+
+      expect(response.body).to include(snapshot_for(mona).payout_voucher.number)
+      expect(response.body).not_to include(snapshot_for(omar).payout_voucher.number)
+    end
+
+    it "leaves out voided vouchers" do
+      snapshot_for(omar).payout_voucher.update_columns(voided_at: Time.current)
+
+      get admin_accounting_monthly_payroll_vouchers_path(payroll_month: "2026-10")
+
+      expect(Nokogiri::HTML(response.body).css("[data-voucher-sheet]").size).to eq(1)
+    end
+
+    it "says so when nothing was paid that month" do
+      get admin_accounting_monthly_payroll_vouchers_path(payroll_month: "2026-09")
+
+      expect(response.body).to include(I18n.t("accounting.monthly_payroll.vouchers_page.empty"))
+    end
+  end
 end
