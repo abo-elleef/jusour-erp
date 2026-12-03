@@ -59,6 +59,7 @@ RSpec.describe "Admin::Accounting::MonthlyPayroll", type: :request do
       expect(response.body).to include(I18n.t("accounting.monthly_payroll.review.card_title"))
       expect(response.body).to include(I18n.t("accounting.monthly_payroll.review.no_attendance"))
       expect(response.body).to include(">#{flagged.name}</a>", ">#{clean.name}</a>")
+      expect(response.body).to include(admin_user_path(flagged, tab: "statement"))
 
       get admin_accounting_monthly_payroll_path, params: { payroll_month: "2026-06", review: "1" }
       expect(response.body).to include(">#{flagged.name}</a>")

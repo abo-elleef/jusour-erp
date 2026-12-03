@@ -232,8 +232,12 @@
             <tr class="group hover:bg-gray-100">
               <td class="p-3 ps-4 w-12 min-w-12 max-w-12 text-gray-400 tabular-nums sticky start-0 z-[5] bg-white group-hover:bg-gray-100 <%= stripe %>"><%= table_row_number(index) %></td>
               <td class="p-3 font-medium w-48 min-w-48 sticky start-12 z-[5] bg-white group-hover:bg-gray-100 <%= sticky_edge %>">
-                <%= link_to row.user.name, admin_user_path(row.user, payroll_month: month_param),
-                      class: "font-semibold text-gray-900 hover:text-amber-700 transition-colors" %>
+                <%# To the employee's Statement of account. It defaults to the year so
+                    far; an older payroll month widens the start so the month is in it. %>
+                <%= link_to row.user.name,
+                      admin_user_path(row.user, tab: "statement",
+                                                start_date: (@payroll_month.beginning_of_month.iso8601 if @payroll_month < Date.current.beginning_of_year)),
+                      class: "font-semibold text-gray-900 underline decoration-gray-300 underline-offset-4 hover:text-amber-700 hover:decoration-amber-700 transition-colors" %>
                 <% if row.user.employment_end_on %>
                   <span class="block text-xs font-normal text-gray-500"><%= t("staff.payroll.left_on", date: l(row.user.employment_end_on)) %></span>
                 <% end %>
