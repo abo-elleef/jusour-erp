@@ -34,12 +34,18 @@ class MenuItem < ApplicationRecord
 
   monetize :base_price_cents
 
+  KITCHEN_DETAILS_MAX = 200
+
   before_validation :assign_code, on: :create
+  # Kitchen-facing contents ("1 beef sandwich + coleslaw + cola"): one tidy line,
+  # blank stored as nil so tickets print nothing for items staff know by heart.
+  normalizes :kitchen_details, with: ->(value) { value.to_s.squish.presence }
 
   validates :name, presence: true
   validates :base_price_cents, numericality: { greater_than_or_equal_to: 0 }
   validates :tax_category, presence: true, inclusion: { in: TAX_CATEGORIES }
   validates :code, presence: true, uniqueness: { scope: :company_id, case_sensitive: false }
+  validates :kitchen_details, length: { maximum: KITCHEN_DETAILS_MAX }
 
   # Next auto code for an item in `category`: "<CATEGORY_CODE>-NNN", where NNN is
   # the highest existing sequence for that prefix + 1. Custom codes that don't

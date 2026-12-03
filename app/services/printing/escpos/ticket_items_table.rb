@@ -33,6 +33,16 @@ module Printing
         wrap(parts.join(NOTE_SEPARATOR), limit)
       end
 
+      # The menu item's kitchen details wrapped to `limit`, prefixed "= " so it
+      # reads as "this is what the item is" rather than a "+ modifier". [] when blank
+      # (and for combo lines, which have no menu item).
+      def self.kitchen_details_lines(item, limit:)
+        text = item.menu_item&.kitchen_details.to_s.squish
+        return [] if text.empty?
+
+        wrap("= #{text}", limit)
+      end
+
       SEPARATOR_TOKENS = ["+", MODIFIER_SEPARATOR.strip, NOTE_SEPARATOR.strip].freeze
 
       # A separator always travels with the word after it, so a wrapped line starts
@@ -72,6 +82,12 @@ module Printing
           doc.row(first, item.quantity.to_s, padded: true, bold_value: true, bold_label: true, value_column: true,
                                               **name_style)
           rest.each { |line| doc.row(line, "", padded: true, bold_label: true, value_column: true, **name_style) }
+          # What an offer holds ("1 beef sandwich + coleslaw + cola"), straight under
+          # the name so the fancy name never leaves the kitchen guessing. Tickets only:
+          # the receipt builds its own lines from TicketItemsTable.detail_lines.
+          kitchen_details_lines(item).each do |line|
+            doc.modifier_text(line, columns: 2, padded: true, bold: true, pt: ArabicImageRenderer::ITEM_DETAIL_PT)
+          end
           detail_lines(item).each do |line|
             doc.modifier_text(line, columns: 2, padded: true, bold: true, pt: ArabicImageRenderer::ITEM_DETAIL_PT)
           end
@@ -85,6 +101,10 @@ module Printing
 
       def detail_lines(item)
         TicketItemsTable.detail_lines(item, limit: (line_width * DETAIL_CHARS_RATIO).floor)
+      end
+
+      def kitchen_details_lines(item)
+        TicketItemsTable.kitchen_details_lines(item, limit: (line_width * DETAIL_CHARS_RATIO).floor)
       end
     end
   end

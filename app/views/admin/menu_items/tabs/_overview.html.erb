@@ -31,6 +31,10 @@
         <dt class="<%= dt %>"><%= t("admin.menu_items.field_description") %></dt>
         <dd class="<%= dd %> whitespace-pre-line"><%= @menu_item.description.presence || "—" %></dd>
       </div>
+      <div class="sm:col-span-2">
+        <dt class="<%= dt %>"><%= t("admin.menu_items.field_kitchen_details") %></dt>
+        <dd class="<%= dd %>"><%= @menu_item.kitchen_details.presence || "—" %></dd>
+      </div>
     </dl>
   </section>
 
