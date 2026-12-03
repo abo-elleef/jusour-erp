@@ -12,15 +12,9 @@ module Admin
       load_staff_location_filter
 
       scope = policy_scope(User)
-      @q = apply_staff_location_filter(scope).ransack(params[:q])
+      @q = apply_staff_location_filter(scope).ransack(staff_index_query)
       @sort = parse_index_sort_param
       @sort_direction = parse_index_sort_direction_param
-      @total_count = scope.count
-      @owner_count = scope.where(role: "owner").count
-      @manager_count = scope.where(role: "manager").count
-      @accountant_count = scope.where(role: "accountant").count
-      @cashier_count = scope.where(role: "cashier").count
-      @kitchen_count = scope.where(role: "kitchen").count
       @role_options = Role.ordered.to_a
       @filtered = ransack_filtered? || @location_filter.present?
       @pagy, @users = pagy(:offset, @q.result.includes(:assigned_role).order(@sort => @sort_direction), limit: 25)
@@ -244,6 +238,13 @@ module Admin
 
     def parse_payroll_direction_param
       params[:payroll_direction].to_s == "asc" ? "asc" : PayrollAdjustment::DEFAULT_SORT_DIRECTION
+    end
+
+    # Active staff by default. Picking "All statuses" sends active_eq="", which
+    # keeps the key present and so shows everyone.
+    def staff_index_query
+      query = params[:q].present? ? params[:q].to_unsafe_h : {}
+      query.key?("active_eq") ? query : query.merge("active_eq" => true)
     end
 
     def ransack_filtered?
