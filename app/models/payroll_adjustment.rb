@@ -101,6 +101,23 @@ class PayrollAdjustment < ApplicationRecord
     kind.to_s == "bonus" ? BONUS_UNIT_TYPES : PENALTY_UNIT_TYPES
   end
 
+  # Day-based and overtime amounts come from the staff member's current rate;
+  # fixed amounts are whatever was typed. nil for fixed (nothing to derive).
+  def rate_based?
+    unit_type != "fixed"
+  end
+
+  def rate_based_amount_cents
+    return nil unless rate_based? && user
+
+    case unit_type
+    when "overtime"
+      (overtime_hours.to_f * user.hourly_rate_cents * OVERTIME_RATE).round
+    when "full_day", "half_day", "quarter_day"
+      compute_day_based_amount
+    end
+  end
+
   private
 
   def normalize_payroll_month
@@ -113,17 +130,13 @@ class PayrollAdjustment < ApplicationRecord
     self.happened_at ||= Date.current
   end
 
+  # The amount is stored so a finalized month keeps what was paid, but an open
+  # month must follow the current salary — Accounting::RecalculatePayrollAdjustments
+  # rewrites it when the salary or the company's payroll day base changes.
   def compute_amount
     return unless user
 
-    self.amount_cents = case unit_type
-                        when "overtime"
-                          (overtime_hours.to_f * user.hourly_rate_cents * OVERTIME_RATE).round
-                        when "full_day", "half_day", "quarter_day"
-                          compute_day_based_amount
-                        else
-                          amount_cents
-                        end
+    self.amount_cents = rate_based_amount_cents || amount_cents
   end
 
   def compute_day_based_amount
