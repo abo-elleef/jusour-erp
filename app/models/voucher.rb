@@ -40,6 +40,8 @@ class Voucher < ApplicationRecord
   # record it settled changed.
   belongs_to :replaced_by, class_name: "Voucher", optional: true
   has_one :replaces, class_name: "Voucher", foreign_key: :replaced_by_id, dependent: :nullify
+  has_one :payroll_payout_snapshot, class_name: "PayrollSnapshot", foreign_key: :payout_voucher_id,
+                                    inverse_of: :payout_voucher, dependent: nil
 
   has_many :payment_allocations, as: :payment, dependent: :destroy
 
@@ -119,6 +121,15 @@ class Voucher < ApplicationRecord
   # alone would put the cash back while the order stays cancelled.
   def order_refund?
     payment_allocations.any? { |allocation| allocation.settles_type == "Order" }
+  end
+
+  # A month's salary payout (PayrollSnapshot#payout_voucher). It follows the
+  # payroll month and is never voided on its own: that would put the cash
+  # back in the treasury on paper while the employee keeps it, and leave the
+  # month marked paid by a voided voucher. Undo the month on the payroll page
+  # instead, which voids it with the month.
+  def payroll_payout?
+    payroll_payout_snapshot.present?
   end
 
   # Raised by a drawer close: the shortage voucher, or the voucher settling a

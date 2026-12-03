@@ -7461,6 +7461,8 @@ ar:
       signature_payer: "المستلم منه"
       signature_recipient: "المستلم"
       void_confirm: "إلغاء %{number}؟ سيعود المبلغ إلى الخزينة ويُحذف القيد."
+      payroll_payout_note: "هذا السند صرف راتب %{employee} عن %{month}. لا يمكن إلغاؤه وحده؛ لتصحيحه تراجع عن تسجيل الشهر من صفحة الرواتب."
+      payroll_payout_link: "فتح رواتب %{month}"
       actions:
         print: "طباعة"
         void: "إلغاء"

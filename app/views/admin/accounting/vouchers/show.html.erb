@@ -39,6 +39,19 @@
     </div>
   </div>
 
+  <% payout_snapshot = @voucher.payroll_payout_snapshot %>
+  <% if payout_snapshot && !@voucher.voided? %>
+    <% payout_month = l(payout_snapshot.payroll_month, format: "%B %Y") %>
+    <div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 mb-6 print:hidden">
+      <p class="text-sm text-amber-900">
+        <%= t("accounting.vouchers.payroll_payout_note", employee: payout_snapshot.user.name, month: payout_month) %>
+      </p>
+      <%= link_to t("accounting.vouchers.payroll_payout_link", month: payout_month),
+            admin_accounting_monthly_payroll_path(payroll_month: payout_snapshot.payroll_month.strftime("%Y-%m")),
+            class: "inline-block mt-2 text-sm font-medium text-amber-900 underline" %>
+    </div>
+  <% end %>
+
   <% if @voucher.voided? %>
     <div class="rounded-2xl border border-gray-300 bg-gray-50 p-5 mb-6 print:border-gray-400">
       <p class="text-sm font-bold text-gray-800"><%= t("accounting.vouchers.voided_banner") %></p>
