@@ -7751,6 +7751,15 @@ ar:
     monthly_payroll:
       title: "الرواتب الشهرية"
       export_csv: "تصدير CSV"
+      print_vouchers: "طباعة سندات الرواتب (%{count})"
+      print_vouchers_hint: "كل سندات صرف الرواتب لهذا الشهر، كل سند في صفحة"
+      voucher_link_title: "سند صرف الراتب"
+      vouchers_page:
+        title: "سندات الرواتب — %{month}"
+        summary: "عدد السندات: %{count} · الإجمالي: %{amount}"
+        empty: "لم يُصرف أي راتب لهذا الشهر بعد."
+        back: "العودة إلى الرواتب"
+        print: "طباعة الكل"
       hint: "الرواتب مبنية على %{days} يوم عمل ثابت. سجّل الراتب لحفظ المبالغ لكل شهر."
       base_salary: "الراتب الأساسي"
       attendance_pay: "أجر الحضور"

@@ -1,0 +1,48 @@
+<%# locals: voucher: %>
+<%# The printed voucher: the single show page and batch prints (e.g. a payroll
+    month's salary vouchers) share it so they always look the same. %>
+<% receipt = voucher.receipt? %>
+<section class="rounded-2xl border border-gray-200 bg-white p-8 mb-6 print:border-0 print:p-0">
+  <div class="text-center border-b border-gray-200 pb-5 mb-6">
+    <p class="text-lg font-bold text-gray-900"><%= Current.company.name %></p>
+    <p class="text-xl font-black text-gray-900 mt-2">
+      <%= t("accounting.vouchers.directions.#{voucher.direction}") %>
+    </p>
+    <p class="font-mono text-sm text-gray-500 mt-1"><%= voucher.number %></p>
+  </div>
+
+  <dl class="space-y-4 text-sm">
+    <div class="flex justify-between gap-4">
+      <dt class="text-gray-500"><%= t("accounting.shared.day") %></dt>
+      <dd class="font-semibold text-gray-900 tabular-nums"><%= l(voucher.voucher_date, format: :long) %></dd>
+    </div>
+    <div class="flex justify-between gap-4">
+      <dt class="text-gray-500"><%= receipt ? t("accounting.vouchers.received_from") : t("accounting.vouchers.paid_to") %></dt>
+      <dd class="font-semibold text-gray-900"><%= voucher_party_label(voucher) || "—" %></dd>
+    </div>
+    <div class="flex justify-between gap-4">
+      <dt class="text-gray-500"><%= receipt ? t("accounting.vouchers.into_treasury") : t("accounting.vouchers.from_treasury") %></dt>
+      <dd class="font-semibold text-gray-900"><%= voucher.treasury&.name %></dd>
+    </div>
+    <div class="flex justify-between gap-4 border-t border-gray-200 pt-4">
+      <dt class="text-gray-900 font-semibold"><%= t("accounting.shared.amount") %></dt>
+      <%# A printed document leaves no column header to name the currency. %>
+      <dd class="text-2xl font-black tabular-nums <%= receipt ? "text-emerald-700" : "text-rose-700" %>">
+        <%= format_money(voucher.amount_cents) %>
+      </dd>
+    </div>
+    <% if voucher.notes.present? %>
+      <div class="border-t border-gray-200 pt-4">
+        <dt class="text-gray-500 mb-1"><%= t("accounting.vouchers.notes") %></dt>
+        <dd class="text-gray-800"><%= voucher.notes %></dd>
+      </div>
+    <% end %>
+  </dl>
+
+  <div class="grid grid-cols-2 gap-8 mt-12 pt-6 text-xs text-gray-500">
+    <div class="border-t border-gray-400 pt-2 text-center"><%= t("accounting.vouchers.signature_issuer") %></div>
+    <div class="border-t border-gray-400 pt-2 text-center">
+      <%= receipt ? t("accounting.vouchers.signature_payer") : t("accounting.vouchers.signature_recipient") %>
+    </div>
+  </div>
+</section>

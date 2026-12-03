@@ -465,6 +465,7 @@ Rails.application.routes.draw do
       post "monthly_payroll/finalize_all", to: "monthly_payroll#finalize_all", as: :monthly_payroll_finalize_all
       post "monthly_payroll/pay_out", to: "monthly_payroll#pay_out", as: :monthly_payroll_pay_out
       get "monthly_payroll/export", to: "monthly_payroll#export", as: :monthly_payroll_export
+      get "monthly_payroll/vouchers", to: "monthly_payroll#vouchers", as: :monthly_payroll_vouchers
       resources :staff_payments_reports, only: [:index]
       resources :staff_debts_reports, only: [:index]
       resources :shortage_moves_reports, only: [:index]

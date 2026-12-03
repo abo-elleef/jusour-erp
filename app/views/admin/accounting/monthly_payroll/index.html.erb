@@ -8,14 +8,27 @@
       <h1 class="text-2xl font-bold tracking-tight text-gray-900"><%= t("accounting.monthly_payroll.title") %></h1>
       <p class="text-sm text-gray-600 mt-1"><%= t("accounting.monthly_payroll.hint", days: Current.company.payroll_days_base) %></p>
     </div>
-    <%= link_to t("accounting.monthly_payroll.export_csv"),
-          admin_accounting_monthly_payroll_export_path(
-            payroll_month: @payroll_month.strftime("%Y-%m"),
-            sort: @sort,
-            direction: @sort_direction,
-            location_id: @location_filter.presence
-          ),
-          class: "shrink-0 text-sm font-semibold border border-gray-200 px-4 py-2 rounded-xl hover:bg-gray-50" %>
+    <div class="flex flex-wrap items-center gap-2 shrink-0">
+      <% if @printable_voucher_count.positive? && policy(Voucher).index? %>
+        <%= link_to t("accounting.monthly_payroll.print_vouchers", count: @printable_voucher_count),
+              admin_accounting_monthly_payroll_vouchers_path(
+                payroll_month: @payroll_month.strftime("%Y-%m"),
+                sort: @sort,
+                direction: @sort_direction,
+                location_id: @location_filter.presence
+              ),
+              title: t("accounting.monthly_payroll.print_vouchers_hint"),
+              class: "text-sm font-semibold border border-gray-200 px-4 py-2 rounded-xl hover:bg-gray-50" %>
+      <% end %>
+      <%= link_to t("accounting.monthly_payroll.export_csv"),
+            admin_accounting_monthly_payroll_export_path(
+              payroll_month: @payroll_month.strftime("%Y-%m"),
+              sort: @sort,
+              direction: @sort_direction,
+              location_id: @location_filter.presence
+            ),
+            class: "text-sm font-semibold border border-gray-200 px-4 py-2 rounded-xl hover:bg-gray-50" %>
+    </div>
   </div>
 
   <%# 2. Which month and location %>
@@ -279,6 +292,11 @@
                         title="<%= t("staff.payroll.recorded_on", date: l(row.snapshot.finalized_at.to_date, format: :long), name: row.snapshot.finalized_by.name) %>"><%= t("accounting.monthly_payroll.status_recorded") %></span>
                   <% if @awaiting_payout_rows.include?(row) %>
                     <div class="text-[11px] font-semibold text-amber-700 mt-1 whitespace-nowrap"><%= t("staff.payroll.awaiting_payout") %></div>
+                  <% end %>
+                  <% if (payout_voucher = @payout_vouchers[row.snapshot.payout_voucher_id]) %>
+                    <div class="text-[11px] mt-1 whitespace-nowrap" title="<%= t("accounting.monthly_payroll.voucher_link_title") %>">
+                      <%= voucher_number_link(payout_voucher, extra_class: payout_voucher.voided? ? "line-through opacity-60" : nil) %>
+                    </div>
                   <% end %>
                 <% else %>
                   <span class="text-xs font-semibold uppercase px-2.5 py-1 rounded-full bg-amber-100 text-amber-800"><%= t("accounting.monthly_payroll.status_draft") %></span>

@@ -1,0 +1,40 @@
+<% month_label = l(@payroll_month, format: "%B %Y") %>
+<% content_for :title, t("accounting.monthly_payroll.vouchers_page.title", month: month_label) %>
+
+<div class="max-w-3xl print:max-w-none">
+  <div class="flex flex-wrap justify-between items-start gap-4 mb-6 print:hidden">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight text-gray-900">
+        <%= t("accounting.monthly_payroll.vouchers_page.title", month: month_label) %>
+      </h1>
+      <p class="text-sm text-gray-600 mt-1">
+        <%= t("accounting.monthly_payroll.vouchers_page.summary",
+              count: @vouchers.size, amount: format_amount(@total_cents)) %>
+      </p>
+    </div>
+    <div class="flex items-center gap-2">
+      <% if @vouchers.any? %>
+        <button type="button" onclick="window.print()"
+                class="inline-flex items-center gap-1.5 text-sm font-semibold text-white bg-gray-900 hover:bg-gray-800 px-4 py-2 rounded-xl cursor-pointer">
+          <%= t("accounting.monthly_payroll.vouchers_page.print") %>
+        </button>
+      <% end %>
+      <%= link_to t("accounting.monthly_payroll.vouchers_page.back"),
+            admin_accounting_monthly_payroll_path(payroll_month: @payroll_month.strftime("%Y-%m"),
+                                                  location_id: @location_filter.presence,
+                                                  sort: @sort, direction: @sort_direction),
+            class: "text-sm text-gray-500 hover:text-gray-800 border border-gray-200 px-4 py-2 rounded-xl hover:bg-gray-50" %>
+    </div>
+  </div>
+
+  <% if @vouchers.empty? %>
+    <p class="rounded-2xl border border-gray-200 bg-gray-50 p-6 text-sm text-gray-600"><%= t("accounting.monthly_payroll.vouchers_page.empty") %></p>
+  <% else %>
+    <% @vouchers.each do |voucher| %>
+      <%# One voucher per printed page; no blank page after the last. %>
+      <div class="print:break-after-page print:last:break-after-auto" data-voucher-sheet>
+        <%= render "admin/accounting/vouchers/document", voucher: voucher %>
+      </div>
+    <% end %>
+  <% end %>
+</div>

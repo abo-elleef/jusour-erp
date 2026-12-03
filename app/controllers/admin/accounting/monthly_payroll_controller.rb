@@ -30,6 +30,8 @@ module Admin
         @awaiting_payout_rows = @rows.select { |r| r.finalized && !r.snapshot.paid_out? && r.payout_cents.positive? }
         @treasuries = Treasury.active.payable.visible_to(current_user).ordered
         @default_treasury = Treasury.default_treasury
+        @payout_vouchers = payout_vouchers_for(@rows)
+        @printable_voucher_count = @payout_vouchers.values.count { |v| !v.voided? }
 
         respond_to do |format|
           format.html
@@ -128,7 +130,29 @@ module Admin
         send_excel_csv generate_csv, filename: export_filename
       end
 
+      # Every salary payout voucher of the month (location filter applied), in
+      # the table's order, one per printed sheet.
+      def vouchers
+        authorize Voucher, :index?
+        @payroll_month = parse_payroll_month
+        load_staff_location_filter
+        @sort = parse_index_sort_param
+        @sort_direction = parse_index_sort_direction_param
+        rows = sorted_payroll_rows
+        by_id = payout_vouchers_for(rows)
+        @vouchers = rows.filter_map { |r| by_id[r.snapshot&.payout_voucher_id] }.reject(&:voided?)
+        @total_cents = @vouchers.sum(&:amount_cents)
+      end
+
       private
+
+      # { voucher_id => Voucher } for the rows' payout vouchers, voided included.
+      def payout_vouchers_for(rows)
+        ids = rows.filter_map { |r| r.snapshot&.payout_voucher_id }
+        return {} if ids.empty?
+
+        Voucher.where(id: ids).includes(:treasury).index_by(&:id)
+      end
 
       def red_flagged?(row)
         @review_flags.fetch(row.user.id, []).any?(&:red?)
