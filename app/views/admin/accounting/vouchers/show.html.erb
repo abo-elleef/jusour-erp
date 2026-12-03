@@ -8,7 +8,7 @@
   <div class="flex flex-wrap justify-between items-start gap-4 mb-6 print:hidden">
     <div>
       <div class="flex items-center gap-3 mb-1">
-        <h1 class="text-2xl font-bold tracking-tight text-gray-900 font-mono"><%= @voucher.number %></h1>
+        <h1 class="text-2xl font-bold tracking-tight text-gray-900"><span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[t("accounting.vouchers.title"), admin_accounting_vouchers_path]] %></span><span class="font-mono"><%= @voucher.number %></span></h1>
         <span class="text-xs px-2.5 py-1 rounded-full font-semibold <%= receipt ? "bg-emerald-100 text-emerald-700 border border-emerald-200" : "bg-rose-100 text-rose-700 border border-rose-200" %>">
           <%= t("accounting.vouchers.directions.#{@voucher.direction}") %>
         </span>
@@ -34,8 +34,6 @@
               form: { data: { turbo_confirm: t("accounting.vouchers.void_confirm", number: @voucher.number) } },
               class: "text-sm font-medium text-red-700 border border-red-200 bg-white hover:bg-red-50 px-4 py-2 rounded-xl cursor-pointer" %>
       <% end %>
-      <%= link_to t("actions.back"), admin_accounting_vouchers_path,
-            class: "text-sm text-gray-500 hover:text-gray-800 border border-gray-200 px-4 py-2 rounded-xl hover:bg-gray-50" %>
     </div>
   </div>
 

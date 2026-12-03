@@ -1,4 +1,4 @@
 <div class="max-w-3xl">
-  <h1 class="text-2xl font-bold mb-4"><%= t("accounting.incomes.edit") %></h1>
+  <h1 class="text-2xl font-bold mb-4"><span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[t("accounting.incomes.title"), admin_accounting_incomes_path], [@income.description_was.presence || @income.description, admin_accounting_income_path(@income)]] %></span><%= t("accounting.incomes.edit") %></h1>
   <%= render "form", income: @income %>
 </div>
