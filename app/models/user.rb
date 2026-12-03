@@ -221,10 +221,11 @@ class User < ApplicationRecord
     end
   end
 
-  # Everyone except owners is paid from daily attendance. Owners keep a fixed
-  # monthly salary even if attendance is logged for them.
+  # Per-employee: on = base pay comes from daily attendance; off = fixed
+  # monthly salary (attendance may still be logged but does not change pay).
+  # On by default for everyone; independent of role.
   def attendance_paid?
-    !owner?
+    attendance_paid
   end
 
   # Effective permission keys for this user — the assigned role's, or (during

@@ -40,13 +40,23 @@
 
         <div>
           <%= f.label :monthly_salary_pounds, t("staff.payroll.monthly_salary"), class: label_class %>
-          <%= f.number_field :monthly_salary_pounds, min: 0, step: "0.01", class: input_class %>
+          <%= f.text_field :monthly_salary_pounds, inputmode: "decimal", autocomplete: "off",
+                data: { controller: "arabic-numerals", action: "input->arabic-numerals#normalize" },
+                class: input_class %>
           <p class="text-xs text-gray-500 mt-1.5"><%= t("staff.payroll.salary_hint", days: Current.company.payroll_days_base) %></p>
           <% if user.monthly_salary_cents.to_i.positive? %>
             <p class="text-xs text-gray-600 mt-2">
               <%= t("staff.payroll.hourly_rate_auto", rate: format_money(user.hourly_rate_cents), hours: User::WORK_HOURS_PER_MONTH) %>
             </p>
           <% end %>
+        </div>
+
+        <div>
+          <label class="inline-flex items-center gap-2 text-sm text-gray-700">
+            <%= f.check_box :attendance_paid, class: "rounded border-gray-300 text-amber-600 focus:ring-amber-500/40" %>
+            <%= t("staff.payroll.attendance_paid") %>
+          </label>
+          <p class="text-xs text-gray-500 mt-1.5"><%= t("staff.payroll.attendance_paid_hint") %></p>
         </div>
 
         <div>
@@ -104,6 +114,7 @@
           <div>
             <p class="<%= label_class %>"><%= t("staff.payroll.monthly_salary") %></p>
             <p class="text-sm text-gray-700 font-medium"><%= format_money(user.monthly_salary_cents) %></p>
+            <p class="text-xs text-gray-500 mt-1"><%= t(user.attendance_paid? ? "staff.payroll.attendance_paid" : "staff.payroll.fixed_salary") %></p>
           </div>
         <% end %>
       <% end %>

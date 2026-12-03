@@ -47,8 +47,9 @@ RSpec.describe Accounting::MonthlyPayrollService do
       expect(result.net_pay_cents).to eq(50_000)
     end
 
-    it "ignores attendance for owners (keeps full salary)" do
-      salaried_owner = create(:user, :owner, company: company, monthly_salary_cents: 300_000)
+    it "ignores attendance for an owner set to a fixed salary" do
+      salaried_owner = create(:user, :owner, company: company, monthly_salary_cents: 300_000,
+                                         attendance_paid: false)
       5.times do |i|
         StaffAttendance.create!(company: company, user: salaried_owner, recorded_by: owner,
                                 attendance_status: present_status, date: payroll_month + i.days)
@@ -56,6 +57,17 @@ RSpec.describe Accounting::MonthlyPayrollService do
       result = described_class.new(salaried_owner, payroll_month).call
       expect(result.attendance_recorded).to be(false)
       expect(result.net_pay_cents).to eq(300_000)
+    end
+
+    it "keeps the full salary for non-owner staff paid a fixed salary" do
+      staff.update!(attendance_paid: false)
+      5.times do |i|
+        StaffAttendance.create!(company: company, user: staff, recorded_by: owner,
+                                attendance_status: present_status, date: payroll_month + i.days)
+      end
+      result = described_class.new(staff, payroll_month).call
+      expect(result.attendance_recorded).to be(false)
+      expect(result.attendance_pay_cents).to eq(300_000)
     end
   end
 

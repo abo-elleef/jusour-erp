@@ -157,6 +157,18 @@ RSpec.describe "Admin::Users", type: :request do
         expect(response).to redirect_to(admin_user_path(staff))
         expect(staff.reload).to have_attributes(name: "After Edit", monthly_salary_cents: 300_000)
       end
+
+      it "saves the paid-by-attendance setting" do
+        staff = create(:user, company: company)
+        expect(staff.attendance_paid?).to be(true)
+
+        get edit_admin_user_path(staff)
+        expect(response.body).to include(I18n.t("staff.payroll.attendance_paid"))
+
+        patch admin_user_path(staff), params: { user: { attendance_paid: "0" } }
+
+        expect(staff.reload.attendance_paid?).to be(false)
+      end
     end
 
     describe "GET /admin/users/:id payroll month default" do
