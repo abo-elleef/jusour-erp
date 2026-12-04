@@ -12,7 +12,7 @@ RSpec.describe "Admin menu item kitchen details", type: :request do
   before { sign_in owner }
 
   it "shows the field with a copy-from-description button" do
-    get edit_admin_menu_item_path(offer)
+    get admin_menu_item_path(offer), headers: { "Turbo-Frame" => Admin::MenuItemsController::TAB_FRAME }
     doc = Nokogiri::HTML(response.body)
 
     expect(doc.at_css("input[name='menu_item[kitchen_details]'][data-copy-field-target='destination']")).to be_present

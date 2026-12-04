@@ -4,7 +4,7 @@
 <div class="max-w-3xl">
   <% content_for :title, @row&.label || t("menu.recipe_matrix.heading") %>
   <h1 class="text-2xl font-bold tracking-tight text-gray-900">
-        <%= render "admin/title_crumbs", crumbs: [[t("admin.menu_nav.menu_items"), admin_menu_items_path], [@menu_item.name, admin_menu_item_path(@menu_item)], [t("menu.recipe_matrix.heading"), edit_admin_menu_item_path(@menu_item, at: "recipe-matrix")]] %><%= @row&.label || t("menu.recipe_matrix.heading") %></h1>
+        <%= render "admin/title_crumbs", crumbs: [[t("admin.menu_nav.menu_items"), admin_menu_items_path], [@menu_item.name, admin_menu_item_path(@menu_item)], [t("menu.recipe_matrix.heading"), admin_menu_item_path(@menu_item, tab: "recipe", at: "recipe-matrix")]] %><%= @row&.label || t("menu.recipe_matrix.heading") %></h1>
   <p class="text-gray-600 text-sm mt-1 mb-6"><%= t("menu.recipe_matrix.edit_hint", item: @menu_item.name) %></p>
 
   <%= turbo_frame_tag "combination_lines" do %>

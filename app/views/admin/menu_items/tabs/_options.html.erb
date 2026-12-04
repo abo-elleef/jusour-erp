@@ -1,0 +1,55 @@
+<%# The option groups the cashier picks from. Saved inside the tab frame, so
+    the page keeps its scroll; Recipe sets which of them change the recipe. %>
+<% if @can_edit %>
+  <%= form_with model: [:admin, @menu_item], class: "space-y-4 max-w-3xl" do |f| %>
+    <%= hidden_field_tag :section, "options" %>
+    <% if @menu_item.errors.any? %>
+      <div class="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
+        <%= @menu_item.errors.full_messages.to_sentence %>
+      </div>
+    <% end %>
+    <p class="text-sm text-gray-600"><%= t("admin.menu_items.show.options_hint") %></p>
+    <%= render "admin/menu_items/modifier_groups_fields" %>
+    <% if @all_modifier_groups.any? %>
+      <div class="flex flex-wrap items-center gap-3">
+        <%= f.submit t("actions.save_changes"),
+              class: "bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-6 py-2.5 rounded-xl shadow-sm transition-colors" %>
+      </div>
+    <% end %>
+  <% end %>
+<% else %>
+  <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
+    <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80">
+      <h2 class="text-sm font-semibold text-gray-900"><%= t("admin.menu_items.show.option_groups") %></h2>
+    </div>
+    <% if @attachments.any? %>
+      <ul class="divide-y divide-gray-100">
+        <% @attachments.each do |attachment| %>
+          <% group = attachment.modifier_group %>
+          <li class="px-5 py-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <%= link_to group.name, admin_modifier_group_path(group),
+                    class: "font-semibold text-amber-700 hover:text-amber-800", data: { turbo_frame: "_top" } %>
+              <% if group.required %>
+                <span class="text-xs font-semibold px-2 py-0.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200"><%= t("menu.modifier_groups.required") %></span>
+              <% end %>
+              <% if group.multi_select %>
+                <span class="text-xs font-semibold px-2 py-0.5 rounded-lg bg-gray-100 text-gray-700 border border-gray-200"><%= t("menu.modifier_groups.multi_select") %></span>
+              <% end %>
+            </div>
+            <p class="text-sm text-gray-600 mt-1">
+              <%= safe_join(group.modifiers.map { |m|
+                    next m.name if m.price_adjustment_cents.zero?
+
+                    # The price stays left-to-right so the plus sign reads first in Arabic too.
+                    safe_join([m.name, " (", tag.bdi("+#{format_amount(m.price_adjustment_cents)}", dir: "ltr"), ")"])
+                  }, " · ") %>
+            </p>
+          </li>
+        <% end %>
+      </ul>
+    <% else %>
+      <p class="px-5 py-6 text-sm text-gray-500"><%= t("admin.menu_items.show.no_option_groups") %></p>
+    <% end %>
+  </section>
+<% end %>

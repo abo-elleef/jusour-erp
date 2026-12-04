@@ -1,0 +1,4 @@
+<%= render "admin/menu_items/tab_nav", menu_item: @menu_item, tabs: @tabs, active_tab: @tab %>
+<div class="mt-6">
+  <%= render "admin/menu_items/tabs/#{@tab}" %>
+</div>

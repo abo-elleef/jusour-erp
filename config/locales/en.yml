@@ -5293,7 +5293,8 @@ en:
         loading: "Loading…"
         tabs:
           label: "Menu item sections"
-          overview: "Overview"
+          overview: "Details"
+          options: "Options"
           recipe: "Recipe"
           sales: "Sales"
           history: "History"
@@ -5307,7 +5308,10 @@ en:
         no_branches: "Not set up for any branch."
         option_groups: "Option groups"
         no_option_groups: "No option groups."
-        edit_recipe: "Edit recipe"
+        recipe_summary: "Cost %{cost} · Price %{price} · Food cost %{pct}"
+        recipe_quantity_for: "Quantity of %{ingredient}"
+        recipe_remove_confirm: "Remove %{ingredient} from the recipe?"
+        options_hint: "The option groups the cashier picks from for this item. Which of them change the recipe is set on the Recipe tab."
         option_effects:
           split:
             one: "Split · %{count} piece"
@@ -8407,6 +8411,7 @@ en:
       cannot_attach_image: "Cannot attach a photo to a voided invoice."
     recipe:
       added: "Recipe line added."
+      updated: "Recipe line updated."
       removed: "Recipe line removed."
     manufacturing_template:
       created: "Manufacturing template created."

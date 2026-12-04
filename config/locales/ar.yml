@@ -5425,7 +5425,8 @@ ar:
         loading: "جارٍ التحميل…"
         tabs:
           label: "أقسام الصنف"
-          overview: "نظرة عامة"
+          overview: "البيانات"
+          options: "الاختيارات"
           recipe: "الوصفة"
           sales: "المبيعات"
           history: "السجل"
@@ -5439,7 +5440,10 @@ ar:
         no_branches: "غير مضبوط لأي فرع."
         option_groups: "مجموعات المعدّلات"
         no_option_groups: "لا توجد مجموعات معدّلات."
-        edit_recipe: "تعديل الوصفة"
+        recipe_summary: "التكلفة %{cost} · السعر %{price} · نسبة تكلفة المكونات %{pct}"
+        recipe_quantity_for: "كمية %{ingredient}"
+        recipe_remove_confirm: "حذف %{ingredient} من الوصفة؟"
+        options_hint: "مجموعات المعدّلات التي يختار منها الكاشير لهذا الصنف. أيّها يغيّر الوصفة يُضبط من تبويب الوصفة."
         option_effects:
           split:
             zero: "توزيع · %{count} قطعة"
@@ -8593,6 +8597,7 @@ ar:
       cannot_attach_image: "لا يمكن إرفاق صورة لفاتورة ملغاة."
     recipe:
       added: "تمت إضافة سطر الوصفة."
+      updated: "تم تعديل سطر الوصفة."
       removed: "تم حذف سطر الوصفة."
     manufacturing_template:
       created: "تم إنشاء قالب التصنيع."

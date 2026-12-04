@@ -67,7 +67,7 @@ module Admin
       end
 
       def matrix_path
-        edit_admin_menu_item_path(@menu_item, at: "recipe-matrix")
+        admin_menu_item_path(@menu_item, tab: "recipe", at: "recipe-matrix")
       end
     end
   end

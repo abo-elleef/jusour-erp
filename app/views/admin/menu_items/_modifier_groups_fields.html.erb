@@ -1,0 +1,61 @@
+<%# The option groups the cashier picks from for this item, ticked; shared
+  by the new-item form and the show page's Options tab. %>
+<section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
+  <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80 flex flex-wrap justify-between items-center gap-2">
+    <div>
+      <h2 class="text-sm font-semibold text-gray-900"><%= t("menu.menu_items.assign_modifier_groups") %></h2>
+      <p class="text-xs text-gray-500 mt-0.5"><%= t("menu.menu_items.assign_modifier_groups_hint") %></p>
+    </div>
+    <%= link_to t("menu.modifier_groups.manage_link"), admin_modifier_groups_path,
+          class: "text-sm font-semibold text-amber-700 hover:bg-amber-50 px-3 py-1.5 rounded-xl transition-colors",
+          data: { turbo_frame: "_top" } %>
+  </div>
+  <div class="p-5">
+    <% if @all_modifier_groups.any? %>
+      <div class="space-y-2">
+        <% @all_modifier_groups.each do |group| %>
+          <label class="flex items-start gap-3 rounded-xl border border-gray-200 bg-gray-50/50 px-4 py-3 cursor-pointer hover:bg-gray-50 transition-colors">
+            <%= check_box_tag "menu_item[modifier_group_ids][]",
+                  group.id,
+                  @assigned_modifier_group_ids.include?(group.id),
+                  class: "mt-1 rounded border-gray-300 text-amber-600 focus:ring-amber-500/40" %>
+            <span class="min-w-0 flex-1">
+              <span class="block text-sm font-semibold text-gray-900"><%= group.name %></span>
+              <span class="block text-xs text-gray-500 mt-0.5">
+                <%= t("menu.modifier_groups.modifier_count", count: group.modifiers.size) %>
+                <% badges = [] %>
+                <% badges << t("menu.modifier_groups.required") if group.required? %>
+                <% badges << t("menu.modifier_groups.multi_select") if group.multi_select? %>
+                <% badges << t("menu.modifier_groups.split") if group.split? %>
+                <% if badges.any? %> · <%= badges.join(" · ") %><% end %>
+              </span>
+              <% if group.split? %>
+                <%# How many of this item's pieces the cashier spreads across
+                    the group's options (a 12-piece meal: 12). %>
+                <span class="mt-2 flex items-center gap-2">
+                  <span class="text-xs font-semibold text-gray-600"><%= t("menu.modifier_groups.split_count_label") %></span>
+                  <%# The shared input class is full width; the box keeps it short. %>
+                  <span class="w-24 shrink-0">
+                  <%= text_field_tag "menu_item[split_counts][#{group.id}]", @split_counts[group.id],
+                        id: "split_count_#{group.id}", inputmode: "numeric", autocomplete: "off",
+                        aria: { label: t("menu.modifier_groups.split_count_aria", group: group.name) },
+                        class: "#{pos_input_class} tabular-nums",
+                        data: { controller: "arabic-numerals", action: "input->arabic-numerals#normalize" } %>
+                  </span>
+                </span>
+              <% end %>
+            </span>
+          </label>
+        <% end %>
+      </div>
+      <%= hidden_field_tag "menu_item[modifier_group_ids][]", "" %>
+    <% else %>
+      <p class="text-sm text-gray-500 text-center py-4">
+        <%= t("menu.menu_items.no_modifier_groups") %>
+        <%= link_to t("menu.modifier_groups.new_button"), new_admin_modifier_group_path,
+              class: "font-semibold text-amber-700 hover:text-amber-800", data: { turbo_frame: "_top" } %>.
+      </p>
+    <% end %>
+  </div>
+</section>
+

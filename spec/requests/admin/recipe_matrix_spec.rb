@@ -32,12 +32,13 @@ RSpec.describe "Admin recipe matrix", type: :request do
   end
 
   def matrix_rows
-    get edit_admin_menu_item_path(sandwich)
+    get admin_menu_item_path(sandwich, tab: "recipe"), headers: { "Turbo-Frame" => Admin::MenuItemsController::TAB_FRAME }
     Nokogiri::HTML(response.body).css("#recipe-matrix table.min-w-full > tbody > tr").map { |tr| tr.text.squish }
   end
 
   it "ticks the groups that change the recipe and lists every combination" do
     patch recipe_matrix_admin_menu_item_path(sandwich), params: { group_ids: [size.id, spice.id] }
+    expect(response).to redirect_to(admin_menu_item_path(sandwich, tab: "recipe"))
     expect(sandwich.menu_item_modifier_groups.where(recipe_matrix: true).map(&:modifier_group)).to contain_exactly(size, spice)
 
     rows = matrix_rows
@@ -56,7 +57,7 @@ RSpec.describe "Admin recipe matrix", type: :request do
     double.update!(price_adjustment_cents: 3_000)
     MenuItemModifierGroup.find_by!(menu_item: sandwich, modifier_group: size).update!(recipe_matrix: true)
 
-    get edit_admin_menu_item_path(sandwich)
+    get admin_menu_item_path(sandwich, tab: "recipe"), headers: { "Turbo-Frame" => Admin::MenuItemsController::TAB_FRAME }
     rows = Nokogiri::HTML(response.body).css("#recipe-matrix table.min-w-full > tbody > tr")
     figures = rows.to_h do |tr|
       [tr.at_css("td").text.strip, [tr.at_css("[data-matrix-price]").text.strip, tr.at_css("[data-matrix-food-cost-pct]").text.strip]]

@@ -35,7 +35,7 @@ RSpec.describe "Recipe ingredient picker grouping", type: :request do
   end
 
   it "groups the menu item recipe picker by category" do
-    get edit_admin_menu_item_path(sandwich)
+    get admin_menu_item_path(sandwich, tab: "recipe"), headers: { "Turbo-Frame" => Admin::MenuItemsController::TAB_FRAME }
     expect_grouped_options
   end
 
@@ -70,11 +70,6 @@ RSpec.describe "Recipe ingredient picker grouping", type: :request do
       Nokogiri::HTML(response.body).css(selector).map do |node|
         node.key?("data-recipe-category") ? "## #{node.text.strip}" : node.at_css("a").text.strip
       end
-    end
-
-    it "lists them under their category on the edit page" do
-      get edit_admin_menu_item_path(sandwich)
-      expect(grouped_lines("section ul.divide-y > li")).to eq(["## Veg", "Onion", "Tomato", "## Meat", "Beef"])
     end
 
     it "lists them under their category on the recipe tab" do
