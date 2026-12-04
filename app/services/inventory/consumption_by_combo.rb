@@ -19,6 +19,17 @@ module Inventory
       end
     end
 
+    # { menu_item_id => { ingredient => cents } } — where each item's recipe cost
+    # comes from. Rounded per line rather than per unit, so a total can be a
+    # few piasters off cost_cents_by_menu_item: read it for shares, not totals.
+    def cost_cents_by_menu_item_and_ingredient
+      combos.each_with_object(Hash.new { |h, k| h[k] = Hash.new(0) }) do |(menu_item_id, modifier_ids, units), totals|
+        lines_for(menu_item_id, modifier_ids).each do |line|
+          totals[menu_item_id][line.ingredient] += line.cost_cents * units
+        end
+      end
+    end
+
     # { ingredient_id => base quantity } — what the lines should have used.
     def quantity_by_ingredient
       combos.each_with_object(Hash.new(0)) do |(menu_item_id, modifier_ids, units), totals|

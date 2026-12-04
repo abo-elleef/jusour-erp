@@ -147,6 +147,23 @@ RSpec.describe "Admin::Locations", type: :request do
       expect(location.reload.cash_variance_alert_cents).to eq(100_000)
     end
 
+    it "sets the food cost target, refuses one out of range, and blank resets it to 30" do
+      location = create(:location, company: company)
+      expect(location.food_cost_target_pct).to eq(30)
+
+      get edit_admin_location_path(location)
+      expect(response.body).to include("location[food_cost_target_pct]")
+
+      patch admin_location_path(location), params: { location: { food_cost_target_pct: "32.5" } }
+      expect(location.reload.food_cost_target_pct).to eq(32.5)
+
+      patch admin_location_path(location), params: { location: { food_cost_target_pct: "120" } }
+      expect(location.reload.food_cost_target_pct).to eq(32.5)
+
+      patch admin_location_path(location), params: { location: { food_cost_target_pct: "" } }
+      expect(location.reload.food_cost_target_pct).to eq(30)
+    end
+
     it "turns the register's Most sold row on and off" do
       location = create(:location, company: company)
       expect(location.pos_top_sellers_enabled).to be false

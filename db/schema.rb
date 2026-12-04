@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_04_120000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_05_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pgcrypto"
   enable_extension "plpgsql"
@@ -957,6 +957,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_04_120000) do
     t.boolean "require_delivery_area", default: false, null: false
     t.integer "cash_variance_alert_cents", default: 100000, null: false
     t.boolean "add_only_edits_without_pin", default: false, null: false
+    t.decimal "food_cost_target_pct", precision: 5, scale: 2, default: "30.0", null: false
     t.index ["active"], name: "index_locations_on_active"
     t.index ["cash_over_income_category_id"], name: "index_locations_on_cash_over_income_category_id"
     t.index ["cash_over_treasury_id"], name: "index_locations_on_cash_over_treasury_id"
