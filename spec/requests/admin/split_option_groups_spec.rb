@@ -51,4 +51,17 @@ RSpec.describe "Admin split option groups", type: :request do
     # All 12 pieces hot: 12 × 10.00 on top of an empty base recipe.
     expect(body).to include("120.00")
   end
+
+  it "prices a split option per piece on the Recipe tab" do
+    meal.update!(base_price_cents: 20_000)
+    hot.update!(price_adjustment_cents: 500)
+    ModifierRecipe.create!(modifier: hot, ingredient: hot_piece, quantity: 1, unit: "pieces")
+    MenuItemModifierGroup.create!(menu_item: meal, modifier_group: spice, position: 0, split_count: 12)
+
+    get admin_menu_item_path(meal, tab: "recipe"), headers: { "Turbo-Frame" => Admin::MenuItemsController::TAB_FRAME }
+    doc = Nokogiri::HTML(response.body)
+    # 200.00 + 12 × 5.00 = 260.00; cost 120.00 → 46.2%.
+    expect(doc.at_css("[data-option-price]").text.strip).to eq("260.00")
+    expect(doc.at_css("[data-option-food-cost-pct]").text.strip).to eq("46.2%")
+  end
 end

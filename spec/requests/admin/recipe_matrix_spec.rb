@@ -51,6 +51,21 @@ RSpec.describe "Admin recipe matrix", type: :request do
       .to include(I18n.t("menu.recipe_matrix.same_as_base", locale: :ar), "33.00")
   end
 
+  it "shows each row's selling price and food cost %" do
+    sandwich.update!(base_price_cents: 10_000)
+    double.update!(price_adjustment_cents: 3_000)
+    MenuItemModifierGroup.find_by!(menu_item: sandwich, modifier_group: size).update!(recipe_matrix: true)
+
+    get edit_admin_menu_item_path(sandwich)
+    rows = Nokogiri::HTML(response.body).css("#recipe-matrix table.min-w-full > tbody > tr")
+    figures = rows.to_h do |tr|
+      [tr.at_css("td").text.strip, [tr.at_css("[data-matrix-price]").text.strip, tr.at_css("[data-matrix-food-cost-pct]").text.strip]]
+    end
+    # Single: 0.1 kg beef 30.00 + bun 2.00 + sauce 1.00 = 33.00 of 100.00.
+    # Double: one more 0.1 kg beef = 63.00 of 100.00 + 30.00.
+    expect(figures).to eq("Single" => ["100.00", "33.0%"], "Double" => ["130.00", "48.5%"])
+  end
+
   it "refuses to tick a multiple-choice group" do
     patch recipe_matrix_admin_menu_item_path(sandwich), params: { group_ids: [extras.id] }
     expect(flash[:alert]).to be_present

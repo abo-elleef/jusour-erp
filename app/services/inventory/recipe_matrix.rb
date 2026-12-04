@@ -67,6 +67,18 @@ module Inventory
       @base_cost_cents ||= @menu_item.recipes.sum { |recipe| (recipe.base_quantity_used * recipe.ingredient.cost_per_unit_cents).round }
     end
 
+    # What one item sells for made this way: the base price plus the chosen
+    # options' prices (matrix groups are never split, so one of each).
+    def price_cents(row)
+      @menu_item.base_price_cents + row.choices.filter_map(&:modifier).sum(&:price_adjustment_cents)
+    end
+
+    # Recipe cost as a share of that price, one decimal; nil when it sells for nothing.
+    def food_cost_pct(row)
+      price = price_cents(row)
+      price.positive? ? (row.cost_cents.to_f / price * 100).round(1) : nil
+    end
+
     def many_rows?
       rows.size > MANY_ROWS
     end
