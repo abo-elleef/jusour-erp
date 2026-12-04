@@ -86,15 +86,16 @@
         </span>
       </label>
     </div>
-    <div>
+    <%# The picked file shows straight away, in place of the saved image. %>
+    <div data-controller="image-preview">
       <%= f.label :image, t("admin.menu_items.image"), class: label_class %>
       <%= f.file_field :image, accept: "image/*",
-            class: "text-sm text-gray-600 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-gray-100 file:font-semibold file:text-gray-700 hover:file:bg-gray-200" %>
-      <% if menu_item.image.attached? %>
-        <div class="mt-3">
-          <%= image_tag menu_item.image, class: "h-20 rounded-xl border border-gray-200 object-cover" %>
-        </div>
-      <% end %>
+            class: "text-sm text-gray-600 file:me-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-gray-100 file:font-semibold file:text-gray-700 hover:file:bg-gray-200",
+            data: { image_preview_target: "input", action: "change->image-preview#preview" } %>
+      <% existing_src = (url_for(menu_item.image) if menu_item.image.attached? && menu_item.image.persisted?) %>
+      <img data-image-preview-target="preview" alt="<%= t("admin.menu_items.image") %>"
+           <% if existing_src %>src="<%= existing_src %>" data-existing-src="<%= existing_src %>"<% end %>
+           class="<%= "hidden " unless existing_src %>mt-3 h-32 rounded-xl border border-gray-200 object-cover" data-menu-item-image-preview>
     </div>
   </div>
 </section>

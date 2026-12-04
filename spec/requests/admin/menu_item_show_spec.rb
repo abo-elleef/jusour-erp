@@ -70,6 +70,23 @@ RSpec.describe "Admin menu item show page", type: :request do
     expect(sandwich.modifier_groups).to contain_exactly(size)
   end
 
+  it "previews a picked image at once, on the Details tab and the new page" do
+    get admin_menu_item_path(sandwich), headers: frame
+    doc = Nokogiri::HTML(response.body)
+    field = doc.at_css("[data-controller='image-preview']")
+    expect(field.at_css("input[type=file][name='menu_item[image]'][data-image-preview-target='input']")).to be_present
+    expect(field.at_css("img[data-image-preview-target='preview']")["class"]).to include("hidden")
+
+    sandwich.image.attach(io: StringIO.new(Rails.root.join("spec/fixtures/files/storefront_product.png").binread), filename: "a.png", content_type: "image/png")
+    get admin_menu_item_path(sandwich), headers: frame
+    preview = Nokogiri::HTML(response.body).at_css("img[data-image-preview-target='preview']")
+    expect(preview["data-existing-src"]).to be_present
+    expect(preview["class"]).not_to include("hidden")
+
+    get new_admin_menu_item_path
+    expect(Nokogiri::HTML(response.body).at_css("[data-controller='image-preview'] img[data-image-preview-target='preview']")).to be_present
+  end
+
   it "draws the Details tab in place with the errors when a save fails" do
     patch admin_menu_item_path(sandwich), params: { menu_item: { name: "" } }
     expect(response).to have_http_status(:unprocessable_entity)
