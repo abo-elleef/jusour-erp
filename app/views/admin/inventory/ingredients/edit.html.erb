@@ -1,3 +1,4 @@
+<% content_for :title, "#{admin_page_title("edit")}: #{@ingredient.name_was.presence || @ingredient.name}" %>
 <div class="flex flex-wrap justify-between items-start gap-3 mb-6">
   <div>
     <%# The way back sits in the title line as a breadcrumb, so it costs no row. %>

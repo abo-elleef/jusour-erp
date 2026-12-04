@@ -1,3 +1,4 @@
+<% content_for :title, "#{admin_page_title("edit")}: #{@user.name_was.presence || @user.name}" %>
 <div class="max-w-lg">
   <div class="mb-6">
     <h1 class="text-2xl font-bold tracking-tight text-gray-900"><span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[bt_t("admin.pages.users.title"), admin_users_path], [@user.name, admin_user_path(@user)]] %></span><%= admin_page_title("edit") %></h1>

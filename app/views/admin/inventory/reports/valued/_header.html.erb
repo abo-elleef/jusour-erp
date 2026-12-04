@@ -1,5 +1,6 @@
 <%# Title, description, CSV + Print buttons, and a print-only line naming the
     filters and print time. locals: description, period (optional text). %>
+<% content_for :title, admin_page_title unless content_for?(:title) %>
 <% export_params = request.query_parameters.except("page", "print") %>
 <div class="flex flex-wrap justify-between items-start gap-4 mb-6 print:mb-3">
   <div>
