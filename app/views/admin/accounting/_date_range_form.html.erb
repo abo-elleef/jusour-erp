@@ -4,6 +4,9 @@
     hidden fields (which would duplicate them). %>
 <% extra_fields = local_assigns[:extra_fields] %>
 <% extra_keys = Array(local_assigns[:extra_keys]).map(&:to_s) %>
+<%# form_id: optional id, so inputs elsewhere on the page (inside a Turbo
+    Frame that swaps them as the user moves around) can join the form. %>
+<% form_id = local_assigns[:form_id] %>
 
 <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden mb-6">
   <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80 flex items-center justify-between gap-4">
@@ -61,7 +64,7 @@
     <% end %>
   </div>
   <div class="p-5">
-    <%= form_with url: request.path, method: :get, class: "flex flex-wrap items-end gap-4",
+    <%= form_with url: request.path, method: :get, id: form_id, class: "flex flex-wrap items-end gap-4",
                   data: { turbo: false } do %>
       <% params.except(:start_date, :end_date, :controller, :action, :format, *extra_keys).each do |key, value| %>
         <% if value.is_a?(Hash) %>

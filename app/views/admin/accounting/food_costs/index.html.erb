@@ -19,7 +19,7 @@
 <% sep = I18n.locale.to_s == "ar" ? "، " : ", " %>
 <% tab_path = ->(tab) {
      admin_accounting_food_costs_path(request.query_parameters.slice("start_date", "end_date", "location_id", "category_id")
-       .merge(tab == "review" ? {} : { "tab" => tab }))
+       .merge(tab == "items" ? {} : { "tab" => tab }))
    } %>
 <% unit_cost = ->(cents) { number_with_precision(cents.to_d / 100, precision: 2, delimiter: ",") } %>
 
@@ -48,7 +48,8 @@
 
   <div class="print:hidden">
     <%= render "admin/accounting/date_range_form",
-          extra_fields: "admin/accounting/menu_engineering/filters", extra_keys: %i[location_id category_id] %>
+          extra_fields: "admin/accounting/menu_engineering/filters", form_id: "food-cost-filters",
+          extra_keys: %i[location_id category_id tab sort dir status] %>
   </div>
   <p class="hidden print:block text-sm text-gray-700 mb-4">
     <%= t("accounting.shared.date_range_value", start: l(@start_date, format: :long), end: l(@end_date, format: :long)) %>
@@ -66,6 +67,12 @@
       scroll position stays; the URL follows (?tab=) so a link or a reload lands
       on the same tab. Filters above apply to every tab. %>
   <%= turbo_frame_tag "food_cost_tab", data: { turbo_action: "advance" } do %>
+    <%# The filter form sits outside this frame, so it cannot know which tab,
+        sort or status the user moved to here. These join it by id and are
+        swapped with the frame: Apply keeps you where you are. %>
+    <% request.query_parameters.slice("tab", "sort", "dir", "status").each do |key, value| %>
+      <%= hidden_field_tag key, value, id: nil, form: "food-cost-filters" %>
+    <% end %>
     <% tab_counts = { "review" => result.review_rows.size, "items" => result.counts.values.sum, "costs" => result.cost_checks.size } %>
     <nav class="flex gap-1 overflow-x-auto border-b border-gray-200 mb-4 print:hidden" aria-label="<%= t("#{scope}.tabs.label") %>" data-testid="food-cost-tabs">
       <% @tabs.each do |name| %>

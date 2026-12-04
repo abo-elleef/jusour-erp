@@ -8,10 +8,10 @@ module Admin
     # about the items above it (see ::Accounting::FoodCostReviewService). One
     # row per item sold in the range, so no pagination: a menu has tens of
     # items. Sortable by every number, filtered by date range, branch,
-    # category and status, and exportable as CSV. Split into tabs (Needs review,
-    # All items, Ingredient costs) so a long review list never buries the table.
+    # category and status, and exportable as CSV. Split into tabs (All items,
+    # Needs review, Ingredient costs) so a long review list never buries the table.
     class FoodCostsController < BaseController
-      TABS = %w[review items costs].freeze
+      TABS = %w[items review costs].freeze
 
       before_action { require_feature!(:menu) }
 
