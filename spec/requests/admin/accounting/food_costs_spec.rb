@@ -41,7 +41,9 @@ RSpec.describe "Admin::Accounting food cost", type: :request do
     expect(response.body).to include(admin_menu_item_path(@burger))
     expect(response.body).to include(admin_menu_item_path(@water, tab: "recipe"))
     # 8 × 400 = 3,200 cost on 8,000 sales against 25% → 12.00 above target.
-    expect(doc.at_css("[data-testid=food-cost-summary]").text).to include("12.00")
+    expect(doc.at_css("[data-testid=food-cost-totals]").text).to include("12.00")
+    # 3,300 cost on 9,000 sales of items with a recipe, beside the title.
+    expect(doc.at_css("[data-testid=food-cost-overall]").text.squish).to start_with("36.7%")
   end
 
   it "says so when nothing needs review, and hides the section when nothing sold" do
@@ -56,6 +58,7 @@ RSpec.describe "Admin::Accounting food cost", type: :request do
 
     get admin_accounting_food_costs_path(start_date: Date.current - 400, end_date: Date.current - 399)
     expect(doc.at_css("[data-testid=food-cost-review]")).to be_nil
+    expect(doc.at_css("[data-testid=food-cost-overall]")).to be_nil
   end
 
   it "narrows the table to one status" do

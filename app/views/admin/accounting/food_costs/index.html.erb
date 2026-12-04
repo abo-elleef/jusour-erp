@@ -21,8 +21,18 @@
 
 <div class="max-w-full">
   <div class="flex flex-wrap justify-between items-start gap-4 mb-4">
-    <div>
+    <%# The one headline figure sits by the title: overall food cost against the
+        target, red above it and green within. Hidden when nothing sold. %>
+    <div class="flex flex-wrap items-center gap-3">
       <h1 class="text-2xl font-bold tracking-tight text-gray-900"><%= t("#{scope}.title") %></h1>
+      <% if result.counts.values.sum.positive? %>
+        <% over_target = totals[:food_cost_pct] > totals[:target_pct] && totals[:target_pct].positive? %>
+        <span class="inline-flex items-baseline gap-2 rounded-xl border px-3 py-1 <%= over_target ? 'border-red-200 bg-red-50 text-red-800' : 'border-green-200 bg-green-50 text-green-800' %>"
+              data-testid="food-cost-overall" title="<%= t("#{scope}.overall") %>">
+          <span class="text-lg font-bold tabular-nums"><%= totals[:food_cost_pct] %>%</span>
+          <span class="text-xs text-gray-600"><%= t("#{scope}.target_line", target: totals[:target_pct]) %></span>
+        </span>
+      <% end %>
     </div>
     <div class="flex items-center gap-2 print:hidden">
       <button type="button" onclick="window.print()"
@@ -43,26 +53,6 @@
     <% if @location %> · <%= @location.name %><% end %>
     <% if @category %> · <%= @category.name %><% end %>
   </p>
-
-  <%# The headline: where food cost stands against the target, and what the gap costs. %>
-  <section class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6" data-testid="food-cost-summary">
-    <% over_target = totals[:food_cost_pct] > totals[:target_pct] && totals[:target_pct].positive? %>
-    <div class="rounded-2xl border p-4 <%= over_target ? 'border-red-200 bg-red-50/50' : 'border-green-200 bg-green-50/50' %>">
-      <p class="text-xs font-semibold text-gray-500 uppercase"><%= t("#{scope}.overall") %></p>
-      <p class="text-3xl font-bold tabular-nums"><%= totals[:food_cost_pct] %>%</p>
-      <p class="text-sm text-gray-600 mt-1"><%= t("#{scope}.target_line", target: totals[:target_pct]) %></p>
-    </div>
-    <div class="rounded-2xl border border-gray-200 bg-white p-4">
-      <p class="text-xs font-semibold text-gray-500 uppercase"><%= t("#{scope}.above_target") %></p>
-      <p class="text-3xl font-bold tabular-nums <%= 'text-red-700' if totals[:over_cents].positive? %>"><%= format_amount(totals[:over_cents]) %></p>
-      <p class="text-sm text-gray-600 mt-1"><%= t("#{scope}.above_target_hint", count: result.counts["over"]) %></p>
-    </div>
-    <div class="rounded-2xl border border-gray-200 bg-white p-4">
-      <p class="text-xs font-semibold text-gray-500 uppercase"><%= t("#{scope}.no_recipe_sales") %></p>
-      <p class="text-3xl font-bold tabular-nums <%= 'text-amber-700' if totals[:uncosted_sales_cents].positive? %>"><%= format_amount(totals[:uncosted_sales_cents]) %></p>
-      <p class="text-sm text-gray-600 mt-1"><%= t("#{scope}.no_recipe_sales_hint", count: result.counts["no_recipe"]) %></p>
-    </div>
-  </section>
 
   <%# What to do, item by item: the biggest money above target first. Shown
       whenever something sold, so "nothing to review" reads as good news rather
