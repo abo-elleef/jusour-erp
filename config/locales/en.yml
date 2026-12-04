@@ -6964,7 +6964,6 @@ en:
       units: "Units"
       cost: "Cost"
       food_cost_pct: "Food cost %"
-      page_description: "Every menu item's recipe cost against its branch's food cost target (sales after promos), and what to do about the items above it."
       target_line: "Target %{target}% · items with a recipe only"
       recipe_items_only: "Sales after promos · items with a recipe only"
       above_target: "Above target"
@@ -6991,6 +6990,10 @@ en:
       review:
         title: "Needs review"
         hint: "Items above target, biggest extra cost first, then items with no recipe. Each line says why and what to try."
+        all_clear: "Every item sold is within its branch's target and has a full recipe."
+        all_clear_cost_checks:
+          one: "1 ingredient cost below is far from its last invoice. Update it to be sure these figures hold."
+          other: "%{count} ingredient costs below are far from their last invoice. Update them to be sure these figures hold."
         vs_target: "vs %{target}% target"
         above_by: "%{amount} above target"
         units:

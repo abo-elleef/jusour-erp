@@ -23,7 +23,6 @@
   <div class="flex flex-wrap justify-between items-start gap-4 mb-4">
     <div>
       <h1 class="text-2xl font-bold tracking-tight text-gray-900"><%= t("#{scope}.title") %></h1>
-      <p class="text-gray-600 text-sm mt-1"><%= t("#{scope}.page_description") %></p>
     </div>
     <div class="flex items-center gap-2 print:hidden">
       <button type="button" onclick="window.print()"
@@ -65,13 +64,25 @@
     </div>
   </section>
 
-  <%# What to do, item by item: the biggest money above target first. %>
-  <% if result.review_rows.any? %>
+  <%# What to do, item by item: the biggest money above target first. Shown
+      whenever something sold, so "nothing to review" reads as good news rather
+      than a missing section; hidden only when the range has no sales. %>
+  <% if result.counts.values.sum.positive? %>
     <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden mb-6 break-inside-avoid" data-testid="food-cost-review">
       <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80">
         <h2 class="text-sm font-semibold text-gray-900"><%= t("#{scope}.review.title") %></h2>
-        <p class="text-xs text-gray-500 mt-0.5"><%= t("#{scope}.review.hint") %></p>
+        <% if result.review_rows.any? %>
+          <p class="text-xs text-gray-500 mt-0.5"><%= t("#{scope}.review.hint") %></p>
+        <% end %>
       </div>
+      <% if result.review_rows.empty? %>
+        <div class="px-5 py-4 bg-green-50/60 text-sm text-green-800" data-testid="food-cost-review-all-clear">
+          <p class="font-semibold"><%= t("#{scope}.review.all_clear") %></p>
+          <% if result.cost_checks.any? %>
+            <p class="text-xs text-gray-600 mt-1"><%= t("#{scope}.review.all_clear_cost_checks", count: result.cost_checks.size) %></p>
+          <% end %>
+        </div>
+      <% end %>
       <ul class="divide-y divide-gray-100">
         <% result.review_rows.each do |row| %>
           <li class="px-5 py-4" data-testid="review-row">

@@ -44,6 +44,20 @@ RSpec.describe "Admin::Accounting food cost", type: :request do
     expect(doc.at_css("[data-testid=food-cost-summary]").text).to include("12.00")
   end
 
+  it "says so when nothing needs review, and hides the section when nothing sold" do
+    Recipe.create!(menu_item: @water, ingredient: Ingredient.find_by!(name: "Tea leaves"), quantity_used: 1, unit: "kg")
+    branch.update!(food_cost_target_pct: 50)
+    get admin_accounting_food_costs_path(range)
+
+    expect(doc.css("[data-testid=review-row]")).to be_empty
+    all_clear = doc.at_css("[data-testid=food-cost-review-all-clear]")
+    expect(all_clear.text).to include(I18n.t("accounting.food_costs.review.all_clear", locale: :ar))
+    expect(response.body).not_to include("المبيعات بعد العروض)، وما يجب فعله")
+
+    get admin_accounting_food_costs_path(start_date: Date.current - 400, end_date: Date.current - 399)
+    expect(doc.at_css("[data-testid=food-cost-review]")).to be_nil
+  end
+
   it "narrows the table to one status" do
     get admin_accounting_food_costs_path(range.merge(status: "within"))
 
