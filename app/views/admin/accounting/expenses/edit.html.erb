@@ -1,3 +1,4 @@
+<% content_for :title, t("accounting.expenses.edit") %>
 <div class="max-w-3xl">
   <h1 class="text-2xl font-bold mb-4"><span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[t("accounting.expenses.title"), admin_accounting_expenses_path], [@expense.description_was.presence || @expense.description, admin_accounting_expense_path(@expense)]] %></span><%= t("accounting.expenses.edit") %></h1>
   <%= render "form", expense: @expense %>

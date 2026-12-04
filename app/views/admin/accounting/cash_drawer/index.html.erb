@@ -9,6 +9,7 @@
 <div class="max-w-full" <%= tag.attributes(data: { controller: "auto-print" }) if print_mode? %>>
   <div class="flex flex-wrap items-start justify-between gap-4 mb-2 print:mb-3">
     <div>
+      <% content_for :title, t("accounting.cash_drawer.title") %>
       <h1 class="text-2xl font-bold tracking-tight text-gray-900 print:text-xl"><%= t("accounting.cash_drawer.title") %></h1>
       <p class="print-only text-xs text-gray-600 mt-1">
         <%= Current.company&.name %>

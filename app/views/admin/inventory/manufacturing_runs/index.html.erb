@@ -8,6 +8,7 @@
       the sheet needs, so the page chrome stays off the paper. %>
   <div class="flex flex-wrap justify-between items-start gap-4 mb-6 print:hidden">
     <div>
+      <% content_for :title, t("inventory.manufacturing.runs.title") %>
       <h1 class="text-2xl font-bold tracking-tight text-gray-900"><%= t("inventory.manufacturing.runs.title") %></h1>
       <p class="text-gray-600 text-sm mt-1"><%= t("inventory.manufacturing.runs.description") %></p>
     </div>
