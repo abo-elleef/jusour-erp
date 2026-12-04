@@ -1,0 +1,184 @@
+<%# locals: menu_item, matrix, row, readonly, ingredients, show_all: false %>
+<%# One matrix row opened: everything one item made this way uses, in full.
+    Custom rows edit their saved lines. Automatic rows show what they add up
+    to — the item recipe plus the chosen options' own ingredients — and their
+    first change saves them as their own recipe (CombinationRecipesController),
+    so there is no separate "customise" step. %>
+<% chip_destructive = "inline-flex text-xs font-semibold text-red-700 hover:bg-red-50 px-3 py-1.5 rounded-xl border border-red-200 transition-colors" %>
+<% chip_neutral = "inline-flex text-xs font-semibold text-gray-700 hover:bg-gray-100 px-3 py-1.5 rounded-xl border border-gray-200 bg-white transition-colors" %>
+<% combination = row.combination %>
+<% modifiers = row.choices.filter_map(&:modifier) %>
+<% auto_params = { modifier_ids: row.key } %>
+
+<div class="rounded-xl border border-gray-200 bg-white overflow-hidden" data-matrix-panel-body>
+  <div class="px-4 py-3 border-b border-gray-100 flex flex-wrap items-start justify-between gap-3">
+    <div class="min-w-0 text-sm">
+      <p class="font-semibold text-gray-900"><%= t("menu.recipe_matrix.panel_heading", row: row.label) %></p>
+      <% if combination %>
+        <%# How the saved recipe differs from what the row would add up to now,
+            so a custom row never drifts unseen. %>
+        <% differences = row.changes.size + row.removed.size %>
+        <p class="text-xs mt-0.5 <%= differences.zero? ? "text-gray-500" : "text-yellow-800" %>" data-matrix-drift>
+          <%= differences.zero? ? t("menu.recipe_matrix.same_as_auto") : t("menu.recipe_matrix.differs_from_auto", count: differences) %>
+        </p>
+      <% else %>
+        <% own = modifiers.select { |m| m.modifier_recipes.any? } %>
+        <p class="text-xs text-gray-500 mt-0.5" data-matrix-source>
+          <% if own.any? %>
+            <%= t("menu.recipe_matrix.auto_source") %>
+            <%= safe_join(own.map { |m| link_to(m.name, edit_admin_modifier_group_modifier_path(m.modifier_group, m),
+                                                class: "font-semibold text-amber-700 hover:text-amber-800",
+                                                data: { turbo_frame: "_top" }) }, "، ") %>
+          <% else %>
+            <%= t("menu.recipe_matrix.auto_source_none") %>
+          <% end %>
+        </p>
+        <% unless readonly %>
+          <p class="text-xs text-gray-500"><%= t("menu.recipe_matrix.auto_edit_hint") %></p>
+        <% end %>
+      <% end %>
+    </div>
+    <% if combination && !readonly %>
+      <div class="flex flex-wrap items-end gap-2">
+        <% sources = matrix.rows.select(&:custom?).reject { |other| other.combination == combination } %>
+        <% if sources.any? %>
+          <%= form_with url: copy_admin_menu_item_combination_recipe_path(menu_item, combination),
+                class: "flex items-center gap-2",
+                data: { turbo_confirm: t("menu.recipe_matrix.copy_confirm") } do %>
+            <%= select_tag :source_id, options_for_select(sources.map { |other| [other.label, other.combination.id] }),
+                  aria: { label: t("menu.recipe_matrix.copy_from") },
+                  class: "#{pos_input_class} appearance-none py-1.5 text-xs" %>
+            <%= submit_tag t("menu.recipe_matrix.copy_button"), class: chip_neutral %>
+          <% end %>
+        <% end %>
+        <%= button_to t("menu.recipe_matrix.reset"), admin_menu_item_combination_recipe_path(menu_item, combination),
+              method: :delete,
+              form: { class: "inline", data: { turbo_confirm: t("menu.recipe_matrix.reset_confirm") } },
+              class: chip_destructive %>
+      </div>
+    <% end %>
+  </div>
+
+  <%# [ingredient, quantity, unit, cost, line (custom only), base-unit quantity] %>
+  <% lines = if combination
+               combination.lines.sort_by { |line| line.ingredient.name }.map do |line|
+                 [line.ingredient, line.quantity, line.unit.presence || line.ingredient.unit,
+                  (line.base_quantity * line.ingredient.cost_per_unit_cents).round, line, line.base_quantity]
+               end
+             else
+               row.quantities.map do |ingredient, quantity|
+                 [ingredient, quantity, ingredient.unit, (quantity * ingredient.cost_per_unit_cents).round, nil, quantity]
+               end
+             end %>
+  <%# Like the row above it, the panel lists what differs from the recipe above
+      — a quantity of its own, an ingredient it adds — and leaves out the lines
+      it shares, unless asked to show them (show_all). What it changed from the
+      automatic recipe always shows. %>
+  <% base = matrix.base_quantities %>
+  <% differs = ->(ingredient, base_quantity) { (base_quantity.to_d - base[ingredient].to_d).round(6) != 0 || row.change_for(ingredient) } %>
+  <% shared_count = lines.count { |ingredient, *, base_quantity| !differs.(ingredient, base_quantity) } %>
+  <% shown = local_assigns[:show_all] ? lines : lines.select { |ingredient, *, base_quantity| differs.(ingredient, base_quantity) } %>
+  <%# Used by the recipe above or the automatic recipe, but not by this row. %>
+  <% used = lines.map(&:first) %>
+  <% dropped = (base.keys | row.removed).reject { |ingredient| used.include?(ingredient) }.sort_by(&:name) %>
+  <% if lines.empty? %>
+    <p class="px-4 py-4 text-sm text-gray-500"><%= t("menu.recipe_matrix.no_lines") %></p>
+  <% else %>
+    <table class="w-full text-sm">
+      <tbody class="divide-y divide-gray-100">
+        <% shown.each do |ingredient, quantity, unit, cost_cents, line, base_quantity| %>
+          <% change = row.change_for(ingredient) %>
+          <% form_id = "matrix_line_#{row.key.join("_")}_#{ingredient.id}" %>
+          <tr data-matrix-line="<%= ingredient.name %>">
+            <td class="px-4 py-2">
+              <%= link_to ingredient.name, admin_inventory_ingredient_path(ingredient),
+                    class: "font-medium text-amber-700 hover:text-amber-800", data: { turbo_frame: "_top" } %>
+            </td>
+            <td class="px-2 py-2 w-px whitespace-nowrap">
+              <% quantity_text = number_with_precision(quantity, precision: 4, strip_insignificant_zeros: true) %>
+              <% if readonly %>
+                <span class="tabular-nums" dir="ltr"><%= quantity_text %></span> <%= recipe_unit_chip(unit) %>
+              <% else %>
+                <%# Save sits with Remove at the end of the row; it reaches this
+                    form through its form attribute. %>
+                <%= form_with url: (line ? admin_menu_item_combination_recipe_line_path(menu_item, combination, line) : admin_menu_item_combination_recipes_path(menu_item)),
+                      method: (line ? :patch : :post), id: form_id, class: "flex items-center gap-2" do %>
+                  <% unless line %>
+                    <% row.key.each do |id| %><%= hidden_field_tag "modifier_ids[]", id, id: nil %><% end %>
+                    <%= hidden_field_tag "line[ingredient_id]", ingredient.id, id: nil %>
+                  <% end %>
+                  <span class="w-24 shrink-0">
+                    <%= text_field_tag "line[quantity]", quantity_text,
+                          id: "#{form_id}_quantity",
+                          inputmode: "decimal", autocomplete: "off", required: true,
+                          aria: { label: t("menu.recipe_matrix.quantity_for", ingredient: ingredient.name) },
+                          class: "#{pos_input_class} tabular-nums",
+                          data: { controller: "arabic-numerals", action: "input->arabic-numerals#normalize" } %>
+                  </span>
+                  <%= recipe_unit_select "line[unit]", ingredient, unit, id: "#{form_id}_unit" %>
+                <% end %>
+              <% end %>
+            </td>
+            <td class="px-2 py-2 text-xs whitespace-nowrap" data-matrix-change>
+              <% base_delta = (base_quantity.to_d - base[ingredient].to_d).round(6) %>
+              <% if base[ingredient].to_d.zero? %>
+                <span class="text-emerald-700"><%= t("menu.recipe_matrix.not_in_base") %></span>
+              <% elsif !base_delta.zero? %>
+                <span class="text-gray-500"><%= t("menu.recipe_matrix.base_was",
+                      quantity: number_with_precision(base[ingredient], precision: 4, strip_insignificant_zeros: true),
+                      unit: ingredient_unit_label(ingredient.unit)) %></span>
+              <% end %>
+              <% if change && change[:kind] == :changed %>
+                <span class="block text-yellow-800"><%= t("menu.recipe_matrix.auto_was",
+                      quantity: number_with_precision(change[:from], precision: 4, strip_insignificant_zeros: true),
+                      unit: ingredient_unit_label(ingredient.unit)) %></span>
+              <% elsif change && change[:kind] == :added %>
+                <span class="block text-yellow-800"><%= t("menu.recipe_matrix.change_added") %></span>
+              <% end %>
+            </td>
+            <td class="px-2 py-2 text-end tabular-nums whitespace-nowrap"><%= format_amount(cost_cents) %></td>
+            <% unless readonly %>
+              <td class="px-4 py-2 text-end w-px whitespace-nowrap">
+                <div class="inline-flex items-center gap-2">
+                  <%= submit_tag t("actions.save"), form: form_id, name: nil, class: "inline-flex text-xs font-semibold text-white bg-amber-600 hover:bg-amber-700 px-3 py-1.5 rounded-xl shadow-sm transition-colors" %>
+                  <% remove_confirm = t("admin.menu_items.show.recipe_remove_confirm", ingredient: ingredient.name) %>
+                  <% if line %>
+                    <%= button_to t("actions.remove"), admin_menu_item_combination_recipe_line_path(menu_item, combination, line),
+                          method: :delete, form: { class: "inline", data: { turbo_confirm: remove_confirm } }, class: chip_destructive %>
+                  <% else %>
+                    <%= button_to t("actions.remove"), admin_menu_item_combination_recipes_path(menu_item),
+                          params: auto_params.merge(remove_ingredient_id: ingredient.id),
+                          form: { class: "inline", data: { turbo_confirm: remove_confirm } }, class: chip_destructive %>
+                  <% end %>
+                </div>
+              </td>
+            <% end %>
+          </tr>
+        <% end %>
+        <% dropped.each do |ingredient| %>
+          <tr class="text-gray-400" data-matrix-removed>
+            <td class="px-4 py-2 line-through"><%= ingredient.name %></td>
+            <td colspan="<%= readonly ? 3 : 4 %>" class="px-2 py-2 text-xs"><%= t("menu.recipe_matrix.change_removed") %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+    <% if shared_count.positive? %>
+      <p class="px-4 py-2 border-t border-gray-100 text-xs">
+        <%= link_to t(local_assigns[:show_all] ? "menu.recipe_matrix.show_differences" : "menu.recipe_matrix.show_shared", count: shared_count),
+              admin_menu_item_path(menu_item, tab: "recipe", open: row.key.join(","), all: (local_assigns[:show_all] ? nil : 1)),
+              class: "font-semibold text-amber-700 hover:text-amber-800", data: { matrix_show_all: true } %>
+      </p>
+    <% end %>
+  <% end %>
+
+  <% if !readonly && ingredients %>
+    <div class="px-4 py-3 border-t border-gray-100 bg-gray-50/50">
+      <%= render "admin/menu_items/ingredient_add_form",
+            url: (combination ? admin_menu_item_combination_recipe_lines_path(menu_item, combination) : admin_menu_item_combination_recipes_path(menu_item)),
+            scope: "line", quantity_attr: "quantity",
+            ingredients: ingredients.reject { |ingredient| used.include?(ingredient) },
+            hidden: (combination ? {} : { "modifier_ids" => row.key.to_a }) %>
+    </div>
+  <% end %>
+</div>

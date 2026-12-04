@@ -1,7 +1,10 @@
-<%# The option groups the cashier picks from. Saved inside the tab frame, so
-    the page keeps its scroll; Recipe sets which of them change the recipe. %>
+<%# The option groups the cashier picks from, and which of them give each
+    choice its own recipe. Saved inside the tab frame, so the page keeps its
+    scroll. %>
 <% if @can_edit %>
-  <%= form_with model: [:admin, @menu_item], class: "space-y-4 max-w-3xl" do |f| %>
+  <%= form_with model: [:admin, @menu_item], class: "space-y-4 max-w-3xl",
+        data: { controller: "confirm-change", action: "submit->confirm-change#check",
+                confirm_change_message_value: (@menu_item.combination_recipes.exists? ? t("menu.recipe_matrix.groups_confirm") : "") } do |f| %>
     <%= hidden_field_tag :section, "options" %>
     <% if @menu_item.errors.any? %>
       <div class="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">

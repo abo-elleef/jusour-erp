@@ -1,7 +1,11 @@
 <% content_for :title, @menu_item.name %>
 <% action_btn_class = "text-sm font-semibold px-4 py-2 rounded-xl transition-colors" %>
 
-<div class="max-w-6xl">
+<%# Wide, for the Recipe tab's tables (recipe lines, the matrix with its open
+    row), but capped: on very wide screens a row's name, quantity and buttons
+    drift too far apart to read across. Tabs that read better narrow cap
+    themselves. %>
+<div class="max-w-screen-2xl">
   <div class="flex flex-wrap justify-between items-start gap-4 mb-6">
     <div>
       <%# The way back sits in the title line as a breadcrumb, so it costs no row. %>

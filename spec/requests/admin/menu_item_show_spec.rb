@@ -45,6 +45,23 @@ RSpec.describe "Admin menu item show page", type: :request do
     expect(doc.text.squish).to include("Downtown", "120.00")
   end
 
+  it "lists every branch, not the central kitchen, with a switch that saves inside the tab" do
+    mall = create(:location, company: company, name: "Mall")
+    create(:location, company: company, name: "Kitchen", location_type: "central_kitchen")
+    get admin_menu_item_path(sandwich), headers: frame
+    rows = Nokogiri::HTML(response.body).css("tr[data-branch]")
+    expect(rows.map { |tr| tr["data-branch"] }).to contain_exactly("Downtown", "Mall")
+    mall_row = rows.find { |tr| tr["data-branch"] == "Mall" }
+    expect(mall_row.at_css("button[role=switch]")["aria-checked"]).to eq("false")
+    expect(mall_row.text).to include("100.00") # no row yet: the base price
+
+    patch admin_menu_item_branch_path(sandwich, mall), params: { available: "true" }, headers: frame
+    expect(response).to redirect_to(admin_menu_item_path(sandwich))
+    expect(mall.location_menu_items.find_by(menu_item: sandwich)).to be_available
+    patch admin_menu_item_branch_path(sandwich, location), params: { available: "false" }
+    expect(sandwich.location_menu_items.find_by(location: location)).not_to be_available
+  end
+
   it "saves the details back to the item page and leaves the option groups alone" do
     patch admin_menu_item_path(sandwich), params: { menu_item: { name: "New School", base_price_pounds: "125" } }
     expect(response).to redirect_to(admin_menu_item_path(sandwich))
@@ -82,13 +99,27 @@ RSpec.describe "Admin menu item show page", type: :request do
     expect(doc.at_css("#{line_form} input[name='recipe[quantity_used]']")["value"]).to eq("0.1")
     expect(doc.at_css("#{line_form}[data-turbo-confirm]")).to be_present
     expect(doc.at_css(%(form[action="#{admin_menu_item_recipes_path(sandwich)}"]))).to be_present
-    expect(doc.css("#recipe-matrix form input[name='group_ids[]']").size).to eq(1)
+    # No group has its own recipe yet: the matrix points to the Options tab.
+    expect(doc.at_css(%(#recipe-matrix a[href="#{admin_menu_item_path(sandwich, tab: "options")}"]))).to be_present
     # 0.1 kg beef = 30.00 of 100.00.
     expect(doc.at_css("[data-recipe-summary]").text.squish).to include("30.00", "100.00", "30.0%")
 
     patch admin_menu_item_recipe_path(sandwich, recipe), params: { recipe: { quantity_used: "0.15" } }
     expect(response).to redirect_to(admin_menu_item_path(sandwich, tab: "recipe"))
     expect(recipe.reload.quantity_used.to_d).to eq(0.15.to_d)
+
+    # The unit changes with the quantity; Save sits with Remove, through the form attribute.
+    # One unit: nothing to choose, so the plain chip.
+    expect(doc.at_css("select#recipe_unit_#{recipe.id}")).to be_nil
+    expect(doc.at_css("button[form='recipe_line_#{recipe.id}'], input[form='recipe_line_#{recipe.id}']")).to be_present
+    beef.ingredient_units.create!(unit: "packs", base_units_per_unit: 10, company: company)
+    get admin_menu_item_path(sandwich, tab: "recipe"), headers: frame
+    unit_select = Nokogiri::HTML(response.body).at_css("select#recipe_unit_#{recipe.id}[name='recipe[unit]']")
+    expect(unit_select.css("option").map { |o| o["value"] }).to eq(%w[kg packs])
+    expect(unit_select.at_css("option[selected]")["value"]).to eq("kg")
+    patch admin_menu_item_recipe_path(sandwich, recipe), params: { recipe: { quantity_used: "0.015", unit: "packs" } }
+    expect(recipe.reload.unit).to eq("packs")
+    expect(recipe.base_quantity_used.to_d).to eq(0.15.to_d)
   end
 
   it "shows read-only tabs to those who may not edit" do
@@ -101,8 +132,9 @@ RSpec.describe "Admin menu item show page", type: :request do
 
     get admin_menu_item_path(sandwich, tab: "options"), headers: frame
     expect(Nokogiri::HTML(response.body).text.squish).to include("Size", "Double (+30.00)")
+    # The item's own form is gone; branch switches follow the branch's permission.
     get admin_menu_item_path(sandwich), headers: frame
-    expect(Nokogiri::HTML(response.body).css("form")).to be_empty
+    expect(Nokogiri::HTML(response.body).css(%(form[action="#{admin_menu_item_path(sandwich)}"]))).to be_empty
   end
 
   it "shows each option's effect and the full cost with that option on Recipe" do

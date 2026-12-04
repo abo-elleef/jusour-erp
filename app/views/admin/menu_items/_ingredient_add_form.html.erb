@@ -1,0 +1,50 @@
+<%# locals: url, scope, quantity_attr, ingredients, hidden: {} %>
+<%# "Add an ingredient": a searchable, category-grouped picker, the quantity
+    (Arabic-Indic digits accepted) and the ingredient's units. Shared by the
+    item recipe and the recipe matrix rows; params go as scope[ingredient_id],
+    scope[quantity_attr] and scope[unit]. %>
+<% label_class = "block text-xs font-semibold text-gray-600 mb-1.5" %>
+<% units_map = ingredients.to_h { |i| [i.id, i.available_units.map { |u| [ingredient_unit_label(u), u] }] } %>
+<%= form_with url: url, class: "flex flex-wrap gap-3 items-end",
+      data: {
+        controller: "recipe-unit",
+        recipe_unit_units_value: units_map.to_json,
+        searchable_select_options: grouped_ingredient_search_options(ingredients)
+      } do %>
+  <% local_assigns.fetch(:hidden, {}).each do |name, value| %>
+    <% Array.wrap(value).each do |v| %>
+      <%= hidden_field_tag(value.is_a?(Array) ? "#{name}[]" : name, v, id: nil) %>
+    <% end %>
+  <% end %>
+  <div class="flex-1 min-w-[12rem]"
+       data-controller="searchable-select"
+       data-searchable-select-no-results="<%= t("shared.searchable_select.no_results") %>">
+    <%= label_tag "#{scope}[ingredient_id]", t("admin.menu_items.recipe_ingredient"), class: label_class %>
+    <%= hidden_field_tag "#{scope}[ingredient_id]", nil,
+          data: { searchable_select_target: "hidden", recipe_unit_target: "ingredient",
+                  action: "change->recipe-unit#ingredientChanged" } %>
+    <input type="text"
+           autocomplete="off" spellcheck="false" role="combobox"
+           aria-expanded="false" aria-autocomplete="list"
+           placeholder="<%= t("admin.menu_items.recipe_ingredient") %>"
+           class="<%= pos_input_class %>"
+           data-searchable-select-target="input"
+           data-action="input->searchable-select#filter focus->searchable-select#open keydown->searchable-select#keydown" />
+    <ul data-searchable-select-target="menu" role="listbox"
+        class="hidden overflow-auto rounded-xl border border-gray-200 bg-white shadow-lg py-1"></ul>
+  </div>
+  <div class="min-w-[7rem]">
+    <%= label_tag "#{scope}[#{quantity_attr}]", t("admin.menu_items.recipe_quantity"), class: label_class %>
+    <%= text_field_tag "#{scope}[#{quantity_attr}]", nil, required: true, inputmode: "decimal", autocomplete: "off",
+          class: "#{pos_input_class} tabular-nums",
+          data: { controller: "arabic-numerals", action: "input->arabic-numerals#normalize" } %>
+  </div>
+  <div class="min-w-[6rem]">
+    <%= label_tag "#{scope}[unit]", t("admin.menu_items.recipe_unit"), class: label_class %>
+    <%= select_tag "#{scope}[unit]", nil,
+          class: "#{pos_input_class} appearance-none",
+          data: { recipe_unit_target: "unit" } %>
+  </div>
+  <%= submit_tag t("actions.add"),
+        class: "bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors shrink-0" %>
+<% end %>

@@ -1,5 +1,8 @@
 <%# The option groups the cashier picks from for this item, ticked; shared
-  by the new-item form and the show page's Options tab. %>
+    by the new-item form and the show page's Options tab. A single-choice
+    group can also give each of its choices its own recipe (the recipe
+    matrix); changing that starts the customised rows over, so the form asks
+    first when there are any. %>
 <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
   <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80 flex flex-wrap justify-between items-center gap-2">
     <div>
@@ -14,13 +17,16 @@
     <% if @all_modifier_groups.any? %>
       <div class="space-y-2">
         <% @all_modifier_groups.each do |group| %>
-          <label class="flex items-start gap-3 rounded-xl border border-gray-200 bg-gray-50/50 px-4 py-3 cursor-pointer hover:bg-gray-50 transition-colors">
+          <% matrix = @matrix_group_ids.include?(group.id) %>
+          <div class="flex items-start gap-3 rounded-xl border border-gray-200 bg-gray-50/50 px-4 py-3 hover:bg-gray-50 transition-colors">
             <%= check_box_tag "menu_item[modifier_group_ids][]",
                   group.id,
                   @assigned_modifier_group_ids.include?(group.id),
-                  class: "mt-1 rounded border-gray-300 text-amber-600 focus:ring-amber-500/40" %>
+                  id: "modifier_group_#{group.id}",
+                  class: "mt-1 rounded border-gray-300 text-amber-600 focus:ring-amber-500/40",
+                  data: (matrix ? { confirm_change_target: "field" } : {}) %>
             <span class="min-w-0 flex-1">
-              <span class="block text-sm font-semibold text-gray-900"><%= group.name %></span>
+              <label for="modifier_group_<%= group.id %>" class="block text-sm font-semibold text-gray-900 cursor-pointer"><%= group.name %></label>
               <span class="block text-xs text-gray-500 mt-0.5">
                 <%= t("menu.modifier_groups.modifier_count", count: group.modifiers.size) %>
                 <% badges = [] %>
@@ -44,11 +50,24 @@
                   </span>
                 </span>
               <% end %>
+              <% unless group.multi_select? || group.split? %>
+                <label class="mt-2 inline-flex items-start gap-2 cursor-pointer">
+                  <%= check_box_tag "menu_item[recipe_matrix_ids][]", group.id, matrix,
+                        id: "recipe_matrix_#{group.id}",
+                        class: "mt-0.5 rounded border-gray-300 text-amber-600 focus:ring-amber-500/40",
+                        data: { confirm_change_target: "field" } %>
+                  <span>
+                    <span class="block text-xs font-semibold text-gray-700"><%= t("menu.menu_items.own_recipe_label") %></span>
+                    <span class="block text-xs text-gray-500"><%= t("menu.menu_items.own_recipe_hint") %></span>
+                  </span>
+                </label>
+              <% end %>
             </span>
-          </label>
+          </div>
         <% end %>
       </div>
-      <%= hidden_field_tag "menu_item[modifier_group_ids][]", "" %>
+      <%= hidden_field_tag "menu_item[modifier_group_ids][]", "", id: nil %>
+      <%= hidden_field_tag "menu_item[recipe_matrix_ids][]", "", id: nil %>
     <% else %>
       <p class="text-sm text-gray-500 text-center py-4">
         <%= t("menu.menu_items.no_modifier_groups") %>

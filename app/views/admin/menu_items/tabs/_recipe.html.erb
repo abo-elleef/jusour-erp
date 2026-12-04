@@ -1,7 +1,6 @@
 <% recipe_cost_cents = @recipes.sum { |r| (r.base_quantity_used * r.ingredient.cost_per_unit_cents).round } %>
 <% price_cents = @menu_item.base_price_cents.to_i %>
-<% food_cost_pct = price_cents.positive? ? "#{(recipe_cost_cents.to_f / price_cents * 100).round(1)}%" : "—" %>
-<% label_class = "block text-xs font-semibold text-gray-600 mb-1.5" %>
+<% food_cost_pct = food_cost_pct_tag(price_cents.positive? ? (recipe_cost_cents.to_f / price_cents * 100).round(1) : nil) %>
 <% chip_destructive = "inline-flex text-xs font-semibold text-red-700 hover:bg-red-50 px-3 py-1.5 rounded-xl border border-red-200 transition-colors" %>
 
 <%# The item's own recipe. For those who may edit, each line's quantity saves
@@ -15,7 +14,7 @@
     </div>
     <% if @recipes.any? %>
       <p class="text-xs font-semibold text-gray-600 tabular-nums" data-recipe-summary>
-        <%= t("admin.menu_items.show.recipe_summary", cost: format_amount(recipe_cost_cents),
+        <%= t("admin.menu_items.show.recipe_summary_html", cost: format_amount(recipe_cost_cents),
               price: format_amount(price_cents), pct: food_cost_pct) %>
       </p>
     <% end %>
@@ -47,8 +46,10 @@
             </td>
             <% if @can_edit %>
               <td colspan="2" class="p-2 w-px whitespace-nowrap">
+                <%# Save sits with Remove at the end of the row; it reaches this
+                    form through its form attribute. %>
                 <%= form_with url: admin_menu_item_recipe_path(@menu_item, recipe), method: :patch,
-                      class: "flex items-center gap-2" do %>
+                      id: "recipe_line_#{recipe.id}", class: "flex items-center gap-2" do %>
                   <%# The shared input class is full width; the box keeps it short. %>
                   <span class="w-24 shrink-0">
                   <%= text_field_tag "recipe[quantity_used]",
@@ -59,9 +60,7 @@
                         class: "#{pos_input_class} tabular-nums",
                         data: { controller: "arabic-numerals", action: "input->arabic-numerals#normalize" } %>
                   </span>
-                  <%= recipe_unit_chip(unit) %>
-                  <%= submit_tag t("actions.save"),
-                        class: "inline-flex text-xs font-semibold text-gray-700 hover:bg-gray-100 px-3 py-1.5 rounded-xl border border-gray-200 transition-colors" %>
+                  <%= recipe_unit_select "recipe[unit]", recipe.ingredient, unit, id: "recipe_unit_#{recipe.id}" %>
                 <% end %>
               </td>
             <% else %>
@@ -73,11 +72,15 @@
               <%= format_amount((recipe.base_quantity_used * recipe.ingredient.cost_per_unit_cents).round) %>
             </td>
             <% if @can_edit %>
-              <td class="p-3 pe-5 text-end">
-                <%= button_to t("admin.menu_items.remove_recipe"), admin_menu_item_recipe_path(@menu_item, recipe),
-                      method: :delete,
-                      form: { class: "inline", data: { turbo_confirm: t("admin.menu_items.show.recipe_remove_confirm", ingredient: recipe.ingredient.name) } },
-                      class: chip_destructive %>
+              <td class="p-3 pe-5 text-end whitespace-nowrap">
+                <div class="inline-flex items-center gap-2">
+                  <%= submit_tag t("actions.save"), form: "recipe_line_#{recipe.id}", name: nil,
+                        class: "inline-flex text-xs font-semibold text-white bg-amber-600 hover:bg-amber-700 px-3 py-1.5 rounded-xl shadow-sm transition-colors" %>
+                  <%= button_to t("admin.menu_items.remove_recipe"), admin_menu_item_recipe_path(@menu_item, recipe),
+                        method: :delete,
+                        form: { class: "inline", data: { turbo_confirm: t("admin.menu_items.show.recipe_remove_confirm", ingredient: recipe.ingredient.name) } },
+                        class: chip_destructive %>
+                </div>
               </td>
             <% end %>
           </tr>
@@ -92,45 +95,9 @@
   <% if @can_edit %>
     <div class="p-5 border-t border-gray-100 bg-gray-50/50">
       <% if @recipe_ingredients.any? %>
-        <% recipe_units_map = @recipe_ingredients.to_h { |i| [i.id, i.available_units.map { |u| [ingredient_unit_label(u), u] }] } %>
-        <%= form_with url: admin_menu_item_recipes_path(@menu_item), class: "flex flex-wrap gap-3 items-end",
-              data: {
-                controller: "recipe-unit",
-                recipe_unit_units_value: recipe_units_map.to_json,
-                searchable_select_options: grouped_ingredient_search_options(@recipe_ingredients)
-              } do %>
-          <div class="flex-1 min-w-[12rem]"
-               data-controller="searchable-select"
-               data-searchable-select-no-results="<%= t("shared.searchable_select.no_results") %>">
-            <%= label_tag "recipe[ingredient_id]", t("admin.menu_items.recipe_ingredient"), class: label_class %>
-            <%= hidden_field_tag "recipe[ingredient_id]", nil,
-                  data: { searchable_select_target: "hidden", recipe_unit_target: "ingredient",
-                          action: "change->recipe-unit#ingredientChanged" } %>
-            <input type="text"
-                   autocomplete="off" spellcheck="false" role="combobox"
-                   aria-expanded="false" aria-autocomplete="list"
-                   placeholder="<%= t("admin.menu_items.recipe_ingredient") %>"
-                   class="<%= pos_input_class %>"
-                   data-searchable-select-target="input"
-                   data-action="input->searchable-select#filter focus->searchable-select#open keydown->searchable-select#keydown" />
-            <ul data-searchable-select-target="menu" role="listbox"
-                class="hidden overflow-auto rounded-xl border border-gray-200 bg-white shadow-lg py-1"></ul>
-          </div>
-          <div class="min-w-[7rem]">
-            <%= label_tag "recipe[quantity_used]", t("admin.menu_items.recipe_quantity"), class: label_class %>
-            <%= text_field_tag "recipe[quantity_used]", nil, required: true, inputmode: "decimal", autocomplete: "off",
-                  class: "#{pos_input_class} tabular-nums",
-                  data: { controller: "arabic-numerals", action: "input->arabic-numerals#normalize" } %>
-          </div>
-          <div class="min-w-[6rem]">
-            <%= label_tag "recipe[unit]", t("admin.menu_items.recipe_unit"), class: label_class %>
-            <%= select_tag "recipe[unit]", nil,
-                  class: "#{pos_input_class} appearance-none",
-                  data: { recipe_unit_target: "unit" } %>
-          </div>
-          <%= submit_tag t("actions.add"),
-                class: "bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors shrink-0" %>
-        <% end %>
+        <%= render "admin/menu_items/ingredient_add_form", url: admin_menu_item_recipes_path(@menu_item),
+                                                           scope: "recipe", quantity_attr: "quantity_used",
+                                                           ingredients: @recipe_ingredients %>
       <% elsif Ingredient.active.none? %>
         <p class="text-sm text-gray-500">
           <%= t("admin.menu_items.recipes_no_ingredients") %>
@@ -144,14 +111,18 @@
   <% end %>
 </section>
 
+<%# Then the variations: groups that give each choice its own recipe (the
+    matrix), and the add-ons — every other group, adding or removing
+    ingredients on top. Editors always see the matrix section, to find where
+    to switch it on; read-only it shows only when a group uses it. %>
+<% if @can_edit %>
+  <%= render "admin/menu_items/recipe_matrix", menu_item: @menu_item, matrix: @recipe_matrix,
+                                              open_key: @open_key, ingredients: @matrix_ingredients,
+                                              show_all: params[:all].present? %>
+<% elsif @recipe_matrix.groups.any? %>
+  <%= render "admin/menu_items/recipe_matrix", menu_item: @menu_item, matrix: @recipe_matrix, readonly: true,
+                                              open_key: @open_key, show_all: params[:all].present? %>
+<% end %>
+
 <%= render "admin/menu_items/option_effects", attachments: @option_groups, base_cost_cents: recipe_cost_cents,
                                                  base_price_cents: @menu_item.base_price_cents %>
-
-<%# Editors always see the matrix, to tick the groups that change the recipe.
-    Read-only, it only says something when a group does; the option sections
-    above cover every other group. %>
-<% if @can_edit %>
-  <%= render "admin/menu_items/recipe_matrix", menu_item: @menu_item, matrix: @recipe_matrix %>
-<% elsif @recipe_matrix.groups.any? %>
-  <%= render "admin/menu_items/recipe_matrix", menu_item: @menu_item, matrix: @recipe_matrix, readonly: true %>
-<% end %>

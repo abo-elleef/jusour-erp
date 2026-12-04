@@ -52,12 +52,16 @@ RSpec.describe "Recipe ingredient picker grouping", type: :request do
     size.modifiers.create!(company: company, name: "Single", position: 0)
     double = size.modifiers.create!(company: company, name: "Double", position: 1)
     MenuItemModifierGroup.create!(menu_item: sandwich, modifier_group: size, position: 0)
-    patch recipe_matrix_admin_menu_item_path(sandwich), params: { group_ids: [size.id] }
+    MenuItemModifierGroup.find_by!(menu_item: sandwich, modifier_group: size).update!(recipe_matrix: true)
     post admin_menu_item_combination_recipes_path(sandwich), params: { modifier_ids: [double.id] }
     recipe = sandwich.combination_recipes.sole
 
-    get edit_admin_menu_item_combination_recipe_path(sandwich, recipe)
-    expect_grouped_options
+    # The open row's add form; the item recipe's comes first on the tab.
+    get admin_menu_item_path(sandwich, tab: "recipe", open: recipe.modifier_ids.join(",")),
+      headers: { "Turbo-Frame" => Admin::MenuItemsController::TAB_FRAME }
+    node = Nokogiri::HTML(response.body).at_css("[data-matrix-panel] form[data-searchable-select-options]")
+    options = JSON.parse(node["data-searchable-select-options"])
+    expect(options.map { |o| o["group"] }.uniq).to eq(%w[Veg Meat])
   end
 
   describe "saved recipe lines" do

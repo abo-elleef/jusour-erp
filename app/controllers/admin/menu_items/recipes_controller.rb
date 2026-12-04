@@ -18,11 +18,11 @@ module Admin
         end
       end
 
-      # Only the quantity changes; another unit or ingredient is a new line.
+      # The quantity and its unit; another ingredient is a new line.
       def update
         authorize @menu_item, :update?
         recipe = @menu_item.recipes.find(params[:id])
-        if recipe.update(params.require(:recipe).permit(:quantity_used))
+        if recipe.update(params.require(:recipe).permit(:quantity_used, :unit))
           redirect_to recipe_tab_path, notice: t("flash.recipe.updated")
         else
           redirect_to recipe_tab_path, alert: recipe.errors.full_messages.to_sentence
