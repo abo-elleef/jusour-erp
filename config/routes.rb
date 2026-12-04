@@ -521,6 +521,9 @@ Rails.application.routes.draw do
       resources :unit_conversions, only: %i[index] do
         collection { patch :bulk_update }
       end
+      resources :batch_price_checks, only: %i[index] do
+        collection { post :fix }
+      end
       resources :units_setup, only: %i[index create]
       resources :ingredient_availabilities, only: %i[index] do
         collection { patch :bulk_update }

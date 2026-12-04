@@ -1,0 +1,177 @@
+<% content_for :title, t("inventory.batch_price_checks.title") %>
+<% scope = "inventory.batch_price_checks" %>
+<% svc = ::Inventory::BatchPriceCheck %>
+<% rows = @check.rows %>
+<% counts = @check.counts %>
+<%# Unit prices can be fractions of a piaster (0.0022 per piece is the kind of
+    mistake this page is for), so they show up to four decimals. %>
+<% price = ->(cents) { cents.nil? ? "—" : number_with_precision(cents.to_d / 100, precision: 4, strip_insignificant_zeros: true, delimiter: ",") } %>
+<% qty = ->(value) { number_with_precision(value.to_d, precision: 3, strip_insignificant_zeros: true, delimiter: ",") } %>
+<% kind_tones = { "void_invoice" => "border-red-200 bg-red-50 text-red-800", "line_mismatch" => "border-red-200 bg-red-50 text-red-800",
+                  "zero_price" => "border-amber-200 bg-amber-50 text-amber-800", "far_off" => "border-amber-200 bg-amber-50 text-amber-800" } %>
+<% kind_path = ->(kind) { admin_inventory_batch_price_checks_path(request.query_parameters.slice("location_id").merge(kind ? { "kind" => kind } : {})) } %>
+<% can_fix = current_user.can?("inventory:settings") %>
+
+<div class="max-w-full">
+  <h1 class="text-2xl font-bold tracking-tight text-gray-900 mb-4"><%= t("#{scope}.title") %></h1>
+
+  <%# Branch filter: outside the frame, it changes every count. %>
+  <%= form_with url: admin_inventory_batch_price_checks_path, method: :get, id: "batch-price-filters",
+        class: "rounded-2xl border border-gray-200 bg-white p-4 mb-4 flex flex-wrap items-end gap-3" do %>
+    <div class="min-w-[12rem]">
+      <%= label_tag :location_id, t("#{scope}.branch"), class: "block text-xs font-semibold text-gray-600 mb-1.5" %>
+      <%= select_tag :location_id,
+            options_for_select([[t("#{scope}.all_branches"), ""]] + @locations.map { |l| [l.name, l.id] }, @location&.id),
+            class: pos_input_class %>
+    </div>
+    <%= submit_tag t("#{scope}.apply"), name: nil,
+          class: "text-sm font-semibold text-white bg-gray-900 hover:bg-gray-800 px-4 py-2.5 rounded-xl" %>
+  <% end %>
+
+  <%# The list and its fixes live in one frame: fixing a card swaps only the
+      frame, so the page keeps its scroll. %>
+  <%= turbo_frame_tag "batch_price_check", data: { turbo_action: "advance" } do %>
+    <%# Inside the frame so it follows the chips; tied to the branch form above. %>
+    <% if @kind %><%= hidden_field_tag :kind, @kind, id: nil, form: "batch-price-filters" %><% end %>
+    <% if @fixed_ingredient %>
+      <%# Floats at the bottom: the page keeps its scroll after a fix, so a
+          notice at the top of the list would be out of sight. %>
+      <div class="fixed bottom-4 inset-x-0 z-40 flex justify-center px-4 pointer-events-none">
+        <div class="pointer-events-auto rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800 shadow-lg"
+             data-testid="batch-price-fixed">
+          <%= t("#{scope}.fixed", count: params[:fixed].to_i, ingredient: @fixed_ingredient.name) %>
+        </div>
+      </div>
+    <% end %>
+
+    <div class="flex flex-wrap items-center gap-2 mb-4" data-testid="batch-price-kinds">
+      <%= link_to kind_path.call(nil),
+            class: "inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-sm font-semibold #{@kind ? 'border-gray-200 bg-white text-gray-700' : 'border-gray-900 bg-gray-900 text-white'}" do %>
+        <%= t("#{scope}.kinds.all") %> <span class="tabular-nums"><%= counts.values.sum %></span>
+      <% end %>
+      <% svc::KINDS.each do |kind| %>
+        <% next unless counts[kind].to_i.positive? %>
+        <%= link_to kind_path.call(@kind == kind ? nil : kind),
+              class: "inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-sm font-semibold #{kind_tones[kind]} #{'ring-2 ring-offset-1 ring-gray-900' if @kind == kind}",
+              title: t("#{scope}.kinds.#{kind}_hint"), data: { testid: "kind-chip-#{kind}" } do %>
+          <%= t("#{scope}.kinds.#{kind}") %> <span class="tabular-nums"><%= counts[kind] %></span>
+        <% end %>
+      <% end %>
+    </div>
+
+    <% if rows.empty? %>
+      <div class="rounded-2xl border border-green-200 bg-green-50/60 p-6 text-sm text-green-800" data-testid="batch-price-all-clear">
+        <%= t("#{scope}.all_clear") %>
+      </div>
+    <% else %>
+      <div class="space-y-4">
+        <% rows.each do |row| %>
+          <% ing = row.ingredient %>
+          <% unit = ingredient_unit_label(ing.unit) %>
+          <% fixable = row.fixable_problems %>
+          <% value_change = fixable.sum { |p| p.batch.quantity_remaining.to_d * (row.reference_cents - p.batch.cost_per_unit_cents.to_d) } %>
+          <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden" data-testid="batch-price-row">
+            <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80 flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 class="font-semibold text-gray-900">
+                  <%= link_to ing.name, admin_inventory_ingredient_path(ing), class: "hover:underline", data: { turbo_frame: "_top" } %>
+                </h2>
+                <p class="text-xs text-gray-600 mt-1 tabular-nums">
+                  <%= t("#{scope}.on_hand", qty: qty.call(row.on_hand), unit: unit) %>
+                  ·
+                  <% if row.reference_invoice %>
+                    <%= t("#{scope}.last_invoice", price: price.call(row.reference_cents), unit: unit) %>
+                    <%= link_to row.reference_invoice.invoice_number, admin_inventory_vendor_invoice_path(row.reference_invoice),
+                          class: "text-amber-700 hover:underline", data: { turbo_frame: "_top" } %>
+                  <% else %>
+                    <%= t("#{scope}.no_invoice", price: price.call(row.reference_cents), unit: unit) %>
+                  <% end %>
+                </p>
+              </div>
+              <div class="text-sm text-end tabular-nums">
+                <p class="text-xs text-gray-500"><%= t("#{scope}.starting_average") %></p>
+                <p>
+                  <span class="font-semibold text-red-700"><%= price.call(row.shelf_average_cents) %></span>
+                  <% if fixable.any? %>
+                    → <span class="font-semibold text-green-700"><%= price.call(row.fixed_average_cents) %></span>
+                  <% end %>
+                  <span class="text-xs text-gray-500">/ <%= unit %></span>
+                </p>
+                <% if fixable.any? %>
+                  <p class="text-xs text-gray-600 mt-0.5"><%= t("#{scope}.value_change", amount: "#{'+' if value_change.positive?}#{format_amount(value_change.round)}") %></p>
+                <% end %>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead class="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                  <tr>
+                    <th class="p-3 ps-5 text-start"><%= t("#{scope}.columns.source") %></th>
+                    <th class="p-3 text-start"><%= t("#{scope}.columns.branch") %></th>
+                    <th class="p-3 text-start"><%= t("#{scope}.columns.received") %></th>
+                    <th class="p-3 text-end"><%= t("#{scope}.columns.qty_left") %></th>
+                    <th class="p-3 text-end"><%= t("#{scope}.columns.price") %></th>
+                    <th class="p-3 text-start"><%= t("#{scope}.columns.problem") %></th>
+                    <th class="p-3 pe-5"></th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                  <% row.problems.each do |problem| %>
+                    <% b = problem.batch %>
+                    <% invoice = b.vendor_invoice_line&.vendor_invoice %>
+                    <tr data-testid="batch-price-batch">
+                      <td class="p-3 ps-5">
+                        <% if invoice %>
+                          <%= link_to invoice.invoice_number, admin_inventory_vendor_invoice_path(invoice), class: "text-amber-700 hover:underline", data: { turbo_frame: "_top" } %>
+                        <% else %>
+                          <%= link_to b.batch_reference.presence || t("#{scope}.no_reference"), batches_admin_inventory_ingredient_path(ing),
+                                class: "text-gray-700 hover:underline", data: { turbo_frame: "_top" } %>
+                        <% end %>
+                      </td>
+                      <td class="p-3 text-gray-600"><%= b.location&.name %></td>
+                      <td class="p-3 text-gray-600 whitespace-nowrap"><%= l(b.received_on) %></td>
+                      <td class="p-3 text-end tabular-nums"><%= qty.call(b.quantity_remaining) %></td>
+                      <td class="p-3 text-end tabular-nums font-semibold"><%= price.call(b.cost_per_unit_cents) %></td>
+                      <td class="p-3">
+                        <div class="flex flex-wrap gap-1">
+                          <% problem.kinds.each do |kind| %>
+                            <span class="inline-flex rounded-lg border px-2 py-0.5 text-xs font-semibold <%= kind_tones[kind] %>" title="<%= t("#{scope}.kinds.#{kind}_hint") %>"><%= t("#{scope}.kinds.#{kind}") %></span>
+                          <% end %>
+                        </div>
+                      </td>
+                      <td class="p-3 pe-5 text-end whitespace-nowrap">
+                        <% if can_fix && row.reference_invoice && problem.fixable? %>
+                          <%= button_to t("#{scope}.fix_one"), fix_admin_inventory_batch_price_checks_path(request.query_parameters.slice("location_id", "kind")),
+                                params: { ingredient_id: ing.id, batch_ids: [b.id] },
+                                class: "text-xs font-semibold text-amber-700 hover:underline",
+                                form: { data: { turbo_confirm: t("#{scope}.confirm_one", ingredient: ing.name, from: price.call(b.cost_per_unit_cents),
+                                                                  to: price.call(row.reference_cents), unit: unit, qty: qty.call(b.quantity_remaining),
+                                                                  change: format_amount((b.quantity_remaining.to_d * (row.reference_cents - b.cost_per_unit_cents.to_d)).round)) } } %>
+                        <% elsif problem.kinds.intersect?(%w[void_invoice line_mismatch]) %>
+                          <span class="text-xs text-gray-500"><%= t("#{scope}.fix_on_invoice") %></span>
+                        <% end %>
+                      </td>
+                    </tr>
+                  <% end %>
+                </tbody>
+              </table>
+            </div>
+
+            <% if can_fix && row.reference_invoice && fixable.size > 1 %>
+              <div class="px-5 py-3 border-t border-gray-100 flex justify-end">
+                <%= button_to t("#{scope}.fix_all", count: fixable.size), fix_admin_inventory_batch_price_checks_path(request.query_parameters.slice("location_id", "kind")),
+                      params: { ingredient_id: ing.id, batch_ids: fixable.map { |p| p.batch.id } },
+                      class: "text-sm font-semibold text-white bg-amber-600 hover:bg-amber-700 px-4 py-2 rounded-xl",
+                      form: { data: { turbo_confirm: t("#{scope}.confirm_all", count: fixable.size, ingredient: ing.name, to: price.call(row.reference_cents),
+                                                        unit: unit, change: "#{'+' if value_change.positive?}#{format_amount(value_change.round)}") } } %>
+              </div>
+            <% end %>
+          </section>
+        <% end %>
+      </div>
+    <% end %>
+
+    <p class="text-xs text-gray-500 mt-4"><%= t("#{scope}.footnote", factor: svc::FAR_FACTOR) %></p>
+  <% end %>
+</div>

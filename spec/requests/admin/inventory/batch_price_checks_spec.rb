@@ -1,0 +1,111 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe "Batch price check", type: :request do
+  include Devise::Test::IntegrationHelpers
+
+  let(:company) { Current.company }
+  let(:owner) { create(:user, :owner, company: company) }
+  let(:supplier) { Supplier.create!(name: "Fresh Farms", company: company) }
+  let(:location) { create(:location, :central_kitchen, company: company) }
+  let!(:treasury) do
+    Treasury.create!(name: "Main Safe", treasury_type: "safe",
+      balance_cents: 500_000, opening_balance_cents: 500_000,
+      is_default: true, company: company)
+  end
+  let(:category) { IngredientCategory.create!(name: "Produce", position: 1, company: company) }
+  let!(:tomatoes) do
+    Ingredient.create!(name: "Tomatoes", ingredient_category: category, unit: "kg",
+      reorder_threshold: 1, cost_per_unit_cents: 250, quantity_on_hand: 0, company: company)
+  end
+
+  before { sign_in owner }
+
+  # 4 kg for 10.00: 250 per kg.
+  def post_invoice(quantity: 4, total: "10.00")
+    post admin_inventory_vendor_invoices_path, params: {
+      vendor_invoice: {
+        supplier_id: supplier.id, location_id: location.id,
+        invoice_date: Date.current, received_on: Date.current,
+        vendor_invoice_lines_attributes: {
+          "0" => { ingredient_id: tomatoes.id, quantity: quantity, line_total_dollars: total }
+        }
+      }
+    }
+    VendorInvoice.order(:created_at).last
+  end
+
+  def adjustment_batch(cost:, qty: 10)
+    StockBatch.create!(ingredient: tomatoes, location: location, quantity_received: qty,
+      quantity_remaining: qty, cost_per_unit_cents: cost, received_on: Date.current, batch_reference: "ADJ-1")
+  end
+
+  it "says all is clear when every batch has a believable price" do
+    post_invoice
+
+    get admin_inventory_batch_price_checks_path
+
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include('data-testid="batch-price-all-clear"')
+  end
+
+  it "lists a zero-priced batch with the last invoice price and a fix" do
+    invoice = post_invoice
+    adjustment_batch(cost: 0)
+
+    get admin_inventory_batch_price_checks_path
+
+    expect(response.body).to include("Tomatoes")
+    expect(response.body).to include(invoice.invoice_number)
+    expect(response.body).to include('data-testid="kind-chip-zero_price"')
+    expect(response.body).to include(I18n.t("inventory.batch_price_checks.fix_one"))
+  end
+
+  it "flags a batch that no longer matches its invoice line, to be fixed on the invoice" do
+    invoice = post_invoice
+    StockBatch.find_by!(vendor_invoice_line_id: invoice.vendor_invoice_lines.first.id).update_columns(quantity_received: 4000, quantity_remaining: 4000)
+
+    get admin_inventory_batch_price_checks_path(kind: "line_mismatch")
+
+    expect(response.body).to include('data-testid="kind-chip-line_mismatch"')
+    expect(response.body).to include(I18n.t("inventory.batch_price_checks.fix_on_invoice"))
+  end
+
+  it "fixes a batch to the last invoice price and shows the result in the list" do
+    post_invoice
+    batch = adjustment_batch(cost: 0)
+
+    post fix_admin_inventory_batch_price_checks_path, params: { ingredient_id: tomatoes.id, batch_ids: [batch.id] }
+
+    expect(batch.reload.cost_per_unit_cents).to eq(250)
+    expect(batch.audits.last.user).to eq(owner)
+    expect(response).to redirect_to(admin_inventory_batch_price_checks_path(fixed: 1, fixed_ingredient_id: tomatoes.id))
+    follow_redirect!
+    expect(response.body).to include('data-testid="batch-price-fixed"')
+    expect(response.body).to include('data-testid="batch-price-all-clear"')
+  end
+
+  context "for a user who can view inventory but not change its settings" do
+    let(:viewer) { create(:user, :manager, company: company) }
+
+    before do
+      post_invoice
+      role = Role.unscoped.find_by(company_id: company.id, key: "manager")
+      role.update!(permissions: role.permission_keys - ["inventory:settings"])
+      sign_out owner
+      sign_in viewer
+    end
+
+    it "shows the problems without fix buttons and refuses the fix" do
+      batch = adjustment_batch(cost: 0)
+
+      get admin_inventory_batch_price_checks_path
+      expect(response.body).to include("Tomatoes")
+      expect(response.body).not_to include(I18n.t("inventory.batch_price_checks.fix_one"))
+
+      post fix_admin_inventory_batch_price_checks_path, params: { ingredient_id: tomatoes.id, batch_ids: [batch.id] }
+      expect(batch.reload.cost_per_unit_cents).to eq(0)
+    end
+  end
+end
