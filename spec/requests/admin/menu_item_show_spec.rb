@@ -53,6 +53,14 @@ RSpec.describe "Admin menu item show page", type: :request do
     expect(double_row).to include("+0.1", "Beef", "60.00", "+30.00")
     expect(single_row).to include(I18n.t("admin.menu_items.show.option_effects.no_effect"), "30.00",
       I18n.t("admin.menu_items.show.option_effects.same_as_base"))
+    # Selling price is the base price plus the option's; food cost % = cost / price.
+    expect(doc.css("tr").find { |tr| tr.at_css("td")&.text&.strip == "Double" }
+      .at_css("[data-option-price]").text.strip).to eq("130.00")
+    expect(double_row).to include("46.2%")
+    expect(single_row).to include("100.00", "30.0%")
+    # Quantity and unit sit in their own cells so they line up down the table.
+    beef_row = doc.css("tr").find { |tr| tr.at_css("td a")&.text == "Beef" }
+    expect(beef_row.css("td").map { |td| td.text.squish }.first(2)).to eq(["Beef", "0.1"])
     # No group changes the recipe, so the empty matrix section is not shown.
     expect(doc.at_css("#recipe-matrix")).to be_nil
   end

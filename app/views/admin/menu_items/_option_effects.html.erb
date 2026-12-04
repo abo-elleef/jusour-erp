@@ -1,4 +1,4 @@
-<%# locals: attachments, base_cost_cents %>
+<%# locals: attachments, base_cost_cents, base_price_cents %>
 <%# Every variation of the item in one place: per option group, what each
     option adds (+) or removes (−) on top of the recipe above, and the full
     cost of one item with that option (base + option). Read-only.
@@ -26,58 +26,74 @@
     <% if group.modifiers.empty? %>
       <p class="px-5 py-6 text-sm text-gray-500"><%= t("admin.menu_items.show.option_effects.no_options") %></p>
     <% else %>
-      <%# Fixed option and ingredient widths keep each cost next to its option
-          instead of at the far end of a wide screen. %>
+      <%# One row per ingredient line, the option and its figures spanning
+          them, so quantities and units line up down the whole group.
+          Selling price is the item's base price plus the option's price
+          (per piece for a split group); branch price overrides are not used. %>
       <table class="w-full text-sm">
         <thead class="border-b border-gray-100 bg-gray-50/50 text-xs font-semibold text-gray-500">
           <tr>
             <th class="p-3 ps-5 text-start w-40"><%= t("admin.menu_items.show.option_effects.option") %></th>
-            <th class="p-3 text-start sm:w-[26rem]"><%= t("admin.menu_items.show.option_effects.effect") %></th>
-            <th class="p-3 pe-5 text-start whitespace-nowrap"><%= t("admin.menu_items.show.option_effects.cost_with") %></th>
+            <th colspan="3" class="p-3 text-start"><%= t("admin.menu_items.show.option_effects.effect") %></th>
+            <th class="p-3 text-end whitespace-nowrap"><%= t("admin.menu_items.show.option_effects.cost_with") %></th>
+            <th class="p-3 text-end whitespace-nowrap"><%= t("admin.menu_items.show.option_effects.price_with") %></th>
+            <th class="p-3 pe-5 text-end whitespace-nowrap"><%= t("admin.menu_items.show.option_effects.food_cost_pct") %></th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-gray-100">
-          <% group.modifiers.each do |modifier| %>
-            <% lines = modifier.modifier_recipes.sort_by { |r| r.ingredient.name } %>
-            <% delta_cents = lines.sum { |r| (r.base_quantity * r.ingredient.cost_per_unit_cents).round } * (pieces || 1) %>
-            <tr class="align-top">
-              <td class="p-3 ps-5 font-semibold text-gray-900"><%= modifier.name %></td>
-              <td class="p-3">
-                <% if lines.empty? %>
-                  <span class="text-xs text-gray-400"><%= t("admin.menu_items.show.option_effects.no_effect") %></span>
-                <% else %>
-                  <ul class="space-y-1">
-                    <% lines.each do |r| %>
-                      <li class="flex flex-wrap items-baseline gap-x-2">
-                        <span class="font-semibold <%= r.quantity.negative? ? "text-red-700" : "text-emerald-700" %>">
-                          <%= recipe_quantity_chip(r.quantity, r.unit.presence || r.ingredient.unit, signed: true) %>
-                        </span>
-                        <%= link_to r.ingredient.name, admin_inventory_ingredient_path(r.ingredient),
-                              class: "text-amber-700 hover:text-amber-800", data: { turbo_frame: "_top" } %>
-                        <% if pieces %>
-                          <span class="text-xs text-gray-500"><%= t("admin.menu_items.show.option_effects.per_piece") %></span>
-                        <% end %>
-                      </li>
-                    <% end %>
-                  </ul>
+        <% group.modifiers.each do |modifier| %>
+          <% lines = modifier.modifier_recipes.sort_by { |r| r.ingredient.name } %>
+          <% delta_cents = lines.sum { |r| (r.base_quantity * r.ingredient.cost_per_unit_cents).round } * (pieces || 1) %>
+          <% cost_cents = base_cost_cents + delta_cents %>
+          <% price_cents = base_price_cents + modifier.price_adjustment_cents * (pieces || 1) %>
+          <% food_cost_pct = price_cents.positive? ? (cost_cents.to_f / price_cents * 100).round(1) : nil %>
+          <% span = [lines.size, 1].max %>
+          <tbody class="border-t border-gray-100 align-top" data-option-effect>
+            <% (lines.presence || [nil]).each_with_index do |r, index| %>
+              <tr>
+                <% if index.zero? %>
+                  <td rowspan="<%= span %>" class="p-3 ps-5 font-semibold text-gray-900"><%= modifier.name %></td>
                 <% end %>
-              </td>
-              <%# Full cost of one item with this option, so it reads on its own;
-                  the difference from the base recipe is the small line under it. %>
-              <td class="p-3 pe-5 text-start tabular-nums whitespace-nowrap">
-                <span class="font-semibold text-gray-900"><%= format_amount(base_cost_cents + delta_cents) %></span>
-                <span class="block text-xs <%= delta_cents.zero? ? "text-gray-400" : "text-gray-500" %>">
-                  <% if delta_cents.zero? %>
-                    <%= t("admin.menu_items.show.option_effects.same_as_base") %>
-                  <% else %>
-                    <%= t("admin.menu_items.show.option_effects.vs_base_html",
-                          amount: tag.span("#{delta_cents.negative? ? "−" : "+"}#{format_amount(delta_cents.abs)}", dir: "ltr")) %>
-                  <% end %>
-                </span>
-              </td>
-            </tr>
-          <% end %>
-        </tbody>
+                <% if r.nil? %>
+                  <td colspan="3" class="p-3"><span class="text-xs text-gray-400"><%= t("admin.menu_items.show.option_effects.no_effect") %></span></td>
+                <% else %>
+                  <% cell_y = [index.zero? ? "pt-3" : "pt-1", index == lines.size - 1 ? "pb-3" : "pb-0"].join(" ") %>
+                  <td class="<%= cell_y %> ps-3 pe-1.5 w-px text-right whitespace-nowrap font-semibold <%= r.quantity.negative? ? "text-red-700" : "text-emerald-700" %>">
+                    <%= recipe_quantity_number(r.quantity, signed: true) %>
+                  </td>
+                  <td class="<%= cell_y %> w-px whitespace-nowrap"><%= recipe_unit_chip(r.unit.presence || r.ingredient.unit) %></td>
+                  <td class="<%= cell_y %> px-3 sm:w-[22rem]">
+                    <%= link_to r.ingredient.name, admin_inventory_ingredient_path(r.ingredient),
+                          class: "text-amber-700 hover:text-amber-800", data: { turbo_frame: "_top" } %>
+                    <% if pieces %>
+                      <span class="ms-1 text-xs text-gray-500"><%= t("admin.menu_items.show.option_effects.per_piece") %></span>
+                    <% end %>
+                  </td>
+                <% end %>
+                <% if index.zero? %>
+                  <%# Full cost of one item with this option, so it reads on its own;
+                      the difference from the base recipe is the small line under it. %>
+                  <td rowspan="<%= span %>" class="p-3 text-end tabular-nums whitespace-nowrap">
+                    <span class="font-semibold text-gray-900"><%= format_amount(cost_cents) %></span>
+                    <span class="block text-xs <%= delta_cents.zero? ? "text-gray-400" : "text-gray-500" %>">
+                      <% if delta_cents.zero? %>
+                        <%= t("admin.menu_items.show.option_effects.same_as_base") %>
+                      <% else %>
+                        <%= t("admin.menu_items.show.option_effects.vs_base_html",
+                              amount: tag.span("#{delta_cents.negative? ? "−" : "+"}#{format_amount(delta_cents.abs)}", dir: "ltr")) %>
+                      <% end %>
+                    </span>
+                  </td>
+                  <td rowspan="<%= span %>" class="p-3 text-end tabular-nums whitespace-nowrap font-semibold text-gray-900" data-option-price>
+                    <%= format_amount(price_cents) %>
+                  </td>
+                  <td rowspan="<%= span %>" class="p-3 pe-5 text-end tabular-nums whitespace-nowrap font-semibold text-gray-900" data-option-food-cost-pct>
+                    <%= food_cost_pct ? "#{food_cost_pct}%" : "—" %>
+                  </td>
+                <% end %>
+              </tr>
+            <% end %>
+          </tbody>
+        <% end %>
       </table>
     <% end %>
   </section>

@@ -896,6 +896,18 @@ module ApplicationHelper
     stock_parts_chips([[number, ingredient_unit_label(unit)]], signed: signed && quantity.to_d.positive?)
   end
 
+  # A recipe quantity's number and unit as two cells' contents, so a column of
+  # recipe lines reads with numbers under numbers and units under units.
+  def recipe_quantity_number(quantity, signed: false)
+    number = number_with_precision(quantity, precision: 4, strip_insignificant_zeros: true, delimiter: ",")
+    number = "+#{number}" if signed && quantity.to_d.positive?
+    tag.span(number, class: "tabular-nums", dir: "ltr")
+  end
+
+  def recipe_unit_chip(unit)
+    tag.span(ingredient_unit_label(unit), class: STOCK_UNIT_CHIP_CLASS)
+  end
+
   # [[number, unit label], ...] — the pieces every stock figure is built from.
   # A nil unit label means a bare number (a column already headed with the unit).
   def stock_parts(ingredient, quantity)
