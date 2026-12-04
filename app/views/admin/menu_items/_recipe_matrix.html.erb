@@ -87,7 +87,10 @@
                   <% if row.vs_base.empty? %>
                     <span class="text-xs text-gray-400"><%= t("menu.recipe_matrix.same_as_base") %></span>
                   <% else %>
-                    <%# Fixed number and unit widths line them up across rows. %>
+                    <%# Fixed number and unit widths line them up across rows; the
+                        name keeps a minimum width so a crowded matrix (two
+                        groups, price columns) wraps it by line, not by word,
+                        and scrolls sideways instead. %>
                     <table>
                       <% row.vs_base.each do |ingredient, delta| %>
                         <tr>
@@ -95,7 +98,7 @@
                             <%= recipe_quantity_number(delta, signed: true) %>
                           </td>
                           <td class="py-0.5 pe-2 w-24 min-w-24 whitespace-nowrap"><%= recipe_unit_chip(ingredient.unit) %></td>
-                          <td class="py-0.5">
+                          <td class="py-0.5 min-w-48">
                             <%= link_to ingredient.name, admin_inventory_ingredient_path(ingredient),
                                   class: "text-amber-700 hover:text-amber-800", data: { turbo_frame: "_top" } %>
                           </td>
