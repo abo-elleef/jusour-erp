@@ -11,6 +11,7 @@ class Location < ApplicationRecord
   TOP_SELLERS_ROW_SIZE = 10
   # A drawer over/short larger than this alerts owners and managers at close (1,000 EGP).
   DEFAULT_CASH_VARIANCE_ALERT_CENTS = 100_000
+  DEFAULT_FOOD_COST_TARGET_PCT = 30
 
   belongs_to :company
   # Where this branch's drawers are banked when a shift closes. Set by an admin,
@@ -57,6 +58,7 @@ class Location < ApplicationRecord
   validates :online_accept_timeout_minutes, numericality: { only_integer: true, in: 1..120 }
   validates :online_max_order_cents, numericality: { only_integer: true, greater_than: 0, allow_nil: true }
   validates :cash_variance_alert_cents, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
+  validates :food_cost_target_pct, numericality: { greater_than: 0, less_than: 100 }
   validate :online_hours_both_or_neither
   validate :at_least_one_online_payment_method
   validate :edit_orders_pin_is_six_digits
@@ -70,6 +72,7 @@ class Location < ApplicationRecord
   before_validation :normalize_top_seller_pins
   # A blank field would set the NOT NULL column to nil: fall back to the default.
   before_validation { self.cash_variance_alert_cents ||= DEFAULT_CASH_VARIANCE_ALERT_CENTS }
+  before_validation { self.food_cost_target_pct ||= DEFAULT_FOOD_COST_TARGET_PCT }
 
   scope :active, -> { where(active: true) }
   scope :ordered, -> { order(:position, :name) }

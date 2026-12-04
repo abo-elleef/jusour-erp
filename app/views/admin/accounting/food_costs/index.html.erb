@@ -1,42 +1,247 @@
 <% content_for :title, t("accounting.food_costs.title") %>
-<div class="max-w-full">
-  <h1 class="text-2xl font-bold tracking-tight text-gray-900 mb-2"><%= t("accounting.food_costs.title") %></h1>
-  <%= render "admin/accounting/date_range_form" %>
+<% scope = "accounting.food_costs" %>
+<% result = @result %>
+<% totals = result.totals %>
+<% th = "p-3 text-end whitespace-nowrap" %>
+<% sort_link = ->(label, key, default_dir: "desc") {
+     active = @sort == key
+     next_dir = active ? (@direction == "asc" ? "desc" : "asc") : default_dir
+     link_to admin_accounting_food_costs_path(request.query_parameters.merge("sort" => key, "dir" => next_dir)),
+             class: "inline-flex items-center gap-1 hover:text-gray-900 #{active ? 'text-gray-900' : 'text-gray-500'}" do
+       safe_join([label, tag.span(active ? (@direction == "asc" ? "↑" : "↓") : "", class: "text-amber-600")])
+     end
+   } %>
+<% status_path = ->(status) { admin_accounting_food_costs_path(request.query_parameters.except("status").merge(status ? { "status" => status } : {})) } %>
+<% status_tones = { "over" => "border-red-200 bg-red-50 text-red-800", "no_recipe" => "border-gray-200 bg-gray-50 text-gray-700",
+                    "within" => "border-green-200 bg-green-50 text-green-800" } %>
+<% item_link = ->(item, tab: nil) { link_to item.name, admin_menu_item_path(item, tab: tab), class: "hover:underline", data: { turbo_frame: "_top" } } %>
+<% ingredient_link = ->(ingredient) { link_to ingredient.name, admin_inventory_ingredient_path(ingredient), class: "font-semibold hover:underline", data: { turbo_frame: "_top" } } %>
+<% sep = I18n.locale.to_s == "ar" ? "، " : ", " %>
+<% unit_cost = ->(cents) { number_with_precision(cents.to_d / 100, precision: 2, delimiter: ",") } %>
 
-  <div class="rounded-2xl border border-amber-200 bg-amber-50/40 p-4 mb-6">
-    <p class="text-xs font-semibold text-gray-500 uppercase"><%= t("accounting.food_costs.overall") %></p>
-    <p class="text-3xl font-bold tabular-nums"><%= @food_cost[:overall_food_cost_pct] %>%</p>
-    <p class="text-sm text-gray-600 mt-1">
-      <%= t("accounting.food_costs.cost_on_revenue",
-            cost: format_money(@food_cost[:total_cost_cents]),
-            revenue: format_money(@food_cost[:total_revenue_cents])) %>
-    </p>
+<div class="max-w-full">
+  <div class="flex flex-wrap justify-between items-start gap-4 mb-4">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight text-gray-900"><%= t("#{scope}.title") %></h1>
+      <p class="text-gray-600 text-sm mt-1"><%= t("#{scope}.page_description") %></p>
+    </div>
+    <div class="flex items-center gap-2 print:hidden">
+      <button type="button" onclick="window.print()"
+              class="inline-flex items-center gap-2 text-sm font-semibold text-gray-700 hover:bg-gray-100 px-4 py-2.5 rounded-xl border border-gray-200 transition-colors">
+        <%= t("accounting.menu_engineering.print") %>
+      </button>
+      <%= link_to t("actions.export_csv"), admin_accounting_food_costs_path(request.query_parameters.merge(format: :csv)),
+            class: "inline-flex items-center gap-2 text-sm font-semibold text-gray-700 hover:bg-gray-100 px-4 py-2.5 rounded-xl border border-gray-200 transition-colors" %>
+    </div>
   </div>
 
-  <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
-    <table class="w-full text-sm">
-      <thead class="border-b border-gray-100 bg-gray-50/80 text-xs font-semibold text-gray-500 uppercase">
-        <tr>
-          <th class="p-3 ps-5 text-start"><%= t("accounting.food_costs.item") %></th>
-          <th class="p-3 text-end"><%= t("accounting.food_costs.units") %></th>
-          <th class="p-3 text-end"><%= t("accounting.sales_reports.revenue") %></th>
-          <th class="p-3 text-end"><%= t("accounting.food_costs.cost") %></th>
-          <th class="p-3 pe-5 text-end"><%= t("accounting.food_costs.food_cost_pct") %></th>
-        </tr>
-      </thead>
-      <tbody class="divide-y divide-gray-100 table-zebra">
-        <% @food_cost[:items].each do |row| %>
-          <% pct = row[:food_cost_pct] %>
-          <% row_class = pct > 35 ? "bg-red-50" : (pct >= 28 ? "bg-yellow-50" : "bg-green-50/50") %>
-          <tr class="<%= row_class %>">
-            <td class="p-3 ps-5 font-medium"><%= row[:item].name %></td>
-            <td class="p-3 text-end tabular-nums"><%= row[:units_sold] %></td>
-            <td class="p-3 text-end tabular-nums"><%= format_money(row[:revenue_cents]) %></td>
-            <td class="p-3 text-end tabular-nums"><%= format_money(row[:cost_cents]) %></td>
-            <td class="p-3 pe-5 text-end font-bold tabular-nums"><%= pct %>%</td>
-          </tr>
+  <div class="print:hidden">
+    <%= render "admin/accounting/date_range_form",
+          extra_fields: "admin/accounting/menu_engineering/filters", extra_keys: %i[location_id category_id] %>
+  </div>
+  <p class="hidden print:block text-sm text-gray-700 mb-4">
+    <%= t("accounting.shared.date_range_value", start: l(@start_date, format: :long), end: l(@end_date, format: :long)) %>
+    <% if @location %> · <%= @location.name %><% end %>
+    <% if @category %> · <%= @category.name %><% end %>
+  </p>
+
+  <%# The headline: where food cost stands against the target, and what the gap costs. %>
+  <section class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6" data-testid="food-cost-summary">
+    <% over_target = totals[:food_cost_pct] > totals[:target_pct] && totals[:target_pct].positive? %>
+    <div class="rounded-2xl border p-4 <%= over_target ? 'border-red-200 bg-red-50/50' : 'border-green-200 bg-green-50/50' %>">
+      <p class="text-xs font-semibold text-gray-500 uppercase"><%= t("#{scope}.overall") %></p>
+      <p class="text-3xl font-bold tabular-nums"><%= totals[:food_cost_pct] %>%</p>
+      <p class="text-sm text-gray-600 mt-1"><%= t("#{scope}.target_line", target: totals[:target_pct]) %></p>
+    </div>
+    <div class="rounded-2xl border border-gray-200 bg-white p-4">
+      <p class="text-xs font-semibold text-gray-500 uppercase"><%= t("#{scope}.above_target") %></p>
+      <p class="text-3xl font-bold tabular-nums <%= 'text-red-700' if totals[:over_cents].positive? %>"><%= format_amount(totals[:over_cents]) %></p>
+      <p class="text-sm text-gray-600 mt-1"><%= t("#{scope}.above_target_hint", count: result.counts["over"]) %></p>
+    </div>
+    <div class="rounded-2xl border border-gray-200 bg-white p-4">
+      <p class="text-xs font-semibold text-gray-500 uppercase"><%= t("#{scope}.no_recipe_sales") %></p>
+      <p class="text-3xl font-bold tabular-nums <%= 'text-amber-700' if totals[:uncosted_sales_cents].positive? %>"><%= format_amount(totals[:uncosted_sales_cents]) %></p>
+      <p class="text-sm text-gray-600 mt-1"><%= t("#{scope}.no_recipe_sales_hint", count: result.counts["no_recipe"]) %></p>
+    </div>
+  </section>
+
+  <%# What to do, item by item: the biggest money above target first. %>
+  <% if result.review_rows.any? %>
+    <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden mb-6 break-inside-avoid" data-testid="food-cost-review">
+      <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80">
+        <h2 class="text-sm font-semibold text-gray-900"><%= t("#{scope}.review.title") %></h2>
+        <p class="text-xs text-gray-500 mt-0.5"><%= t("#{scope}.review.hint") %></p>
+      </div>
+      <ul class="divide-y divide-gray-100">
+        <% result.review_rows.each do |row| %>
+          <li class="px-5 py-4" data-testid="review-row">
+            <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+              <div class="flex items-baseline gap-2">
+                <span class="font-semibold text-gray-900"><%= item_link.call(row.menu_item) %></span>
+                <% if row.menu_item.category %><span class="text-xs text-gray-500"><%= row.menu_item.category.name %></span><% end %>
+              </div>
+              <% if row.costed? %>
+                <div class="text-sm tabular-nums text-gray-700">
+                  <span class="font-bold <%= row.over? ? 'text-red-700' : '' %>"><%= row.food_cost_pct %>%</span>
+                  <span class="text-gray-500"><%= t("#{scope}.review.vs_target", target: row.target_pct) %></span>
+                  <% if row.over? %>
+                    · <%= t("#{scope}.review.above_by", amount: format_amount(row.over_cents)) %>
+                  <% end %>
+                  · <%= t("#{scope}.review.units", count: row.units) %>
+                </div>
+              <% else %>
+                <div class="text-sm tabular-nums text-gray-700">
+                  <%= t("#{scope}.review.unknown_cost", amount: format_amount(row.sales_cents), count: row.units) %>
+                </div>
+              <% end %>
+            </div>
+            <ul class="mt-2 space-y-1 text-sm text-gray-700 list-disc ps-5">
+              <% row.recommendations.each do |rec| %>
+                <li data-testid="rec-<%= rec.kind %>">
+                  <% case rec.kind %>
+                  <% when "no_recipe" %>
+                    <%= t("#{scope}.recs.no_recipe") %>
+                    <%= link_to t("#{scope}.recs.open_recipe"), admin_menu_item_path(row.menu_item, tab: "recipe"), class: "text-amber-700 hover:underline", data: { turbo_frame: "_top" } %>
+                  <% when "missing_cost" %>
+                    <%= t("#{scope}.recs.missing_cost") %>
+                    <%= safe_join(rec.details[:ingredients].map { |ing| ingredient_link.call(ing) }, sep) %>
+                  <% when "stale_cost" %>
+                    <%= t("#{scope}.recs.stale_cost") %>
+                    <%= safe_join(rec.details[:costs].map { |c|
+                          safe_join([ingredient_link.call(c.ingredient), " (",
+                                     t("#{scope}.recs.stale_cost_detail", standard: unit_cost.call(c.standard_cents), invoice: unit_cost.call(c.invoice_cents),
+                                       diff: "#{'+' if c.diff_pct.positive?}#{c.diff_pct}"), ")"])
+                        }, sep) %>
+                  <% when "promo" %>
+                    <%= t("#{scope}.recs.promo", list_pct: rec.details[:list_pct]) %>
+                  <% when "portion" %>
+                    <%= t("#{scope}.recs.portion_before") %> <%= ingredient_link.call(rec.details[:ingredient]) %>
+                    <%= t("#{scope}.recs.portion_after", share: rec.details[:share_pct]) %>
+                    <%= link_to t("#{scope}.recs.open_recipe"), admin_menu_item_path(row.menu_item, tab: "recipe"), class: "text-amber-700 hover:underline", data: { turbo_frame: "_top" } %>
+                  <% when "reprice" %>
+                    <%= t("#{scope}.recs.reprice", klass: t("accounting.menu_engineering.classes.#{row.klass}.name"),
+                          price: format_amount(rec.details[:price_cents]), current: format_amount(rec.details[:current_cents])) %>
+                  <% when "rework" %>
+                    <%= t("#{scope}.recs.rework") %>
+                  <% end %>
+                </li>
+              <% end %>
+              <% if row.over? && row.recommendations.none? { |r| %w[promo portion reprice rework].include?(r.kind) } %>
+                <li data-testid="rec-general"><%= t("#{scope}.recs.general", price: format_amount(row.target_price_cents)) %></li>
+              <% end %>
+            </ul>
+          </li>
         <% end %>
-      </tbody>
-    </table>
+      </ul>
+    </section>
+  <% end %>
+
+  <%# Hand-kept costs that drifted from what invoices say: fix these before trusting any % above. %>
+  <% if result.cost_checks.any? %>
+    <section class="rounded-2xl border border-amber-200 bg-white overflow-hidden mb-6 break-inside-avoid" data-testid="food-cost-cost-checks">
+      <div class="px-5 py-4 border-b border-amber-100 bg-amber-50/60">
+        <h2 class="text-sm font-semibold text-gray-900"><%= t("#{scope}.cost_checks.title") %></h2>
+        <p class="text-xs text-gray-600 mt-0.5"><%= t("#{scope}.cost_checks.hint", pct: ::Accounting::FoodCostReviewService::STALE_COST_PCT) %></p>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead class="bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-500">
+            <tr>
+              <th class="p-3 ps-5 text-start"><%= t("#{scope}.cost_checks.ingredient") %></th>
+              <th class="<%= th %>"><%= t("#{scope}.cost_checks.standard") %></th>
+              <th class="<%= th %>"><%= t("#{scope}.cost_checks.last_invoice") %></th>
+              <th class="<%= th %>"><%= t("#{scope}.cost_checks.diff") %></th>
+              <th class="p-3 pe-5 text-start"><%= t("#{scope}.cost_checks.items") %></th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100">
+            <% result.cost_checks.each do |check| %>
+              <% c = check.cost %>
+              <tr>
+                <td class="p-3 ps-5"><%= ingredient_link.call(c.ingredient) %></td>
+                <td class="<%= th %> tabular-nums"><%= unit_cost.call(c.standard_cents) %></td>
+                <td class="<%= th %> tabular-nums">
+                  <%= link_to unit_cost.call(c.invoice_cents), admin_inventory_ingredient_path(c.ingredient), class: "hover:underline", data: { turbo_frame: "_top" } %>
+                </td>
+                <td class="<%= th %> tabular-nums font-semibold <%= c.diff_pct.positive? ? 'text-red-700' : 'text-green-700' %>"><%= "+" if c.diff_pct.positive? %><%= c.diff_pct %>%</td>
+                <td class="p-3 pe-5 text-gray-700">
+                  <%= safe_join(check.menu_items.first(4).map { |item| item_link.call(item) }, sep) %>
+                  <% if check.menu_items.size > 4 %><span class="text-gray-500"><%= t("#{scope}.cost_checks.more", count: check.menu_items.size - 4) %></span><% end %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  <% end %>
+
+  <%# Every item: chips narrow the table; counts always cover the whole filter. %>
+  <div class="flex flex-wrap items-center gap-2 mb-3 print:hidden" data-testid="food-cost-status-chips">
+    <%= link_to status_path.call(nil),
+          class: "inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-sm font-semibold #{@status ? 'border-gray-200 bg-white text-gray-700' : 'border-gray-900 bg-gray-900 text-white'}" do %>
+      <%= t("#{scope}.statuses.all") %> <span class="tabular-nums"><%= result.counts.values.sum %></span>
+    <% end %>
+    <% ::Accounting::FoodCostReviewService::STATUSES.each do |status| %>
+      <% next if result.counts[status].zero? %>
+      <%= link_to status_path.call(@status == status ? nil : status),
+            class: "inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-sm font-semibold #{status_tones[status]} #{'ring-2 ring-offset-1 ring-gray-900' if @status == status}",
+            data: { testid: "status-chip-#{status}" } do %>
+        <%= t("#{scope}.statuses.#{status}") %> <span class="tabular-nums"><%= result.counts[status] %></span>
+      <% end %>
+    <% end %>
+  </div>
+
+  <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden" data-testid="food-cost-table">
+    <% if result.rows.empty? %>
+      <p class="p-6 text-sm text-gray-500"><%= t("#{scope}.empty") %></p>
+    <% else %>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead class="bg-gray-50 text-xs font-semibold uppercase tracking-wide">
+            <tr>
+              <th class="p-3 ps-5 text-start"><%= sort_link.call(t("#{scope}.item"), "name", default_dir: "asc") %></th>
+              <th class="p-3 text-start"><%= sort_link.call(t("accounting.menu_engineering.category"), "category", default_dir: "asc") %></th>
+              <th class="<%= th %>"><%= sort_link.call(t("#{scope}.units"), "units") %></th>
+              <th class="<%= th %>"><%= sort_link.call(t("#{scope}.sales"), "sales") %></th>
+              <th class="<%= th %>"><%= sort_link.call(t("#{scope}.cost"), "cost") %></th>
+              <th class="<%= th %>"><%= sort_link.call(t("#{scope}.food_cost_pct"), "food_cost_pct") %></th>
+              <th class="<%= th %>"><%= sort_link.call(t("#{scope}.target_pct"), "target_pct") %></th>
+              <th class="<%= th %>"><%= sort_link.call(t("#{scope}.gap"), "gap") %></th>
+              <th class="<%= th %> pe-5"><%= sort_link.call(t("#{scope}.above_target"), "over") %></th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100">
+            <% result.rows.each do |row| %>
+              <tr class="<%= { 'over' => 'bg-red-50/60', 'no_recipe' => 'bg-gray-50' }[row.status] %>">
+                <td class="p-3 ps-5 font-medium"><%= item_link.call(row.menu_item) %></td>
+                <td class="p-3 text-gray-600"><%= row.menu_item.category&.name %></td>
+                <td class="<%= th %> tabular-nums"><%= row.units %></td>
+                <td class="<%= th %> tabular-nums"><%= format_amount(row.sales_cents) %></td>
+                <td class="<%= th %> tabular-nums"><%= row.costed? ? format_amount(row.cost_cents) : "—" %></td>
+                <td class="<%= th %> tabular-nums font-bold"><%= row.costed? ? "#{row.food_cost_pct}%" : t("#{scope}.statuses.no_recipe") %></td>
+                <td class="<%= th %> tabular-nums text-gray-600"><%= row.target_pct %>%</td>
+                <td class="<%= th %> tabular-nums <%= row.over? ? 'text-red-700 font-semibold' : 'text-green-700' %>">
+                  <% if row.gap_pts %><%= "+" if row.gap_pts.positive? %><%= row.gap_pts %><% else %>—<% end %>
+                </td>
+                <td class="<%= th %> pe-5 tabular-nums <%= 'text-red-700 font-semibold' if row.over? %>"><%= row.over? ? format_amount(row.over_cents) : "—" %></td>
+              </tr>
+            <% end %>
+          </tbody>
+          <tfoot class="bg-gray-50 font-semibold" data-testid="food-cost-totals">
+            <tr>
+              <td class="p-3 ps-5" colspan="3"><%= t("#{scope}.total") %></td>
+              <td class="<%= th %> tabular-nums"><%= format_amount(result.shown_totals[:sales_cents]) %></td>
+              <td class="<%= th %> tabular-nums"><%= format_amount(result.shown_totals[:cost_cents]) %></td>
+              <td class="<%= th %> tabular-nums"><%= result.shown_totals[:food_cost_pct] %>%</td>
+              <td class="<%= th %> tabular-nums"><%= result.shown_totals[:target_pct] %>%</td>
+              <td class="<%= th %>"></td>
+              <td class="<%= th %> pe-5 tabular-nums"><%= format_amount(result.shown_totals[:over_cents]) %></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <p class="px-5 py-3 text-xs text-gray-500 border-t border-gray-100"><%= t("#{scope}.footnote") %></p>
+    <% end %>
   </section>
 </div>
