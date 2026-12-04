@@ -87,6 +87,8 @@ module Admin
       # and the same amount becomes a company expense, paid from the same safe —
       # the cash is still missing, so the safe must stay down by it.
       def waive_shortage
+        return redirect_to_payroll_finalized if payroll_blocks_shortage_change?(:waive_shortage_available?)
+
         authorize @session, :waive_shortage?
         change_shortage_waiver!(waived: true)
         redirect_to admin_accounting_cash_drawer_path(@session), notice: t("flash.accounting.drawer_shortage_waived")
@@ -95,6 +97,8 @@ module Admin
       end
 
       def unwaive_shortage
+        return redirect_to_payroll_finalized if payroll_blocks_shortage_change?(:unwaive_shortage_available?)
+
         authorize @session, :unwaive_shortage?
         change_shortage_waiver!(waived: false)
         redirect_to admin_accounting_cash_drawer_path(@session), notice: t("flash.accounting.drawer_shortage_unwaived")
@@ -227,6 +231,16 @@ module Admin
                                .order(:created_at)
         entries.select { |e| e.changes_snapshot["cash_drawer_session_id"] == @session.id }
                .index_by(&:record_id)
+      end
+
+      # Allowed in every other way, but the month's payroll already netted it.
+      def payroll_blocks_shortage_change?(available_rule)
+        policy(@session).public_send(available_rule) && @session.shortage_payroll_finalized?
+      end
+
+      def redirect_to_payroll_finalized
+        redirect_to admin_accounting_cash_drawer_path(@session),
+                    alert: t("flash.accounting.drawer_shortage_payroll_finalized", name: @session.shortage_bearer.name)
       end
 
       def change_shortage_waiver!(waived:)

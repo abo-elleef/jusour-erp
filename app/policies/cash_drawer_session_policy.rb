@@ -25,13 +25,24 @@ class CashDrawerSessionPolicy < ApplicationPolicy
   end
 
   # Waiving a shortage (and taking the waiver back) is a day-close decision,
-  # so it follows that permission. Never on one's own drawer.
+  # so it follows that permission. Never on one's own drawer, and not once the
+  # bearer's payroll for that month is finalized: the month has already netted
+  # the voucher. The *_available? forms leave that last check out, so the page
+  # can show the button disabled and say why.
   def waive_shortage?
+    waive_shortage_available? && !record.shortage_payroll_finalized?
+  end
+
+  def unwaive_shortage?
+    unwaive_shortage_available? && !record.shortage_payroll_finalized?
+  end
+
+  def waive_shortage_available?
     user.can?("accounting:day_close") && !own_session? &&
       record.status == "reconciled" && record.short? && !record.shortage_waived?
   end
 
-  def unwaive_shortage?
+  def unwaive_shortage_available?
     user.can?("accounting:day_close") && !own_session? &&
       record.status == "reconciled" && record.short? && record.shortage_waived?
   end

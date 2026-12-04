@@ -7723,6 +7723,7 @@ en:
         waive_confirm: "Waive this shortage? The voucher to the cashier is voided and the amount becomes a company expense."
         unwaive: "Charge to cashier again"
         unwaive_confirm: "Charge this shortage to the cashier again? The company expense is removed and a new voucher is issued to the cashier."
+        payroll_finalized_tooltip: "%{name}'s payroll for %{month} is already finalized and has taken this shortage into account, so it can no longer change here. Settle any difference with a voucher."
         moved_from_cashier: "moved from cashier %{name}"
         reassign: "Move shortage to another staff member"
         reassign_hint: "Now charged to %{name}. Their voucher is voided and a new one is issued to the person you pick, so it comes off their pay instead."
@@ -8433,6 +8434,7 @@ en:
       drawer_shortage_waived: "Shortage waived and booked as a company expense."
       drawer_shortage_unwaived: "Shortage charged to the cashier again."
       drawer_shortage_waive_failed: "This drawer has no shortage that can be changed."
+      drawer_shortage_payroll_finalized: "%{name}'s payroll for this month is already finalized, so this shortage can no longer be waived or charged again. Settle any difference with a voucher."
       drawer_shortage_reassigned: "Shortage moved to %{name}. A new voucher was issued to them."
       drawer_shortage_reassign_failed:
         reason_required: "Write a reason for moving the shortage."

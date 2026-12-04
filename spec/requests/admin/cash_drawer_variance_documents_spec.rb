@@ -149,6 +149,60 @@ RSpec.describe "Cash drawer over/short documents", type: :request do
       expect(account_balance(cashier.account_code)).to eq(320)
     end
 
+    context "when the cashier's payroll for that month is finalized" do
+      let(:closer) { custom_user("closer", "accounting:day_close", "accounting:view") }
+
+      def finalize_payroll(user)
+        PayrollSnapshot.create!(company: company, user: user, finalized_by: owner,
+                                payroll_month: Date.current.beginning_of_month, finalized_at: Time.current)
+      end
+
+      it "refuses the waiver and keeps the voucher on the cashier" do
+        finalize_payroll(cashier)
+        sign_in closer
+        voucher = drawer.shortage_voucher
+
+        post waive_shortage_admin_accounting_cash_drawer_path(drawer)
+
+        expect(voucher.reload).not_to be_voided
+        expect(drawer.reload.variance_expenses).to be_empty
+        expect(drawer).not_to be_shortage_waived
+        expect(flash[:alert]).to eq(I18n.t("flash.accounting.drawer_shortage_payroll_finalized", name: "Sayed"))
+      end
+
+      it "refuses charging a waived shortage to the cashier again" do
+        sign_in closer
+        post waive_shortage_admin_accounting_cash_drawer_path(drawer)
+        finalize_payroll(cashier)
+
+        post unwaive_shortage_admin_accounting_cash_drawer_path(drawer)
+
+        expect(drawer.reload).to be_shortage_waived
+        expect(drawer.shortage_voucher).to be_nil
+        expect(drawer.variance_expenses.sole.amount_cents).to eq(320)
+        expect(flash[:alert]).to eq(I18n.t("flash.accounting.drawer_shortage_payroll_finalized", name: "Sayed"))
+      end
+
+      it "still shows the button, disabled, with the reason as its tooltip" do
+        finalize_payroll(cashier)
+        sign_in closer
+
+        get admin_accounting_cash_drawer_path(drawer)
+
+        page = Nokogiri::HTML(response.body)
+        button = page.css("button[disabled]").find { |b| b.text.strip == I18n.t("accounting.cash_drawer.variance_docs.waive") }
+        expect(button).to be_present
+        expect(button.parent["title"]).to include("Sayed")
+        expect(page.css("form[action='#{waive_shortage_admin_accounting_cash_drawer_path(drawer)}']")).to be_empty
+      end
+
+      it "only counts the payroll of whoever carries the shortage" do
+        finalize_payroll(owner)
+
+        expect(CashDrawerSessionPolicy.new(closer, drawer).waive_shortage?).to be true
+      end
+    end
+
     it "does not let the cashier waive their own shortage" do
       expect(CashDrawerSessionPolicy.new(cashier, drawer).waive_shortage?).to be false
     end
