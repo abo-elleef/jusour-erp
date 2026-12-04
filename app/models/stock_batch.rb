@@ -9,6 +9,11 @@ class StockBatch < ApplicationRecord
   belongs_to :vendor_invoice_line, optional: true
   has_many :stock_adjustments, dependent: :nullify
 
+  # Price corrections only (the batch price check, landed cost): who moved a
+  # batch's unit price, when, from what. Quantities move on every sale and are
+  # recorded as stock movements instead.
+  audited only: :cost_per_unit_cents, on: [:update], associated_with: :ingredient
+
   scope :fifo_order, -> { order(received_on: :asc, created_at: :asc) }
   scope :with_stock, -> { where("quantity_remaining > 0") }
   # Still good today but past its date within +days+. Batches already past
