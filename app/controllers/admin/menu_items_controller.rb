@@ -205,7 +205,7 @@ module Admin
       @recipe_matrix = ::Inventory::RecipeMatrix.new(@menu_item)
       @recipes = @menu_item.recipes.joins(:ingredient).includes(:ingredient).order("ingredients.name")
       assigned_ids = @recipes.map(&:ingredient_id)
-      @recipe_ingredients = Ingredient.active.includes(:ingredient_units).where.not(id: assigned_ids).order(:name)
+      @recipe_ingredients = Ingredient.active.includes(:ingredient_units, :ingredient_category).where.not(id: assigned_ids).order(:name)
     end
 
     # The item and its option groups save together: a split group attached

@@ -339,6 +339,7 @@ en:
     more_info: "More info"
     searchable_select:
       no_results: "No matches"
+      uncategorized: "Uncategorized"
 
   print_logs:
     index:

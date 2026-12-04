@@ -1,0 +1,62 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+# The recipe ingredient pickers (menu item, combination row, modifier) list
+# ingredients under their category: categories in their own drag-and-drop
+# order, names alphabetical inside each, and every option carries `group` so
+# searchable-select draws the headers.
+RSpec.describe "Recipe ingredient picker grouping", type: :request do
+  include Devise::Test::IntegrationHelpers
+
+  let(:company) { Current.company }
+  let(:owner) { create(:user, :owner, company: company, wages_account_code: 2501) }
+  # Position puts Veg before Meat although "Meat" sorts first by name.
+  let(:veg) { IngredientCategory.create!(name: "Veg", position: 1, company: company) }
+  let(:meat) { IngredientCategory.create!(name: "Meat", position: 2, company: company) }
+  let!(:tomato) { create(:ingredient, company: company, name: "Tomato", ingredient_category: veg) }
+  let!(:beef) { create(:ingredient, company: company, name: "Beef", ingredient_category: meat) }
+  let!(:onion) { create(:ingredient, company: company, name: "Onion", ingredient_category: veg) }
+  let(:sandwich) { create(:menu_item, company: company, name: "Sandwich") }
+
+  before { sign_in owner }
+
+  def picker_options
+    node = Nokogiri::HTML(response.body).at_css("form[data-searchable-select-options]")
+    JSON.parse(node["data-searchable-select-options"])
+  end
+
+  def expect_grouped_options
+    expect(response).to have_http_status(:ok)
+    options = picker_options
+    expect(options.map { |o| o["label"] }).to eq(%w[Onion Tomato Beef])
+    expect(options.map { |o| o["group"] }).to eq(%w[Veg Veg Meat])
+    expect(options.map { |o| o["keywords"] }).to eq(%w[Veg Veg Meat]) # typing a category finds its items
+  end
+
+  it "groups the menu item recipe picker by category" do
+    get edit_admin_menu_item_path(sandwich)
+    expect_grouped_options
+  end
+
+  it "groups the modifier recipe picker by category" do
+    group = ModifierGroup.create!(company: company, name: "Size")
+    double = group.modifiers.create!(company: company, name: "Double")
+
+    get edit_admin_modifier_group_modifier_path(group, double)
+    expect_grouped_options
+  end
+
+  it "groups the combination recipe picker by category" do
+    size = ModifierGroup.create!(company: company, name: "Size", required: true)
+    size.modifiers.create!(company: company, name: "Single", position: 0)
+    double = size.modifiers.create!(company: company, name: "Double", position: 1)
+    MenuItemModifierGroup.create!(menu_item: sandwich, modifier_group: size, position: 0)
+    patch recipe_matrix_admin_menu_item_path(sandwich), params: { group_ids: [size.id] }
+    post admin_menu_item_combination_recipes_path(sandwich), params: { modifier_ids: [double.id] }
+    recipe = sandwich.combination_recipes.sole
+
+    get edit_admin_menu_item_combination_recipe_path(sandwich, recipe)
+    expect_grouped_options
+  end
+end

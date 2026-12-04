@@ -57,7 +57,7 @@
       <% end %>
 
       <div class="p-5 border-t border-gray-100 bg-gray-50/50">
-        <% ingredient_options = @line_ingredients.map { |i| { value: i.id, label: i.name } }.to_json %>
+        <% ingredient_options = grouped_ingredient_search_options(@line_ingredients) %>
         <%= form_with url: admin_menu_item_combination_recipe_lines_path(@menu_item, @combination_recipe),
               class: "flex flex-wrap gap-3 items-end",
               data: { controller: "recipe-unit", recipe_unit_units_value: recipe_units_map.to_json,

@@ -30,7 +30,7 @@ module Admin
         @matrix = ::Inventory::RecipeMatrix.new(@menu_item)
         @row = @matrix.row_for_key(@combination_recipe.modifier_ids)
         @lines = @combination_recipe.lines.includes(:unit_ref, ingredient: [:unit_ref, :ingredient_units])
-        @line_ingredients = Ingredient.active.includes(:ingredient_units)
+        @line_ingredients = Ingredient.active.includes(:ingredient_units, :ingredient_category)
           .where.not(id: @lines.map(&:ingredient_id)).order(:name)
         @copy_sources = @matrix.rows.select(&:custom?).reject { |row| row.combination == @combination_recipe }
       end

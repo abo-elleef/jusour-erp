@@ -189,12 +189,22 @@ export default class extends Controller {
     }
 
     const selected = this.hiddenTarget.value
+    // Options may carry a `group` (already sorted by the server): a header row
+    // opens each run of the same group. Headers have no data-value, so the
+    // keyboard and mouse picking skip them.
+    let currentGroup
     this.menu.innerHTML = filtered.map((option, index) => {
       const active = String(option.value) === String(selected)
       const aliasLine = option.aliases && option.aliases.length
         ? `<span class="block text-xs text-gray-400 truncate">${this.escapeHtml(option.aliases.join(" · "))}</span>`
         : ""
-      return `<li role="option" data-value="${option.value}" data-index="${index}"
+      let header = ""
+      if (option.group && option.group !== currentGroup) {
+        currentGroup = option.group
+        header = `<li role="presentation" data-group-header
+          class="sticky top-0 z-10 bg-gray-50 px-3 py-1.5 text-xs font-semibold text-gray-500 border-y border-gray-100 first:border-t-0">${this.escapeHtml(option.group)}</li>`
+      }
+      return `${header}<li role="option" data-value="${option.value}" data-index="${index}"
         class="cursor-pointer px-3 py-2 text-sm text-gray-900 hover:bg-amber-50 ${active ? "bg-amber-50/80 font-medium" : ""}">
         <span class="block truncate">${this.escapeHtml(option.label)}</span>${aliasLine}</li>`
     }).join("")
