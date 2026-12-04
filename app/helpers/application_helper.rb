@@ -1088,6 +1088,21 @@ module ApplicationHelper
     end.to_json
   end
 
+  # Ingredient picker options grouped under their category: sorted by the
+  # categories' own order (IngredientCategory.grouping_sort_key), then by name,
+  # each option carrying `group` so searchable-select draws a header whenever
+  # the group changes. Search still matches the ingredient name, and the
+  # category name too, so typing a category lists everything in it.
+  def grouped_ingredient_search_options(ingredients)
+    uncategorized = t("shared.searchable_select.uncategorized")
+    ingredients
+      .sort_by { |i| [*IngredientCategory.grouping_sort_key(i.ingredient_category), i.name.to_s.downcase] }
+      .map do |ingredient|
+        group = ingredient.ingredient_category&.name.presence || uncategorized
+        { value: ingredient.id, label: ingredient.name, group: group, keywords: group }
+      end.to_json
+  end
+
   # Options for a searchable customer picker. Selling to walk-in customers through
   # the invoice form puts the whole customer base in one control, so it has to be
   # searchable by phone and old-system code as well as by name.

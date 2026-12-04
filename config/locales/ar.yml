@@ -349,6 +349,7 @@ ar:
     more_info: "مزيد من المعلومات"
     searchable_select:
       no_results: "لا توجد نتائج"
+      uncategorized: "بدون تصنيف"
 
   print_logs:
     index:

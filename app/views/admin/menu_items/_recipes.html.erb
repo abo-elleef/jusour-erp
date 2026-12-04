@@ -43,7 +43,7 @@
 
   <div class="p-5 border-t border-gray-100 bg-gray-50/50">
     <% if recipe_ingredients.any? %>
-      <% ingredient_options_json = recipe_ingredients.map { |i| { value: i.id, label: i.name } }.to_json %>
+      <% ingredient_options_json = grouped_ingredient_search_options(recipe_ingredients) %>
       <%= form_with url: admin_menu_item_recipes_path(menu_item), class: "flex flex-wrap gap-3 items-end",
             data: {
               controller: "recipe-unit",

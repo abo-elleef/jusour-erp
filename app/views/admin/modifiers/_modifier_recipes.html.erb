@@ -35,7 +35,7 @@
 
   <div class="p-5 border-t border-gray-100 bg-gray-50/50">
     <% if recipe_ingredients.any? %>
-      <% ingredient_options = recipe_ingredients.map { |i| { value: i.id, label: i.name } }.to_json %>
+      <% ingredient_options = grouped_ingredient_search_options(recipe_ingredients) %>
       <%= form_with url: admin_modifier_group_modifier_modifier_recipes_path(modifier_group, modifier),
             class: "flex flex-wrap gap-3 items-end",
             data: {
