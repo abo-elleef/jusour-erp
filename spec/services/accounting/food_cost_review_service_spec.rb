@@ -114,6 +114,20 @@ RSpec.describe Accounting::FoodCostReviewService do
     expect(steak_row.recommendations.map(&:kind)).to include("promo")
   end
 
+  it "agrees with the dashboard and usage report figure, promos included" do
+    o = order
+    line = sell(o, steak, 4)
+    promo = create(:menu_promo, company: company, menu_item: steak, promo_price_cents: 1000)
+    o.order_discounts.create!(menu_promo: promo, order_item: line, description: "Promo", amount_cents: 4000)
+    page = described_class.new(today, today).call.totals
+    dashboard = Accounting::FoodCostService.new(today, today).call
+
+    expect(dashboard[:overall_food_cost_pct]).to eq(page[:food_cost_pct])
+    expect(dashboard[:total_revenue_cents]).to eq(page[:sales_cents])
+    expect(dashboard[:total_cost_cents]).to eq(page[:cost_cents])
+    expect(dashboard[:items].find { |i| i[:item] == steak }[:revenue_cents]).to eq(8_000) # 12,000 list − 4,000 promo
+  end
+
   it "flags a missing ingredient cost even on an item within target" do
     free = create(:ingredient, company: company, name: "Salt", cost_per_unit_cents: 0)
     Recipe.create!(menu_item: steak, ingredient: free, quantity_used: 1, unit: "kg")
