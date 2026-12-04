@@ -19,7 +19,9 @@
 
   <% if recipes.any? %>
     <ul class="divide-y divide-gray-100">
-      <% recipes.each do |recipe| %>
+      <% group_preserving_line_order_by_ingredient_category(recipes).each do |category_name, category_recipes| %>
+        <li class="px-5 py-1.5 bg-gray-50 text-xs font-semibold text-gray-500" data-recipe-category><%= category_name %></li>
+      <% category_recipes.each do |recipe| %>
         <li class="px-5 py-3 flex flex-wrap justify-between items-center gap-3 hover:bg-gray-100 transition-colors">
           <div class="min-w-0">
             <%= link_to recipe.ingredient.name, admin_inventory_ingredient_path(recipe.ingredient),
@@ -35,6 +37,7 @@
                 form: { class: "inline" },
                 class: chip_destructive %>
         </li>
+      <% end %>
       <% end %>
     </ul>
   <% else %>

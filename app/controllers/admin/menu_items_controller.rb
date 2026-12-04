@@ -153,7 +153,7 @@ module Admin
     # What one of it uses: the item recipe, and per combination when the item
     # has a recipe matrix. Read-only; changes are made on the edit page.
     def load_recipe_tab
-      @recipes = @menu_item.recipes.joins(:ingredient).includes(:unit_ref, ingredient: :unit_ref).order("ingredients.name")
+      @recipes = @menu_item.recipes.joins(:ingredient).includes(:unit_ref, ingredient: [:unit_ref, :ingredient_category]).order("ingredients.name")
       @recipe_matrix = ::Inventory::RecipeMatrix.new(@menu_item)
       # Every other option group: what each option adds or removes on top of
       # the recipe above. Groups ticked as "changes the recipe" are shown by
@@ -203,7 +203,7 @@ module Admin
 
     def load_recipes_for_form
       @recipe_matrix = ::Inventory::RecipeMatrix.new(@menu_item)
-      @recipes = @menu_item.recipes.joins(:ingredient).includes(:ingredient).order("ingredients.name")
+      @recipes = @menu_item.recipes.joins(:ingredient).includes(ingredient: :ingredient_category).order("ingredients.name")
       assigned_ids = @recipes.map(&:ingredient_id)
       @recipe_ingredients = Ingredient.active.includes(:ingredient_units, :ingredient_category).where.not(id: assigned_ids).order(:name)
     end
