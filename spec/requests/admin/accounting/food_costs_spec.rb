@@ -40,10 +40,24 @@ RSpec.describe "Admin::Accounting food cost", type: :request do
     expect(review.last).to start_with("Water")
     expect(response.body).to include(admin_menu_item_path(@burger))
     expect(response.body).to include(admin_menu_item_path(@water, tab: "recipe"))
-    # 8 × 400 = 3,200 cost on 8,000 sales against 25% → 12.00 above target.
-    expect(doc.at_css("[data-testid=food-cost-totals]").text).to include("12.00")
     # 3,300 cost on 9,000 sales of items with a recipe, beside the title.
     expect(doc.at_css("[data-testid=food-cost-overall]").text.squish).to start_with("36.7%")
+    # Needs review is the default tab, alone: the table is on its own tab.
+    expect(doc.at_css("[data-testid=tab-review]")["aria-current"]).to eq("page")
+    expect(doc.at_css("[data-testid=tab-review]").text.squish).to end_with("2")
+    expect(doc.at_css("[data-testid=tab-items]").text.squish).to end_with("3")
+    expect(doc.at_css("[data-testid=tab-costs]")).to be_nil # no stale costs
+    expect(doc.at_css("[data-testid=food-cost-table]")).to be_nil
+  end
+
+  it "shows the table on the All items tab, keeping the filters in the tab links" do
+    get admin_accounting_food_costs_path(range.merge(tab: "items"))
+
+    expect(doc.at_css("[data-testid=food-cost-review]")).to be_nil
+    # 8 × 400 = 3,200 cost on 8,000 sales against 25% → 12.00 above target.
+    expect(doc.at_css("[data-testid=food-cost-totals]").text).to include("12.00")
+    expect(doc.at_css("[data-testid=tab-review]")["href"]).to include("start_date=#{Date.current}")
+    expect(doc.at_css("[data-testid=tab-review]")["href"]).not_to include("tab=")
   end
 
   it "says so when nothing needs review, and hides the section when nothing sold" do
@@ -58,11 +72,24 @@ RSpec.describe "Admin::Accounting food cost", type: :request do
 
     get admin_accounting_food_costs_path(start_date: Date.current - 400, end_date: Date.current - 399)
     expect(doc.at_css("[data-testid=food-cost-review]")).to be_nil
+    expect(doc.at_css("[data-testid=food-cost-tabs]")).to be_nil
     expect(doc.at_css("[data-testid=food-cost-overall]")).to be_nil
   end
 
+  it "adds an Ingredient costs tab when a standard cost is far from the last invoice" do
+    beef = Ingredient.find_by!(name: "Beef")
+    invoice = Inventory::IngredientLastInvoiceCost::Result.new(unit_cost_cents: 500, invoice: nil, invoice_count: 1)
+    allow(Inventory::IngredientLastInvoiceCost).to receive(:batch_call) { |ings| ings.index_with { |i| i == beef ? invoice : nil } }
+    get admin_accounting_food_costs_path(range.merge(tab: "costs"))
+
+    expect(doc.at_css("[data-testid=tab-costs]")["aria-current"]).to eq("page")
+    rows = doc.css("[data-testid=food-cost-cost-checks] tbody tr").map { |tr| tr.text.squish }
+    expect(rows.size).to eq(1)
+    expect(rows.first).to include("Beef", "+25%", "Burger")
+  end
+
   it "narrows the table to one status" do
-    get admin_accounting_food_costs_path(range.merge(status: "within"))
+    get admin_accounting_food_costs_path(range.merge(tab: "items", status: "within"))
 
     names = doc.css("[data-testid=food-cost-table] tbody tr").map { |tr| tr.css("td").first.text.squish }
     expect(names).to eq(%w[Tea])

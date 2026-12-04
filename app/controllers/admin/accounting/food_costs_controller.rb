@@ -8,8 +8,11 @@ module Admin
     # about the items above it (see ::Accounting::FoodCostReviewService). One
     # row per item sold in the range, so no pagination: a menu has tens of
     # items. Sortable by every number, filtered by date range, branch,
-    # category and status, and exportable as CSV.
+    # category and status, and exportable as CSV. Split into tabs (Needs review,
+    # All items, Ingredient costs) so a long review list never buries the table.
     class FoodCostsController < BaseController
+      TABS = %w[review items costs].freeze
+
       before_action { require_feature!(:menu) }
 
       def index
@@ -25,6 +28,9 @@ module Admin
 
         @result = svc.new(@start_date, @end_date, location_id: @location&.id, category_id: @category&.id)
           .call(sort: @sort, direction: @direction, status: @status)
+        # Ingredient costs is a tab only when some cost needs updating.
+        @tabs = TABS.reject { |tab| tab == "costs" && @result.cost_checks.empty? }
+        @tab = @tabs.include?(params[:tab]) ? params[:tab] : @tabs.first
 
         respond_to do |format|
           format.html

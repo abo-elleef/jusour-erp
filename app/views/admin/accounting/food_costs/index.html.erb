@@ -17,6 +17,10 @@
 <% item_link = ->(item, tab: nil) { link_to item.name, admin_menu_item_path(item, tab: tab), class: "hover:underline", data: { turbo_frame: "_top" } } %>
 <% ingredient_link = ->(ingredient) { link_to ingredient.name, admin_inventory_ingredient_path(ingredient), class: "font-semibold hover:underline", data: { turbo_frame: "_top" } } %>
 <% sep = I18n.locale.to_s == "ar" ? "، " : ", " %>
+<% tab_path = ->(tab) {
+     admin_accounting_food_costs_path(request.query_parameters.slice("start_date", "end_date", "location_id", "category_id")
+       .merge(tab == "review" ? {} : { "tab" => tab }))
+   } %>
 <% unit_cost = ->(cents) { number_with_precision(cents.to_d / 100, precision: 2, delimiter: ",") } %>
 
 <div class="max-w-full">
@@ -39,8 +43,6 @@
               class="inline-flex items-center gap-2 text-sm font-semibold text-gray-700 hover:bg-gray-100 px-4 py-2.5 rounded-xl border border-gray-200 transition-colors">
         <%= t("accounting.menu_engineering.print") %>
       </button>
-      <%= link_to t("actions.export_csv"), admin_accounting_food_costs_path(request.query_parameters.merge(format: :csv)),
-            class: "inline-flex items-center gap-2 text-sm font-semibold text-gray-700 hover:bg-gray-100 px-4 py-2.5 rounded-xl border border-gray-200 transition-colors" %>
     </div>
   </div>
 
@@ -54,22 +56,42 @@
     <% if @category %> · <%= @category.name %><% end %>
   </p>
 
-  <%# What to do, item by item: the biggest money above target first. Shown
-      whenever something sold, so "nothing to review" reads as good news rather
-      than a missing section; hidden only when the range has no sales. %>
-  <% if result.counts.values.sum.positive? %>
-    <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden mb-6 break-inside-avoid" data-testid="food-cost-review">
-      <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80">
-        <h2 class="text-sm font-semibold text-gray-900"><%= t("#{scope}.review.title") %></h2>
-        <% if result.review_rows.any? %>
-          <p class="text-xs text-gray-500 mt-0.5"><%= t("#{scope}.review.hint") %></p>
+  <% if result.counts.values.sum.zero? %>
+    <section class="rounded-2xl border border-gray-200 bg-white" data-testid="food-cost-table">
+      <p class="p-6 text-sm text-gray-500"><%= t("#{scope}.empty") %></p>
+    </section>
+  <% else %>
+  <%# One tab at a time, so a long review list never buries the table. Links
+      inside the frame (tabs, sorting, status chips) swap only the frame, so the
+      scroll position stays; the URL follows (?tab=) so a link or a reload lands
+      on the same tab. Filters above apply to every tab. %>
+  <%= turbo_frame_tag "food_cost_tab", data: { turbo_action: "advance" } do %>
+    <% tab_counts = { "review" => result.review_rows.size, "items" => result.counts.values.sum, "costs" => result.cost_checks.size } %>
+    <nav class="flex gap-1 overflow-x-auto border-b border-gray-200 mb-4 print:hidden" aria-label="<%= t("#{scope}.tabs.label") %>" data-testid="food-cost-tabs">
+      <% @tabs.each do |name| %>
+        <%= link_to tab_path.call(name), class: admin_section_tab_class(name == @tab),
+              aria: { current: (name == @tab ? "page" : nil) }, data: { testid: "tab-#{name}" } do %>
+          <%= t("#{scope}.tabs.#{name}") %>
+          <span class="ms-1.5 text-xs tabular-nums rounded-full px-1.5 py-0.5 <%= name == @tab ? 'bg-amber-100 text-amber-800' : 'bg-gray-100 text-gray-500' %>"><%= tab_counts[name] %></span>
         <% end %>
-      </div>
-      <% if result.review_rows.empty? %>
+      <% end %>
+    </nav>
+
+  <% case @tab %>
+  <% when "review" %>
+    <%# What to do, item by item: the biggest money above target first, or a
+        plain "all clear" so an empty list reads as good news. %>
+    <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden mb-6" data-testid="food-cost-review">
+      <% if result.review_rows.any? %>
+        <p class="px-5 py-3 border-b border-gray-100 bg-gray-50/80 text-xs text-gray-500"><%= t("#{scope}.review.hint") %></p>
+      <% else %>
         <div class="px-5 py-4 bg-green-50/60 text-sm text-green-800" data-testid="food-cost-review-all-clear">
           <p class="font-semibold"><%= t("#{scope}.review.all_clear") %></p>
           <% if result.cost_checks.any? %>
-            <p class="text-xs text-gray-600 mt-1"><%= t("#{scope}.review.all_clear_cost_checks", count: result.cost_checks.size) %></p>
+            <p class="text-xs text-gray-600 mt-1">
+              <%= t("#{scope}.review.all_clear_cost_checks", count: result.cost_checks.size) %>
+              <%= link_to t("#{scope}.tabs.costs"), tab_path.call("costs"), class: "text-amber-700 font-semibold hover:underline" %>
+            </p>
           <% end %>
         </div>
       <% end %>
@@ -135,15 +157,11 @@
         <% end %>
       </ul>
     </section>
-  <% end %>
 
-  <%# Hand-kept costs that drifted from what invoices say: fix these before trusting any % above. %>
-  <% if result.cost_checks.any? %>
-    <section class="rounded-2xl border border-amber-200 bg-white overflow-hidden mb-6 break-inside-avoid" data-testid="food-cost-cost-checks">
-      <div class="px-5 py-4 border-b border-amber-100 bg-amber-50/60">
-        <h2 class="text-sm font-semibold text-gray-900"><%= t("#{scope}.cost_checks.title") %></h2>
-        <p class="text-xs text-gray-600 mt-0.5"><%= t("#{scope}.cost_checks.hint", pct: ::Accounting::FoodCostReviewService::STALE_COST_PCT) %></p>
-      </div>
+  <% when "costs" %>
+    <%# Hand-kept costs that drifted from what invoices say: fix these before trusting any %. %>
+    <section class="rounded-2xl border border-amber-200 bg-white overflow-hidden mb-6" data-testid="food-cost-cost-checks">
+      <p class="px-5 py-3 border-b border-amber-100 bg-amber-50/60 text-xs text-gray-600"><%= t("#{scope}.cost_checks.hint", pct: ::Accounting::FoodCostReviewService::STALE_COST_PCT) %></p>
       <div class="overflow-x-auto">
         <table class="w-full text-sm">
           <thead class="bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-500">
@@ -175,8 +193,8 @@
         </table>
       </div>
     </section>
-  <% end %>
 
+  <% else %>
   <%# Every item: chips narrow the table; counts always cover the whole filter. %>
   <div class="flex flex-wrap items-center gap-2 mb-3 print:hidden" data-testid="food-cost-status-chips">
     <%= link_to status_path.call(nil),
@@ -191,6 +209,8 @@
         <%= t("#{scope}.statuses.#{status}") %> <span class="tabular-nums"><%= result.counts[status] %></span>
       <% end %>
     <% end %>
+    <%= link_to t("actions.export_csv"), admin_accounting_food_costs_path(request.query_parameters.except("tab").merge(format: :csv)),
+          class: "ms-auto inline-flex items-center gap-2 text-sm font-semibold text-gray-700 hover:bg-gray-100 px-3 py-1.5 rounded-xl border border-gray-200 transition-colors" %>
   </div>
 
   <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden" data-testid="food-cost-table">
@@ -245,4 +265,7 @@
       <p class="px-5 py-3 text-xs text-gray-500 border-t border-gray-100"><%= t("#{scope}.footnote") %></p>
     <% end %>
   </section>
+  <% end %>
+  <% end %>
+  <% end %>
 </div>

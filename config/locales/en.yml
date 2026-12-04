@@ -6978,13 +6978,17 @@ en:
         over: "Above target"
         no_recipe: "No recipe"
         within: "Within target"
+      tabs:
+        label: "Food cost sections"
+        review: "Needs review"
+        items: "All items"
+        costs: "Ingredient costs"
       review:
-        title: "Needs review"
         hint: "Items above target, biggest extra cost first, then items with no recipe. Each line says why and what to try."
         all_clear: "Every item sold is within its branch's target and has a full recipe."
         all_clear_cost_checks:
-          one: "1 ingredient cost below is far from its last invoice. Update it to be sure these figures hold."
-          other: "%{count} ingredient costs below are far from their last invoice. Update them to be sure these figures hold."
+          one: "1 ingredient cost is far from its last invoice. Update it to be sure these figures hold:"
+          other: "%{count} ingredient costs are far from their last invoice. Update them to be sure these figures hold:"
         vs_target: "vs %{target}% target"
         above_by: "%{amount} above target"
         units:
@@ -7008,7 +7012,6 @@ en:
         rework: "Dog: it sells little and earns little. Rework the recipe or take it off the menu."
         general: "Cut the recipe cost or raise the price; %{price} after promos would hit the target."
       cost_checks:
-        title: "Ingredient costs to update"
         hint: "Standard costs more than %{pct}% away from the last invoice. Every food cost % that uses them is off: update the cost on the ingredient page (Fill from last invoice) and the report follows."
         ingredient: "Ingredient"
         standard: "Standard cost"
