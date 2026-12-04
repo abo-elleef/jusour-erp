@@ -17,6 +17,11 @@ class Expense < ApplicationRecord
   belongs_to :user
   belongs_to :treasury, optional: true
   belongs_to :source_record, polymorphic: true, optional: true
+  # Set on a paid-out: cash a cashier paid out of their drawer during a shift
+  # (rent, a delivery, a repair). It lowers the drawer's expected cash, so it is
+  # added, changed and removed only through Accounting::DrawerPaidOuts, which
+  # re-syncs the drawer.
+  belongs_to :cash_drawer_session, optional: true
 
   has_one_attached :receipt_image
 
@@ -30,6 +35,7 @@ class Expense < ApplicationRecord
 
   scope :manual, -> { where(is_auto_generated: false) }
   scope :auto_generated, -> { where(is_auto_generated: true) }
+  scope :drawer_paid_outs, -> { where.not(cash_drawer_session_id: nil) }
   scope :on_date_range, ->(start_date, end_date) {
     where(expense_date: start_date..end_date)
   }
@@ -43,6 +49,10 @@ class Expense < ApplicationRecord
 
   def self.ransackable_associations(_auth_object = nil)
     %w[expense_category user treasury location]
+  end
+
+  def drawer_paid_out?
+    cash_drawer_session_id.present?
   end
 
   private

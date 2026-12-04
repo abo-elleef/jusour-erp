@@ -55,6 +55,14 @@
             class: "block w-full text-center bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold px-5 py-3 rounded-xl" %>
     </div>
   </section>
+
+  <% if @paid_outs %>
+    <%= render "shared/drawer_paid_outs",
+          paid_outs: @paid_outs, categories: @paid_out_categories,
+          can_manage: policy(@open_session).manage_paid_outs?,
+          create_url: pos_shift_paid_outs_path,
+          delete_path: ->(expense) { pos_shift_paid_out_path(expense) } %>
+  <% end %>
 <% else %>
   <% if @today_session&.status == "reconciled" %>
     <section class="rounded-2xl border border-green-200 bg-green-50/60 overflow-hidden mb-6">

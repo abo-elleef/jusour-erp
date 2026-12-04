@@ -49,6 +49,7 @@ module Pos
       if @today_session
         @today_sales_summary = ::Accounting::SessionSalesSummary.for_session(@today_session)
       end
+      load_paid_outs if @open_session && @tab == "shift"
       load_shift_orders if @tab == "orders"
     end
 
@@ -105,6 +106,7 @@ module Pos
       service = ::Accounting::CashReconciliationService.new(@open_session)
       service.compute_expected!
       @sales_summary = service.sales_summary
+      load_paid_outs
       load_deposit_destination
     end
 
@@ -180,6 +182,12 @@ module Pos
       return if @open_session
 
       redirect_to pos_shift_path, alert: t("flash.pos.shift.no_open_drawer")
+    end
+
+    # Cash paid out of the open drawer this shift (Accounting::DrawerPaidOuts).
+    def load_paid_outs
+      @paid_outs = @open_session.paid_out_expenses.includes(:expense_category, :user).order(:created_at).to_a
+      @paid_out_categories = ::Accounting::DrawerPaidOuts.categories
     end
 
     # The branch decides where its takings go, not whoever happens to be closing.

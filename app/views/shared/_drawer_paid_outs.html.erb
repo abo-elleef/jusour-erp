@@ -1,0 +1,83 @@
+<%# locals: paid_outs:, can_manage:, create_url:, delete_path:, categories:, edit_path: nil, admin: false
+    Paid-outs (مصروف من الدرج): cash paid out of this drawer during the shift.
+    Each lowers the cash the drawer should hold. See Accounting::DrawerPaidOuts. %>
+<% edit_path = local_assigns[:edit_path] %>
+<% admin = local_assigns.fetch(:admin, false) %>
+<section id="paid-outs" class="rounded-2xl border border-gray-200 bg-white overflow-hidden mb-6">
+  <div class="px-5 py-3 border-b border-gray-100 bg-gray-50/80 flex flex-wrap items-baseline justify-between gap-2">
+    <div>
+      <h2 class="text-sm font-semibold text-gray-900"><%= t("accounting.cash_drawer.paid_outs.title") %></h2>
+      <p class="text-xs text-gray-500 mt-0.5"><%= t("accounting.cash_drawer.paid_outs.hint") %></p>
+    </div>
+    <% if paid_outs.any? %>
+      <p class="text-sm font-semibold text-red-700 tabular-nums">-<%= format_amount(paid_outs.sum(&:amount_cents)) %></p>
+    <% end %>
+  </div>
+
+  <% if paid_outs.empty? %>
+    <p class="px-5 py-4 text-sm text-gray-400"><%= t("accounting.cash_drawer.paid_outs.none") %></p>
+  <% else %>
+    <ul class="divide-y divide-gray-100 text-sm">
+      <% paid_outs.each do |expense| %>
+        <li class="px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p class="font-medium text-gray-900">
+              <% if admin %>
+                <%= link_to expense.expense_category.name, admin_accounting_expense_path(expense), class: "text-amber-700 hover:text-amber-800" %>
+              <% else %>
+                <%= expense.expense_category.name %>
+              <% end %>
+              <span class="text-gray-500 font-normal">· <%= expense.description %></span>
+            </p>
+            <p class="text-xs text-gray-400">
+              <%= expense.user.name %> · <%= l(expense.created_at, format: :short_time) %>
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="tabular-nums font-semibold text-gray-900"><%= format_amount(expense.amount_cents) %></span>
+            <% if can_manage %>
+              <% if edit_path %>
+                <%= link_to t("actions.edit"), edit_path.call(expense),
+                      class: "text-xs font-semibold text-gray-700 hover:bg-gray-100 px-3 py-1.5 rounded-lg border border-gray-200" %>
+              <% end %>
+              <%= button_to t("actions.delete"), delete_path.call(expense), method: :delete,
+                    form: { data: { turbo_confirm: t("accounting.cash_drawer.paid_outs.delete_confirm") } },
+                    class: "text-xs font-semibold text-red-700 hover:bg-red-50 px-3 py-1.5 rounded-lg border border-red-200" %>
+            <% end %>
+          </div>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+
+  <% if can_manage %>
+    <details class="border-t border-gray-100 px-5 py-4" <%= "open" if paid_outs.empty? && !admin %>>
+      <summary class="cursor-pointer text-sm font-semibold text-amber-700 hover:text-amber-800"><%= t("accounting.cash_drawer.paid_outs.add") %></summary>
+      <%= form_with model: Expense.new, url: create_url, method: :post, scope: :expense,
+            class: "mt-3 grid gap-3 sm:grid-cols-2" do |f| %>
+        <div>
+          <%= f.label :expense_category_id, t("accounting.shared.category"), class: "block text-xs font-semibold text-gray-600 mb-1.5" %>
+          <%= f.collection_select :expense_category_id, categories, :id, :name, { include_blank: true },
+                required: true, class: "#{pos_input_class} w-full" %>
+        </div>
+        <div>
+          <%= f.label :amount_pounds, t("accounting.shared.amount"), class: "block text-xs font-semibold text-gray-600 mb-1.5" %>
+          <%# type="text", not "number": a native number input rejects Arabic-Indic digits. %>
+          <%= f.text_field :amount_pounds, inputmode: "decimal", autocomplete: "off", required: true,
+                data: { controller: "arabic-numerals", action: "input->arabic-numerals#normalize" },
+                class: "#{pos_input_class} w-full" %>
+        </div>
+        <div class="sm:col-span-2">
+          <%= f.label :description, t("accounting.cash_drawer.paid_outs.description"), class: "block text-xs font-semibold text-gray-600 mb-1.5" %>
+          <%= f.text_field :description, required: true, autocomplete: "off",
+                placeholder: t("accounting.cash_drawer.paid_outs.description_placeholder"),
+                class: "#{pos_input_class} w-full" %>
+        </div>
+        <div class="sm:col-span-2">
+          <%= f.submit t("accounting.cash_drawer.paid_outs.submit"),
+                class: "w-full sm:w-auto bg-gray-900 text-white px-5 py-2.5 rounded-xl text-sm font-semibold cursor-pointer" %>
+        </div>
+      <% end %>
+    </details>
+  <% end %>
+</section>

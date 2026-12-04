@@ -56,6 +56,16 @@ class CashDrawerSessionPolicy < ApplicationPolicy
       record.shortage_voucher_id.present?
   end
 
+  # Paid-outs (Accounting::DrawerPaidOuts). The cashier records their own while
+  # the drawer is open — the accountant is often not there when the rent is
+  # paid. A day-close user can add one to any open drawer, and to a reconciled
+  # one (re-syncing its over/short), but not to their own reconciled drawer.
+  def manage_paid_outs?
+    return own_session? || user.can?("accounting:day_close") if record.open?
+
+    record.status == "reconciled" && user.can?("accounting:day_close") && !own_session?
+  end
+
   def open_drawer?
     user.can_access_pos?
   end
