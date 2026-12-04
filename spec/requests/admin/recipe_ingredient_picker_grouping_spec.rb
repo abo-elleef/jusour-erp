@@ -59,4 +59,27 @@ RSpec.describe "Recipe ingredient picker grouping", type: :request do
     get edit_admin_menu_item_combination_recipe_path(sandwich, recipe)
     expect_grouped_options
   end
+
+  describe "saved recipe lines" do
+    before do
+      [beef, tomato, onion].each { |i| Recipe.create!(menu_item: sandwich, ingredient: i, quantity_used: 1, unit: i.unit) }
+    end
+
+    # Category headers followed by their lines, as one flat list of texts.
+    def grouped_lines(selector)
+      Nokogiri::HTML(response.body).css(selector).map do |node|
+        node.key?("data-recipe-category") ? "## #{node.text.strip}" : node.at_css("a").text.strip
+      end
+    end
+
+    it "lists them under their category on the edit page" do
+      get edit_admin_menu_item_path(sandwich)
+      expect(grouped_lines("section ul.divide-y > li")).to eq(["## Veg", "Onion", "Tomato", "## Meat", "Beef"])
+    end
+
+    it "lists them under their category on the recipe tab" do
+      get admin_menu_item_path(sandwich, tab: "recipe"), headers: { "Turbo-Frame" => Admin::MenuItemsController::TAB_FRAME }
+      expect(grouped_lines("table tbody > tr")).to eq(["## Veg", "Onion", "Tomato", "## Meat", "Beef"])
+    end
+  end
 end
