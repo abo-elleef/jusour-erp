@@ -150,6 +150,13 @@ class CashDrawerSession < ApplicationRecord
     shortage_charged_to || user
   end
 
+  # The bearer's payroll for the drawer's month is already finalized, so it has
+  # netted the shortage voucher (or its absence). Waiving it, or charging it
+  # again, would change a closed month behind payroll's back.
+  def shortage_payroll_finalized?
+    PayrollSnapshot.for_month(session_date).exists?(user_id: shortage_bearer.id)
+  end
+
   private
 
   def assign_company_from_associations

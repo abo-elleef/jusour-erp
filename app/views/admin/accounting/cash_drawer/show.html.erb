@@ -135,15 +135,24 @@
             <% end %>
           </div>
           <div class="flex gap-2">
-            <% if policy(session).waive_shortage? %>
-              <%= button_to t("accounting.cash_drawer.variance_docs.waive"), waive_shortage_admin_accounting_cash_drawer_path(session),
-                    method: :post, form: { data: { turbo_confirm: t("accounting.cash_drawer.variance_docs.waive_confirm") } },
-                    class: "text-sm font-semibold text-gray-700 hover:bg-gray-100 px-4 py-2 rounded-xl border border-gray-200" %>
-            <% end %>
-            <% if policy(session).unwaive_shortage? %>
-              <%= button_to t("accounting.cash_drawer.variance_docs.unwaive"), unwaive_shortage_admin_accounting_cash_drawer_path(session),
-                    method: :post, form: { data: { turbo_confirm: t("accounting.cash_drawer.variance_docs.unwaive_confirm") } },
-                    class: "text-sm font-semibold text-gray-700 hover:bg-gray-100 px-4 py-2 rounded-xl border border-gray-200" %>
+            <%# Blocked by a finalized payroll month: still shown, disabled, with the reason on hover. %>
+            <% shortage_button_class = "text-sm font-semibold text-gray-700 hover:bg-gray-100 px-4 py-2 rounded-xl border border-gray-200" %>
+            <% [[:waive, waive_shortage_admin_accounting_cash_drawer_path(session)],
+                [:unwaive, unwaive_shortage_admin_accounting_cash_drawer_path(session)]].each do |kind, path| %>
+              <% next unless policy(session).public_send(:"#{kind}_shortage_available?") %>
+              <% if policy(session).public_send(:"#{kind}_shortage?") %>
+                <%= button_to t("accounting.cash_drawer.variance_docs.#{kind}"), path,
+                      method: :post, form: { data: { turbo_confirm: t("accounting.cash_drawer.variance_docs.#{kind}_confirm") } },
+                      class: shortage_button_class %>
+              <% else %>
+                <span tabindex="0" class="inline-block cursor-not-allowed"
+                      title="<%= t("accounting.cash_drawer.variance_docs.payroll_finalized_tooltip", name: session.shortage_bearer.name, month: l(session.session_date, format: "%B %Y")) %>">
+                  <button type="button" disabled
+                          class="text-sm font-semibold text-gray-400 bg-gray-50 px-4 py-2 rounded-xl border border-gray-200 pointer-events-none">
+                    <%= t("accounting.cash_drawer.variance_docs.#{kind}") %>
+                  </button>
+                </span>
+              <% end %>
             <% end %>
           </div>
         </div>
