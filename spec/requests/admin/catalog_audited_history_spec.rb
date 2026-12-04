@@ -79,7 +79,7 @@ RSpec.describe "Catalog audited change history", type: :request do
       update_audit = item.audits.find_by!(action: "update")
       expect(update_audit.audited_changes.keys).to include("name", "base_price_cents")
 
-      get edit_admin_menu_item_path(item)
+      get admin_menu_item_path(item, tab: "history"), headers: { "Turbo-Frame" => Admin::MenuItemsController::TAB_FRAME }
       expect(response).to have_http_status(:ok)
       expect(response.body).to include(I18n.t("accounting.audit_history.title"))
       expect(response.body).to include("Classic Burger Deluxe")

@@ -150,7 +150,7 @@
                 </td>
                 <td class="p-3 pr-5 text-right whitespace-nowrap">
                   <div class="inline-flex gap-2">
-                    <%= link_to t("actions.edit"), edit_admin_menu_item_path(item),
+                    <%= link_to t("actions.edit"), admin_menu_item_path(item),
                           class: "inline-flex text-xs font-semibold text-gray-700 hover:bg-gray-100 px-3 py-1.5 rounded-xl border border-gray-200 transition-colors" %>
                     <% if policy(item).destroy? %>
                       <%= button_to t("actions.delete"), admin_menu_item_path(item), method: :delete,

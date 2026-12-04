@@ -1,7 +1,11 @@
 <% content_for :title, @menu_item.name %>
 <% action_btn_class = "text-sm font-semibold px-4 py-2 rounded-xl transition-colors" %>
 
-<div class="max-w-6xl">
+<%# Wide, for the Recipe tab's tables (recipe lines, the matrix with its open
+    row), but capped: on very wide screens a row's name, quantity and buttons
+    drift too far apart to read across. Tabs that read better narrow cap
+    themselves. %>
+<div class="max-w-screen-2xl">
   <div class="flex flex-wrap justify-between items-start gap-4 mb-6">
     <div>
       <%# The way back sits in the title line as a breadcrumb, so it costs no row. %>
@@ -20,10 +24,6 @@
       </p>
     </div>
     <div class="flex flex-wrap items-center gap-2 shrink-0">
-      <% if policy(@menu_item).update? %>
-        <%= link_to t("actions.edit"), edit_admin_menu_item_path(@menu_item),
-              class: "#{action_btn_class} bg-gray-900 hover:bg-gray-800 text-white" %>
-      <% end %>
       <% if policy(@menu_item).destroy? %>
         <%= button_to t("actions.delete"), admin_menu_item_path(@menu_item), method: :delete,
               form: { data: { turbo_confirm: t("admin.menu_items.confirm_delete", name: @menu_item.name) } },
@@ -33,13 +33,20 @@
   </div>
 
   <%# The active tab loads lazily into this frame from the same URL — see
-      MenuItemsController#show. The placeholder holds the space until then. %>
-  <%= turbo_frame_tag Admin::MenuItemsController::TAB_FRAME,
-        src: admin_menu_item_path(@menu_item, request.query_parameters),
-        data: { turbo_action: "advance" } do %>
-    <%= render "tab_nav", menu_item: @menu_item, tabs: @tabs, active_tab: @tab %>
-    <div class="rounded-2xl border border-gray-200 bg-white px-5 py-12 mt-6 text-center text-sm text-gray-500 animate-pulse">
-      <%= t("admin.menu_items.show.loading") %>
-    </div>
+      MenuItemsController#show. The placeholder holds the space until then.
+      A Details save that failed draws its tab in place, with the errors. %>
+  <% if @inline_tab %>
+    <%= turbo_frame_tag Admin::MenuItemsController::TAB_FRAME, data: { turbo_action: "advance" } do %>
+      <%= render "tab_body" %>
+    <% end %>
+  <% else %>
+    <%= turbo_frame_tag Admin::MenuItemsController::TAB_FRAME,
+          src: admin_menu_item_path(@menu_item, request.query_parameters),
+          data: { turbo_action: "advance" } do %>
+      <%= render "tab_nav", menu_item: @menu_item, tabs: @tabs, active_tab: @tab %>
+      <div class="rounded-2xl border border-gray-200 bg-white px-5 py-12 mt-6 text-center text-sm text-gray-500 animate-pulse">
+        <%= t("admin.menu_items.show.loading") %>
+      </div>
+    <% end %>
   <% end %>
 </div>

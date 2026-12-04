@@ -271,9 +271,9 @@ Rails.application.routes.draw do
       patch :reorder, on: :collection
     end
     resources :menu_items do
-      patch :recipe_matrix, on: :member
       scope module: :menu_items do
-        resources :recipes, only: %i[create destroy]
+        resources :recipes, only: %i[create update destroy]
+        resources :branches, only: %i[update]
         resources :combination_recipes, only: %i[create edit destroy] do
           post :copy, on: :member
           resources :lines, only: %i[create update destroy], controller: "combination_recipe_lines"

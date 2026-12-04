@@ -2,9 +2,9 @@
 
 module Admin
   module MenuItems
-    # The ingredient lines of one recipe matrix row. Each action answers with
-    # the row's edit page; the lines sit in a Turbo Frame there, so the page
-    # stays where the owner clicked.
+    # The ingredient lines of one customised recipe matrix row. Each action
+    # answers with the item's Recipe tab, the row still open; the forms sit in
+    # the tab's frame, so the page stays where the owner clicked.
     class CombinationRecipeLinesController < BaseController
       before_action :set_combination_recipe
 
@@ -18,7 +18,7 @@ module Admin
       def update
         authorize @menu_item, :update?
         line = @combination_recipe.lines.find(params[:id])
-        flash[:alert] = line.errors.full_messages.to_sentence unless line.update(params.require(:line).permit(:quantity))
+        flash[:alert] = line.errors.full_messages.to_sentence unless line.update(params.require(:line).permit(:quantity, :unit))
         redirect_to edit_path
       end
 
@@ -40,7 +40,7 @@ module Admin
       end
 
       def edit_path
-        edit_admin_menu_item_combination_recipe_path(@menu_item, @combination_recipe)
+        admin_menu_item_path(@menu_item, tab: "recipe", open: @combination_recipe.modifier_ids.join(","))
       end
     end
   end
