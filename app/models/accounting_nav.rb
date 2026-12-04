@@ -106,6 +106,8 @@ module AccountingNav
       "treasury_transfers" => "accounting:ledgers",
       # Order notes: opened from the Sales report, not a tab of its own.
       "order_notes" => "accounting:reports",
+      # Paid-outs: managed from the drawer page.
+      "cash_drawer_paid_outs" => "accounting:day_close",
       "payroll" => "payroll:view",
       "monthly_payroll" => "payroll:view",
       # Reports hub → Staff (ApplicationHelper#staff_report_items)

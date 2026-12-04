@@ -118,6 +118,12 @@
           <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide print:text-[8px] print:leading-tight print:tracking-normal"><%= t("accounting.cash_drawer.driver_payouts") %></p>
           <p class="print:text-[11px] print:mt-0 text-xl font-bold text-gray-900 mt-0.5 tabular-nums"><%= format_money(-@totals.driver_payout_cents) %></p>
         </div>
+        <% if @totals.paid_out_cents.positive? %>
+          <div class="print:rounded print:border print:border-gray-200 print:px-1.5 print:py-1">
+            <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide print:text-[8px] print:leading-tight print:tracking-normal"><%= t("accounting.cash_drawer.paid_outs.title") %></p>
+            <p class="print:text-[11px] print:mt-0 text-xl font-bold text-gray-900 mt-0.5 tabular-nums"><%= format_money(-@totals.paid_out_cents) %></p>
+          </div>
+        <% end %>
         <div class="print:rounded print:border print:border-gray-200 print:px-1.5 print:py-1">
           <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide print:text-[8px] print:leading-tight print:tracking-normal"><%= t("accounting.cash_drawer.net_takings") %></p>
           <p class="print:text-[11px] print:mt-0 text-xl font-bold text-green-700 mt-0.5 tabular-nums"><%= format_money(@totals.net_takings_cents) %></p>

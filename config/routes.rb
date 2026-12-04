@@ -88,6 +88,8 @@ Rails.application.routes.draw do
       get :count
       patch :reconcile
       patch :clock_out
+      # The cashier's paid-outs on their own open drawer. Changing one = remove and add again.
+      resources :paid_outs, only: %i[create destroy]
     end
 
     get "tables", to: "tables#index", as: :tables
@@ -485,6 +487,8 @@ Rails.application.routes.draw do
           post :unwaive_shortage
           post :reassign_shortage
         end
+        # Paid-outs: added inline on the drawer page, edited on their own page.
+        resources :paid_outs, only: %i[create edit update destroy], controller: "cash_drawer_paid_outs"
       end
 
       resource :digital_wallet_day_close, only: %i[show update], controller: "digital_wallet_day_closes"

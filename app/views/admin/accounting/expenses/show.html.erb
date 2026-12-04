@@ -19,9 +19,15 @@
       </p>
     </div>
     <div class="flex flex-wrap gap-2 shrink-0">
-      <% unless @expense.is_auto_generated? %>
+      <% if @expense.drawer_paid_out? %>
+        <%= link_to t("accounting.cash_drawer.paid_outs.open_drawer"), admin_accounting_cash_drawer_path(@expense.cash_drawer_session),
+              class: "border border-gray-200 text-gray-700 text-sm font-semibold px-4 py-2 rounded-xl hover:bg-gray-50" %>
+      <% end %>
+      <% if policy(@expense).update? %>
         <%= link_to t("actions.edit"), edit_admin_accounting_expense_path(@expense),
               class: "border border-gray-200 text-gray-700 text-sm font-semibold px-4 py-2 rounded-xl hover:bg-gray-50" %>
+      <% end %>
+      <% if policy(@expense).destroy? %>
         <%= button_to t("actions.delete"),
               admin_accounting_expense_path(@expense),
               method: :delete,
@@ -65,6 +71,15 @@
       <div class="px-5 py-4">
         <p class="text-xs text-gray-400 mb-1"><%= t("accounting.shared.party") %></p>
         <p class="text-sm font-semibold text-gray-900"><%= party_link(@expense.party, class: "hover:underline") %></p>
+      </div>
+    <% end %>
+    <% if @expense.drawer_paid_out? %>
+      <% drawer = @expense.cash_drawer_session %>
+      <div class="px-5 py-4">
+        <p class="text-xs text-gray-400 mb-1"><%= t("accounting.cash_drawer.paid_outs.paid_from_drawer") %></p>
+        <%= link_to t("accounting.cash_drawer.session_line", name: drawer.user.name, date: l(drawer.session_date, format: :long)),
+              admin_accounting_cash_drawer_path(drawer), class: "text-sm font-semibold text-amber-700 hover:text-amber-800 hover:underline" %>
+        <p class="text-xs text-gray-500 mt-1"><%= t("accounting.cash_drawer.paid_outs.change_from_drawer") %></p>
       </div>
     <% end %>
     <% if @expense.source_record_type.present? %>

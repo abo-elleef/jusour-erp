@@ -54,6 +54,8 @@ module Admin
         @shortage_reassignments = @session.shortage_reassignments.includes(:from_user, :to_user, :reassigned_by)
                                           .recent_first.to_a
         @reassign_candidates = reassign_candidates if policy(@session).reassign_shortage?
+        @paid_outs = calculator.paid_outs.to_a
+        @paid_out_categories = ::Accounting::DrawerPaidOuts.categories if policy(@session).manage_paid_outs?
       end
 
       def count
@@ -213,6 +215,8 @@ module Admin
           csv << []
           csv << [t("accounting.cash_drawer.total_sales"), csv_amount(@totals.total_sales_cents)]
           csv << [t("accounting.cash_drawer.driver_payouts"), csv_amount(-@totals.driver_payout_cents)]
+          # Only on a day that had any, like the page and the receipt.
+          csv << [t("accounting.cash_drawer.paid_outs.title"), csv_amount(-@totals.paid_out_cents)] if @totals.paid_out_cents.positive?
           csv << [t("accounting.cash_drawer.net_takings"), csv_amount(@totals.net_takings_cents)]
           csv << [t("accounting.cash_drawer.actual_takings"), csv_amount(@totals.actual_takings_cents)]
         end

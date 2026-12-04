@@ -350,10 +350,14 @@ class MoneyPathChecker
     Payments::CashPaymentService.call(order: held, amount_cents: 2_000, tip_cents: 0, user: owner)
     held.reload.update_columns(status: "submitted") if held.completed?
 
+    # Rent paid out of the open drawer: its own expense, lowering the expected cash.
+    paid_out = paid_out!(session, cents: 700, label: "POS — paid-out from the open drawer")
+
     reconciler = Accounting::CashReconciliationService.new(session)
     expected = reconciler.compute_expected!
-    # Float + cash sale + delivery food (the fee went to the driver) + offline order + held order.
-    counted = 15_000 + 4_000 + offline.order.payments.sum(:amount_cents) + 2_000
+    # Float + cash sale + delivery food (the fee went to the driver) + offline order + held order,
+    # less the paid-out.
+    counted = 15_000 + 4_000 + offline.order.payments.sum(:amount_cents) + 2_000 - (paid_out ? 700 : 0)
     raise "drawer expected #{expected}, but #{counted} is in it" unless expected == counted
 
     # Counted 5.00 short: the safe takes the expected cash and the gap goes to
@@ -364,6 +368,12 @@ class MoneyPathChecker
 
     check "POS — drawer reconciled short (voucher to cashier)"
 
+    # The 5.00 turns out to have been paid out: recorded after the close, it
+    # re-syncs the drawer on the same count and the shortage voucher goes.
+    if paid_out!(session.reload, cents: 500, label: "POS — paid-out on a closed drawer (re-sync)")
+      raise "paid-out did not clear the shortage" if session.reload.shortage_voucher || session.variance_cents.nonzero?
+    end
+
     # Voided after its drawer closed: refunded by a payment voucher from the safe,
     # against sales clearing, leaving the counted drawer as it was.
     result = Orders::VoidService.call(order: held.reload, user: owner, reason: "verify", refund_treasury: safe)
@@ -372,5 +382,22 @@ class MoneyPathChecker
     check "POS — paid order voided after its drawer closed (refund voucher)"
   rescue StandardError => e
     skip("POS", "could not exercise: #{e.class} #{e.message}")
+  end
+
+  def paid_out!(session, cents:, label:)
+    category = ExpenseCategory.manual.ordered.first
+    return skip(label, "no expense category") && nil if category.blank?
+
+    result = Accounting::DrawerPaidOuts.create(
+      session: session, by: owner,
+      attributes: { expense_category_id: category.id, amount_pounds: (cents / 100.0).to_s, description: "verify paid-out" }
+    )
+    return skip(label, "refused: #{result.error}") && nil unless result.success?
+
+    # Its payment voucher is raised on commit, which never comes inside this
+    # rolled-back transaction. Raise it now, so its legs are walked too.
+    result.expense.send(:create_settling_voucher)
+    check label
+    result.expense
   end
 end

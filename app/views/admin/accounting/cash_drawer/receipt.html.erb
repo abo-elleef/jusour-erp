@@ -41,6 +41,9 @@
   <% if @totals.driver_payout_cents.positive? %>
     <div class="<%= line %>"><span><%= t("accounting.cash_drawer.driver_payouts") %></span><span class="tabular-nums"><%= format_amount(-@totals.driver_payout_cents) %></span></div>
   <% end %>
+  <% if @totals.paid_out_cents.positive? %>
+    <div class="<%= line %>"><span><%= t("accounting.cash_drawer.paid_outs.title") %></span><span class="tabular-nums"><%= format_amount(-@totals.paid_out_cents) %></span></div>
+  <% end %>
   <div class="<%= line %> font-bold"><span><%= t("accounting.cash_drawer.net_takings") %></span><span class="tabular-nums"><%= format_amount(@totals.net_takings_cents) %></span></div>
   <div class="<%= rule %>"></div>
 

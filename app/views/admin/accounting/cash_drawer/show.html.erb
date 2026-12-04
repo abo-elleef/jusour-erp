@@ -91,6 +91,16 @@
     </div>
   </div>
 
+  <% if @paid_outs.any? || policy(session).manage_paid_outs? %>
+    <%= render "shared/drawer_paid_outs",
+          paid_outs: @paid_outs, admin: true,
+          can_manage: policy(session).manage_paid_outs?,
+          categories: @paid_out_categories,
+          create_url: admin_accounting_cash_drawer_paid_outs_path(session),
+          edit_path: ->(expense) { edit_admin_accounting_cash_drawer_paid_out_path(session, expense) },
+          delete_path: ->(expense) { admin_accounting_cash_drawer_paid_out_path(session, expense) } %>
+  <% end %>
+
   <%# Where the over/short went. A documented drawer banks the expected cash and books
       the gap as its own document; older drawers banked the count and have none. %>
   <% if session.status == "reconciled" %>

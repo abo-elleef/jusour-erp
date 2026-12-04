@@ -10,9 +10,8 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_04_100100) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_04_120000) do
   # These are extensions that must be enabled in order to support this database
-  enable_extension "pg_stat_statements"
   enable_extension "pgcrypto"
   enable_extension "plpgsql"
 
@@ -201,7 +200,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_04_100100) do
     t.index ["company_id", "name"], name: "index_categories_on_company_id_and_name", unique: true
     t.index ["company_id"], name: "index_categories_on_company_id"
     t.index ["position"], name: "index_categories_on_position"
-    t.check_constraint "menu_visibility::text = ANY (ARRAY['both'::character varying::text, 'pos'::character varying::text, 'public'::character varying::text])", name: "categories_menu_visibility_check"
+    t.check_constraint "menu_visibility::text = ANY (ARRAY['both'::character varying, 'pos'::character varying, 'public'::character varying]::text[])", name: "categories_menu_visibility_check"
   end
 
   create_table "combination_recipe_lines", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -570,6 +569,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_04_100100) do
     t.string "party_type"
     t.uuid "party_id"
     t.uuid "location_id"
+    t.uuid "cash_drawer_session_id"
+    t.index ["cash_drawer_session_id"], name: "index_expenses_on_cash_drawer_session_id"
     t.index ["company_id"], name: "index_expenses_on_company_id"
     t.index ["expense_category_id"], name: "index_expenses_on_expense_category_id"
     t.index ["expense_date"], name: "index_expenses_on_expense_date"
@@ -943,11 +944,11 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_04_100100) do
     t.integer "void_orders_pin_failed_attempts", default: 0, null: false
     t.datetime "void_orders_pin_locked_until"
     t.boolean "online_ordering_enabled", default: false, null: false
-    t.boolean "pos_top_sellers_enabled", default: false, null: false
     t.time "online_open_time"
     t.time "online_close_time"
     t.integer "online_accept_timeout_minutes", default: 10, null: false
     t.integer "online_max_order_cents"
+    t.boolean "pos_top_sellers_enabled", default: false, null: false
     t.boolean "free_table_on_payment", default: true, null: false
     t.boolean "call_center_enabled", default: false, null: false
     t.boolean "pickup_customer_prompt", default: false, null: false
@@ -2469,6 +2470,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_04_100100) do
   add_foreign_key "drawer_shortage_reassignments", "vouchers", column: "new_voucher_id"
   add_foreign_key "drawer_shortage_reassignments", "vouchers", column: "old_voucher_id"
   add_foreign_key "expense_categories", "companies"
+  add_foreign_key "expenses", "cash_drawer_sessions"
   add_foreign_key "expenses", "companies"
   add_foreign_key "expenses", "expense_categories"
   add_foreign_key "expenses", "locations"

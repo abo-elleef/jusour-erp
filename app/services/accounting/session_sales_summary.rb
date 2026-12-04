@@ -16,6 +16,7 @@ module Accounting
       :instapay_cents,
       :vodafone_cash_cents,
       :driver_payout_cents,
+      :paid_out_cents,
       keyword_init: true
     ) do
       # Every method figure is already net of refunds (see #sum_for), so the cash
@@ -37,9 +38,10 @@ module Accounting
 
       # Delivery fees belong to the driver: kept out of the cash they collected, or
       # handed over from the drawer for an order paid by wallet. Either way they are
-      # not in the till.
+      # not in the till. Paid-outs (rent and the like paid from the drawer) left
+      # it too, each on its own expense.
       def expected_cash_cents
-        opening_float_cents + cash_net_cents - driver_payout_cents.to_i
+        opening_float_cents + cash_net_cents - driver_payout_cents.to_i - paid_out_cents.to_i
       end
     end
 
@@ -66,7 +68,8 @@ module Accounting
         cash_refunds_cents: refunds_for("cash"),
         instapay_cents: sum_for("instapay") + invoice_sales_for("instapay"),
         vodafone_cash_cents: sum_for("vodafone_cash") + invoice_sales_for("vodafone_cash"),
-        driver_payout_cents: driver_payout_cents
+        driver_payout_cents: driver_payout_cents,
+        paid_out_cents: @session&.paid_out_cents.to_i
       )
     end
 
@@ -91,6 +94,13 @@ module Accounting
     # a manager reading the drawer needs to see it was taken and given back.
     def payments
       window_scope.includes(:processed_by_user, order: :user).order("payments.created_at")
+    end
+
+    # The expenses paid in cash out of this drawer (see Accounting::DrawerPaidOuts).
+    def paid_outs
+      return Expense.none unless @session
+
+      @session.paid_out_expenses.includes(:expense_category, :user).order(:created_at)
     end
 
     # Counter sales settled on the invoice itself, which are not payments.

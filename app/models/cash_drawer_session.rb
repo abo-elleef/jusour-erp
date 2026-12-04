@@ -29,6 +29,9 @@ class CashDrawerSession < ApplicationRecord
   # An over drawer's Income, and a waived shortage's Expense, both point back here.
   has_many :variance_incomes, class_name: "Income", as: :source_record, dependent: nil
   has_many :variance_expenses, class_name: "Expense", as: :source_record, dependent: nil
+  # Paid-outs: expenses paid in cash from this drawer during the shift. Not
+  # source_record — the over/short re-sync destroys what it finds through that.
+  has_many :paid_out_expenses, class_name: "Expense", dependent: :restrict_with_error
   has_many :payments, dependent: :nullify
   has_many :print_logs, dependent: :destroy
 
@@ -122,10 +125,19 @@ class CashDrawerSession < ApplicationRecord
   # Cash taken during the session: what was booked beyond the float that was
   # already in the drawer when it opened. Can be negative when cash paid out
   # (refunds, drivers) beat cash taken.
+  #
+  # Paid-outs are added back. Each one's payment voucher already took its cash
+  # out of the drawer, and the expected cash (so the deposit) is lower by it;
+  # leaving them in here too would take the same cash out twice and short sales
+  # clearing by it.
   def cash_collected_cents
     return 0 if counted_cash_cents.blank?
 
-    booked_cash_cents - opening_float_cents.to_i
+    booked_cash_cents + paid_out_cents - opening_float_cents.to_i
+  end
+
+  def paid_out_cents
+    paid_out_expenses.sum(:amount_cents).to_i
   end
 
   # Everything in the drawer leaves at close, float included. Each open draws a
