@@ -93,7 +93,8 @@
                 <p>
                   <span class="font-semibold text-red-700"><%= price.call(row.shelf_average_cents) %></span>
                   <% if fixable.any? %>
-                    → <span class="font-semibold text-green-700"><%= price.call(row.fixed_average_cents) %></span>
+                    <%# The arrow points along the reading direction: now → after. %>
+                    <%= t("#{scope}.arrow") %> <span class="font-semibold text-green-700"><%= price.call(row.fixed_average_cents) %></span>
                   <% end %>
                   <span class="text-xs text-gray-500">/ <%= unit %></span>
                 </p>
@@ -111,7 +112,7 @@
                     <th class="p-3 text-start"><%= t("#{scope}.columns.branch") %></th>
                     <th class="p-3 text-start"><%= t("#{scope}.columns.received") %></th>
                     <th class="p-3 text-end"><%= t("#{scope}.columns.qty_left") %></th>
-                    <th class="p-3 text-end"><%= t("#{scope}.columns.price") %></th>
+                    <th class="p-3 text-end"><%= t("#{scope}.columns.price", unit: unit) %></th>
                     <th class="p-3 text-start"><%= t("#{scope}.columns.problem") %></th>
                     <th class="p-3 pe-5"></th>
                   </tr>

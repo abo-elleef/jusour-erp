@@ -62,6 +62,19 @@ RSpec.describe "Batch price check", type: :request do
     expect(response.body).to include(I18n.t("inventory.batch_price_checks.fix_one"))
   end
 
+  it "names the unit on the price column and points the arrow along the reading direction" do
+    post_invoice
+    adjustment_batch(cost: 0)
+
+    get admin_inventory_batch_price_checks_path(locale: "en")
+    expect(response.body).to include("Price per kilogram")
+    expect(response.body).to include("→ <span class=\"font-semibold text-green-700\">")
+
+    get admin_inventory_batch_price_checks_path(locale: "ar")
+    expect(response.body).to match(%r{السعر / [^<]+</th>})
+    expect(response.body).to include("← <span class=\"font-semibold text-green-700\">")
+  end
+
   it "flags a batch that no longer matches its invoice line, to be fixed on the invoice" do
     invoice = post_invoice
     StockBatch.find_by!(vendor_invoice_line_id: invoice.vendor_invoice_lines.first.id).update_columns(quantity_received: 4000, quantity_remaining: 4000)
