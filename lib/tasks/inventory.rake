@@ -216,4 +216,39 @@ namespace :inventory do
            "value #{t[:trimmed_value].round}, added #{t[:added].round(3).to_s('F')}"
     end
   end
+
+  # Step 2 of the running-average plan: start every ingredient's running
+  # average from its stock on hand (see Inventory::RunningAverageCost). Writes
+  # only ingredients.average_cost_cents, which nothing reads yet.
+  #
+  #   bin/rails inventory:seed_running_average           # dry run: prints only
+  #   WRITE=1 bin/rails inventory:seed_running_average   # writes
+  #
+  # Re-runnable: it starts the average over from the stock on hand, so run it
+  # again right before the switch-over, after the batch price check is clean.
+  desc "Start each ingredient's running average cost from its stock on hand (WRITE=1 to save)"
+  task seed_running_average: :environment do
+    write = ENV["WRITE"] == "1"
+    puts write ? "Writing running averages" : "Dry run (WRITE=1 to save)"
+
+    Company.find_each do |company|
+      previous = Current.company
+      Current.company = company
+      begin
+        seeds = Inventory::RunningAverageCost.seed(dry_run: !write)
+        next if seeds.empty?
+
+        by_source = seeds.group_by(&:source).transform_values(&:size)
+        puts "#{company.name}: #{seeds.size} ingredients #{by_source.inspect}, #{seeds.count(&:changed?)} changed"
+        seeds.select { |s| s.source == "stock" }
+          .sort_by { |s| -((s.average_cents - s.ingredient.cost_per_unit_cents.to_d).abs * s.on_hand) }
+          .first(15).each do |s|
+            puts format("  %-32s typed %12.4f  average %12.4f", s.ingredient.name.strip,
+              s.ingredient.cost_per_unit_cents.to_d / 100, s.average_cents / 100)
+          end
+      ensure
+        Current.company = previous
+      end
+    end
+  end
 end
