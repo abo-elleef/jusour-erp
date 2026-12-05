@@ -6,8 +6,7 @@ module Admin
   module Inventory
     class IngredientsController < BaseController
       before_action :set_ingredient,
-        only: %i[show edit update destroy adjust adjustments batches sync_cost_from_last_invoice
-                 sync_cost_from_batches]
+        only: %i[show edit update destroy adjust adjustments batches sync_cost_from_batches]
 
       SORT_COLUMNS = %w[name quantity_on_hand status cost_per_unit_cents stock_value].freeze
 
@@ -228,33 +227,6 @@ module Admin
         authorize_inventory_index!
         @ingredients = Ingredient.active.low_stock.includes(:ingredient_category, :unit_ref, ingredient_units: :unit_ref).order(:name)
         render :low_stock
-      end
-
-      # Adopts the most recent invoiced unit cost as the master cost. Nothing
-      # updates that column automatically, so this is the manual catch-up — always
-      # confirmed first, with the before/after spelled out in the view.
-      def sync_cost_from_last_invoice
-        authorize_inventory!(:manage_settings)
-        result = ::Inventory::IngredientLastInvoiceCost.new(@ingredient).call
-        return_to = safe_return_to || admin_inventory_ingredient_path(@ingredient)
-
-        if result.nil?
-          redirect_to return_to, alert: t("inventory.ingredients.cost_sync.unavailable")
-          return
-        end
-
-        previous_cents = @ingredient.cost_per_unit_cents.to_d
-        if previous_cents == result.unit_cost_cents.to_d
-          redirect_to return_to, notice: t("inventory.ingredients.cost_sync.unchanged")
-          return
-        end
-
-        @ingredient.update!(cost_per_unit_cents: result.unit_cost_cents)
-        redirect_to return_to,
-          notice: t("inventory.ingredients.cost_sync.applied",
-            from: helpers.format_money(previous_cents),
-            to: helpers.format_money(result.unit_cost_cents),
-            invoice: result.invoice.invoice_number)
       end
 
       # Hand the cost of a manufactured item over to
@@ -576,7 +548,6 @@ module Admin
       end
 
       def load_shell_stats
-        @last_invoice_cost = ::Inventory::IngredientLastInvoiceCost.new(@ingredient).call
         # Manufactured items cost out from their own batches rather than an
         # invoice; the preview lets a hand-kept cost be shown against what the
         # batches actually say.
@@ -808,6 +779,9 @@ module Admin
         # drives the valuation report, menu recipe costing, and the price stamped on
         # manually added stock batches. A field that is present but blank still
         # means zero, so clearing it in the form keeps working.
+        # A locked cost (Ingredient#cost_locked?) follows the running average:
+        # a typed value is dropped, whatever the form sent.
+        permitted.delete(:cost_per_unit_dollars) if @ingredient&.cost_locked?
         if permitted.key?(:cost_per_unit_dollars)
           dollars = permitted.delete(:cost_per_unit_dollars)
           cents = ::Inventory::UnitCost.from_form(dollars, @ingredient&.cost_per_unit_cents)

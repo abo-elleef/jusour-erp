@@ -537,7 +537,6 @@ Rails.application.routes.draw do
           post :adjust
           get :adjustments
           get :batches
-          post :sync_cost_from_last_invoice
           post :sync_cost_from_batches
         end
         collection do

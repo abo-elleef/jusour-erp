@@ -105,13 +105,6 @@
                   <% when "missing_cost" %>
                     <%= t("#{scope}.recs.missing_cost") %>
                     <%= safe_join(rec.details[:ingredients].map { |ing| ingredient_link.call(ing) }, sep) %>
-                  <% when "stale_cost" %>
-                    <%= t("#{scope}.recs.stale_cost") %>
-                    <%= safe_join(rec.details[:costs].map { |c|
-                          safe_join([ingredient_link.call(c.ingredient), " (",
-                                     t("#{scope}.recs.stale_cost_detail", standard: unit_cost.call(c.standard_cents), invoice: unit_cost.call(c.invoice_cents),
-                                       diff: "#{'+' if c.diff_pct.positive?}#{c.diff_pct}"), ")"])
-                        }, sep) %>
                   <% when "promo" %>
                     <%= t("#{scope}.recs.promo", list_pct: rec.details[:list_pct]) %>
                   <% when "portion" %>
@@ -133,46 +126,6 @@
           </li>
         <% end %>
       </ul>
-    </section>
-  <% end %>
-
-  <%# Hand-kept costs that drifted from what invoices say: fix these before trusting any % above. %>
-  <% if result.cost_checks.any? %>
-    <section class="rounded-2xl border border-amber-200 bg-white overflow-hidden mb-6 break-inside-avoid" data-testid="food-cost-cost-checks">
-      <div class="px-5 py-4 border-b border-amber-100 bg-amber-50/60">
-        <h2 class="text-sm font-semibold text-gray-900"><%= t("#{scope}.cost_checks.title") %></h2>
-        <p class="text-xs text-gray-600 mt-0.5"><%= t("#{scope}.cost_checks.hint", pct: ::Accounting::FoodCostReviewService::STALE_COST_PCT) %></p>
-      </div>
-      <div class="overflow-x-auto">
-        <table class="w-full text-sm">
-          <thead class="bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-500">
-            <tr>
-              <th class="p-3 ps-5 text-start"><%= t("#{scope}.cost_checks.ingredient") %></th>
-              <th class="<%= th %>"><%= t("#{scope}.cost_checks.standard") %></th>
-              <th class="<%= th %>"><%= t("#{scope}.cost_checks.last_invoice") %></th>
-              <th class="<%= th %>"><%= t("#{scope}.cost_checks.diff") %></th>
-              <th class="p-3 pe-5 text-start"><%= t("#{scope}.cost_checks.items") %></th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-gray-100">
-            <% result.cost_checks.each do |check| %>
-              <% c = check.cost %>
-              <tr>
-                <td class="p-3 ps-5"><%= ingredient_link.call(c.ingredient) %></td>
-                <td class="<%= th %> tabular-nums"><%= unit_cost.call(c.standard_cents) %></td>
-                <td class="<%= th %> tabular-nums">
-                  <%= link_to unit_cost.call(c.invoice_cents), admin_inventory_ingredient_path(c.ingredient), class: "hover:underline", data: { turbo_frame: "_top" } %>
-                </td>
-                <td class="<%= th %> tabular-nums font-semibold <%= c.diff_pct.positive? ? 'text-red-700' : 'text-green-700' %>"><%= "+" if c.diff_pct.positive? %><%= c.diff_pct %>%</td>
-                <td class="p-3 pe-5 text-gray-700">
-                  <%= safe_join(check.menu_items.first(4).map { |item| item_link.call(item) }, sep) %>
-                  <% if check.menu_items.size > 4 %><span class="text-gray-500"><%= t("#{scope}.cost_checks.more", count: check.menu_items.size - 4) %></span><% end %>
-                </td>
-              </tr>
-            <% end %>
-          </tbody>
-        </table>
-      </div>
     </section>
   <% end %>
 

@@ -71,7 +71,7 @@
                 </span>
               <% end %>
             </td>
-            <%# Last invoice cost column: in-sync ✓, differs → update button, no invoices → warning %>
+            <%# Last invoice cost column: in-sync ✓, differs → its price, no invoices → warning %>
             <td class="p-3 text-right tabular-nums whitespace-nowrap">
               <% if lic.nil? %>
                 <span class="inline-flex items-center gap-1 text-xs text-gray-400">
@@ -89,19 +89,6 @@
                 </span>
               <% elsif cost_differs %>
                 <span class="block text-xs text-amber-800 font-medium"><%= format_money(invoiced_cents) %></span>
-                <%= button_to t("inventory.ingredients.cost_sync.action"),
-                      sync_cost_from_last_invoice_admin_inventory_ingredient_path(ingredient),
-                      method: :post,
-                      params: { return_to: "#{admin_inventory_reports_valuation_path(group_by: @group_by)}#ingredient-#{ingredient.id}" },
-                      form: { data: {
-                        turbo: false,
-                        turbo_confirm: t("inventory.ingredients.cost_sync.confirm",
-                                         from: format_money(cost_cents),
-                                         to: format_money(invoiced_cents),
-                                         invoice: lic.invoice.invoice_number,
-                                         count: lic.invoice_count)
-                      } },
-                      class: "mt-1 inline-flex text-xs font-semibold text-amber-800 hover:bg-amber-50 px-2 py-1 rounded-lg border border-amber-300 transition-colors" %>
               <% end %>
             </td>
             <td class="p-3 pr-5 text-right font-semibold text-gray-900 tabular-nums whitespace-nowrap">

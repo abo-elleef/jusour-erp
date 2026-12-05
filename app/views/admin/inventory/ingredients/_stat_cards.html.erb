@@ -81,33 +81,8 @@
             <p class="text-xs text-gray-500 mt-2"><%= t("inventory.ingredients.cost_derive.manual_badge") %></p>
           <% end %>
         <% end %>
-      <% elsif @last_invoice_cost %>
-        <% invoiced = @last_invoice_cost.unit_cost_cents %>
-        <% source_invoice = @last_invoice_cost.invoice %>
-        <% invoice_link = link_to source_invoice.invoice_number,
-             admin_inventory_vendor_invoice_path(source_invoice),
-             class: "font-semibold underline underline-offset-2 hover:no-underline" %>
-        <% if invoiced.to_d == @ingredient.cost_per_unit_cents.to_d %>
-          <p class="text-xs text-emerald-700 mt-2 font-medium">
-            <%= t("inventory.ingredients.cost_sync.in_sync_html", invoice: invoice_link) %>
-          </p>
-        <% else %>
-          <p class="text-xs text-amber-800 mt-2 font-medium">
-            <%= t("inventory.ingredients.cost_sync.differs_html",
-                  invoiced: format_money(invoiced), invoice: invoice_link) %>
-          </p>
-          <% if can_manage_inventory_settings? %>
-            <%= button_to t("inventory.ingredients.cost_sync.action"),
-                  sync_cost_from_last_invoice_admin_inventory_ingredient_path(@ingredient),
-                  method: :post,
-                  form: { data: { turbo_confirm: t("inventory.ingredients.cost_sync.confirm",
-                                                   from: format_money(@ingredient.cost_per_unit_cents),
-                                                   to: format_money(invoiced),
-                                                   invoice: @last_invoice_cost.invoice.invoice_number,
-                                                   count: @last_invoice_cost.invoice_count) } },
-                  class: "#{inline_action} text-amber-800" %>
-          <% end %>
-        <% end %>
+      <% elsif @ingredient.cost_locked? %>
+        <p class="text-xs text-gray-500 mt-2" data-testid="cost-locked-hint"><%= t("inventory.ingredients.show.cost_locked_hint") %></p>
       <% else %>
         <p class="text-xs text-gray-500 mt-2"><%= t("inventory.ingredients.show.cost_hint") %></p>
       <% end %>
