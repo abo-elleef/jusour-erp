@@ -122,6 +122,8 @@ module Inventory
                             else
                               0
                             end
+      Inventory::RunningAverageCost.record!(ingredient: output_ingredient, quantity: output_quantity,
+                                            value_cents: output_quantity.to_d * cost_per_unit_cents.to_d)
 
       batch = Inventory::BatchLedger.add(
         ingredient: output_ingredient,

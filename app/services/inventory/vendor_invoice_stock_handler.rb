@@ -18,6 +18,8 @@ module Inventory
       return if qty <= 0
 
       ensure_ingredient_at_location!(line.ingredient, location)
+      Inventory::RunningAverageCost.record!(ingredient: line.ingredient, quantity: qty,
+                                            value_cents: qty * line.base_unit_price_cents.to_d)
 
       batch = Inventory::BatchLedger.add(
         ingredient: line.ingredient,
@@ -64,6 +66,11 @@ module Inventory
       # up only what they hold: this line's batch first, then the location's
       # others oldest-first. A batch never goes below zero.
       location = batch.location || @invoice.location
+      # Takes back what the receipt added to the running average, at the price
+      # the batch carries now (landed cost included). The edit re-receives at
+      # the new price.
+      Inventory::RunningAverageCost.record!(ingredient: line.ingredient, quantity: -qty,
+                                            value_cents: -qty * batch.cost_per_unit_cents.to_d)
 
       StockAdjustment.create!(
         ingredient: line.ingredient,

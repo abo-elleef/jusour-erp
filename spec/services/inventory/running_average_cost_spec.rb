@@ -31,6 +31,46 @@ RSpec.describe Inventory::RunningAverageCost do
     end
   end
 
+  describe ".after_change" do
+    def after(**args) = described_class.after_change(**args)
+
+    it "takes a reversed receipt back out" do
+      # 10 at 100 + 10 at 120 = 110 on 20; taking the 120s out leaves 100
+      expect(after(average: 110, on_hand: 20, quantity: -10, value_cents: -1200)).to eq(100)
+    end
+
+    it "spreads a price correction over what is on hand" do
+      expect(after(average: 100, on_hand: 10, quantity: 0, value_cents: 200)).to eq(120)
+    end
+
+    it "keeps the average when nothing would be left, or the value would go below zero" do
+      expect(after(average: 100, on_hand: 5, quantity: -5, value_cents: -600)).to eq(100)
+      expect(after(average: 100, on_hand: 0, quantity: 0, value_cents: 500)).to eq(100)
+      expect(after(average: 100, on_hand: 10, quantity: -2, value_cents: -5000)).to eq(100)
+    end
+  end
+
+  describe ".record!" do
+    let(:category) { IngredientCategory.create!(name: "Dry", position: 1, company: Current.company) }
+    let(:kitchen) { create(:location, :central_kitchen, company: Current.company) }
+    let(:rice) do
+      Ingredient.create!(name: "Rice", ingredient_category: category, unit: "kg",
+        cost_per_unit_cents: 100, quantity_on_hand: 0, company: Current.company)
+    end
+
+    it "reads on hand from the batches, before they change" do
+      rice.update_columns(average_cost_cents: 100)
+      StockBatch.create!(ingredient: rice, location: kitchen, quantity_received: 30, quantity_remaining: 30,
+        cost_per_unit_cents: 100, received_on: Date.current)
+
+      described_class.record!(ingredient: rice, quantity: 10, value_cents: 2000)
+
+      expect(rice.reload.average_cost_cents).to eq(125)
+      expect(rice.average_cost_at).to be_present
+      expect(rice.cost_per_unit_cents).to eq(100) # the typed cost is untouched
+    end
+  end
+
   describe ".seed" do
     let(:company) { Current.company }
     let(:category) { IngredientCategory.create!(name: "Prep", position: 1, company: company) }
