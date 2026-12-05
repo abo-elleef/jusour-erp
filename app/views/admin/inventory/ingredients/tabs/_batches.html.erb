@@ -73,6 +73,7 @@
             <th class="p-3 text-start"><%= t("inventory.ingredients.show.received") %></th>
             <th class="p-3 text-start"><%= t("inventory.ingredients.show.branch_stock.location") %></th>
             <th class="p-3 text-start"><%= t("inventory.ingredients.show.suppliers") %></th>
+            <th class="p-3 text-start"><%= t("inventory.ingredients.batches.source") %></th>
             <th class="p-3 text-end"><%= t("inventory.ingredients.show.remaining") %></th>
             <th class="p-3 pe-5 text-start"><%= t("inventory.ingredients.show.expires") %></th>
           </tr>
@@ -94,6 +95,27 @@
                 <% if batch.supplier %>
                   <%= link_to batch.supplier.name, admin_inventory_supplier_path(batch.supplier),
                         class: "text-amber-700 hover:text-amber-800 font-medium" %>
+                <% else %>
+                  <span class="text-gray-400"><%= t("accounting.shared.em_dash") %></span>
+                <% end %>
+              </td>
+              <td class="p-3 text-gray-700">
+                <%# Where the batch came from: the kind of movement, and the
+                    document behind it linked when it has a page. %>
+                <% source = @batch_sources.fetch(batch.id) %>
+                <% kind = stock_batch_source_kind(source) %>
+                <% if kind || source.reference %>
+                  <div class="flex flex-col">
+                    <% if kind %><span class="text-gray-900"><%= kind %></span><% end %>
+                    <% if source.document && (path = stock_document_path(source.document)) %>
+                      <%= link_to stock_document_label(source.document), path,
+                            class: "text-xs text-amber-700 hover:text-amber-800 font-medium tabular-nums" %>
+                    <% elsif source.document %>
+                      <span class="text-xs text-gray-500 tabular-nums"><%= stock_document_label(source.document) %></span>
+                    <% elsif source.reference && source.kind != "resync" %>
+                      <span class="text-xs text-gray-500 tabular-nums"><%= source.reference %></span>
+                    <% end %>
+                  </div>
                 <% else %>
                   <span class="text-gray-400"><%= t("accounting.shared.em_dash") %></span>
                 <% end %>

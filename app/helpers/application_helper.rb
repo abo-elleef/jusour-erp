@@ -988,22 +988,60 @@ module ApplicationHelper
   # consolidation, the cleared location — or nil for a hand-made adjustment.
   def stock_adjustment_source_path(adjustment)
     if (source = adjustment.source)
-      case source
-      when Order then admin_order_path(source)
-      when CustomerInvoice then admin_sales_customer_invoice_path(source)
-      when CreditNote then admin_sales_credit_note_path(source)
-      when ManufacturingRun then admin_inventory_manufacturing_run_path(source)
-      when StockTake then admin_inventory_stock_take_path(source)
-      when VendorInvoice then admin_inventory_vendor_invoice_path(source)
-      when Ingredient then admin_inventory_ingredient_path(source)
-      when Location then admin_location_path(source)
-      end
+      stock_document_path(source)
     elsif adjustment.stock_transfer
       admin_inventory_stock_transfer_path(adjustment.stock_transfer)
     elsif adjustment.vendor_credit_note
       admin_inventory_vendor_credit_note_path(adjustment.vendor_credit_note)
     elsif (invoice = adjustment.stock_batch&.vendor_invoice_line&.vendor_invoice)
       admin_inventory_vendor_invoice_path(invoice)
+    end
+  end
+
+  # The page of a document that moves stock, or nil for one with no page.
+  def stock_document_path(document)
+    case document
+    when Order then admin_order_path(document)
+    when CustomerInvoice then admin_sales_customer_invoice_path(document)
+    when CreditNote then admin_sales_credit_note_path(document)
+    when ManufacturingRun then admin_inventory_manufacturing_run_path(document)
+    when StockTake then admin_inventory_stock_take_path(document)
+    when VendorInvoice then admin_inventory_vendor_invoice_path(document)
+    when VendorCreditNote then admin_inventory_vendor_credit_note_path(document)
+    when StockTransfer then admin_inventory_stock_transfer_path(document)
+    when Ingredient then admin_inventory_ingredient_path(document)
+    when Location then admin_location_path(document)
+    end
+  end
+
+  # How a stock document is named in a list: its number, or for a stock take
+  # (which has none) its business day.
+  def stock_document_label(document)
+    case document
+    when VendorInvoice, CustomerInvoice then document.invoice_number
+    when VendorCreditNote, CreditNote then document.credit_note_number
+    when ManufacturingRun then document.run_number
+    when StockTransfer then document.transfer_number
+    when Order then document.order_number.presence || t("accounting.shared.em_dash")
+    when StockTake then l(document.business_date || document.created_at.to_date)
+    when Ingredient, Location then document.name
+    end
+  end
+
+  # One line of text saying where a batch came from (an Inventory::BatchSources
+  # entry), for the CSV.
+  def stock_batch_source_text(source)
+    kind = stock_batch_source_kind(source)
+    detail = source.document ? stock_document_label(source.document) : source.reference
+    detail = nil if source.kind == "resync"
+    [kind, detail].compact.join(" ")
+  end
+
+  def stock_batch_source_kind(source)
+    case source.kind
+    when nil then nil
+    when "resync" then t("inventory.ingredients.batches.source_resync")
+    else inventory_adjustment_type_label(source.kind)
     end
   end
 
