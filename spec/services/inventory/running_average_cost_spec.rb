@@ -69,6 +69,53 @@ RSpec.describe Inventory::RunningAverageCost do
       expect(rice.average_cost_at).to be_present
       expect(rice.cost_per_unit_cents).to eq(100) # the typed cost is untouched
     end
+
+    def shelf(qty, cost)
+      StockBatch.create!(ingredient: rice, location: kitchen, quantity_received: qty, quantity_remaining: qty,
+        cost_per_unit_cents: cost, received_on: Date.current)
+    end
+
+    it "keeps the average when stock runs out, and lets the next receipt set the price" do
+      rice.update_columns(average_cost_cents: 100)
+      batch = shelf(10, 100)
+      Inventory::BatchLedger.draw(StockBatch.where(id: batch.id), 10) # all used
+      expect(rice.reload.average_cost_cents).to eq(100)
+
+      described_class.record!(ingredient: rice, quantity: 5, value_cents: 700)
+
+      expect(rice.reload.average_cost_cents).to eq(140)
+    end
+
+    it "starts a new ingredient from its first receipt" do
+      described_class.record!(ingredient: rice, quantity: 4, value_cents: 360)
+
+      expect(rice.reload.average_cost_cents).to eq(90)
+    end
+
+    it "starts from the stock already on the shelf when there is no average yet" do
+      shelf(10, 80) # counted in, never received on an invoice
+
+      described_class.record!(ingredient: rice, quantity: 10, value_cents: 1200)
+
+      expect(rice.reload.average_cost_cents).to eq(100) # (10 × 80 + 10 × 120) / 20
+    end
+
+    it "counts free units at zero alongside stock" do
+      rice.update_columns(average_cost_cents: 110)
+      shelf(10, 110)
+
+      described_class.record!(ingredient: rice, quantity: 1, value_cents: 0) # 1 free
+
+      expect(rice.reload.average_cost_cents).to eq(100) # 1,100 for 11
+    end
+
+    it "keeps the average when only free units arrive and nothing is on hand" do
+      rice.update_columns(average_cost_cents: 110)
+
+      described_class.record!(ingredient: rice, quantity: 1, value_cents: 0)
+
+      expect(rice.reload.average_cost_cents).to eq(110)
+    end
   end
 
   describe ".seed" do

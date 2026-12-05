@@ -20,6 +20,12 @@ module Inventory
   #   - a manufacturing run's output (+) or its reversal (−)
   # Nothing else moves it. Transfers, stock counts, resyncs, credit-note
   # returns, customer returns and consumption move stock at the average.
+  #
+  # When stock runs out the average stays: a sold-out item is not free. The
+  # next receipt then sets the price on its own (nothing on hand to weigh).
+  # An ingredient with no average yet starts from its stock's own value, or,
+  # with no stock, from its first receipt. Free units on an invoice (a
+  # "10 + 1" offer) count at zero: they really do lower what each unit cost.
   # Nothing reads the average until the switch-over (step 6).
   class RunningAverageCost
     # Where a seeded average came from:
@@ -53,6 +59,10 @@ module Inventory
       average = average&.to_d
 
       if quantity.positive? && (average.nil? || on_hand.zero?)
+        # Free units with nothing else on hand say nothing about what the
+        # ingredient costs: keep the average rather than drop it to zero.
+        return UnitCost.round(average) if average && !value.positive?
+
         return UnitCost.round(value / quantity)
       end
       return UnitCost.round(average) if average.nil?
@@ -73,10 +83,18 @@ module Inventory
 
       Ingredient.transaction do
         locked = Ingredient.lock.find(ingredient.id)
-        on_hand = StockBatch.with_stock.where(ingredient_id: locked.id).sum(:quantity_remaining)
-        average = after_change(average: locked.average_cost_cents, on_hand: on_hand,
+        on_hand, shelf_value = StockBatch.with_stock.where(ingredient_id: locked.id)
+          .pick(Arel.sql("SUM(quantity_remaining)"), Arel.sql("SUM(quantity_remaining * cost_per_unit_cents)"))
+        on_hand = on_hand.to_d
+        current = locked.average_cost_cents && UnitCost.round(locked.average_cost_cents)
+        # No average yet but stock on the shelf (it came in by a count or a
+        # transfer, say): that stock starts the average at its own value, so a
+        # first receipt does not price it as if it were not there.
+        starting = current || (on_hand.positive? ? UnitCost.round(shelf_value.to_d / on_hand) : nil)
+
+        average = after_change(average: starting, on_hand: on_hand,
                                quantity: quantity, value_cents: value_cents)
-        next if average == (locked.average_cost_cents && UnitCost.round(locked.average_cost_cents))
+        next if average == current
 
         locked.update_columns(average_cost_cents: average, average_cost_at: Time.current)
       end
