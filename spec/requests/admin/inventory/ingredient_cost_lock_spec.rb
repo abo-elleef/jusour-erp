@@ -2,8 +2,9 @@
 
 require "rails_helper"
 
-# Step 5 of the running average plan: the cost field is editable until the
-# ingredient's first priced receipt, then it follows the running average.
+# Step 5 of the running average plan: once the company has switched to the
+# running average (step 6), the cost field is editable until the ingredient's
+# first priced receipt, then it follows the average.
 RSpec.describe "Locking the ingredient cost after the first priced receipt", type: :request do
   include Devise::Test::IntegrationHelpers
 
@@ -21,7 +22,10 @@ RSpec.describe "Locking the ingredient cost after the first priced receipt", typ
       reorder_threshold: 1, cost_per_unit_cents: 10_000, quantity_on_hand: 0, company: company)
   end
 
-  before { sign_in owner }
+  before do
+    sign_in owner
+    CompanySetting.current_or_initialize.update!(ingredient_cost_from_average: true)
+  end
 
   def receive_invoice(total:, quantity: 4)
     post admin_inventory_vendor_invoices_path, params: {
@@ -73,7 +77,8 @@ RSpec.describe "Locking the ingredient cost after the first priced receipt", typ
         params: { ingredient: { cost_per_unit_dollars: "999", reorder_threshold: "7" } }
 
       ingredient.reload
-      expect(ingredient.cost_per_unit_cents.to_d).to eq(10_000)
+      # The receipt already set the cost to the average (250c per kg).
+      expect(ingredient.cost_per_unit_cents.to_d).to eq(250)
       expect(ingredient.reorder_threshold.to_d).to eq(7)
     end
 
@@ -91,6 +96,14 @@ RSpec.describe "Locking the ingredient cost after the first priced receipt", typ
       expect(response.body).to include('data-testid="cost-locked-hint"')
       expect(response.body).not_to include("sync_cost_from_last_invoice")
     end
+  end
+
+  it "does not lock anything while the switch is off" do
+    receive_invoice(total: "10.00")
+    CompanySetting.find_by!(company_id: company.id).update!(ingredient_cost_from_average: false)
+
+    expect(ingredient.reload.cost_locked?).to be(false)
+    expect(save_cost("120")).to eq(12_000)
   end
 
   it "no longer routes the last-invoice fill" do

@@ -45,7 +45,9 @@
       <% end %>
       <%# One status line: where the cost comes from, or what it disagrees with
           plus the action that fixes it. %>
-      <% if @manufactured %>
+      <%# Once cost follows the running average, kitchen-made items are no
+          different: their runs move the average like an invoice does. %>
+      <% if @manufactured && !Current.company.ingredient_cost_from_average? %>
         <% if @ingredient.cost_source == "derived" %>
           <p class="text-xs text-emerald-700 mt-2 font-medium">
             <%= t("inventory.ingredients.cost_derive.derived_badge") %>

@@ -241,6 +241,12 @@ module Admin
           redirect_to return_to, alert: t("inventory.ingredients.cost_derive.not_manufactured")
           return
         end
+        # Manufacturing runs move the running average once the company has
+        # switched to it; there is no batch sync to hand the cost to.
+        if Current.company.ingredient_cost_from_average?
+          redirect_to return_to, alert: t("inventory.ingredients.cost_derive.running_average")
+          return
+        end
 
         previous_cents = @ingredient.cost_per_unit_cents.to_d
         @ingredient.update!(cost_source: "derived")

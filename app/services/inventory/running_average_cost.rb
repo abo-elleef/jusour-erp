@@ -26,7 +26,11 @@ module Inventory
   # An ingredient with no average yet starts from its stock's own value, or,
   # with no stock, from its first receipt. Free units on an invoice (a
   # "10 + 1" offer) count at zero: they really do lower what each unit cost.
-  # Nothing reads the average until the switch-over (step 6).
+  # Once the company switches over (Admin::Inventory::RunningAverageSwitches,
+  # CompanySetting#ingredient_cost_from_average), .record! also writes the
+  # average into cost_per_unit_cents, the cost recipes, valuation and COGS
+  # read. Written with update_columns like the average itself: the batches are
+  # its history, and an audit row per receipt would bury the hand edits.
   class RunningAverageCost
     # Where a seeded average came from:
     #   stock         the batches with stock
@@ -94,9 +98,14 @@ module Inventory
 
         average = after_change(average: starting, on_hand: on_hand,
                                quantity: quantity, value_cents: value_cents)
-        next if average == current
 
-        locked.update_columns(average_cost_cents: average, average_cost_at: Time.current)
+        changes = {}
+        changes.update(average_cost_cents: average, average_cost_at: Time.current) if average != current
+        if average&.positive? && locked.company.ingredient_cost_from_average? &&
+           average != UnitCost.round(locked.cost_per_unit_cents)
+          changes[:cost_per_unit_cents] = average
+        end
+        locked.update_columns(changes) if changes.any?
       end
     end
 

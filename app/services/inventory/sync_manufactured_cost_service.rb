@@ -32,7 +32,11 @@ module Inventory
     end
 
     # Every ingredient whose cost is marked derived, for the current company.
+    # Nothing once the company's cost follows the running average: manufacturing
+    # runs move that average themselves (Inventory::RunningAverageCost).
     def self.call_for_company
+      return [] if Current.company&.ingredient_cost_from_average?
+
       new(ingredients: Ingredient.where(cost_source: "derived").to_a).call.values
     end
 
@@ -70,11 +74,15 @@ module Inventory
     private
 
     # Only template outputs, and only where nobody has claimed the cost by hand.
+    # Not once the company's cost follows the running average.
     def eligible?(ingredient)
-      ingredient.cost_source == "derived" && manufactured_ids.include?(ingredient.id)
+      ingredient.cost_source == "derived" && manufactured_ids.include?(ingredient.id) &&
+        !ingredient.company.ingredient_cost_from_average?
     end
 
     def ineligible_reason(ingredient)
+      return :running_average if ingredient.company.ingredient_cost_from_average?
+
       manufactured_ids.include?(ingredient.id) ? :manual_cost : :not_manufactured
     end
 

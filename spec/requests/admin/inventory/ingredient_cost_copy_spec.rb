@@ -26,6 +26,7 @@ RSpec.describe "Ingredient cost labelling", type: :request do
 
   it "says a locked cost is the running average of purchases" do
     ingredient.update_columns(average_cost_cents: 750)
+    CompanySetting.current_or_initialize.update!(ingredient_cost_from_average: true)
 
     get admin_inventory_ingredient_path(ingredient)
 

@@ -41,6 +41,8 @@ module InventoryNav
           path: :admin_inventory_unit_conversions_path, permission: "inventory:view" },
         { controller: "batch_price_checks", label: "inventory.tools.batch_price_checks",
           path: :admin_inventory_batch_price_checks_path, permission: "inventory:view" },
+        { controller: "running_average_switches", label: "inventory.tools.running_average_switch",
+          path: :admin_inventory_running_average_switch_path, permission: "inventory:view" },
         { controller: "units_setup", label: "inventory.tools.units_setup",
           path: :admin_inventory_units_setup_index_path, permission: "inventory:view" }
       ]
