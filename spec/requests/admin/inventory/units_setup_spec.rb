@@ -122,4 +122,31 @@ RSpec.describe "Units setup page", type: :request do
 
     expect(UnitRebaseRun.count).to eq(0)
   end
+  it "previews every row without querying per row" do
+    carton = Unit.create!(name: "كرتونة", company: company)
+    add_bun = lambda do |i|
+      ing = Ingredient.create!(name: "Bun #{i}", ingredient_category: category, unit: bag,
+        reorder_threshold: 1, cost_per_unit_cents: 11_000, quantity_on_hand: 5, company: company)
+      IngredientUnit.create!(ingredient: ing, unit: carton, base_units_per_unit: 4, company: company)
+      Recipe.create!(menu_item: create(:menu_item, company: company), ingredient: ing, quantity_used: 1, unit: bag)
+    end
+    count_queries = lambda do
+      count = 0
+      subscriber = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, payload|
+        count += 1 unless payload[:name] == "SCHEMA" || payload[:cached]
+      end
+      get admin_inventory_units_setup_index_path
+      ActiveSupport::Notifications.unsubscribe(subscriber)
+      count
+    end
+
+    add_bun.call(1)
+    count_queries.call # warm-up: first-request lookups
+    one_row = count_queries.call
+    3.times { |i| add_bun.call(i + 2) }
+    four_rows = count_queries.call
+
+    expect(response.body).to include("Bun 4")
+    expect(four_rows).to eq(one_row)
+  end
 end

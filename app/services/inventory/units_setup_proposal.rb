@@ -51,14 +51,21 @@ module Inventory
       @skip_unit_lookup = false
     end
 
+    # Previews use the ingredients as loaded (preload ingredient_units:
+    # :unit_ref) and every recipe line read up front, one query per table, so
+    # the page's query count does not grow with its rows.
     def call
-      @ingredients.filter_map do |ingredient|
+      suggestions = @ingredients.filter_map do |ingredient|
         suggestion = suggest(ingredient)
-        next if suggestion.nil?
+        [ingredient, suggestion] if suggestion
+      end
+      previewed = suggestions.select { |_ingredient, s| s[:unit] && s[:n] }.map { |ingredient, _s| ingredient.id }
+      lines = RebaseIngredient.recipe_lines_by_ingredient(previewed)
 
+      suggestions.map do |ingredient, suggestion|
         preview = if suggestion[:unit] && suggestion[:n]
                     RebaseIngredient.new(ingredient: ingredient, new_unit: suggestion[:unit],
-                      per_old_unit: suggestion[:n]).preview
+                      per_old_unit: suggestion[:n]).preview(lines: lines.fetch(ingredient.id, []))
                   end
         Proposal.new(ingredient: ingredient, new_unit: suggestion[:unit], per_old_unit: suggestion[:n],
           basis: suggestion[:basis], need: suggestion[:need], rate_says: suggestion[:rate_says], preview: preview)
