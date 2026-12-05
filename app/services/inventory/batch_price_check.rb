@@ -138,8 +138,9 @@ module Inventory
     end
 
     # Through the ingredient, so the company scope applies: batches carry none.
+    # Active ingredients only: an inactive one is no longer bought or used.
     def batches_scope
-      scope = StockBatch.joins(:ingredient).with_stock
+      scope = StockBatch.joins(:ingredient).with_stock.where(ingredients: { active: true })
         .includes(:location, :ingredient, vendor_invoice_line: :vendor_invoice)
       scope = scope.where(location_id: @location_id) if @location_id
       scope
