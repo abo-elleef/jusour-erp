@@ -29,8 +29,9 @@
   <% end %>
 
   <%# The list and its fixes live in one frame: fixing a card swaps only the
-      frame, so the page keeps its scroll. %>
-  <%= turbo_frame_tag "batch_price_check", data: { turbo_action: "advance" } do %>
+      frame, so the page keeps its scroll; scroll-anchor then puts the card
+      back where it was, since fixed rows drop out and the list shifts. %>
+  <%= turbo_frame_tag "batch_price_check", data: { turbo_action: "advance", controller: "scroll-anchor" } do %>
     <%# Inside the frame so it follows the chips; tied to the branch form above. %>
     <% if @kind %><%= hidden_field_tag :kind, @kind, id: nil, form: "batch-price-filters" %><% end %>
     <% if @fixed_ingredient %>
@@ -70,7 +71,10 @@
           <% unit = ingredient_unit_label(ing.unit) %>
           <% fixable = row.fixable_problems %>
           <% value_change = row.change_cents %>
-          <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden" data-testid="batch-price-row">
+          <%# scroll-anchor keeps this card (or the one taking its place) where it
+              was on screen after a fix. %>
+          <section id="<%= dom_id(ing, :batch_price) %>" class="rounded-2xl border border-gray-200 bg-white overflow-hidden"
+                   data-testid="batch-price-row" data-scroll-anchor>
             <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80 flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 class="font-semibold text-gray-900">
