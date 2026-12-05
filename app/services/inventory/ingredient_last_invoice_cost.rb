@@ -22,20 +22,31 @@ module Inventory
     # instead of N*2. Use this when building the map for a whole collection
     # (e.g. the valuation report).
     def self.batch_call(ingredients)
+      ingredients = ingredients.to_a
       ids = ingredients.map(&:id)
       return {} if ids.empty?
+
+      # base_unit_price_cents converts through the line's ingredient and its
+      # units. Hand each line the caller's ingredient, with its units loaded
+      # once here (skipped where the caller already loaded them), rather than
+      # loading the ingredient and its units again per line.
+      ActiveRecord::Associations::Preloader.new(
+        records: ingredients, associations: [:unit_ref, { ingredient_units: :unit_ref }]
+      ).call
+      by_id = ingredients.index_by(&:id)
 
       base = VendorInvoiceLine
         .where(ingredient_id: ids)
         .joins(:vendor_invoice)
         .where(vendor_invoices: { draft: false })
         .where.not(vendor_invoices: { payment_status: "void" })
-        .includes(:vendor_invoice)
+        .includes(:vendor_invoice, :unit_ref)
         .order(Arel.sql("vendor_invoices.invoice_date DESC, vendor_invoices.created_at DESC"))
 
       # Group LOOKBACK candidates per ingredient in Ruby — one query total.
       candidates_by_ingredient = Hash.new { |h, k| h[k] = [] }
       base.each do |line|
+        line.association(:ingredient).target = by_id[line.ingredient_id]
         bucket = candidates_by_ingredient[line.ingredient_id]
         bucket << line if bucket.size < LOOKBACK
       end
