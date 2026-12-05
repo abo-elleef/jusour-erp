@@ -12,8 +12,8 @@ module Inventory
   # Each batch is compared with the ingredient's reference price: what the
   # last confirmed, non-void invoice paid per base unit
   # (IngredientLastInvoiceCost). An ingredient never bought on an invoice (made
-  # in the kitchen, say) is compared with the median of its own batches
-  # instead, and gets no one-click fix: there is no invoice to trust.
+  # in the kitchen, say) is compared with its usual batch price instead: the
+  # median of its priced batches with stock, across every branch.
   #
   # Problems, worst first:
   #   void_invoice   the batch came in on an invoice that is now void or draft
@@ -32,6 +32,9 @@ module Inventory
   #     is what is wrong.
   #   - zero or far off, not from an invoice (stock take, transfer, ...): the
   #     reference price, when that comes from an invoice.
+  #   - zero, not from an invoice, ingredient never invoiced: the usual batch
+  #     price. Only zero: a far-off batch might be the right one and the rest
+  #     wrong, and with no invoice there is nothing to tell them apart.
   #   - zero or far off, from an invoice line it still matches: none. The
   #     batch only repeats its invoice line, so the line is what is wrong.
   #   - on a void or draft invoice: none.
@@ -145,10 +148,11 @@ module Inventory
       return [] if by_ingredient.empty?
 
       invoice_prices = IngredientLastInvoiceCost.batch_call(by_ingredient.keys)
+      usual_prices = usual_prices_for(by_ingredient.keys.reject { |ing| invoice_prices[ing] })
 
       by_ingredient.filter_map do |ingredient, batches|
         invoice = invoice_prices[ingredient]
-        reference = invoice ? invoice.unit_cost_cents.to_d : median(batches.map { |b| b.cost_per_unit_cents.to_d }.select(&:positive?))
+        reference = invoice ? invoice.unit_cost_cents.to_d : usual_prices[ingredient.id]
         problems = batches.filter_map do |batch|
           kinds = kinds_for(batch, reference)
           next if kinds.empty?
@@ -194,9 +198,21 @@ module Inventory
         return [line_price, "invoice_line"]
       end
       return [nil, nil] if line # matches its line: the line is what is wrong
-      return [nil, nil] unless last_invoice
+      return [reference, "last_invoice"] if last_invoice
+      return [reference, "usual_batch"] if kinds == %w[zero_price] && reference&.positive?
 
-      [reference, "last_invoice"]
+      [nil, nil]
+    end
+
+    # { ingredient_id => median priced batch cost }, over every branch so the
+    # price a fix takes does not depend on the branch filter.
+    def usual_prices_for(ingredients)
+      return {} if ingredients.empty?
+
+      StockBatch.with_stock.where(ingredient_id: ingredients.map(&:id)).where("cost_per_unit_cents > 0")
+        .pluck(:ingredient_id, :cost_per_unit_cents)
+        .group_by(&:first)
+        .transform_values { |pairs| median(pairs.map { |_, cents| cents.to_d }) }
     end
 
     def far?(price, reference)

@@ -64,6 +64,37 @@ RSpec.describe Inventory::BatchPriceCheck do
     expect(far.reload.cost_per_unit_cents).to eq(2000)
   end
 
+  describe "an ingredient never bought on an invoice" do
+    it "gives a zero-priced batch the usual price of its other batches" do
+      zero = batch(sugar, qty: 10, cost: 0)
+      batch(sugar, qty: 5, cost: 200)
+      batch(sugar, qty: 5, cost: 210)
+      batch(sugar, qty: 5, cost: 230)
+
+      problem = described_class.new.rows.sole.problems.sole
+      expect([problem.fix_cents, problem.fix_source]).to eq([210, "usual_batch"])
+
+      described_class.fix!(ingredient: sugar)
+      expect(zero.reload.cost_per_unit_cents).to eq(210)
+    end
+
+    it "takes the usual price over every branch, whatever the filter" do
+      batch(sugar, qty: 10, cost: 0, loc: branch)
+      batch(sugar, qty: 5, cost: 200, loc: branch)
+      batch(sugar, qty: 5, cost: 300, loc: kitchen)
+      batch(sugar, qty: 5, cost: 300, loc: kitchen)
+
+      problem = described_class.new(location_id: branch.id).rows.sole.problems.sole
+      expect(problem.fix_cents).to eq(300)
+    end
+
+    it "has no fix when no batch has a price yet" do
+      batch(sugar, qty: 10, cost: 0)
+
+      expect(described_class.new.rows.sole.problems.sole).not_to be_fixable
+    end
+  end
+
   it "narrows to one branch and one kind" do
     batch(flour, qty: 10, cost: 0, loc: kitchen)
     batch(flour, qty: 10, cost: 900, loc: branch)
