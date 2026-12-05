@@ -101,6 +101,35 @@ RSpec.describe "Admin::Accounting food cost", type: :request do
     expect(doc.at_css("[data-testid=food-cost-totals]").text.squish).to include("10.00")
   end
 
+  it "splits the table by category, each with its own subtotal row" do
+    mains = create(:category, company: company, name: "Mains", position: 1)
+    drinks = create(:category, company: company, name: "Drinks", position: 2)
+    @burger.update!(category: mains)
+    @tea.update!(category: drinks)
+    @water.update!(category: create(:category, company: company, name: "Sides", position: 3))
+    get admin_accounting_food_costs_path(range)
+
+    expect(doc.at_css("[data-testid=view-flat]")["aria-current"]).to eq("true")
+    expect(doc.css("[data-testid=category-group]")).to be_empty
+
+    get admin_accounting_food_costs_path(range.merge(view: "grouped"))
+    groups = doc.css("[data-testid=category-group]")
+    headers = groups.map { |g| g.at_css("[data-testid=category-group-header] td").text.squish }
+    # Menu order, not the sort of the rows inside.
+    expect(headers).to eq(["Mains (1)", "Drinks (1)", "Sides (1)"])
+    # Mains: 8 burgers, 3,200 cost on 8,000 sales = 40% against 25% → 12.00 above.
+    mains_header = groups.first.at_css("[data-testid=category-group-header]").text.squish
+    expect(mains_header).to include("40.0%", "+15.0", "12.00")
+    expect(groups.first.css("tr").last.css("td").first.text.squish).to eq("Burger")
+    # A category with no recipe at all has no % to show, not a misleading 0.0%.
+    sides_header = groups.last.at_css("[data-testid=category-group-header]").text.squish
+    expect(sides_header).to include(I18n.t("accounting.food_costs.statuses.no_recipe", locale: :ar))
+    expect(sides_header).not_to include("0.0%")
+    # The switch survives moving to another tab and back, and Apply.
+    expect(doc.at_css("[data-testid=tab-review]")["href"]).to include("view=grouped")
+    expect(doc.css("turbo-frame#food_cost_tab input[type=hidden][name=view]").map { |i| i["value"] }).to eq(%w[grouped])
+  end
+
   it "exports CSV" do
     get admin_accounting_food_costs_path(range.merge(format: :csv))
 

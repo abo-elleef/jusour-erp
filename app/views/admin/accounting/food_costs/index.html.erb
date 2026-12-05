@@ -18,7 +18,7 @@
 <% ingredient_link = ->(ingredient) { link_to ingredient.name, admin_inventory_ingredient_path(ingredient), class: "font-semibold hover:underline", data: { turbo_frame: "_top" } } %>
 <% sep = I18n.locale.to_s == "ar" ? "، " : ", " %>
 <% tab_path = ->(tab) {
-     admin_accounting_food_costs_path(request.query_parameters.slice("start_date", "end_date", "location_id", "category_id")
+     admin_accounting_food_costs_path(request.query_parameters.slice("start_date", "end_date", "location_id", "category_id", "view")
        .merge(tab == "items" ? {} : { "tab" => tab }))
    } %>
 
@@ -48,7 +48,7 @@
   <div class="print:hidden">
     <%= render "admin/accounting/date_range_form",
           extra_fields: "admin/accounting/menu_engineering/filters", form_id: "food-cost-filters",
-          extra_keys: %i[location_id category_id tab sort dir status] %>
+          extra_keys: %i[location_id category_id tab sort dir status view] %>
   </div>
   <p class="hidden print:block text-sm text-gray-700 mb-4">
     <%= t("accounting.shared.date_range_value", start: l(@start_date, format: :long), end: l(@end_date, format: :long)) %>
@@ -69,7 +69,7 @@
     <%# The filter form sits outside this frame, so it cannot know which tab,
         sort or status the user moved to here. These join it by id and are
         swapped with the frame: Apply keeps you where you are. %>
-    <% request.query_parameters.slice("tab", "sort", "dir", "status").each do |key, value| %>
+    <% request.query_parameters.slice("tab", "sort", "dir", "status", "view").each do |key, value| %>
       <%= hidden_field_tag key, value, id: nil, form: "food-cost-filters" %>
     <% end %>
     <% tab_counts = { "review" => result.review_rows.size, "items" => result.counts.values.sum } %>
@@ -166,8 +166,18 @@
         <%= t("#{scope}.statuses.#{status}") %> <span class="tabular-nums"><%= result.counts[status] %></span>
       <% end %>
     <% end %>
+    <%# Flat list or split by category: the same rows and sort, grouped under
+        each category with its own subtotal row. %>
+    <div class="ms-auto flex rounded-xl bg-gray-100 p-1" data-testid="food-cost-view-switch">
+      <% %w[flat grouped].each do |view| %>
+        <%= link_to t("accounting.sales_reports.view_#{view}"),
+              admin_accounting_food_costs_path(request.query_parameters.merge("view" => view)),
+              class: "px-3 py-1 rounded-lg text-sm font-semibold #{@view == view ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-900'}",
+              aria: { current: (@view == view ? "true" : nil) }, data: { testid: "view-#{view}" } %>
+      <% end %>
+    </div>
     <%= link_to t("actions.export_csv"), admin_accounting_food_costs_path(request.query_parameters.except("tab").merge(format: :csv)),
-          class: "ms-auto inline-flex items-center gap-2 text-sm font-semibold text-gray-700 hover:bg-gray-100 px-3 py-1.5 rounded-xl border border-gray-200 transition-colors" %>
+          class: "inline-flex items-center gap-2 text-sm font-semibold text-gray-700 hover:bg-gray-100 px-3 py-1.5 rounded-xl border border-gray-200 transition-colors" %>
   </div>
 
   <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden" data-testid="food-cost-table">
@@ -179,7 +189,9 @@
           <thead class="bg-gray-50 text-xs font-semibold uppercase tracking-wide">
             <tr>
               <th class="p-3 ps-5 text-start"><%= sort_link.call(t("#{scope}.item"), "name", default_dir: "asc") %></th>
-              <th class="p-3 text-start"><%= sort_link.call(t("accounting.menu_engineering.category"), "category", default_dir: "asc") %></th>
+              <% unless @view == "grouped" %>
+                <th class="p-3 text-start"><%= sort_link.call(t("accounting.menu_engineering.category"), "category", default_dir: "asc") %></th>
+              <% end %>
               <th class="<%= th %>"><%= sort_link.call(t("#{scope}.units"), "units") %></th>
               <th class="<%= th %>"><%= sort_link.call(t("#{scope}.sales"), "sales") %></th>
               <th class="<%= th %>"><%= sort_link.call(t("#{scope}.cost"), "cost") %></th>
@@ -189,11 +201,36 @@
               <th class="<%= th %> pe-5"><%= sort_link.call(t("#{scope}.above_target"), "over") %></th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-gray-100">
-            <% result.rows.each do |row| %>
+          <% groups = @view == "grouped" ? result.category_groups : [nil] %>
+          <% groups.each do |group| %>
+          <tbody class="divide-y divide-gray-100 <%= 'border-t-2 border-gray-200' if group %>" <%= tag.attributes(data: { testid: "category-group" }) if group %>>
+            <% if group %>
+              <% gt = group.totals %>
+              <% g_gap = gt[:target_pct].positive? ? (gt[:food_cost_pct] - gt[:target_pct]).round(1) : nil %>
+              <tr class="bg-gray-100 font-semibold text-gray-900" data-testid="category-group-header">
+                <td class="p-3 ps-5">
+                  <%= group.category.name %>
+                  <span class="text-xs font-normal text-gray-500">(<%= group.rows.size %>)</span>
+                </td>
+                <td class="<%= th %> tabular-nums"><%= gt[:units] %></td>
+                <td class="<%= th %> tabular-nums"><%= format_amount(gt[:sales_cents]) %></td>
+                <%# No item in the category has a recipe: no % to show, same as an item row. %>
+                <% g_costed = gt[:sales_cents] > gt[:uncosted_sales_cents] %>
+                <td class="<%= th %> tabular-nums"><%= g_costed ? format_amount(gt[:cost_cents]) : "—" %></td>
+                <td class="<%= th %> tabular-nums font-bold"><%= g_costed ? "#{gt[:food_cost_pct]}%" : t("#{scope}.statuses.no_recipe") %></td>
+                <td class="<%= th %> tabular-nums text-gray-600"><%= g_costed ? "#{gt[:target_pct]}%" : "—" %></td>
+                <td class="<%= th %> tabular-nums <%= g_gap&.positive? ? 'text-red-700' : 'text-green-700' %>">
+                  <% if g_gap %><%= "+" if g_gap.positive? %><%= g_gap %><% else %>—<% end %>
+                </td>
+                <td class="<%= th %> pe-5 tabular-nums <%= 'text-red-700' if gt[:over_cents].positive? %>"><%= gt[:over_cents].positive? ? format_amount(gt[:over_cents]) : "—" %></td>
+              </tr>
+            <% end %>
+            <% (group ? group.rows : result.rows).each do |row| %>
               <tr class="<%= { 'over' => 'bg-red-50/60', 'no_recipe' => 'bg-gray-50' }[row.status] %>">
-                <td class="p-3 ps-5 font-medium"><%= item_link.call(row.menu_item) %></td>
-                <td class="p-3 text-gray-600"><%= row.menu_item.category&.name %></td>
+                <%# Grouped: items sit indented under their category header, which
+                    already names the category, so there is no category column. %>
+                <td class="p-3 <%= group ? 'ps-10' : 'ps-5' %> font-medium"><%= item_link.call(row.menu_item) %></td>
+                <% unless group %><td class="p-3 text-gray-600"><%= row.menu_item.category&.name %></td><% end %>
                 <td class="<%= th %> tabular-nums"><%= row.units %></td>
                 <td class="<%= th %> tabular-nums"><%= format_amount(row.sales_cents) %></td>
                 <td class="<%= th %> tabular-nums"><%= row.costed? ? format_amount(row.cost_cents) : "—" %></td>
@@ -206,9 +243,10 @@
               </tr>
             <% end %>
           </tbody>
+          <% end %>
           <tfoot class="bg-gray-50 font-semibold" data-testid="food-cost-totals">
             <tr>
-              <td class="p-3 ps-5" colspan="3"><%= t("#{scope}.total") %></td>
+              <td class="p-3 ps-5" colspan="<%= @view == "grouped" ? 2 : 3 %>"><%= t("#{scope}.total") %></td>
               <td class="<%= th %> tabular-nums"><%= format_amount(result.shown_totals[:sales_cents]) %></td>
               <td class="<%= th %> tabular-nums"><%= format_amount(result.shown_totals[:cost_cents]) %></td>
               <td class="<%= th %> tabular-nums"><%= result.shown_totals[:food_cost_pct] %>%</td>
