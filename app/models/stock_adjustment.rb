@@ -60,6 +60,7 @@ class StockAdjustment < ApplicationRecord
 
   validates :quantity_delta, numericality: true
   validate :quantity_delta_not_zero
+  validate :ingredient_holds_stock, on: :create
   validates :adjustment_type, inclusion: { in: ADJUSTMENT_TYPES }
 
   before_create :stamp_unit_cost, if: -> { unit_cost_cents.nil? }
@@ -67,6 +68,14 @@ class StockAdjustment < ApplicationRecord
   after_create :sync_location_batches, if: :maintain_batches_for_location?
 
   private
+
+  # A service item (delivery, a tax line…) is never goods: no path — invoice,
+  # transfer, count, sale — may give it a balance.
+  def ingredient_holds_stock
+    return unless ingredient&.service?
+
+    errors.add(:ingredient, :service_item)
+  end
 
   def quantity_delta_not_zero
     return unless quantity_delta.to_d.zero?

@@ -114,7 +114,7 @@ module Admin
         back = url_from(params[:return_to]) || new_admin_inventory_stock_take_path
 
         location = Location.active.find_by(id: params[:location_id])
-        ingredient = Ingredient.active.find_by(id: params[:ingredient_id])
+        ingredient = Ingredient.active.stocked.find_by(id: params[:ingredient_id])
         counted = parse_count(params[:counted_quantity])
         unit = params[:counted_unit].presence || ingredient&.unit
         reason = params[:reason].presence
@@ -362,7 +362,7 @@ module Admin
 
         count = 0
         scope.find_each do |il|
-          next unless il.ingredient.active?
+          next unless il.ingredient.active? && il.ingredient.stocked?
           # An ingredient scoped away from this location (all_locations off,
           # this location not in its list) has nothing to count here.
           next unless il.ingredient.can_access_location?(location)
@@ -386,7 +386,7 @@ module Admin
           .pluck(:ingredient_id, :location_id)
           .group_by(&:first)
 
-        Ingredient.where(id: by_ingredient.keys, active: true)
+        Ingredient.stocked.where(id: by_ingredient.keys, active: true)
           .includes(:supplier_ingredients, :restricted_locations)
           .order(:name)
           .filter_map do |ingredient|

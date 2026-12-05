@@ -142,7 +142,7 @@ module Admin
       end
 
       def load_form_data
-        @ingredients = Ingredient.active.includes(:ingredient_units).order(:name)
+        @ingredients = Ingredient.active.stocked.includes(:ingredient_units).order(:name)
         @ingredient_available_units = @ingredients.to_h do |i|
           [i.id, i.available_units.map { |u| [helpers.ingredient_unit_label(u), u] }]
         end

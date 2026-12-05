@@ -53,7 +53,7 @@ module Inventory
       # active items. Negative on-hand is expected (end-of-day manufacturing) and
       # is not stock sitting on a shelf.
       def on_hand_by_location
-        scope = IngredientLocation.joins(:ingredient).merge(Ingredient.active)
+        scope = IngredientLocation.joins(:ingredient).merge(Ingredient.active.stocked)
           .where("ingredient_locations.quantity_on_hand > 0")
         scope = scope.where(location_id: @location.id) if @location
         scope = scope.where(ingredients: { ingredient_category_id: @category.id }) if @category

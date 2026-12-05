@@ -1509,6 +1509,33 @@ ar:
         generic: "تعذّر إتمام الدمج."
     ingredients:
       back_to_list: "العودة إلى المكونات"
+      service:
+        badge: "خدمة"
+        no_stock: "بلا مخزون — خدمة"
+        item_type: "نوع الصنف"
+        types:
+          stock: "صنف مخزني (بضاعة)"
+          service: "خدمة (توصيل، رسوم، ضريبة…)"
+        item_type_hint: "الخدمة تُسجَّل في فواتير الموردين لكنها لا تدخل المخزون: لا تظهر في الجرد ولا التقييم ولا تكلفة البضاعة."
+        convert_warning: "عند الحفظ يُشطب أي رصيد ما زال يظهر لهذا الصنف في كل الفروع، ويُرفع من قوائم المخزون."
+        expense_category: "حساب المصروف"
+        expense_category_hint: "مبالغه في فواتير الموردين تُسجَّل هنا بدلاً من المشتريات."
+        write_off_note: "شطب: تحويل الصنف إلى خدمة (لم يكن مخزوناً حقيقياً)"
+        already: "هذا الصنف خدمة بالفعل."
+      service_candidates:
+        title: "الأصناف الخدمية"
+        description: "أصناف مخزنية تبدو خدمة من المورد لا بضاعة: تُشترى في فواتير الموردين بكمية واحدة أو اثنتين فقط، ولا تستخدمها وصفة ولا تصنيع ولا بيع ولا تحويل. افتح كل صنف واجعل نوعه خدمة إن كان كذلك؛ لا يتغير شيء حتى تفعل."
+        candidates: "أصناف قد تكون خدمية"
+        current_services: "الأصناف الخدمية الحالية"
+        review: "مراجعة"
+        empty: "لا يوجد صنف مخزني يبدو خدمة."
+        no_services: "لا توجد أصناف خدمية بعد."
+        table:
+          item: "الصنف"
+          invoice_lines: "سطور الفواتير"
+          billed: "المبلغ المفوتر"
+          on_hand: "الرصيد"
+          count_corrections: "تصحيحات الجرد"
       back_to_inventory: "← المخزون"
       expires_on: "ينتهي %{date}"
       alternate_units:
@@ -9052,6 +9079,21 @@ ar:
               locked_after_use: "لا يمكن تغييرها من هنا بعد وجود رصيد أو حركات أو وصفات للمكوّن. استخدم \"تغيير الوحدة الأساسية\" في صفحة إعداد الوحدات، فهي تحوّل كل شيء معها"
             count_unit:
               invalid: "يجب أن تكون الوحدة الأساسية أو إحدى وحدات هذا المكوّن"
+            item_type:
+              stock_on_hand: "لا يمكن تحويله إلى خدمة وله رصيد — استخدم الاختيار في صفحة التعديل، فهو يشطب الرصيد"
+            expense_category_id:
+              invalid: "يجب أن يكون من بنود مصروفات هذه الشركة"
+          service_blockers:
+            recipes: "ما زالت وصفة صنف في المنيو تستخدمه"
+            modifier_recipes: "ما زالت وصفة إضافة تستخدمه"
+            combination_recipes: "ما زالت وصفة تركيبة تستخدمه"
+            manufacturing: "ما زال قالب تصنيع يستخدمه"
+            storefront: "معروض في المتجر الإلكتروني"
+            transfer_templates: "ما زال قالب تحويل مخزون يتضمنه"
+        stock_adjustment:
+          attributes:
+            ingredient:
+              service_item: "صنف خدمي ولا يكون له رصيد مخزون أبداً"
         ingredient_unit:
           attributes:
             unit:
@@ -9314,6 +9356,9 @@ ar:
         one: "موظف"
         other: "موظفون"
     attributes:
+      ingredient:
+        expense_category_id: "حساب المصروف"
+        item_type: "نوع الصنف"
       expense:
         location_id: "الفرع"
       income:

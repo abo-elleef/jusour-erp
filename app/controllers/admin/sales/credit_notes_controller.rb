@@ -83,7 +83,7 @@ module Admin
       def load_form_data
         @customers = ownership.customers.where(customer_type: "commercial").order(:name)
         @locations = Location.active.ordered
-        @ingredients = Ingredient.active.order(:name)
+        @ingredients = Ingredient.active.stocked.order(:name)
         @invoices = ownership.invoices(CustomerInvoice.confirmed).recent.limit(200)
       end
 

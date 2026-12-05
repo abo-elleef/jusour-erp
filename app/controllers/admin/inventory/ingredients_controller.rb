@@ -25,7 +25,7 @@ module Admin
         # units and the count unit are eager-loaded with their unit records —
         # a few queries for the whole page rather than a few per row.
         @ingredients = apply_sort(apply_stock_filter(
-          filtered.includes(:ingredient_category, :unit_ref, :count_unit_ref, ingredient_units: :unit_ref)
+          filtered.includes(:ingredient_category, :unit_ref, :count_unit_ref, :expense_category, ingredient_units: :unit_ref)
         ))
 
         respond_to do |format|
@@ -37,9 +37,9 @@ module Admin
             # counts follow every other filter on the page.
             @stock_counts = {
               all: filtered.count,
-              low: filtered.below_reorder.count,
-              out: filtered.out_of_stock.count,
-              expiring: filtered.expiring_soon.count
+              low: filtered.stocked.below_reorder.count,
+              out: filtered.stocked.out_of_stock.count,
+              expiring: filtered.stocked.expiring_soon.count
             }
             @accessible_locations = Location.active.ordered
               .where(id: current_user.accessible_location_ids)
@@ -134,14 +134,14 @@ module Admin
         authorize_inventory!(:manage_settings)
         load_form_data
 
-        if stock_location_required? && stock_location.blank?
+        if @ingredient.stocked? && stock_location_required? && stock_location.blank?
           @ingredient.errors.add(:base, t("inventory.ingredients.form.stock_location_required"))
           return render :new, status: :unprocessable_entity
         end
 
         ActiveRecord::Base.transaction do
           @ingredient.save!
-          assign_initial_stock_location!(@ingredient, stock_location) if stock_location
+          assign_initial_stock_location!(@ingredient, stock_location) if stock_location && @ingredient.stocked?
           assign_initial_supplier!(@ingredient)
         end
 
@@ -158,7 +158,7 @@ module Admin
 
       def update
         authorize_inventory!(:manage_settings)
-        if @ingredient.update(ingredient_params)
+        if update_ingredient(ingredient_params)
           redirect_to admin_inventory_ingredient_path(@ingredient), notice: t("flash.ingredient.updated")
         else
           load_form_data
@@ -223,9 +223,17 @@ module Admin
         render partial: "setup_issues", layout: false
       end
 
+      # Stock items that look like vendor-billed services, for a person to
+      # convert one by one from the edit page (Inventory::ServiceCandidates).
+      def service_candidates
+        authorize_inventory!(:manage_settings)
+        @rows = ::Inventory::ServiceCandidates.new.call
+        @services = Ingredient.services.includes(:ingredient_category, :expense_category).order(:name)
+      end
+
       def low_stock
         authorize_inventory_index!
-        @ingredients = Ingredient.active.low_stock.includes(:ingredient_category, :unit_ref, ingredient_units: :unit_ref).order(:name)
+        @ingredients = Ingredient.active.stocked.low_stock.includes(:ingredient_category, :unit_ref, ingredient_units: :unit_ref).order(:name)
         render :low_stock
       end
 
@@ -302,8 +310,36 @@ module Admin
         @ingredient = Ingredient.find(params[:id])
       end
 
+      # A stock → service switch goes through Inventory::ConvertToServiceItem,
+      # which writes off the remaining balance; everything else is a plain
+      # update. Both happen together or not at all.
+      def update_ingredient(attrs)
+        to_service = attrs[:item_type] == "service" && @ingredient.stocked?
+        return @ingredient.update(attrs) unless to_service
+
+        category = ExpenseCategory.find_by(id: attrs[:expense_category_id])
+        saved = false
+        Ingredient.transaction do
+          raise ActiveRecord::Rollback unless @ingredient.update(attrs.except(:item_type, :expense_category_id))
+
+          if category.nil?
+            @ingredient.errors.add(:expense_category_id, :blank)
+            raise ActiveRecord::Rollback
+          end
+          ::Inventory::ConvertToServiceItem.call!(ingredient: @ingredient, user: current_user, expense_category: category)
+          saved = true
+        rescue ::Inventory::ConvertToServiceItem::Error => e
+          @ingredient.errors.add(:item_type, e.message)
+          raise ActiveRecord::Rollback
+        end
+        # A rolled-back conversion leaves the form showing what was asked for.
+        @ingredient.assign_attributes(item_type: "service", expense_category_id: attrs[:expense_category_id]) unless saved
+        saved
+      end
+
       def load_form_data
         @categories = IngredientCategory.active.ordered
+        @expense_categories = ExpenseCategory.ordered
         return unless @ingredient&.new_record?
 
         load_stock_locations
@@ -378,10 +414,11 @@ module Admin
       end
 
       def apply_stock_filter(scope)
+        # A service item has no stock, so it is never low, out or expiring.
         case @stock_filter
-        when "low" then scope.below_reorder
-        when "out" then scope.out_of_stock
-        when "expiring" then scope.expiring_soon.includes(:stock_batches)
+        when "low" then scope.stocked.below_reorder
+        when "out" then scope.stocked.out_of_stock
+        when "expiring" then scope.stocked.expiring_soon.includes(:stock_batches)
         else scope
         end
       end
@@ -780,7 +817,7 @@ module Admin
         permitted = params.require(:ingredient).permit(
           :name, :code, :ingredient_category_id, :unit_id, :count_unit_id, :reorder_threshold, :max_quantity,
           :quantity_on_hand, :cost_per_unit_dollars, :selling_price_pounds, :active, :shelf_life_days,
-          :all_locations, restricted_location_ids: [],
+          :all_locations, :item_type, :expense_category_id, restricted_location_ids: [],
           ingredient_units_attributes: %i[id unit_id base_units_per_unit purchase_unit _destroy]
         )
         permitted[:restricted_location_ids] = Array(permitted[:restricted_location_ids]).reject(&:blank?) if permitted.key?(:restricted_location_ids)

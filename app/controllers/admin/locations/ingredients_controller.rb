@@ -18,7 +18,7 @@ module Admin
 
         # All active ingredients, so every ingredient appears even if the branch
         # has never tracked it; the stock chips count within the same list.
-        filtered = Ingredient.active
+        filtered = Ingredient.active.stocked
         filtered = filtered.where("ingredients.name ILIKE :q OR ingredients.code ILIKE :q", q: "%#{@search}%") if @search.present?
 
         loc_id = @location.id

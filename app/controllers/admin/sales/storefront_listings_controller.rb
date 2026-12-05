@@ -118,7 +118,7 @@ module Admin
       end
 
       def unlisted_ingredients
-        Ingredient.active.where.not(id: StorefrontListing.select(:ingredient_id))
+        Ingredient.active.stocked.where.not(id: StorefrontListing.select(:ingredient_id))
       end
 
       def load_form_data

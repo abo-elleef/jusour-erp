@@ -353,7 +353,7 @@ module Admin
         end
         @customers = customers.order(:name)
         @locations = Location.active.ordered
-        @ingredients = Ingredient.active.order(:name)
+        @ingredients = Ingredient.active.stocked.order(:name)
         @shipping_companies = ShippingCompany.active.ordered
         @sales_payment_methods = ::Sales::PaymentMethod.active.ordered
         # Teammates the sale can be credited to (drives their bonus).

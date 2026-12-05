@@ -114,7 +114,7 @@
         <%= render "admin/menu_items/ingredient_add_form", url: admin_menu_item_recipes_path(@menu_item),
                                                            scope: "recipe", quantity_attr: "quantity_used",
                                                            ingredients: @recipe_ingredients %>
-      <% elsif Ingredient.active.none? %>
+      <% elsif Ingredient.active.stocked.none? %>
         <p class="text-sm text-gray-500">
           <%= t("admin.menu_items.recipes_no_ingredients") %>
           <%= link_to t("admin.menu_items.recipes_create_ingredient"), new_admin_inventory_ingredient_path,

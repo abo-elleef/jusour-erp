@@ -64,7 +64,7 @@ module Inventory
       private
 
       def scope
-        scope = Ingredient.active.includes(:ingredient_category, :unit_ref,
+        scope = Ingredient.active.stocked.includes(:ingredient_category, :unit_ref,
                                            { ingredient_units: :unit_ref }, { supplier_ingredients: :supplier })
         scope = scope.where(ingredient_category_id: @category.id) if @category
         scope = scope.where(id: SupplierIngredient.where(supplier_id: @supplier.id).select(:ingredient_id)) if @supplier

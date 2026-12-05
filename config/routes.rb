@@ -543,6 +543,7 @@ Rails.application.routes.draw do
         collection do
           get :low_stock
           get :setup_issues
+          get :service_candidates
         end
         resources :supplier_ingredients, only: %i[create update destroy]
         resource :consolidation, only: %i[new create], controller: "ingredient_consolidations"

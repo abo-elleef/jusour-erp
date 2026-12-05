@@ -15,6 +15,9 @@ class ExpenseCategory < ApplicationRecord
 
   has_many :expenses, dependent: :restrict_with_error
   has_many :budgets, dependent: :destroy
+  # Service items (delivery, transport, a tax line…) bought on vendor invoices
+  # post here instead of Purchases.
+  has_many :service_ingredients, class_name: "Ingredient", dependent: :restrict_with_error
 
   validates :name, presence: true, uniqueness: { scope: :company_id }
   validates :category_type, presence: true, inclusion: { in: CATEGORY_TYPES }

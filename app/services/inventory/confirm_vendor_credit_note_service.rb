@@ -49,6 +49,8 @@ module Inventory
     # credit note was written up), so nothing blocks a short draw-down.
     def return_stock!
       @credit_note.vendor_credit_note_lines.each do |line|
+        next if line.ingredient.service? # billed, never stocked: nothing to send back
+
         qty = line.base_quantity
         next if qty <= 0
 

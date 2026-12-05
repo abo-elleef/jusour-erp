@@ -37,7 +37,7 @@ module Admin
     end
 
     def load_inventory_stats
-      active = ::Ingredient.active
+      active = ::Ingredient.active.stocked
       @low_stock_count    = active.low_stock.count
       @out_of_stock_count = active.out_of_stock.count
       @no_cost_count      = active.where(cost_per_unit_cents: [nil, 0]).count
