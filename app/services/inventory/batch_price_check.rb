@@ -35,6 +35,8 @@ module Inventory
   #   - zero, not from an invoice, ingredient never invoiced: the usual batch
   #     price. Only zero: a far-off batch might be the right one and the rest
   #     wrong, and with no invoice there is nothing to tell them apart.
+  #   - zero, and no other batch has a price either: the ingredient's typed
+  #     cost, when there is one. The last resort, so labelled as such.
   #   - zero or far off, from an invoice line it still matches: none. The
   #     batch only repeats its invoice line, so the line is what is wrong.
   #   - on a void or draft invoice: none.
@@ -199,9 +201,11 @@ module Inventory
       end
       return [nil, nil] if line # matches its line: the line is what is wrong
       return [reference, "last_invoice"] if last_invoice
-      return [reference, "usual_batch"] if kinds == %w[zero_price] && reference&.positive?
+      return [nil, nil] unless kinds == %w[zero_price]
+      return [reference, "usual_batch"] if reference&.positive?
 
-      [nil, nil]
+      typed = batch.ingredient.cost_per_unit_cents.to_d
+      typed.positive? ? [typed, "typed_cost"] : [nil, nil]
     end
 
     # { ingredient_id => median priced batch cost }, over every branch so the
