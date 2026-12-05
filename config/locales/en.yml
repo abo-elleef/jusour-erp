@@ -2093,13 +2093,16 @@ en:
         price: "Price per %{unit}"
         problem: "Problem"
       no_reference: "Batch"
-      fix_one: "Use invoice price"
+      fix_last_invoice: "Use %{price} (last invoice)"
+      fix_last_invoice_hint: "This batch did not come from an invoice: take what the last invoice paid."
+      fix_invoice_line: "Use %{price} (its invoice)"
+      fix_invoice_line_hint: "The invoice line is right and this batch was left on an old unit conversion: take the line's price."
       confirm_one: "Set this %{ingredient} batch from %{from} to %{to} per %{unit}? %{qty} %{unit} are left, so stock value changes by %{change}. This is recorded."
       fix_on_invoice: "Fix on the invoice"
       fix_all:
         one: "Use invoice price for 1 batch"
         other: "Use invoice price for %{count} batches"
-      confirm_all: "Set %{count} %{ingredient} batches to %{to} per %{unit}? Stock value changes by %{change}. This is recorded."
+      confirm_all: "Fix %{count} %{ingredient} batches, each to the price on its button? Stock value changes by %{change}. This is recorded."
       footnote: "Only batches with stock left are checked: they become each ingredient's starting average when cost switches to the running average. \"Far off\" means %{factor} times or more above or below the reference. A price change is recorded on the batch with who made it."
     unit_conversions:
       title: "Unit conversions"
