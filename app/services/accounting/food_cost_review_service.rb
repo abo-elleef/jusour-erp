@@ -71,8 +71,11 @@ module Accounting
     end
 
     # totals cover every item in the filter (the headline); shown_totals only the
-    # rows the status chip leaves in the table (its total row).
-    Result = Struct.new(:rows, :review_rows, :counts, :totals, :shown_totals, keyword_init: true)
+    # rows the status chip leaves in the table (its total row). category_groups
+    # splits those same rows by category (menu order), each
+    # group keeping the table's sort and carrying its own subtotals.
+    Result = Struct.new(:rows, :review_rows, :counts, :totals, :shown_totals, :category_groups, keyword_init: true)
+    CategoryGroup = Struct.new(:category, :rows, :totals, keyword_init: true)
 
     def initialize(start_date, end_date, location_id: nil, category_id: nil)
       @start = start_date
@@ -86,12 +89,14 @@ module Accounting
       counts = STATUSES.index_with { |s| rows.count { |r| r.status == s } }
       shown = status ? rows.select { |r| r.status == status } : rows
 
+      sorted = sort_rows(shown, sort, direction)
       Result.new(
-        rows: sort_rows(shown, sort, direction),
+        rows: sorted,
         review_rows: rows.select(&:needs_review?).sort_by { |r| [r.status == "no_recipe" ? 1 : 0, -r.over_cents, -r.sales_cents] },
         counts: counts,
         totals: totals_for(rows),
-        shown_totals: totals_for(shown)
+        shown_totals: totals_for(shown),
+        category_groups: category_groups(sorted)
       )
     end
 
@@ -188,12 +193,19 @@ module Accounting
         .call.rows.to_h { |r| [r.menu_item_id, r.klass] }
     end
 
+    def category_groups(rows)
+      rows.group_by { |r| r.menu_item.category }
+        .sort_by { |category, _| [category.position.to_i, category.name.to_s.downcase] }
+        .map { |category, group_rows| CategoryGroup.new(category: category, rows: group_rows, totals: totals_for(group_rows)) }
+    end
+
     def totals_for(rows)
       sales = rows.sum(&:sales_cents)
       cost = rows.sum(&:cost_cents)
       costed_sales = rows.select(&:costed?).sum(&:sales_cents)
       target_cost = rows.select(&:costed?).sum(&:target_cost_cents)
       {
+        units: rows.sum(&:units),
         sales_cents: sales,
         cost_cents: cost,
         # Over items with a recipe only: an item with no recipe would count its

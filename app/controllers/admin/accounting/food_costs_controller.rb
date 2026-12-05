@@ -12,6 +12,7 @@ module Admin
     # Needs review) so a long review list never buries the table.
     class FoodCostsController < BaseController
       TABS = %w[items review].freeze
+      VIEWS = %w[flat grouped].freeze
 
       before_action { require_feature!(:menu) }
 
@@ -30,6 +31,7 @@ module Admin
           .call(sort: @sort, direction: @direction, status: @status)
         @tabs = TABS
         @tab = TABS.include?(params[:tab]) ? params[:tab] : TABS.first
+        @view = VIEWS.include?(params[:view]) ? params[:view] : VIEWS.first
 
         respond_to do |format|
           format.html
