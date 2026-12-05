@@ -8,7 +8,9 @@ class Ingredient < ApplicationRecord
   # Stock qty moves via adjustments; keep master-data history free of that noise.
   # cost_synced_at only ever moves alongside cost_per_unit_cents, which is
   # audited — recording the timestamp too would double every cost row.
-  audited associated_with: :company, except: %i[quantity_on_hand cost_synced_at]
+  # The running average moves with every receipt; its history is the batches.
+  audited associated_with: :company,
+    except: %i[quantity_on_hand cost_synced_at average_cost_cents average_cost_at]
 
   UNITS = %w[kg g lbs oz liters ml pieces packs gallons bales].freeze
   # "derived" hands cost_per_unit_cents to

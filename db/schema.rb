@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_05_100000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_06_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pgcrypto"
   enable_extension "plpgsql"
@@ -768,6 +768,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_05_100000) do
     t.datetime "cost_synced_at"
     t.boolean "all_locations", default: true, null: false
     t.uuid "count_unit_id"
+    t.decimal "average_cost_cents", precision: 24, scale: 10
+    t.datetime "average_cost_at"
     t.index "company_id, lower((code)::text)", name: "index_ingredients_on_company_and_lower_code", unique: true
     t.index ["active"], name: "index_ingredients_on_active"
     t.index ["company_id", "name"], name: "index_ingredients_on_company_id_and_name", unique: true

@@ -1,0 +1,92 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe Inventory::RunningAverageCost do
+  describe ".next_average" do
+    def next_average(**args) = described_class.next_average(**args)
+
+    it "weighs what is on hand against what comes in" do
+      # 10 kg at 100, then 10 kg at 120 → 110
+      expect(next_average(average: 100, on_hand: 10, quantity: 10, unit_cost: 120)).to eq(110)
+      # 30 kg at 100, then 10 kg at 200 → 125
+      expect(next_average(average: 100, on_hand: 30, quantity: 10, unit_cost: 200)).to eq(125)
+    end
+
+    it "lets new stock set the price when nothing is on hand, or less than nothing" do
+      expect(next_average(average: 100, on_hand: 0, quantity: 5, unit_cost: 140)).to eq(140)
+      expect(next_average(average: 100, on_hand: -3, quantity: 5, unit_cost: 140)).to eq(140)
+    end
+
+    it "starts from the first price when there is no average yet" do
+      expect(next_average(average: nil, on_hand: 4, quantity: 5, unit_cost: 90)).to eq(90)
+    end
+
+    it "does not move when nothing comes in" do
+      expect(next_average(average: 100, on_hand: 4, quantity: 0, unit_cost: 90)).to eq(100)
+    end
+
+    it "keeps fractions of a cent per unit" do
+      expect(next_average(average: 1, on_hand: 2, quantity: 1, unit_cost: 0)).to eq(BigDecimal("0.6666666667"))
+    end
+  end
+
+  describe ".seed" do
+    let(:company) { Current.company }
+    let(:category) { IngredientCategory.create!(name: "Prep", position: 1, company: company) }
+    let(:kitchen) { create(:location, :central_kitchen, company: company) }
+    let(:branch) { create(:location, company: company) }
+
+    def ingredient(name, cost: 100)
+      Ingredient.create!(name: name, ingredient_category: category, unit: "kg",
+        cost_per_unit_cents: cost, quantity_on_hand: 0, company: company)
+    end
+
+    def batch(ing, qty:, cost:, loc: kitchen, remaining: qty)
+      StockBatch.create!(ingredient: ing, location: loc, quantity_received: qty,
+        quantity_remaining: remaining, cost_per_unit_cents: cost, received_on: Date.current)
+    end
+
+    let(:flour) { ingredient("Flour") }
+
+    it "starts from the stock on hand in every branch, without touching the typed cost" do
+      batch(flour, qty: 10, cost: 100, loc: kitchen)
+      batch(flour, qty: 30, cost: 200, loc: branch)
+      batch(flour, qty: 50, cost: 999, remaining: 0) # used up
+
+      seed = described_class.seed.sole
+
+      expect([seed.source, seed.average_cents, seed.on_hand]).to eq(["stock", 175, 40])
+      flour.reload
+      expect(flour.average_cost_cents).to eq(175)
+      expect(flour.average_cost_at).to be_present
+      expect(flour.cost_per_unit_cents).to eq(100)
+      expect(flour.audits.where("audited_changes ? 'average_cost_cents'")).to be_empty
+    end
+
+    it "uses the last invoice price when nothing is in stock" do
+      invoice = instance_double(VendorInvoice)
+      allow(Inventory::IngredientLastInvoiceCost).to receive(:batch_call)
+        .and_return(flour => Inventory::IngredientLastInvoiceCost::Result.new(unit_cost_cents: 130, invoice: invoice, invoice_count: 1))
+
+      seed = described_class.seed(ingredients: [flour]).sole
+
+      expect([seed.source, seed.average_cents]).to eq(["last_invoice", 130])
+    end
+
+    it "keeps the average it had when there is no stock and no invoice" do
+      flour.update_columns(average_cost_cents: 150)
+
+      seed = described_class.seed(ingredients: [flour]).sole
+
+      expect([seed.source, seed.average_cents, seed.changed?]).to eq(["kept", 150, false])
+    end
+
+    it "writes nothing in a dry run" do
+      batch(flour, qty: 10, cost: 100)
+
+      expect(described_class.seed(dry_run: true).sole.average_cents).to eq(100)
+      expect(flour.reload.average_cost_cents).to be_nil
+    end
+  end
+end
