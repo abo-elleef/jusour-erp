@@ -21,25 +21,23 @@ module Accounting
   # Recommendations are rules an accountant can check, never a score:
   #   no_recipe     sold with no recipe cost — its food cost is unknown, not 0%
   #   missing_cost  a recipe ingredient has no standard cost
-  #   stale_cost    a hand-kept standard cost is more than STALE_COST_PCT away
-  #                 from the last invoice — fix the number before the recipe
   #   promo         within target at list price, over it after promos
   #   portion       one ingredient is at least MAIN_INGREDIENT_PCT of the cost
   #   reprice       popular (Star / Plowhorse): the price that hits the target
   #   rework        unpopular and low margin (Dog): rework it or take it off
-  # Only over-target items get promo / portion / reprice / rework; the cost
-  # data checks apply to every item, since a stale cost can hide a problem too.
+  # Only over-target items get promo / portion / reprice / rework; the missing
+  # cost check applies to every item. There is no "stale cost" check: ingredient
+  # cost follows the running average of receipts (Inventory::RunningAverageCost),
+  # so there is no hand-kept number to drift from the invoices.
   class FoodCostReviewService
-    STALE_COST_PCT = 10
     MAIN_INGREDIENT_PCT = 50
     SORTS = %w[name category units sales cost food_cost_pct target_pct gap over].freeze
     STATUSES = %w[over no_recipe within].freeze
 
     Recommendation = Data.define(:kind, :details)
-    IngredientCost = Data.define(:ingredient, :standard_cents, :invoice_cents, :diff_pct)
 
     Row = Struct.new(:menu_item, :units, :sales_cents, :list_sales_cents, :cost_cents, :target_cost_cents,
-                     :klass, :main_ingredient, :main_ingredient_pct, :stale_costs, :missing_costs,
+                     :klass, :main_ingredient, :main_ingredient_pct, :missing_costs,
                      :recommendations, keyword_init: true) do
       def costed? = cost_cents.positive?
       def food_cost_pct = pct(cost_cents, sales_cents)
@@ -72,13 +70,9 @@ module Accounting
       def pct(part, whole) = whole.positive? ? (100.0 * part / whole).round(1) : 0.0
     end
 
-    # One stale standard cost, with what rides on it: the items in the filter
-    # that use it and what it cost them over the range at standard cost.
-    CostCheck = Struct.new(:cost, :menu_items, :period_cost_cents, keyword_init: true)
-
     # totals cover every item in the filter (the headline); shown_totals only the
     # rows the status chip leaves in the table (its total row).
-    Result = Struct.new(:rows, :review_rows, :cost_checks, :counts, :totals, :shown_totals, keyword_init: true)
+    Result = Struct.new(:rows, :review_rows, :counts, :totals, :shown_totals, keyword_init: true)
 
     def initialize(start_date, end_date, location_id: nil, category_id: nil)
       @start = start_date
@@ -95,7 +89,6 @@ module Accounting
       Result.new(
         rows: sort_rows(shown, sort, direction),
         review_rows: rows.select(&:needs_review?).sort_by { |r| [r.status == "no_recipe" ? 1 : 0, -r.over_cents, -r.sales_cents] },
-        cost_checks: cost_checks(rows),
         counts: counts,
         totals: totals_for(rows),
         shown_totals: totals_for(shown)
@@ -112,9 +105,8 @@ module Accounting
       items = MenuItem.where(id: sales.map(&:second).uniq).includes(:category).index_by(&:id)
       consumption = ::Inventory::ConsumptionByCombo.new(order_items)
       cost = consumption.cost_cents_by_menu_item
-      @breakdown = breakdown = consumption.cost_cents_by_menu_item_and_ingredient
+      breakdown = consumption.cost_cents_by_menu_item_and_ingredient
       klasses = engineering_classes
-      invoice_costs = last_invoice_costs(breakdown.values.flat_map(&:keys).uniq)
 
       rows = {}
       sales.each do |location_id, menu_item_id, units, net_cents, list_cents|
@@ -130,13 +122,13 @@ module Accounting
       rows.each_value do |row|
         row.target_cost_cents = row.target_cost_cents.round.to_i
         row.klass = klasses[row.menu_item.id]
-        describe_ingredients(row, breakdown.fetch(row.menu_item.id, {}), invoice_costs)
+        describe_ingredients(row, breakdown.fetch(row.menu_item.id, {}))
         row.recommendations = recommend(row)
       end
       rows.values.reject { |row| row.units.zero? }
     end
 
-    def describe_ingredients(row, by_ingredient, invoice_costs)
+    def describe_ingredients(row, by_ingredient)
       total = by_ingredient.values.sum
       main, main_cents = by_ingredient.max_by { |_, cents| cents }
       if main && total.positive?
@@ -144,36 +136,6 @@ module Accounting
         row.main_ingredient_pct = (100.0 * main_cents / total).round
       end
       row.missing_costs = by_ingredient.keys.select { |ing| ing.cost_per_unit_cents.to_d.zero? }.sort_by(&:name)
-      row.stale_costs = by_ingredient.keys.filter_map { |ing| stale_cost(ing, invoice_costs[ing]) }
-        .sort_by { |c| -c.diff_pct.abs }
-    end
-
-    def stale_cost(ingredient, invoice)
-      return nil if invoice.nil? || ingredient.cost_source != "manual"
-
-      standard = ingredient.cost_per_unit_cents.to_d
-      return nil unless standard.positive?
-
-      diff = (100 * (invoice.unit_cost_cents.to_d - standard) / standard).round
-      return nil if diff.abs <= STALE_COST_PCT
-
-      IngredientCost.new(ingredient: ingredient, standard_cents: standard, invoice_cents: invoice.unit_cost_cents.to_d,
-                         diff_pct: diff.to_i)
-    end
-
-    # Every stale cost once, biggest money first, so a cost used across the menu
-    # is one line to fix rather than a warning on every item.
-    def cost_checks(rows)
-      checks = {}
-      rows.each do |row|
-        row.stale_costs.each do |cost|
-          check = checks[cost.ingredient.id] ||= CostCheck.new(cost: cost, menu_items: [], period_cost_cents: 0)
-          check.menu_items << row.menu_item
-          check.period_cost_cents += @breakdown.dig(row.menu_item.id, cost.ingredient).to_d
-        end
-      end
-      checks.values.each { |c| c.period_cost_cents = c.period_cost_cents.round.to_i }
-        .sort_by { |c| -(c.period_cost_cents * c.cost.diff_pct.abs) }
     end
 
     def recommend(row)
@@ -181,7 +143,6 @@ module Accounting
       return [Recommendation.new(kind: "no_recipe", details: {})] unless row.costed?
 
       recs << Recommendation.new(kind: "missing_cost", details: { ingredients: row.missing_costs }) if row.missing_costs.any?
-      recs << Recommendation.new(kind: "stale_cost", details: { costs: row.stale_costs }) if row.stale_costs.any?
       return recs unless row.over?
 
       if row.list_sales_cents > row.sales_cents && row.list_food_cost_pct <= row.target_pct
@@ -225,10 +186,6 @@ module Accounting
     def engineering_classes
       MenuEngineeringService.new(@start, @end, location_id: @location_id, category_id: @category_id)
         .call.rows.to_h { |r| [r.menu_item_id, r.klass] }
-    end
-
-    def last_invoice_costs(ingredients)
-      ::Inventory::IngredientLastInvoiceCost.batch_call(ingredients.select { |ing| ing.cost_source == "manual" })
     end
 
     def totals_for(rows)

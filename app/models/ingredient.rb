@@ -19,6 +19,16 @@ class Ingredient < ApplicationRecord
   # may touch it. Only manufacturing template outputs are ever derived.
   COST_SOURCES = %w[manual derived].freeze
 
+  # Once the company has switched ingredient cost to the running average
+  # (CompanySetting#ingredient_cost_from_average) and this ingredient has had a
+  # priced receipt (its average, Inventory::RunningAverageCost, is above zero),
+  # its cost follows that average and can no longer be typed. Until then —
+  # switch off, never bought, or only zero-priced stock — the cost stays
+  # editable, so a new or kitchen-made item can be given a starting price.
+  def cost_locked?
+    average_cost_cents.to_d.positive? && company.ingredient_cost_from_average?
+  end
+
   belongs_to :ingredient_category
   # Base unit, referenced by id but exposed as a name (`ingredient.unit`).
   references_unit :unit, column: :unit_id, required: true

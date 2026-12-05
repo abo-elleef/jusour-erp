@@ -32,6 +32,12 @@ class Company < ApplicationRecord
   has_many :leads, dependent: :destroy
   has_one :storefront, dependent: :destroy
   has_one :company_setting
+
+  # Step 6 of the running average plan: once switched on, ingredient cost
+  # follows Inventory::RunningAverageCost instead of being typed.
+  def ingredient_cost_from_average?
+    company_setting&.ingredient_cost_from_average? || false
+  end
   has_associated_audits
 
   validates :name, presence: true

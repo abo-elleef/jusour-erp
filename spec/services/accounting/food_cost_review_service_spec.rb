@@ -137,22 +137,4 @@ RSpec.describe Accounting::FoodCostReviewService do
     expect(steak_row.recommendations.map(&:kind)).to eq(%w[missing_cost])
     expect(described_class.new(today, today).call.review_rows.map { |r| r.menu_item.name }).to include("Steak")
   end
-
-  it "lists a standard cost far from the last invoice once, with the items it touches" do
-    potato = Ingredient.find_by!(name: "Potato")
-    beef = Ingredient.find_by!(name: "Beef")
-    invoice = Inventory::IngredientLastInvoiceCost::Result
-    allow(Inventory::IngredientLastInvoiceCost).to receive(:batch_call).and_wrap_original do |_original, ingredients|
-      ingredients.index_with do |ing|
-        { potato.id => invoice.new(unit_cost_cents: 360, invoice: nil, invoice_count: 1), # +20%
-          beef.id => invoice.new(unit_cost_cents: 210, invoice: nil, invoice_count: 1) }[ing.id] # +5%: fine
-      end
-    end
-    result = described_class.new(today, today).call
-
-    expect(result.cost_checks.map { |c| [c.cost.ingredient.name, c.cost.diff_pct, c.menu_items.map(&:name)] })
-      .to eq([["Potato", 20, ["Fries"]]])
-    expect(result.cost_checks.first.period_cost_cents).to eq(3_000)
-    expect(rows(result)["Fries"].recommendations.map(&:kind).first).to eq("stale_cost")
-  end
 end

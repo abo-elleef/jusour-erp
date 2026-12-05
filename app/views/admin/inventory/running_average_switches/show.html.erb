@@ -1,0 +1,160 @@
+<% content_for :title, t("inventory.running_average_switch.title") %>
+<% scope = "inventory.running_average_switch" %>
+<% p = @preview %>
+<%# Unit costs can be fractions of a piaster, so up to four decimals. %>
+<% price = ->(cents) { number_with_precision(cents.to_d / 100, precision: 4, strip_insignificant_zeros: true, delimiter: ",") } %>
+<% qty = ->(value) { number_with_precision(value.to_d, precision: 3, strip_insignificant_zeros: true, delimiter: ",") } %>
+<% signed = ->(cents) { "#{'+' if cents.positive?}#{format_amount(cents)}" } %>
+<% filter_path = ->(filter) { admin_inventory_running_average_switch_path(filter ? { filter: filter } : {}) } %>
+<% can_switch = current_user.can?("inventory:settings") %>
+
+<div class="max-w-full">
+  <h1 class="text-2xl font-bold tracking-tight text-gray-900 mb-1"><%= t("#{scope}.title") %></h1>
+  <p class="text-sm text-gray-600 mb-4"><%= t("#{scope}.intro") %></p>
+
+  <%# The switch: what it does, and its state. %>
+  <section class="rounded-2xl border <%= @switched_on ? 'border-green-200 bg-green-50/60' : 'border-gray-200 bg-white' %> p-5 mb-6 flex flex-wrap items-center justify-between gap-4"
+           data-testid="average-switch-status">
+    <div class="text-sm">
+      <% if @switched_on %>
+        <p class="font-semibold text-green-800"><%= t("#{scope}.on", date: @switched_at ? l(@switched_at.to_date) : "—") %></p>
+        <p class="text-gray-700 mt-1"><%= t("#{scope}.on_hint") %></p>
+      <% else %>
+        <p class="font-semibold text-gray-900"><%= t("#{scope}.off") %></p>
+        <p class="text-gray-700 mt-1"><%= t("#{scope}.off_hint", count: p.following_count) %></p>
+      <% end %>
+    </div>
+    <% if can_switch %>
+      <% if @switched_on %>
+        <%= button_to t("#{scope}.switch_off"), admin_inventory_running_average_switch_path, method: :delete,
+              form: { data: { turbo_confirm: t("#{scope}.confirm_off") } },
+              class: "text-sm font-semibold text-gray-700 border border-gray-300 bg-white hover:bg-gray-50 px-4 py-2 rounded-xl" %>
+      <% else %>
+        <%= button_to t("#{scope}.switch_on"), admin_inventory_running_average_switch_path, method: :post,
+              form: { data: { turbo_confirm: t("#{scope}.confirm_on", count: p.ingredients.size) } },
+              class: "text-sm font-semibold text-white bg-gray-900 hover:bg-gray-800 px-4 py-2.5 rounded-xl",
+              data: { testid: "average-switch-on" } %>
+      <% end %>
+    <% end %>
+  </section>
+
+  <%# What the switch would do, in three numbers. %>
+  <section class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6" data-testid="average-switch-summary">
+    <div class="rounded-2xl border border-gray-200 bg-white p-4">
+      <p class="text-xs font-semibold uppercase tracking-wide text-gray-500"><%= t("#{scope}.summary.changing") %></p>
+      <p class="text-3xl font-bold tabular-nums"><%= p.ingredients.size %></p>
+      <p class="text-xs text-gray-600 mt-1"><%= t("#{scope}.summary.changing_hint", far: p.ingredients.count(&:far?), recipes: p.ingredients.count(&:in_recipes)) %></p>
+    </div>
+    <div class="rounded-2xl border border-gray-200 bg-white p-4">
+      <p class="text-xs font-semibold uppercase tracking-wide text-gray-500"><%= t("#{scope}.summary.stock_value") %></p>
+      <p class="text-3xl font-bold tabular-nums"><%= signed.call(p.value_change_cents) %></p>
+      <p class="text-xs text-gray-600 mt-1"><%= t("#{scope}.summary.stock_value_hint") %></p>
+    </div>
+    <div class="rounded-2xl border border-gray-200 bg-white p-4">
+      <p class="text-xs font-semibold uppercase tracking-wide text-gray-500"><%= t("#{scope}.summary.food_cost") %></p>
+      <p class="text-3xl font-bold tabular-nums"><%= p.pct_now %>% <%= t("#{scope}.arrow") %> <%= p.pct_after %>%</p>
+      <p class="text-xs text-gray-600 mt-1"><%= t("#{scope}.summary.food_cost_hint", from: l(p.start_date), to: l(p.end_date)) %></p>
+    </div>
+  </section>
+
+  <%# Ingredients whose cost would change. Chips swap only the frame, so the page keeps its scroll. %>
+  <%= turbo_frame_tag "average_switch_ingredients", data: { turbo_action: "advance" } do %>
+    <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden mb-6" data-testid="average-switch-ingredients">
+      <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80">
+        <h2 class="text-sm font-semibold text-gray-900"><%= t("#{scope}.ingredients.title") %></h2>
+        <p class="text-xs text-gray-600 mt-0.5"><%= t("#{scope}.ingredients.hint", pct: ::Inventory::RunningAverageSwitch::FAR_PCT) %></p>
+        <div class="flex flex-wrap gap-2 mt-3">
+          <% [[nil, p.ingredients.size], ["far", p.ingredients.count(&:far?)], ["recipes", p.ingredients.count(&:in_recipes)]].each do |key, count| %>
+            <%= link_to filter_path.call(key),
+                  class: "inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-sm font-semibold #{@filter == key ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-200 bg-white text-gray-700'}",
+                  data: { testid: "average-filter-#{key || 'all'}" } do %>
+              <%= t("#{scope}.filters.#{key || 'all'}", pct: ::Inventory::RunningAverageSwitch::FAR_PCT) %> <span class="tabular-nums"><%= count %></span>
+            <% end %>
+          <% end %>
+        </div>
+      </div>
+      <% if @rows.empty? %>
+        <p class="p-6 text-sm text-gray-500"><%= t("#{scope}.ingredients.empty") %></p>
+      <% else %>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="text-xs font-semibold uppercase tracking-wide text-gray-500">
+              <tr>
+                <th class="p-3 ps-5 text-start"><%= t("#{scope}.ingredients.ingredient") %></th>
+                <th class="p-3 text-end"><%= t("#{scope}.ingredients.typed") %></th>
+                <th class="p-3 text-end"><%= t("#{scope}.ingredients.average") %></th>
+                <th class="p-3 text-end"><%= t("#{scope}.ingredients.change") %></th>
+                <th class="p-3 text-end"><%= t("#{scope}.ingredients.on_hand") %></th>
+                <th class="p-3 pe-5 text-end"><%= t("#{scope}.ingredients.value_change") %></th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+              <% @rows.each do |row| %>
+                <% ing = row.ingredient %>
+                <% unit = ingredient_unit_label(ing.unit) %>
+                <tr data-testid="average-switch-ingredient">
+                  <td class="p-3 ps-5">
+                    <%= link_to ing.name, admin_inventory_ingredient_path(ing), class: "font-medium text-gray-900 hover:underline", data: { turbo_frame: "_top" } %>
+                    <% if row.in_recipes %>
+                      <span class="ms-1 inline-flex rounded-lg border border-blue-200 bg-blue-50 px-1.5 py-0.5 text-xs font-semibold text-blue-800"><%= t("#{scope}.ingredients.in_recipes") %></span>
+                    <% end %>
+                  </td>
+                  <td class="p-3 text-end tabular-nums whitespace-nowrap"><%= price.call(row.typed_cents) %> <span class="text-xs text-gray-500">/ <%= unit %></span></td>
+                  <td class="p-3 text-end tabular-nums whitespace-nowrap font-semibold"><%= price.call(row.average_cents) %> <span class="text-xs text-gray-500 font-normal">/ <%= unit %></span></td>
+                  <td class="p-3 text-end tabular-nums font-semibold <%= row.far? ? 'text-red-700' : 'text-gray-700' %>">
+                    <%= row.change_pct ? "#{'+' if row.change_pct.positive?}#{row.change_pct}%" : t("#{scope}.ingredients.from_zero") %>
+                  </td>
+                  <td class="p-3 text-end tabular-nums text-gray-600"><%= qty.call(row.on_hand) %></td>
+                  <td class="p-3 pe-5 text-end tabular-nums"><%= signed.call(row.value_change_cents) %></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% end %>
+    </section>
+  <% end %>
+
+  <%# Menu items whose food cost moves, last 30 days, biggest money first. %>
+  <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden" data-testid="average-switch-items">
+    <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80">
+      <h2 class="text-sm font-semibold text-gray-900"><%= t("#{scope}.items.title") %></h2>
+      <p class="text-xs text-gray-600 mt-0.5"><%= t("#{scope}.items.hint", from: l(p.start_date), to: l(p.end_date)) %></p>
+    </div>
+    <% if p.items.empty? %>
+      <p class="p-6 text-sm text-gray-500"><%= t("#{scope}.items.empty") %></p>
+    <% else %>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead class="text-xs font-semibold uppercase tracking-wide text-gray-500">
+            <tr>
+              <th class="p-3 ps-5 text-start"><%= t("#{scope}.items.item") %></th>
+              <th class="p-3 text-end"><%= t("#{scope}.items.units") %></th>
+              <th class="p-3 text-end"><%= t("#{scope}.items.unit_cost") %></th>
+              <th class="p-3 text-end"><%= t("#{scope}.items.food_cost") %></th>
+              <th class="p-3 pe-5 text-end"><%= t("#{scope}.items.change") %></th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100">
+            <% p.items.each do |row| %>
+              <tr data-testid="average-switch-item">
+                <td class="p-3 ps-5">
+                  <%= link_to row.menu_item.name, admin_menu_item_path(row.menu_item, tab: "recipe"), class: "font-medium text-gray-900 hover:underline" %>
+                </td>
+                <td class="p-3 text-end tabular-nums text-gray-600"><%= qty.call(row.units) %></td>
+                <td class="p-3 text-end tabular-nums whitespace-nowrap">
+                  <%= format_amount(row.unit_cost_now_cents) %> <%= t("#{scope}.arrow") %> <span class="font-semibold"><%= format_amount(row.unit_cost_after_cents) %></span>
+                </td>
+                <td class="p-3 text-end tabular-nums whitespace-nowrap">
+                  <%= row.pct_now %>% <%= t("#{scope}.arrow") %>
+                  <span class="font-semibold <%= row.pct_after > row.pct_now ? 'text-red-700' : 'text-green-700' %>"><%= row.pct_after %>%</span>
+                </td>
+                <td class="p-3 pe-5 text-end tabular-nums"><%= signed.call(row.change_cents) %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% end %>
+  </section>
+</div>

@@ -19,6 +19,18 @@ module Inventory
       end
     end
 
+    # { menu_item_id => cents } like #cost_cents_by_menu_item, but pricing each
+    # ingredient at +costs+ ({ ingredient_id => cents per base unit }) where
+    # given, else at its standard cost. For previewing a cost change.
+    def cost_cents_by_menu_item_at(costs)
+      combos.each_with_object(Hash.new(0)) do |(menu_item_id, modifier_ids, units), totals|
+        per_unit = lines_for(menu_item_id, modifier_ids).sum do |line|
+          (line.base_quantity * costs.fetch(line.ingredient.id) { line.ingredient.cost_per_unit_cents }.to_d).round
+        end
+        totals[menu_item_id] += (per_unit * units).round
+      end
+    end
+
     # { menu_item_id => { ingredient => cents } } — where each item's recipe cost
     # comes from. Rounded per line rather than per unit, so a total can be a
     # few piasters off cost_cents_by_menu_item: read it for shares, not totals.

@@ -15,12 +15,24 @@ RSpec.describe "Ingredient cost labelling", type: :request do
 
   before { sign_in owner }
 
-  it "does not claim the cost is a weighted average — nothing averages it" do
+  # The cost is typed until the first priced receipt, then it follows the
+  # running average (Ingredient#cost_locked?, Inventory::RunningAverageCost).
+  it "says a typed cost lasts until the first purchase" do
     get admin_inventory_ingredient_path(ingredient)
 
     expect(response.body).to include(I18n.t("inventory.ingredients.show.cost_hint"))
-    expect(I18n.t("inventory.ingredients.show.cost_hint", locale: :en)).not_to match(/weighted/i)
-    expect(I18n.t("inventory.ingredients.show.cost_hint", locale: :ar)).not_to include("المرجح")
+    expect(response.body).not_to include(I18n.t("inventory.ingredients.show.cost_locked_hint"))
+  end
+
+  it "says a locked cost is the running average of purchases" do
+    ingredient.update_columns(average_cost_cents: 750)
+    CompanySetting.current_or_initialize.update!(ingredient_cost_from_average: true)
+
+    get admin_inventory_ingredient_path(ingredient)
+
+    expect(response.body).to include(I18n.t("inventory.ingredients.show.cost_locked_hint"))
+    expect(I18n.t("inventory.ingredients.show.cost_locked_hint", locale: :en)).to match(/average/i)
+    expect(I18n.t("inventory.ingredients.show.cost_locked_hint", locale: :ar)).to include("المرجح")
   end
 
   it "states the real currency on the form rather than dollars" do

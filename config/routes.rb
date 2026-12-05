@@ -524,6 +524,7 @@ Rails.application.routes.draw do
       resources :batch_price_checks, only: %i[index] do
         collection { post :fix }
       end
+      resource :running_average_switch, only: %i[show create destroy]
       resources :units_setup, only: %i[index create]
       resources :ingredient_availabilities, only: %i[index] do
         collection { patch :bulk_update }
@@ -537,7 +538,6 @@ Rails.application.routes.draw do
           post :adjust
           get :adjustments
           get :batches
-          post :sync_cost_from_last_invoice
           post :sync_cost_from_batches
         end
         collection do

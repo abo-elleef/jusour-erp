@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_06_100000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_07_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pgcrypto"
   enable_extension "plpgsql"
@@ -296,6 +296,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_06_100000) do
     t.integer "lead_follow_up_every_days", default: 3
     t.integer "payroll_days_base", default: 30, null: false
     t.integer "max_off_days_per_month", default: 0, null: false
+    t.boolean "ingredient_cost_from_average", default: false, null: false
+    t.datetime "ingredient_cost_from_average_at"
     t.index ["company_id"], name: "index_company_settings_on_company_id", unique: true
   end
 
