@@ -1,7 +1,7 @@
 <% content_for :title, admin_page_title("edit") %>
 <div class="max-w-3xl">
   <h1 class="text-2xl font-bold tracking-tight text-gray-900 mb-6">
-        <%= render "admin/title_crumbs", crumbs: [[t("admin.menu_nav.modifier_groups"), admin_modifier_groups_path], [@modifier_group.name, admin_modifier_group_path(@modifier_group)]] %><%= admin_page_title("edit") %></h1>
+        <%= render "admin/title_crumbs", crumbs: [[t("admin.menu_nav.modifier_groups"), admin_modifier_groups_path], [@modifier_group.name, admin_modifier_group_path(@modifier_group)]] %><%= admin_page_title("edit") %><%= inactive_modifier_chip(@modifier) %></h1>
   <%= render "form", modifier_group: @modifier_group, modifier: @modifier %>
   <%= render "modifier_recipes",
         modifier_group: @modifier_group,

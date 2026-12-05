@@ -42,7 +42,7 @@
             <div>
               <p class="font-semibold <%= mod.active? ? 'text-gray-900' : 'text-gray-500' %>">
                 <%= mod.name %>
-                <% unless mod.active? %><span class="ms-2 rounded-full bg-gray-200 px-2 py-0.5 text-[11px] font-semibold text-gray-700"><%= t("menu.modifiers.inactive_badge") %></span><% end %>
+                <%= inactive_modifier_chip(mod) %>
               </p>
               <p class="text-xs text-gray-500 mt-0.5 tabular-nums">
                 <%= t("menu.modifiers.price_adjustment") %>: <%= format_money(mod.price_adjustment_cents) %>

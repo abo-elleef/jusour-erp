@@ -26,9 +26,10 @@
         <p class="text-xs text-gray-500 mt-0.5" data-matrix-source>
           <% if own.any? %>
             <%= t("menu.recipe_matrix.auto_source") %>
-            <%= safe_join(own.map { |m| link_to(m.name, edit_admin_modifier_group_modifier_path(m.modifier_group, m),
-                                                class: "font-semibold text-amber-700 hover:text-amber-800",
-                                                data: { turbo_frame: "_top" }) }, "، ") %>
+            <%= safe_join(own.map { |m| safe_join([link_to(m.name, edit_admin_modifier_group_modifier_path(m.modifier_group, m),
+                                                           class: "font-semibold text-amber-700 hover:text-amber-800",
+                                                           data: { turbo_frame: "_top" }),
+                                                   inactive_modifier_chip(m, css: "ms-1")]) }, "، ") %>
           <% else %>
             <%= t("menu.recipe_matrix.auto_source_none") %>
           <% end %>

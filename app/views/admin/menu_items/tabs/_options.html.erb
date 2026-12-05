@@ -42,10 +42,11 @@
             </div>
             <p class="text-sm text-gray-600 mt-1">
               <%= safe_join(group.modifiers.map { |m|
-                    next m.name if m.price_adjustment_cents.zero?
+                    next safe_join([m.name, inactive_modifier_chip(m, css: "ms-1")]) if m.price_adjustment_cents.zero?
 
                     # The price stays left-to-right so the plus sign reads first in Arabic too.
-                    safe_join([m.name, " (", tag.bdi("+#{format_amount(m.price_adjustment_cents)}", dir: "ltr"), ")"])
+                    safe_join([m.name, " (", tag.bdi("+#{format_amount(m.price_adjustment_cents)}", dir: "ltr"), ")",
+                               inactive_modifier_chip(m, css: "ms-1")])
                   }, " · ") %>
             </p>
           </li>

@@ -50,7 +50,7 @@
                 <td class="px-4 py-3 whitespace-nowrap <%= choice.modifier ? "font-semibold text-gray-900" : "text-gray-500" %>">
                   <% if choice.modifier %>
                     <%= link_to choice.label, edit_admin_modifier_group_modifier_path(choice.group, choice.modifier),
-                          class: "hover:text-amber-700", data: { turbo_frame: "_top" } %>
+                          class: "hover:text-amber-700", data: { turbo_frame: "_top" } %><%= inactive_modifier_chip(choice.modifier, css: "ms-1.5") %>
                   <% else %>
                     <%= choice.label %>
                   <% end %>
