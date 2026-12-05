@@ -421,11 +421,15 @@ module Accounting
                                     supplier: invoice.supplier.name,
                                     ref: invoice.invoice_number.presence || invoice.id,
                                     default: "Purchase Invoice — #{invoice.supplier.name}") do |lines|
-          # The whole invoice is goods. Delivery paid at receive leaves through its
-          # own Expense and never reaches AP, so nothing splits off here. Derived
-          # from total_cents (rather than recomputed from lines) so the entry always
-          # balances against the stored total.
-          lines << debit(SystemAccount::PURCHASES, invoice.total_cents) if invoice.total_cents.positive?
+          # Goods to Purchases, each service line (delivery, a tax line…) to its
+          # item's expense account. Courier freight paid at receive leaves through
+          # its own Expense and never reaches AP. Split from total_cents (rather
+          # than recomputed from lines) so the entry always balances against the
+          # stored total.
+          PurchaseSplit.call(invoice.vendor_invoice_lines.includes(ingredient: :expense_category),
+                             invoice.total_cents).each do |account, cents|
+            lines << debit(account, cents)
+          end
           lines << credit(ap_treasury, invoice.total_cents)
         end
       end
@@ -444,7 +448,12 @@ module Accounting
                                     ref: credit_note.credit_note_number,
                                     default: "Purchase Return — #{credit_note.supplier.name}") do |lines|
           lines << debit(ap_treasury, credit_note.total_cents)
-          lines << credit(SystemAccount::PURCHASES, credit_note.total_cents)
+          # Mirrors the invoice: a returned or re-priced service line comes off
+          # its own expense account, goods off Purchases.
+          PurchaseSplit.call(credit_note.vendor_credit_note_lines.includes(ingredient: :expense_category),
+                             credit_note.total_cents).each do |account, cents|
+            lines << credit(account, cents)
+          end
         end
       end
 

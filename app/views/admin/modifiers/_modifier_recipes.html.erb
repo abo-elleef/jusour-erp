@@ -82,7 +82,7 @@
               class: "bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors shrink-0" %>
       <% end %>
       <p class="text-xs text-gray-500 mt-2"><%= t("menu.modifiers.recipe_quantity_hint") %></p>
-    <% elsif Ingredient.active.none? %>
+    <% elsif Ingredient.active.stocked.none? %>
       <p class="text-sm text-gray-500">
         <%= t("admin.menu_items.recipes_no_ingredients") %>
         <%= link_to t("admin.menu_items.recipes_create_ingredient"), new_admin_inventory_ingredient_path,

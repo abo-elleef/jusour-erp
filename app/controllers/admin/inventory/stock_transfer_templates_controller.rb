@@ -97,7 +97,7 @@ module Admin
 
       def load_form_data
         @locations = Location.active.ordered
-        @ingredients = Ingredient.active.includes(:ingredient_category, :unit_ref, :count_unit_ref, ingredient_units: :unit_ref).order(:name)
+        @ingredients = Ingredient.active.stocked.includes(:ingredient_category, :unit_ref, :count_unit_ref, ingredient_units: :unit_ref).order(:name)
         @ingredient_available_units = @ingredients.to_h do |i|
           [i.id, i.units_starting_with(i.default_count_unit).map { |u| [helpers.ingredient_unit_label(u), u] }]
         end

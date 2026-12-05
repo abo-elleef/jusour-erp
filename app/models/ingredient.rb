@@ -19,6 +19,16 @@ class Ingredient < ApplicationRecord
   # may touch it. Only manufacturing template outputs are ever derived.
   COST_SOURCES = %w[manual derived].freeze
 
+  # "stock" is goods: received into batches, counted, valued, costed.
+  # "service" is something a vendor bills that is not goods — delivery,
+  # transport, a tax line, packaging design. It is picked on vendor invoice
+  # lines like any item, but never holds stock (StockAdjustment refuses it) and
+  # its invoice amount posts to its own expense account, not Purchases 5100, so
+  # it stays out of stock takes, valuation and cost of goods. Turning a stock
+  # item into a service goes through Inventory::ConvertToServiceItem, which
+  # writes off whatever balance it still shows first.
+  ITEM_TYPES = %w[stock service].freeze
+
   # Once the company has switched ingredient cost to the running average
   # (CompanySetting#ingredient_cost_from_average) and this ingredient has had a
   # priced receipt (its average, Inventory::RunningAverageCost, is above zero),
@@ -30,6 +40,8 @@ class Ingredient < ApplicationRecord
   end
 
   belongs_to :ingredient_category
+  # Where a service item's invoice amount is booked. Required for services.
+  belongs_to :expense_category, optional: true
   # Base unit, referenced by id but exposed as a name (`ingredient.unit`).
   references_unit :unit, column: :unit_id, required: true
   # The unit stock takes, count sheets and transfers start in, and the pack the
@@ -66,6 +78,7 @@ class Ingredient < ApplicationRecord
   money_input :selling_price_cents
 
   before_validation :assign_code, on: :create
+  before_validation :clear_stock_levels_for_service, on: :create
 
   validates :name, presence: true, uniqueness: { scope: :company_id }
   validates :code, presence: true, uniqueness: { scope: :company_id, case_sensitive: false }
@@ -75,6 +88,9 @@ class Ingredient < ApplicationRecord
   validates :quantity_on_hand, numericality: true
   validates :shelf_life_days, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
   validates :cost_source, inclusion: { in: COST_SOURCES }
+  validates :item_type, inclusion: { in: ITEM_TYPES }
+  validate :service_expense_category_valid
+  validate :service_switch_allowed, on: :update
   validate :main_unit_locked_after_use, on: :update
   validate :count_unit_valid
   before_validation :discard_alternate_units_on_base_change, on: :update
@@ -91,6 +107,10 @@ class Ingredient < ApplicationRecord
   end
 
   scope :active, -> { where(active: true) }
+  # Goods only — every picker and report that deals in stock (recipes,
+  # transfers, stock takes, stock levels, selling) lists from here.
+  scope :stocked, -> { where(item_type: "stock") }
+  scope :services, -> { where(item_type: "service") }
   scope :low_stock, -> { where("quantity_on_hand <= reorder_threshold") }
   scope :out_of_stock, -> { where("quantity_on_hand <= 0") }
   # The rows whose status badge reads "Low": at or under the reorder threshold
@@ -105,14 +125,42 @@ class Ingredient < ApplicationRecord
   }
 
   def self.ransackable_attributes(_auth_object = nil)
-    %w[name code active quantity_on_hand reorder_threshold max_quantity ingredient_category_id shelf_life_days]
+    %w[name code active quantity_on_hand reorder_threshold max_quantity ingredient_category_id shelf_life_days item_type]
   end
 
   def self.ransackable_associations(_auth_object = nil)
     %w[ingredient_category]
   end
 
+  def service?
+    item_type == "service"
+  end
+
+  def stocked?
+    !service?
+  end
+
+  # Why this item cannot become a service, as translated sentences: something
+  # still draws it from stock or sells it. Empty when it is free to switch.
+  # A remaining balance is not a blocker — the conversion writes it off.
+  def service_blockers
+    checks = {
+      recipes: recipes.exists?,
+      modifier_recipes: ModifierRecipe.where(ingredient_id: id).exists?,
+      combination_recipes: CombinationRecipeLine.where(ingredient_id: id).exists?,
+      manufacturing: manufacturing_template_lines.exists? || output_manufacturing_templates.exists?,
+      storefront: storefront_listing.present?,
+      transfer_templates: StockTransferTemplateLine.where(ingredient_id: id).exists?
+    }
+    checks.select { |_, used| used }.keys.map do |key|
+      I18n.t("activerecord.errors.models.ingredient.service_blockers.#{key}")
+    end
+  end
+
+  # A service holds no stock, so it is never low or out (no red rows, no alerts).
   def low_stock?
+    return false if service?
+
     quantity_on_hand <= reorder_threshold
   end
 
@@ -124,6 +172,8 @@ class Ingredient < ApplicationRecord
   end
 
   def out_of_stock?
+    return false if service?
+
     quantity_on_hand <= 0
   end
 
@@ -333,6 +383,37 @@ class Ingredient < ApplicationRecord
   end
 
   private
+
+  # A new service item starts with no stock and nothing to reorder.
+  def clear_stock_levels_for_service
+    return unless service?
+
+    self.quantity_on_hand = 0
+    self.reorder_threshold = 0
+    self.max_quantity = 0
+  end
+
+  def service_expense_category_valid
+    return unless service?
+
+    if expense_category.blank?
+      errors.add(:expense_category_id, :blank)
+    elsif expense_category.company_id != company_id
+      errors.add(:expense_category_id, :invalid)
+    end
+  end
+
+  # The stock → service step itself is Inventory::ConvertToServiceItem's job:
+  # it writes off the balance first. A plain update that tries it with stock
+  # still on hand, or while a recipe or listing still uses the item, is refused.
+  def service_switch_allowed
+    return unless will_save_change_to_item_type? && service?
+
+    service_blockers.each { |msg| errors.add(:item_type, msg) }
+    return unless ingredient_locations.where.not(quantity_on_hand: 0).exists?
+
+    errors.add(:item_type, :stock_on_hand)
+  end
 
   def unit_belongs_to_company
     return if unit_ref.blank? || company.blank?

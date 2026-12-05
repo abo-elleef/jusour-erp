@@ -15,7 +15,7 @@ module Admin
         parse_date_range
         @locations = Location.branches.ordered
         @location = @locations.find_by(id: params[:location_id]) if params[:location_id].present?
-        @ingredients = Ingredient.active.order(:name)
+        @ingredients = Ingredient.active.stocked.order(:name)
         @ingredient = @ingredients.find_by(id: params[:ingredient_id]) if params[:ingredient_id].present?
         prepare_hour_window
         return unless @ingredient

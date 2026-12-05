@@ -16,8 +16,13 @@
           <%= render "admin/title_crumbs", crumbs: [[bt_t("inventory.tools.ingredients"), admin_inventory_ingredients_path]] %>
           <%= @ingredient.name %>
         </h1>
-        <% label, badge_class = ingredient_status_badge(@ingredient) %>
-        <span class="text-xs font-semibold uppercase tracking-wide px-2.5 py-1 rounded-full <%= badge_class %>"><%= label %></span>
+        <% if @ingredient.service? %>
+          <span class="text-xs font-semibold uppercase tracking-wide px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-700"
+                title="<%= @ingredient.expense_category&.name %>"><%= t("inventory.ingredients.service.badge") %></span>
+        <% else %>
+          <% label, badge_class = ingredient_status_badge(@ingredient) %>
+          <span class="text-xs font-semibold uppercase tracking-wide px-2.5 py-1 rounded-full <%= badge_class %>"><%= label %></span>
+        <% end %>
         <% unless @ingredient.active? %>
           <span class="text-xs font-semibold uppercase tracking-wide px-2.5 py-1 rounded-full bg-gray-200 text-gray-700 border border-gray-300"
                 data-inactive-ingredient="<%= @ingredient.id %>"><%= t("inventory.inactive_badge") %></span>
@@ -31,7 +36,8 @@
       </p>
     </div>
     <div class="flex flex-wrap items-center gap-2 shrink-0">
-      <% if can_manage_inventory_stock? %>
+      <%# A service never holds stock, so it gets no Adjust stock button or dialog. %>
+      <% if can_manage_inventory_stock? && @ingredient.stocked? %>
         <button type="button" onclick="document.getElementById('adjust-stock-modal').showModal()"
                 class="inline-flex text-sm font-semibold text-white bg-amber-600 hover:bg-amber-700 px-4 py-2 rounded-xl transition-colors">
           <%= t("inventory.ingredients.show.adjust_stock") %>
@@ -112,7 +118,7 @@
 </div>
 
 <%# ── Adjust stock modal ───────────────────────────────────────────────────── %>
-<% if can_manage_inventory_stock? %>
+<% if can_manage_inventory_stock? && @ingredient.stocked? %>
 <dialog id="adjust-stock-modal"
         data-controller="hash-dialog" data-hash-dialog-hash-value="adjust"
         class="m-auto rounded-[28px] shadow-2xl border-0 p-0 w-[480px] max-w-[95vw] backdrop:bg-black/50 backdrop:backdrop-blur-sm"

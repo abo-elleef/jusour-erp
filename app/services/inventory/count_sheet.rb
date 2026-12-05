@@ -72,7 +72,7 @@ module Inventory
       scope = scope.where(ingredient_id: category_ingredient_ids) if @category
       scope = scope.where.not(quantity_on_hand: 0) if @with_stock_only
 
-      scope.select { |il| il.ingredient&.active? }.map do |il|
+      scope.select { |il| il.ingredient&.active? && il.ingredient.stocked? }.map do |il|
         Row.new(
           ingredient: il.ingredient,
           link: links_by_ingredient[il.ingredient_id],

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_07_100000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_08_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pgcrypto"
   enable_extension "plpgsql"
@@ -772,11 +772,15 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_07_100000) do
     t.uuid "count_unit_id"
     t.decimal "average_cost_cents", precision: 24, scale: 10
     t.datetime "average_cost_at"
+    t.string "item_type", default: "stock", null: false
+    t.uuid "expense_category_id"
     t.index "company_id, lower((code)::text)", name: "index_ingredients_on_company_and_lower_code", unique: true
     t.index ["active"], name: "index_ingredients_on_active"
+    t.index ["company_id", "item_type"], name: "index_ingredients_on_company_id_and_item_type"
     t.index ["company_id", "name"], name: "index_ingredients_on_company_id_and_name", unique: true
     t.index ["company_id"], name: "index_ingredients_on_company_id"
     t.index ["count_unit_id"], name: "index_ingredients_on_count_unit_id"
+    t.index ["expense_category_id"], name: "index_ingredients_on_expense_category_id"
     t.index ["ingredient_category_id"], name: "index_ingredients_on_ingredient_category_id"
     t.index ["name"], name: "index_ingredients_on_name"
     t.index ["unit_id"], name: "index_ingredients_on_unit_id"
@@ -2505,6 +2509,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_07_100000) do
   add_foreign_key "ingredient_units", "ingredients"
   add_foreign_key "ingredient_units", "units"
   add_foreign_key "ingredients", "companies"
+  add_foreign_key "ingredients", "expense_categories"
   add_foreign_key "ingredients", "ingredient_categories"
   add_foreign_key "ingredients", "units"
   add_foreign_key "ingredients", "units", column: "count_unit_id"

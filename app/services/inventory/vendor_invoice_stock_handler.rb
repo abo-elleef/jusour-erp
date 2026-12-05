@@ -13,6 +13,11 @@ module Inventory
 
     def receive_line(line)
       location = @invoice.location
+      # A service line (delivery, a tax line…) is billed, not received: no
+      # batch, no balance, no average, no price alert. It still remembers the
+      # vendor, so the item is offered first on that vendor's next invoice.
+      return link_supplier_to_ingredient(line) if line.ingredient.service?
+
       # Convert the entered purchase unit (e.g. gallons) to the base stock unit.
       qty = line.base_quantity
       return if qty <= 0
@@ -58,6 +63,11 @@ module Inventory
 
       batch = line.stock_batch
       return unless batch
+
+      # Received while the item was still goods; converting it to a service
+      # wrote that balance off already. Taking the quantity out again would
+      # leave a service holding negative stock, so only free the batch.
+      return batch.update!(vendor_invoice_line_id: nil) if line.ingredient.service?
 
       qty = line.base_quantity
       # The batch may already be partially (or fully) drawn down by production,

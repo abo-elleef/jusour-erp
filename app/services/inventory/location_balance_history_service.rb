@@ -18,7 +18,7 @@ module Inventory
     def call
       return [] if @ingredient_ids.empty?
 
-      ingredients = Ingredient.active
+      ingredients = Ingredient.active.stocked
         .joins(:ingredient_locations)
         .where(ingredient_locations: { location_id: @location.id })
         .where(id: @ingredient_ids)

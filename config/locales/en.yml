@@ -1482,6 +1482,33 @@ en:
         generic: "Consolidation could not be completed."
     ingredients:
       back_to_list: "Back to ingredients"
+      service:
+        badge: "Service"
+        no_stock: "No stock — service"
+        item_type: "Item type"
+        types:
+          stock: "Stock item (goods)"
+          service: "Service (delivery, fees, tax…)"
+        item_type_hint: "A service is billed on vendor invoices but never held in stock: it stays out of stock takes, valuation and cost of goods."
+        convert_warning: "Saving writes off any stock this item still shows, at every branch, and removes it from stock lists."
+        expense_category: "Expense account"
+        expense_category_hint: "Its vendor invoice amounts are booked here instead of Purchases."
+        write_off_note: "Written off: item converted to a service (never real stock)"
+        already: "This item is already a service."
+      service_candidates:
+        title: "Service items"
+        description: "Stock items that look like a vendor's service rather than goods: bought on vendor invoices only one or two at a time, and never used by a recipe, manufacturing, a sale or a transfer. Open each one and set its type to Service if it is one; nothing changes until you do."
+        candidates: "Possible service items"
+        current_services: "Current service items"
+        review: "Review"
+        empty: "No stock item looks like a service."
+        no_services: "No service items yet."
+        table:
+          item: "Item"
+          invoice_lines: "Invoice lines"
+          billed: "Billed"
+          on_hand: "On hand"
+          count_corrections: "Count corrections"
       back_to_inventory: "← Inventory"
       expires_on: "Expires %{date}"
       alternate_units:
@@ -8819,6 +8846,21 @@ en:
               locked_after_use: "can't be changed here once the ingredient has stock, history or recipes. Use \"Change main unit\" on the units setup page, which converts everything with it"
             count_unit:
               invalid: "must be the main unit or one of this ingredient's units"
+            item_type:
+              stock_on_hand: "can't become a service while stock is on hand — use the switch on the edit page, which writes it off"
+            expense_category_id:
+              invalid: "must be one of this company's expense categories"
+          service_blockers:
+            recipes: "a menu item's recipe still uses it"
+            modifier_recipes: "a modifier's recipe still uses it"
+            combination_recipes: "a combination recipe still uses it"
+            manufacturing: "a manufacturing template still uses it"
+            storefront: "it is listed on the storefront"
+            transfer_templates: "a stock transfer template still lists it"
+        stock_adjustment:
+          attributes:
+            ingredient:
+              service_item: "is a service item and never holds stock"
         ingredient_unit:
           attributes:
             unit:
@@ -9081,6 +9123,9 @@ en:
         one: "Staff member"
         other: "Staff members"
     attributes:
+      ingredient:
+        expense_category_id: "Expense account"
+        item_type: "Item type"
       expense:
         location_id: "Branch"
       income:

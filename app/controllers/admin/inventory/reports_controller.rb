@@ -64,7 +64,7 @@ module Admin
       def valuation
         authorize_inventory_index!
         @group_by = params[:group_by].to_s == "vendor" ? "vendor" : "category"
-        @ingredients = Ingredient.active
+        @ingredients = Ingredient.active.stocked
           .includes(:ingredient_category, supplier_ingredients: :supplier)
           .order(:name)
         # Categories follow their configured position, not the alphabet — this was

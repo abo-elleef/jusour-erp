@@ -57,7 +57,13 @@ module Inventory
     # would guess at quantity and cost, so it is refused instead.
     def restore_stock!
       returns = @credit_note.stock_adjustments.removals.to_a
-      raise Error, I18n.t("inventory.vendor_credit_notes.errors.stock_unlinked") if returns.empty?
+      # A return made only of service lines moved no stock, so it has nothing
+      # to put back; one with goods lines and no movements predates the link.
+      if returns.empty?
+        return if @credit_note.vendor_credit_note_lines.all? { |line| line.ingredient.service? }
+
+        raise Error, I18n.t("inventory.vendor_credit_notes.errors.stock_unlinked")
+      end
 
       returns.each do |adjustment|
         StockAdjustment.create!(

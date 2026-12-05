@@ -421,7 +421,7 @@ module Admin
       # later restriction), and the model validation is what actually blocks
       # saving a genuinely disallowed ingredient.
       def location_scoped_ingredients
-        scope = Ingredient.active.includes(:ingredient_category, :unit_ref, :count_unit_ref, ingredient_units: :unit_ref).order(:name)
+        scope = Ingredient.active.stocked.includes(:ingredient_category, :unit_ref, :count_unit_ref, ingredient_units: :unit_ref).order(:name)
         from = @stock_transfer.from_location
         to = @stock_transfer.to_location
         return scope if from.blank? || to.blank?

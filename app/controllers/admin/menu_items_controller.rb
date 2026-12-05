@@ -165,7 +165,7 @@ module Admin
     def load_recipe_tab
       @recipes = @menu_item.recipes.joins(:ingredient).includes(:unit_ref, ingredient: [:unit_ref, :ingredient_category, :ingredient_units]).order("ingredients.name")
       if @can_edit
-        @recipe_ingredients = Ingredient.active.includes(:ingredient_units, :ingredient_category)
+        @recipe_ingredients = Ingredient.active.stocked.includes(:ingredient_units, :ingredient_category)
           .where.not(id: @recipes.map(&:ingredient_id)).order(:name)
       end
       # The branches selling it, each with its own price and food cost target,
@@ -178,7 +178,7 @@ module Admin
       # empty is the row with no option chosen in any group.
       @open_key = (CombinationRecipe.key_for(params[:open].to_s.split(",")) if params.key?(:open))
       if @can_edit && @open_key
-        @matrix_ingredients = Ingredient.active.includes(:ingredient_units, :ingredient_category).order(:name)
+        @matrix_ingredients = Ingredient.active.stocked.includes(:ingredient_units, :ingredient_category).order(:name)
       end
       # Every other option group: what each option adds or removes on top of
       # the recipe above. Groups ticked as "changes the recipe" are shown by
