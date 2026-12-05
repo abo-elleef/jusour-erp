@@ -1827,6 +1827,8 @@ ar:
           one: "دفعة واحدة"
           other: "%{count} دفعة"
         title: "دفتر دُفعات FIFO"
+        source: "المصدر"
+        source_resync: "تسوية الدفعات"
         total_remaining: "إجمالي المتبقي"
         empty: "لا توجد دفعات تطابق هذه الفلاتر."
         filters:

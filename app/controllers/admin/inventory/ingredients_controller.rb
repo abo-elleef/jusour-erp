@@ -504,12 +504,15 @@ module Admin
 
       def batches_csv(scope)
         body = CSV.generate do |csv|
-          csv << ["Received on", "Location", "Supplier", "Remaining", "Unit", "Expires on", "Expired?"]
-          scope.each do |batch|
+          csv << ["Received on", "Location", "Supplier", "Source", "Remaining", "Unit", "Expires on", "Expired?"]
+          batches = scope.to_a
+          sources = ::Inventory::BatchSources.for(batches)
+          batches.each do |batch|
             csv << [
               batch.received_on&.strftime("%Y-%m-%d"),
               batch.location&.name,
               batch.supplier&.name,
+              helpers.stock_batch_source_text(sources.fetch(batch.id)),
               batch.quantity_remaining,
               @ingredient.unit,
               batch.expires_on&.strftime("%Y-%m-%d"),
@@ -592,6 +595,7 @@ module Admin
 
       def load_batches_tab
         @pagy, @batches = pagy(:offset, batches_scope, limit: 50)
+        @batch_sources = ::Inventory::BatchSources.for(@batches)
         @locations = filter_locations
         @suppliers = Supplier.active.order(:name)
       end
@@ -639,7 +643,7 @@ module Admin
         @show_empty = params[:show_empty] == "1"
         @supplier_id = params[:supplier_id].presence
 
-        scope = @ingredient.stock_batches.includes(:supplier, :location).fifo_order
+        scope = @ingredient.stock_batches.includes(:supplier, :location, vendor_invoice_line: :vendor_invoice).fifo_order
         scope = scope.where(location_id: @location_id) if @location_id
         scope = scope.where(supplier_id: @supplier_id) if @supplier_id
         scope = scope.with_stock unless @show_empty

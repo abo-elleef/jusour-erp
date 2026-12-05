@@ -1798,6 +1798,8 @@ en:
           one: "%{count} batch"
           other: "%{count} batches"
         title: "FIFO batch ledger"
+        source: "Source"
+        source_resync: "Batch clean-up"
         total_remaining: "Total remaining"
         empty: "No batches match these filters."
         filters:
