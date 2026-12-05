@@ -8,12 +8,14 @@
      }],
      [:modifiers, @modifier_recipes.map { |r|
        [r.modifier.name, admin_modifier_group_path(r.modifier.modifier_group),
-        r.modifier.modifier_group.name, stock_chip(r.quantity, r.unit || @ingredient.unit)]
+        safe_join([r.modifier.modifier_group.name, inactive_modifier_chip(r.modifier)]),
+        stock_chip(r.quantity, r.unit || @ingredient.unit)]
      }],
      [:combinations, @combination_lines.map { |l|
        cr = l.combination_recipe
        [cr.menu_item.name, admin_menu_item_path(cr.menu_item),
-        cr.modifier_ids.filter_map { |id| @combination_modifier_names[id] }.join(" · "),
+        safe_join(cr.modifier_ids.filter_map { |id| @combination_modifiers[id] }
+                    .map { |m| safe_join([m.name, inactive_modifier_chip(m, css: "ms-1")]) }, " · "),
         stock_chip(l.quantity, l.unit || @ingredient.unit)]
      }],
      [:template_inputs, @template_inputs.map { |l|

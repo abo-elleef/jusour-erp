@@ -1077,6 +1077,7 @@ module ApplicationHelper
         group.modifiers.map do |modifier|
           label = "#{group.name} – #{modifier.name}"
           label += " (+#{format_amount(modifier.price_adjustment_cents)})" if modifier.price_adjustment_cents.positive?
+          label += " — #{t('menu.modifiers.inactive_badge')}" unless modifier.active?
           { id: modifier.id, label: label }
         end
       end

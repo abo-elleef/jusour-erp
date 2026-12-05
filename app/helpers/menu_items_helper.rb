@@ -1,6 +1,17 @@
 # frozen_string_literal: true
 
 module MenuItemsHelper
+  # The "Inactive" chip shown beside a modifier option wherever the admin lists
+  # options. Selling screens (POS, offline, call center, online menu) never get
+  # here: they leave inactive options out altogether.
+  def inactive_modifier_chip(modifier, css: "ms-2")
+    return if modifier.nil? || modifier.active?
+
+    tag.span(t("menu.modifiers.inactive_badge"),
+             class: "#{css} inline-flex align-middle rounded-full bg-gray-200 px-2 py-0.5 text-[11px] font-semibold text-gray-700",
+             data: { inactive_modifier: modifier.id })
+  end
+
   def menu_item_image_tag(menu_item, variant:, **options)
     attachment = menu_item.image_for(variant)
     return unless attachment

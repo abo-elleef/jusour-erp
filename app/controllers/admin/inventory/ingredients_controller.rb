@@ -750,8 +750,8 @@ module Admin
           .includes(:unit_ref, modifier: :modifier_group)
         @combination_lines = ::CombinationRecipeLine.where(ingredient_id: @ingredient.id)
           .includes(:unit_ref, combination_recipe: :menu_item)
-        @combination_modifier_names = ::Modifier.where(id: @combination_lines.flat_map { |l| l.combination_recipe.modifier_ids })
-          .pluck(:id, :name).to_h
+        @combination_modifiers = ::Modifier.where(id: @combination_lines.flat_map { |l| l.combination_recipe.modifier_ids })
+          .index_by(&:id)
         @template_inputs = @ingredient.manufacturing_template_lines.includes(:unit_ref, :manufacturing_template)
         @template_outputs = @ingredient.output_manufacturing_templates.includes(:yield_unit_ref).ordered
       end

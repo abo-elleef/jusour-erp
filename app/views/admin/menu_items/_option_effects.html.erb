@@ -60,7 +60,7 @@
             <% (lines.presence || [nil]).each_with_index do |r, index| %>
               <tr>
                 <% if index.zero? %>
-                  <td rowspan="<%= span %>" class="p-3 ps-5 font-semibold text-gray-900"><%= modifier.name %></td>
+                  <td rowspan="<%= span %>" class="p-3 ps-5 font-semibold text-gray-900"><%= modifier.name %><%= inactive_modifier_chip(modifier) %></td>
                 <% end %>
                 <% if r.nil? %>
                   <td colspan="3" class="p-3"><span class="text-xs text-gray-400"><%= t("admin.menu_items.show.option_effects.no_effect") %></span></td>

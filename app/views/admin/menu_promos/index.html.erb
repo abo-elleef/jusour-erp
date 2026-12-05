@@ -48,7 +48,7 @@
                 <td class="p-3 text-gray-700">
                   <%= link_to promo.menu_item.name, admin_menu_item_path(promo.menu_item), class: "hover:text-amber-700 hover:underline" %>
                   <% if promo.modifier %>
-                    <span class="block text-xs text-rose-700"><%= t("promos.only_choice", choice: promo.modifier.name) %></span>
+                    <span class="block text-xs text-rose-700"><%= t("promos.only_choice", choice: promo.modifier.name) %><%= inactive_modifier_chip(promo.modifier) %></span>
                   <% end %>
                 </td>
                 <td class="p-3 text-gray-700"><%= promo.location&.name || t("admin.menu_promos.all_branches") %></td>
