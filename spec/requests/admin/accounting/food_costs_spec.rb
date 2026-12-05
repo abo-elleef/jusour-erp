@@ -30,7 +30,7 @@ RSpec.describe "Admin::Accounting food cost", type: :request do
   def doc = Nokogiri::HTML(response.body)
 
   it "shows each item against the target, with what to do about those above it" do
-    get admin_accounting_food_costs_path(range)
+    get admin_accounting_food_costs_path(range.merge(tab: "review"))
 
     expect(response).to have_http_status(:ok)
     review = doc.css("[data-testid=review-row]").map { |li| li.text.squish }
@@ -40,12 +40,60 @@ RSpec.describe "Admin::Accounting food cost", type: :request do
     expect(review.last).to start_with("Water")
     expect(response.body).to include(admin_menu_item_path(@burger))
     expect(response.body).to include(admin_menu_item_path(@water, tab: "recipe"))
+    # 3,300 cost on 9,000 sales of items with a recipe, beside the title.
+    expect(doc.at_css("[data-testid=food-cost-overall]").text.squish).to start_with("36.7%")
+    # Needs review shows alone: the table is on its own tab.
+    expect(doc.at_css("[data-testid=tab-review]")["aria-current"]).to eq("page")
+    expect(doc.at_css("[data-testid=tab-review]").text.squish).to end_with("2")
+    expect(doc.at_css("[data-testid=tab-items]").text.squish).to end_with("3")
+    expect(doc.at_css("[data-testid=tab-costs]")).to be_nil # cost follows the running average: no drift tab
+    expect(doc.at_css("[data-testid=food-cost-table]")).to be_nil
+  end
+
+  it "opens on All items, the first tab, keeping the filters in the tab links" do
+    get admin_accounting_food_costs_path(range)
+
+    expect(doc.css("[data-testid^=tab-]").map { |a| a["data-testid"] }).to eq(%w[tab-items tab-review])
+    expect(doc.at_css("[data-testid=tab-items]")["aria-current"]).to eq("page")
+    expect(doc.at_css("[data-testid=food-cost-review]")).to be_nil
     # 8 × 400 = 3,200 cost on 8,000 sales against 25% → 12.00 above target.
-    expect(doc.at_css("[data-testid=food-cost-summary]").text).to include("12.00")
+    expect(doc.at_css("[data-testid=food-cost-totals]").text).to include("12.00")
+    expect(doc.at_css("[data-testid=tab-review]")["href"]).to include("start_date=#{Date.current}", "tab=review")
+    expect(doc.at_css("[data-testid=tab-items]")["href"]).not_to include("tab=")
+    # The filter form is outside the tab frame: the tab joins it from inside,
+    # so Apply keeps you on this tab even after moving between tabs.
+    form = doc.at_css("form#food-cost-filters")
+    expect(form.css("input[type=hidden][name=tab]")).to be_empty
+    get admin_accounting_food_costs_path(range.merge(tab: "review"))
+    expect(doc.css("turbo-frame#food_cost_tab input[type=hidden][name=tab][form=food-cost-filters]").map { |i| i["value"] }).to eq(%w[review])
+  end
+
+  it "says so when nothing needs review, and hides the section when nothing sold" do
+    Recipe.create!(menu_item: @water, ingredient: Ingredient.find_by!(name: "Tea leaves"), quantity_used: 1, unit: "kg")
+    branch.update!(food_cost_target_pct: 50)
+    get admin_accounting_food_costs_path(range.merge(tab: "review"))
+
+    expect(doc.css("[data-testid=review-row]")).to be_empty
+    all_clear = doc.at_css("[data-testid=food-cost-review-all-clear]")
+    expect(all_clear.text).to include(I18n.t("accounting.food_costs.review.all_clear", locale: :ar))
+    expect(response.body).not_to include("المبيعات بعد العروض)، وما يجب فعله")
+
+    get admin_accounting_food_costs_path(start_date: Date.current - 400, end_date: Date.current - 399)
+    expect(doc.at_css("[data-testid=food-cost-review]")).to be_nil
+    expect(doc.at_css("[data-testid=food-cost-tabs]")).to be_nil
+    expect(doc.at_css("[data-testid=food-cost-overall]")).to be_nil
+  end
+
+  it "sends an old Ingredient costs link to All items" do
+    get admin_accounting_food_costs_path(range.merge(tab: "costs"))
+
+    expect(doc.at_css("[data-testid=tab-costs]")).to be_nil
+    expect(doc.at_css("[data-testid=tab-items]")["aria-current"]).to eq("page")
+    expect(doc.at_css("[data-testid=food-cost-table]")).to be_present
   end
 
   it "narrows the table to one status" do
-    get admin_accounting_food_costs_path(range.merge(status: "within"))
+    get admin_accounting_food_costs_path(range.merge(tab: "items", status: "within"))
 
     names = doc.css("[data-testid=food-cost-table] tbody tr").map { |tr| tr.css("td").first.text.squish }
     expect(names).to eq(%w[Tea])

@@ -7063,19 +7063,9 @@ en:
       units: "Units"
       cost: "Cost"
       food_cost_pct: "Food cost %"
-      page_description: "Every menu item's recipe cost against its branch's food cost target (sales after promos), and what to do about the items above it."
       target_line: "Target %{target}% · items with a recipe only"
       recipe_items_only: "Sales after promos · items with a recipe only"
       above_target: "Above target"
-      above_target_hint:
-        zero: "No item is above its target"
-        one: "Extra cost of 1 item over its target"
-        other: "Extra cost of %{count} items over their target"
-      no_recipe_sales: "Sales with no recipe"
-      no_recipe_sales_hint:
-        zero: "Every item sold has a recipe"
-        one: "1 item sold with no recipe: its food cost is unknown"
-        other: "%{count} items sold with no recipe: their food cost is unknown"
       sales: "Sales"
       target_pct: "Target %"
       gap: "Gap (pts)"
@@ -7087,9 +7077,13 @@ en:
         over: "Above target"
         no_recipe: "No recipe"
         within: "Within target"
+      tabs:
+        label: "Food cost sections"
+        review: "Needs review"
+        items: "All items"
       review:
-        title: "Needs review"
         hint: "Items above target, biggest extra cost first, then items with no recipe. Each line says why and what to try."
+        all_clear: "Every item sold is within its branch's target and has a full recipe."
         vs_target: "vs %{target}% target"
         above_by: "%{amount} above target"
         units:
