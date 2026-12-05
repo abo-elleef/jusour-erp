@@ -59,7 +59,45 @@ RSpec.describe "Batch price check", type: :request do
     expect(response.body).to include("Tomatoes")
     expect(response.body).to include(invoice.invoice_number)
     expect(response.body).to include('data-testid="kind-chip-zero_price"')
-    expect(response.body).to include(I18n.t("inventory.batch_price_checks.fix_one"))
+    expect(response.body).to include(I18n.t("inventory.batch_price_checks.fix_last_invoice", price: "2.5"))
+  end
+
+  def invoice_batch(invoice)
+    StockBatch.find_by!(vendor_invoice_line_id: invoice.vendor_invoice_lines.first.id)
+  end
+
+  def fix_on_invoice = I18n.t("inventory.batch_price_checks.fix_on_invoice")
+
+  # Unit changed, then corrected: the line was recalculated, the batch kept
+  # the first conversion (اكياس لحمة, موتزريلا on production).
+  it "gives a batch left on an old unit conversion its invoice line's price" do
+    batch = invoice_batch(post_invoice) # 4 kg for 10.00: the line says 2.5 per kg
+    batch.update_columns(quantity_received: 40, quantity_remaining: 40, cost_per_unit_cents: 25)
+
+    get admin_inventory_batch_price_checks_path
+    expect(response.body).to include(I18n.t("inventory.batch_price_checks.fix_invoice_line", price: "2.5"))
+
+    post fix_admin_inventory_batch_price_checks_path, params: { ingredient_id: tomatoes.id, batch_ids: [batch.id] }
+    expect(batch.reload.cost_per_unit_cents).to eq(250)
+  end
+
+  # The batch only repeats its invoice line, so the line is what is wrong
+  # (نعناع on production: 36 boxes for 1,550 when a box costs 5).
+  it "sends a far-off batch that matches its invoice line to the invoice" do
+    wrong = invoice_batch(post_invoice(total: "100.00")) # 25 per kg
+    post_invoice(total: "10.00")                          # last invoice: 2.5 per kg
+
+    get admin_inventory_batch_price_checks_path
+    expect(response.body).to include('data-testid="kind-chip-far_off"')
+    expect(response.body).to include(fix_on_invoice)
+    expect(::Inventory::BatchPriceCheck.new.rows.sole.fixable_problems).to be_empty
+
+    # Fixing the batch alone leaves it apart from a line that is itself far
+    # off, so the page still points at the invoice rather than back to 25.
+    wrong.update_columns(cost_per_unit_cents: 250)
+    problem = ::Inventory::BatchPriceCheck.new.rows.sole.problems.sole
+    expect(problem.kinds).to eq(%w[line_mismatch])
+    expect(problem).not_to be_fixable
   end
 
   it "names the unit on the price column and points the arrow along the reading direction" do
@@ -115,7 +153,7 @@ RSpec.describe "Batch price check", type: :request do
 
       get admin_inventory_batch_price_checks_path
       expect(response.body).to include("Tomatoes")
-      expect(response.body).not_to include(I18n.t("inventory.batch_price_checks.fix_one"))
+      expect(response.body).not_to include(I18n.t("inventory.batch_price_checks.fix_last_invoice", price: "2.5"))
 
       post fix_admin_inventory_batch_price_checks_path, params: { ingredient_id: tomatoes.id, batch_ids: [batch.id] }
       expect(batch.reload.cost_per_unit_cents).to eq(0)
