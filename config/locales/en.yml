@@ -2066,8 +2066,8 @@ en:
       apply: "Apply"
       fixed:
         zero: "No batch of %{ingredient} needed a new price."
-        one: "1 batch of %{ingredient} now has its last invoice price."
-        other: "%{count} batches of %{ingredient} now have their last invoice price."
+        one: "1 batch of %{ingredient} now has its new price."
+        other: "%{count} batches of %{ingredient} now have their new prices."
       kinds:
         all: "All problems"
         void_invoice: "Void invoice"

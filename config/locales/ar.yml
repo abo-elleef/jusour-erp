@@ -2117,11 +2117,11 @@ ar:
       apply: "تطبيق"
       fixed:
         zero: "لا توجد دفعة من %{ingredient} تحتاج سعراً جديداً."
-        one: "دفعة واحدة من %{ingredient} أصبحت بسعر آخر فاتورة."
-        two: "دفعتان من %{ingredient} أصبحتا بسعر آخر فاتورة."
-        few: "%{count} دفعات من %{ingredient} أصبحت بسعر آخر فاتورة."
-        many: "%{count} دفعة من %{ingredient} أصبحت بسعر آخر فاتورة."
-        other: "%{count} دفعة من %{ingredient} أصبحت بسعر آخر فاتورة."
+        one: "دفعة واحدة من %{ingredient} أصبحت بسعرها الجديد."
+        two: "دفعتان من %{ingredient} أصبحتا بسعرهما الجديد."
+        few: "%{count} دفعات من %{ingredient} أصبحت بسعرها الجديد."
+        many: "%{count} دفعة من %{ingredient} أصبحت بسعرها الجديد."
+        other: "%{count} دفعة من %{ingredient} أصبحت بسعرها الجديد."
       kinds:
         all: "كل المشاكل"
         void_invoice: "فاتورة ملغاة"
