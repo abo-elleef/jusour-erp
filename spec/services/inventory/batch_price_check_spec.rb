@@ -42,6 +42,16 @@ RSpec.describe Inventory::BatchPriceCheck do
     expect(described_class.new.counts).to eq("zero_price" => 1, "far_off" => 1)
   end
 
+  it "leaves out inactive ingredients, from the list and the counts" do
+    batch(flour, qty: 10, cost: 0)
+    batch(sugar, qty: 10, cost: 0)
+    sugar.update!(active: false)
+
+    check = described_class.new
+    expect(check.rows.map(&:ingredient)).to eq([flour])
+    expect(check.counts).to eq("zero_price" => 1)
+  end
+
   it "works out the starting average before and after the fixes" do
     batch(flour, qty: 10, cost: 0)
     batch(flour, qty: 10, cost: 100)
