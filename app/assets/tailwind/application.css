@@ -286,3 +286,32 @@ form.menu-card.pos-card-active > button {
   -webkit-text-security: disc;
   text-security: disc;
 }
+
+/* Turbo shows its progress bar for full page visits only. Lists, tabs and
+   filters that load inside a Turbo Frame (keeping the scroll) would otherwise
+   show nothing while they wait, so on admin pages a busy frame gets the same
+   kind of bar at the top of the screen, and its content fades. Both wait a
+   moment, so a quick load does not flash. */
+.admin-body:has(turbo-frame[aria-busy="true"])::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  inset-inline: 0;
+  z-index: 2147483647;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, #0076ff 30%, #0076ff 70%, transparent);
+  background-size: 50% 100%;
+  background-repeat: no-repeat;
+  opacity: 0;
+  animation: admin-frame-loading-show 0s linear 150ms forwards,
+             admin-frame-loading-slide 1s ease-in-out 150ms infinite;
+}
+.admin-body turbo-frame[aria-busy="true"] > * {
+  opacity: 0.55;
+  transition: opacity 150ms ease 150ms;
+}
+@keyframes admin-frame-loading-show { to { opacity: 1; } }
+@keyframes admin-frame-loading-slide {
+  from { background-position: -100% 0; }
+  to { background-position: 200% 0; }
+}
