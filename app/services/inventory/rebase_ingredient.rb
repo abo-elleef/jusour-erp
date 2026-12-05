@@ -81,8 +81,33 @@ module Inventory
         CombinationRecipeLine.unscoped.where(ingredient_id: ids).distinct.pluck(:ingredient_id))
     end
 
+    # Recipe-type lines that #preview converts: [kind, model, ingredient
+    # column, quantity column, unit column]; #call rewrites the same tables.
+    RECIPE_LINES = [
+      ["recipe", "Recipe", :ingredient_id, :quantity_used, :unit_id],
+      ["modifier_recipe", "ModifierRecipe", :ingredient_id, :quantity, :unit_id],
+      ["combination_recipe_line", "CombinationRecipeLine", :ingredient_id, :quantity, :unit_id],
+      ["manufacturing_input", "ManufacturingTemplateLine", :ingredient_id, :quantity_used, :unit_id],
+      ["manufacturing_yield", "ManufacturingTemplate", :output_ingredient_id, :yield_quantity, :yield_unit_id]
+    ].freeze
+
+    # { ingredient_id => [[kind, id, quantity, unit_id], ...] } for many
+    # ingredients in one query per table (plucked, not loaded as records), so
+    # a page previewing every ingredient does not query per row.
+    def self.recipe_lines_by_ingredient(ids)
+      ids = Array(ids).compact.uniq
+      return {} if ids.empty?
+
+      RECIPE_LINES.each_with_object({}) do |(kind, model, key, qty, unit), lines|
+        model.constantize.unscoped.where(key => ids).pluck(key, :id, qty, unit).each do |ingredient_id, id, quantity, unit_id|
+          (lines[ingredient_id] ||= []) << [kind, id, quantity, unit_id]
+        end
+      end
+    end
+
     # per_old_unit: how many of the new main unit one old main unit holds.
     def initialize(ingredient:, new_unit:, per_old_unit:, user: nil)
+      @ingredient_record = ingredient
       @ingredient_id = ingredient.id
       @new_unit = new_unit
       @n = BigDecimal(per_old_unit.to_s)
@@ -117,17 +142,22 @@ module Inventory
     end
 
     # Same checks and arithmetic as #call, read-only.
-    def preview
-      @ingredient = Ingredient.unscoped.includes(ingredient_units: :unit_ref).find(@ingredient_id)
+    #
+    # lines: this ingredient's entry from .recipe_lines_by_ingredient, when
+    # previewing many at once. The ingredient passed to new is then used as
+    # loaded (preload its ingredient_units: :unit_ref) instead of re-read.
+    def preview(lines: nil)
+      @ingredient = if lines then @ingredient_record
+                    else Ingredient.unscoped.includes(ingredient_units: :unit_ref).find(@ingredient_id)
+                    end
       @old_unit_id = @ingredient.unit_id
       validate!
-      @factors = new_factors
-      changes = recipe_scopes.flat_map do |kind, scope, qty_column, unit_column|
-        scope.map do |row|
-          old_qty = row[qty_column].to_d
-          exact = old_qty * factor_for(row[unit_column])
-          { kind: kind, id: row.id, from: old_qty, from_unit_id: row[unit_column], to: snap(exact), exact: exact }
-        end
+      @factors = new_factors(@ingredient.ingredient_units.to_a)
+      lines ||= self.class.recipe_lines_by_ingredient([@ingredient.id]).fetch(@ingredient.id, [])
+      changes = lines.map do |kind, id, quantity, unit_id|
+        old_qty = quantity.to_d
+        exact = old_qty * factor_for(unit_id)
+        { kind: kind, id: id, from: old_qty, from_unit_id: unit_id, to: snap(exact), exact: exact }
       end
       Preview.new(factors: @factors, line_changes: changes, error: nil)
     rescue Error => e
@@ -149,14 +179,9 @@ module Inventory
     attr_reader :n
 
     def recipe_scopes
-      id = @ingredient.id
-      [
-        ["recipe", Recipe.unscoped.where(ingredient_id: id), :quantity_used, :unit_id],
-        ["modifier_recipe", ModifierRecipe.unscoped.where(ingredient_id: id), :quantity, :unit_id],
-        ["combination_recipe_line", CombinationRecipeLine.unscoped.where(ingredient_id: id), :quantity, :unit_id],
-        ["manufacturing_input", ManufacturingTemplateLine.unscoped.where(ingredient_id: id), :quantity_used, :unit_id],
-        ["manufacturing_yield", ManufacturingTemplate.unscoped.where(output_ingredient_id: id), :yield_quantity, :yield_unit_id]
-      ]
+      RECIPE_LINES.map do |kind, model, key, qty, unit|
+        [kind, model.constantize.unscoped.where(key => @ingredient.id), qty, unit]
+      end
     end
 
     def validate!
@@ -178,16 +203,19 @@ module Inventory
 
     # unit_id => "1 of this = N new main units", for every unit the ingredient
     # will have, plus the new main unit at 1.
-    def new_factors
+    #
+    # rows: the ingredient's unit rows; #preview passes the loaded ones.
+    def new_factors(rows = IngredientUnit.unscoped.where(ingredient_id: @ingredient.id).to_a)
       factors = { @new_unit.id => 1.to_d, @old_unit_id => n }
-      IngredientUnit.unscoped.where(ingredient_id: @ingredient.id).find_each do |row|
+      rows.each do |row|
         next if row.unit_id == @new_unit.id
 
         factors[row.unit_id] = snap(row.base_units_per_unit.to_d * n)
       end
       small = factors.select { |_id, f| f < 1 }
       if small.any?
-        names = Unit.unscoped.where(id: small.keys).pluck(:name).join(", ")
+        # Only unit rows can fall below 1 (the new main is 1, the old is n >= 1).
+        names = rows.select { |row| small.key?(row.unit_id) }.filter_map { |row| row.unit_ref&.name }.join(", ")
         raise Error, I18n.t("inventory.rebase.errors.unit_smaller_than_new_main", units: names)
       end
       factors
