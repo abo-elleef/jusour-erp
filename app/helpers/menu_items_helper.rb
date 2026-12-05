@@ -47,12 +47,46 @@ module MenuItemsHelper
   FOOD_COST_WARN_PCT = 50
 
   # A food cost % cell's text: "43.7%", flagged past the warning line, or a dash
-  # when the item sells for nothing.
-  def food_cost_pct_tag(pct)
+  # when the item sells for nothing. warn_pct is a branch's own target where
+  # the line is about one branch (Location#food_cost_target_pct).
+  def food_cost_pct_tag(pct, warn_pct: FOOD_COST_WARN_PCT)
     return "—" if pct.nil?
-    return "#{pct}%" if pct <= FOOD_COST_WARN_PCT
+    return "#{pct}%" if pct <= warn_pct
 
     tag.span("⚠ #{pct}%", class: "text-red-700", data: { food_cost_warning: true },
-      title: t("menu.recipe_matrix.food_cost_warning", pct: FOOD_COST_WARN_PCT))
+      title: t("menu.recipe_matrix.food_cost_warning", pct: food_cost_target_label(warn_pct)))
+  end
+
+  # One [location, price, food cost % tag] per branch selling the item: that
+  # branch's price plus extra_cents (the chosen options' prices), against the
+  # branch's own target. Sold nowhere: one line with no location, the base
+  # price against the general warning line.
+  def branch_food_costs(cost_cents, branch_rows, base_price_cents:, extra_cents: 0)
+    (branch_rows.presence || [[nil, base_price_cents]]).map do |location, price_cents|
+      price_cents = price_cents.to_i + extra_cents.to_i
+      pct = price_cents.positive? ? (cost_cents.to_f / price_cents * 100).round(1) : nil
+      warn = location ? { warn_pct: location.food_cost_target_pct } : {}
+      [location, price_cents, food_cost_pct_tag(pct, **warn)]
+    end
+  end
+
+  # The price and food cost % cells of a matrix or option row, a line per
+  # branch so the two cells line up; the branch name leads the price.
+  def branch_price_lines(costs)
+    safe_join(costs.map do |location, price_cents, _|
+      tag.span(class: "block", data: { branch: location&.id }) do
+        safe_join([(tag.span(location.name, class: "me-1.5 text-xs font-normal text-gray-500") if location),
+                   format_amount(price_cents)].compact, " ")
+      end
+    end)
+  end
+
+  def branch_food_cost_lines(costs)
+    safe_join(costs.map { |location, _, pct| tag.span(pct, class: "block", data: { branch: location&.id }) })
+  end
+
+  # "30" for 30.0, "32.5" for 32.5.
+  def food_cost_target_label(pct)
+    number_with_precision(pct, precision: 2, strip_insignificant_zeros: true)
   end
 end

@@ -1,6 +1,5 @@
 <% recipe_cost_cents = @recipes.sum { |r| (r.base_quantity_used * r.ingredient.cost_per_unit_cents).round } %>
-<% price_cents = @menu_item.base_price_cents.to_i %>
-<% food_cost_pct = food_cost_pct_tag(price_cents.positive? ? (recipe_cost_cents.to_f / price_cents * 100).round(1) : nil) %>
+<% recipe_food_cost_pct = ->(price_cents) { price_cents.to_i.positive? ? (recipe_cost_cents.to_f / price_cents * 100).round(1) : nil } %>
 <% chip_destructive = "inline-flex text-xs font-semibold text-red-700 hover:bg-red-50 px-3 py-1.5 rounded-xl border border-red-200 transition-colors" %>
 
 <%# The item's own recipe. For those who may edit, each line's quantity saves
@@ -13,10 +12,27 @@
       <p class="text-xs text-gray-500 mt-0.5"><%= t("admin.menu_items.recipes_hint") %></p>
     </div>
     <% if @recipes.any? %>
-      <p class="text-xs font-semibold text-gray-600 tabular-nums" data-recipe-summary>
-        <%= t("admin.menu_items.show.recipe_summary_html", cost: format_amount(recipe_cost_cents),
-              price: format_amount(price_cents), pct: food_cost_pct) %>
-      </p>
+      <%# Food cost per branch selling it: that branch's price against its own
+          target. On sale nowhere: the base price against the general line. %>
+      <div class="text-xs font-semibold text-gray-600 tabular-nums text-end space-y-0.5" data-recipe-summary>
+        <% if @recipe_branch_rows.any? %>
+          <p><%= t("admin.menu_items.show.recipe_cost_html", cost: format_amount(recipe_cost_cents)) %></p>
+          <% @recipe_branch_rows.each do |location, price_cents| %>
+            <p data-recipe-branch="<%= location.id %>">
+              <%= t("admin.menu_items.show.recipe_branch_summary_html", branch: location.name,
+                    price: format_amount(price_cents),
+                    pct: food_cost_pct_tag(recipe_food_cost_pct.(price_cents), warn_pct: location.food_cost_target_pct),
+                    target: food_cost_target_label(location.food_cost_target_pct)) %>
+            </p>
+          <% end %>
+        <% else %>
+          <p>
+            <%= t("admin.menu_items.show.recipe_summary_html", cost: format_amount(recipe_cost_cents),
+                  price: format_amount(@menu_item.base_price_cents),
+                  pct: food_cost_pct_tag(recipe_food_cost_pct.(@menu_item.base_price_cents))) %>
+          </p>
+        <% end %>
+      </div>
     <% end %>
   </div>
 
@@ -117,12 +133,12 @@
     to switch it on; read-only it shows only when a group uses it. %>
 <% if @can_edit %>
   <%= render "admin/menu_items/recipe_matrix", menu_item: @menu_item, matrix: @recipe_matrix,
-                                              open_key: @open_key, ingredients: @matrix_ingredients,
+                                              open_key: @open_key, ingredients: @matrix_ingredients, branch_rows: @recipe_branch_rows,
                                               show_all: params[:all].present? %>
 <% elsif @recipe_matrix.groups.any? %>
   <%= render "admin/menu_items/recipe_matrix", menu_item: @menu_item, matrix: @recipe_matrix, readonly: true,
-                                              open_key: @open_key, show_all: params[:all].present? %>
+                                              branch_rows: @recipe_branch_rows, open_key: @open_key, show_all: params[:all].present? %>
 <% end %>
 
 <%= render "admin/menu_items/option_effects", attachments: @option_groups, base_cost_cents: recipe_cost_cents,
-                                                 base_price_cents: @menu_item.base_price_cents %>
+                                                 base_price_cents: @menu_item.base_price_cents, branch_rows: @recipe_branch_rows %>

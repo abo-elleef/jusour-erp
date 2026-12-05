@@ -1,4 +1,4 @@
-<%# locals: attachments, base_cost_cents, base_price_cents %>
+<%# locals: attachments, base_cost_cents, base_price_cents, branch_rows %>
 <%# Every variation of the item in one place: per option group, what each
     option adds (+) or removes (−) on top of the recipe above, and the full
     cost of one item with that option (base + option). Read-only.
@@ -37,8 +37,9 @@
     <% else %>
       <%# One row per ingredient line, the option and its figures spanning
           them, so quantities and units line up down the whole group.
-          Selling price is the item's base price plus the option's price
-          (per piece for a split group); branch price overrides are not used. %>
+          Selling price is, per branch selling the item, that branch's price
+          plus the option's price (per piece for a split group), its food
+          cost % against that branch's own target. %>
       <table class="w-full text-sm">
         <thead class="border-b border-gray-100 bg-gray-50/50 text-xs font-semibold text-gray-500">
           <tr>
@@ -53,8 +54,8 @@
           <% lines = modifier.modifier_recipes.sort_by { |r| r.ingredient.name } %>
           <% delta_cents = lines.sum { |r| (r.base_quantity * r.ingredient.cost_per_unit_cents).round } * (pieces || 1) %>
           <% cost_cents = base_cost_cents + delta_cents %>
-          <% price_cents = base_price_cents + modifier.price_adjustment_cents * (pieces || 1) %>
-          <% food_cost_pct = price_cents.positive? ? (cost_cents.to_f / price_cents * 100).round(1) : nil %>
+          <% costs = branch_food_costs(cost_cents, branch_rows, base_price_cents: base_price_cents,
+                                       extra_cents: modifier.price_adjustment_cents * (pieces || 1)) %>
           <% span = [lines.size, 1].max %>
           <tbody class="border-t border-gray-100 align-top" data-option-effect>
             <% (lines.presence || [nil]).each_with_index do |r, index| %>
@@ -93,10 +94,10 @@
                     </span>
                   </td>
                   <td rowspan="<%= span %>" class="p-3 text-end tabular-nums whitespace-nowrap font-semibold text-gray-900" data-option-price>
-                    <%= format_amount(price_cents) %>
+                    <%= branch_price_lines(costs) %>
                   </td>
                   <td rowspan="<%= span %>" class="p-3 pe-5 text-end tabular-nums whitespace-nowrap font-semibold text-gray-900" data-option-food-cost-pct>
-                    <%= food_cost_pct_tag(food_cost_pct) %>
+                    <%= branch_food_cost_lines(costs) %>
                   </td>
                 <% end %>
               </tr>

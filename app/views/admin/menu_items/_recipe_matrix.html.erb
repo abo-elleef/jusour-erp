@@ -96,11 +96,14 @@
                   </span>
                 <% end %>
               </td>
+              <%# Per selling branch: its price plus the choices', against its own target. %>
+              <% costs = branch_food_costs(row.cost_cents, local_assigns[:branch_rows], base_price_cents: menu_item.base_price_cents,
+                                           extra_cents: matrix.price_cents(row) - menu_item.base_price_cents) %>
               <td class="px-4 py-3 text-end tabular-nums whitespace-nowrap font-semibold text-gray-900" data-matrix-price>
-                <%= format_amount(matrix.price_cents(row)) %>
+                <%= branch_price_lines(costs) %>
               </td>
               <td class="px-4 py-3 text-end tabular-nums whitespace-nowrap font-semibold text-gray-900" data-matrix-food-cost-pct>
-                <%= food_cost_pct_tag(matrix.food_cost_pct(row)) %>
+                <%= branch_food_cost_lines(costs) %>
               </td>
               <td class="px-4 py-3 text-end whitespace-nowrap">
                 <%# Opening redraws the tab with this row's full recipe under it;

@@ -168,6 +168,11 @@ module Admin
         @recipe_ingredients = Ingredient.active.includes(:ingredient_units, :ingredient_category)
           .where.not(id: @recipes.map(&:ingredient_id)).order(:name)
       end
+      # The branches selling it, each with its own price and food cost target,
+      # for the food cost line per branch above the recipe.
+      @recipe_branch_rows = @menu_item.location_menu_items.available.includes(:location)
+        .merge(policy_scope(Location).active.branches.ordered).joins(:location)
+        .map { |lmi| [lmi.location, lmi.effective_price_cents] }
       @recipe_matrix = ::Inventory::RecipeMatrix.new(@menu_item)
       # The matrix row opened to show (and edit) its full recipe. Present but
       # empty is the row with no option chosen in any group.

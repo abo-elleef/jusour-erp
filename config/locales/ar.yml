@@ -5585,6 +5585,8 @@ ar:
         option_groups: "مجموعات المعدّلات"
         no_option_groups: "لا توجد مجموعات معدّلات."
         recipe_summary_html: "التكلفة %{cost} · السعر %{price} · نسبة تكلفة المكونات %{pct}"
+        recipe_cost_html: "تكلفة الوصفة %{cost}"
+        recipe_branch_summary_html: "%{branch} · السعر %{price} · نسبة تكلفة المكونات %{pct} (المستهدف %{target}%)"
         recipe_quantity_for: "كمية %{ingredient}"
         recipe_remove_confirm: "حذف %{ingredient} من الوصفة؟"
         options_hint: "مجموعات المعدّلات التي يختار منها الكاشير لهذا الصنف، وأيّها لكل اختيار فيها وصفته."
