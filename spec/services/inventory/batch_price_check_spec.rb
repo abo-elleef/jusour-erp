@@ -88,7 +88,18 @@ RSpec.describe Inventory::BatchPriceCheck do
       expect(problem.fix_cents).to eq(300)
     end
 
-    it "has no fix when no batch has a price yet" do
+    it "falls back to the typed cost when no batch has a price yet" do
+      zero = batch(sugar, qty: 10, cost: 0) # sugar is typed at 100
+
+      problem = described_class.new.rows.sole.problems.sole
+      expect([problem.fix_cents, problem.fix_source]).to eq([100, "typed_cost"])
+
+      described_class.fix!(ingredient: sugar)
+      expect(zero.reload.cost_per_unit_cents).to eq(100)
+    end
+
+    it "has no fix when nothing has a price, not even the typed cost" do
+      sugar.update!(cost_per_unit_cents: 0)
       batch(sugar, qty: 10, cost: 0)
 
       expect(described_class.new.rows.sole.problems.sole).not_to be_fixable

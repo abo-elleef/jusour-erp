@@ -2099,6 +2099,8 @@ en:
       fix_invoice_line_hint: "The invoice line is right and this batch was left on an old unit conversion: take the line's price."
       fix_usual_batch: "Use %{price} (usual batch price)"
       fix_usual_batch_hint: "Never bought on an invoice: take the usual price of this ingredient's other batches with stock. An estimate; an invoice gives the real price."
+      fix_typed_cost: "Use %{price} (typed cost)"
+      fix_typed_cost_hint: "No invoice and no priced batch: take the cost typed on the ingredient. Check it is right first."
       confirm_one: "Set this %{ingredient} batch from %{from} to %{to} per %{unit}? %{qty} %{unit} are left, so stock value changes by %{change}. This is recorded."
       fix_on_invoice: "Fix on the invoice"
       fix_all:
