@@ -1455,6 +1455,7 @@ ar:
       checkins: "دجاجة"
       bags: "كيس"
       batches: "باتش"
+    inactive_badge: "غير نشط"
     stock_status:
       out: "نفد المخزون"
       low: "منخفض"

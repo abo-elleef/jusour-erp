@@ -1428,6 +1428,7 @@ en:
       checkins: "checkins"
       bags: "bags"
       batches: "batches"
+    inactive_badge: "Inactive"
     stock_status:
       out: "Out of stock"
       low: "Low"
