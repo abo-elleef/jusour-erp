@@ -2073,7 +2073,7 @@ en:
         void_invoice: "Void invoice"
         void_invoice_hint: "This stock came in on an invoice that is now void or a draft."
         line_mismatch: "Differs from invoice"
-        line_mismatch_hint: "The batch's quantity or price no longer matches its invoice line, e.g. the line or its unit was changed after receiving."
+        line_mismatch_hint: "The batch's price no longer matches its invoice line, e.g. the line or its unit was changed after receiving."
         zero_price: "Zero price"
         zero_price_hint: "Priced at 0, so it would pull the average down as if it were free."
         far_off: "Far off"
