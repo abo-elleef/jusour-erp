@@ -56,6 +56,14 @@ RSpec.describe Inventory::RunningAverageSwitch do
       expect([preview.pct_now, preview.pct_after]).to eq([30.0, 40.0])
     end
 
+    it "leaves inactive ingredients out" do
+      ingredient("Old cheese", typed: 100, average: 400, on_hand: 2).update_columns(active: false)
+
+      expect(preview.ingredients.map { |r| r.ingredient.name }).to eq(%w[Beef])
+      expect(preview.following_count).to eq(2)
+      expect(preview.value_change_cents).to eq(500)
+    end
+
     it "flags a typed cost of zero as far off" do
       beef.update_columns(cost_per_unit_cents: 0)
 
@@ -75,6 +83,15 @@ RSpec.describe Inventory::RunningAverageSwitch do
       expect(CompanySetting.current.ingredient_cost_from_average_at).to be_present
       expect(beef.cost_locked?).to be(true)
       expect(salt.cost_locked?).to be(false)
+    end
+
+    it "leaves an inactive ingredient's typed cost alone" do
+      old = ingredient("Old cheese", typed: 100, average: 400)
+      old.update_columns(active: false)
+
+      described_class.switch_on!
+
+      expect(old.reload.cost_per_unit_cents.to_d).to eq(100)
     end
 
     it "then lets receipts move the cost, which they do not before" do

@@ -7,8 +7,9 @@ module Inventory
   # The preview puts each ingredient's typed cost beside its running average
   # (Inventory::RunningAverageCost) and reprices the last DAYS of sales at the
   # averages, so the owner sees what the switch does to stock value and food
-  # cost before pressing it. Only ingredients with an average above zero
-  # switch; the rest keep their typed cost until their first priced receipt.
+  # cost before pressing it. Only active ingredients with an average above zero
+  # switch; the rest keep their typed cost (inactive ones for good, the others
+  # until their first priced receipt).
   #
   # .switch_on! copies every such average into cost_per_unit_cents and turns
   # CompanySetting#ingredient_cost_from_average on: from then receipts move the
@@ -63,7 +64,7 @@ module Inventory
 
     def preview(end_date:)
       start_date = end_date - (DAYS - 1)
-      following = Ingredient.where("average_cost_cents > 0").to_a
+      following = Ingredient.active.where("average_cost_cents > 0").to_a
       averages = following.to_h { |ing| [ing.id, UnitCost.round(ing.average_cost_cents)] }
 
       Result.new(
@@ -80,7 +81,7 @@ module Inventory
     # on an unrelated problem elsewhere on the ingredient.
     def switch_on!
       ActiveRecord::Base.transaction do
-        Ingredient.where("average_cost_cents > 0").find_each do |ingredient|
+        Ingredient.active.where("average_cost_cents > 0").find_each do |ingredient|
           average = UnitCost.round(ingredient.average_cost_cents)
           next if average == UnitCost.round(ingredient.cost_per_unit_cents)
 
