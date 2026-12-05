@@ -18,6 +18,10 @@
         </h1>
         <% label, badge_class = ingredient_status_badge(@ingredient) %>
         <span class="text-xs font-semibold uppercase tracking-wide px-2.5 py-1 rounded-full <%= badge_class %>"><%= label %></span>
+        <% unless @ingredient.active? %>
+          <span class="text-xs font-semibold uppercase tracking-wide px-2.5 py-1 rounded-full bg-gray-200 text-gray-700 border border-gray-300"
+                data-inactive-ingredient="<%= @ingredient.id %>"><%= t("inventory.inactive_badge") %></span>
+        <% end %>
       </div>
       <p class="text-gray-600 text-sm mt-1">
         <%= @ingredient.ingredient_category.name %> · <%= ingredient_unit_label(@ingredient.unit) %>

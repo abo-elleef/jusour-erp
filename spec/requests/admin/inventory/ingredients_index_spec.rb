@@ -39,6 +39,20 @@ RSpec.describe "Admin::Inventory::Ingredients index status filter", type: :reque
     expect(response.body).to include("Active Salt")
     expect(response.body).not_to include("Retired Sugar")
   end
+
+  it "marks only inactive rows with the Inactive chip" do
+    get admin_inventory_ingredients_path(status: "all")
+    expect(response.body).to include(%(data-inactive-ingredient="#{inactive_ing.id}"))
+    expect(response.body).not_to include(%(data-inactive-ingredient="#{active_ing.id}"))
+  end
+
+  it "shows the Inactive chip on an inactive ingredient's page only" do
+    get admin_inventory_ingredient_path(inactive_ing)
+    expect(response.body).to include(%(data-inactive-ingredient="#{inactive_ing.id}"))
+
+    get admin_inventory_ingredient_path(active_ing)
+    expect(response.body).not_to include("data-inactive-ingredient")
+  end
 end
 
 RSpec.describe "Admin::Inventory::Ingredients index supplier filter", type: :request do

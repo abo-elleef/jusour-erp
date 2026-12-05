@@ -1415,6 +1415,15 @@ module ApplicationHelper
     end
   end
 
+  # Grey "Inactive" chip beside an ingredient's name; nothing when it is active.
+  def inactive_ingredient_chip(ingredient, css: "ms-2")
+    return if ingredient.active?
+
+    tag.span(t("inventory.inactive_badge"),
+             class: "#{css} inline-flex align-middle rounded-full bg-gray-200 px-2 py-0.5 text-[11px] font-semibold text-gray-700",
+             data: { inactive_ingredient: ingredient.id })
+  end
+
   def inventory_adjustment_type_label(type)
     t("inventory.adjustment_types.#{type}", default: type.to_s.humanize)
   end

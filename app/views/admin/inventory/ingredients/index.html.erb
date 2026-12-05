@@ -233,7 +233,7 @@
               <td class="p-3 pl-4 text-gray-400 tabular-nums"><%= table_row_number(index) %></td>
               <td class="p-3">
                 <%= link_to ingredient.name, admin_inventory_ingredient_path(ingredient),
-                      class: "font-medium text-blue-600 hover:underline" %>
+                      class: "font-medium text-blue-600 hover:underline" %><%= inactive_ingredient_chip(ingredient) %>
                 <p class="text-xs text-gray-500 mt-0.5"><%= ingredient.ingredient_category.name %></p>
               </td>
               <td class="p-3 min-w-[140px]">
