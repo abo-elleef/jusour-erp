@@ -5426,6 +5426,8 @@ en:
         option_groups: "Option groups"
         no_option_groups: "No option groups."
         recipe_summary_html: "Cost %{cost} · Price %{price} · Food cost %{pct}"
+        recipe_cost_html: "Recipe cost %{cost}"
+        recipe_branch_summary_html: "%{branch} · Price %{price} · Food cost %{pct} (target %{target}%)"
         recipe_quantity_for: "Quantity of %{ingredient}"
         recipe_remove_confirm: "Remove %{ingredient} from the recipe?"
         options_hint: "The option groups the cashier picks from for this item, and which of them give each choice its own recipe."

@@ -83,6 +83,26 @@ RSpec.describe "Admin recipe matrix", type: :request do
     expect(figures).to eq("Single" => ["100.00", "33.0%"], "Double" => ["130.00", "48.5%"])
   end
 
+  it "prices each row per selling branch against that branch's own target" do
+    sandwich.update!(base_price_cents: 10_000)
+    double.update!(price_adjustment_cents: 3_000)
+    MenuItemModifierGroup.find_by!(menu_item: sandwich, modifier_group: size).update!(recipe_matrix: true)
+    mall = create(:location, company: company, name: "Mall", food_cost_target_pct: 40)
+    sandwich.location_menu_items.create!(location: mall, available: true, price_override_cents: 12_000)
+    airport = create(:location, company: company, name: "Airport")
+    sandwich.location_menu_items.create!(location: airport, available: false)
+
+    get admin_menu_item_path(sandwich, tab: "recipe"), headers: frame
+    double_row = Nokogiri::HTML(response.body).css("#recipe-matrix tr[data-matrix-row]")
+      .find { |tr| tr.at_css("td").text.strip == "Double" }
+    # Mall sells it at 120.00: Double is 150.00, 63.00 / 150.00 = 42.0%, above
+    # Mall's 40. Airport has it off sale, so no line.
+    expect(double_row.css("[data-matrix-price] [data-branch]").map { |l| l.text.squish }).to eq(["Mall 150.00"])
+    pct = double_row.at_css("[data-matrix-food-cost-pct] [data-branch='#{mall.id}']")
+    expect(pct.text.squish).to eq("⚠ 42.0%")
+    expect(pct.at_css("[data-food-cost-warning]")["title"]).to include("40%")
+  end
+
   it "refuses the switch on a multiple-choice group" do
     own_recipe(extras)
     expect(response).to have_http_status(:unprocessable_entity)

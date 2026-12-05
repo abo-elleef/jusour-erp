@@ -109,6 +109,10 @@ RSpec.describe "Admin menu item show page", type: :request do
 
   it "edits the recipe in place on Recipe, with the groups that change it" do
     create(:ingredient, company: company, name: "Bun", unit: "pieces") # something left to add
+    mall = create(:location, company: company, name: "Mall", food_cost_target_pct: 25)
+    sandwich.location_menu_items.create!(location: mall, available: true)
+    off = create(:location, company: company, name: "Airport")
+    sandwich.location_menu_items.create!(location: off, available: false)
     get admin_menu_item_path(sandwich, tab: "recipe"), headers: frame
     doc = Nokogiri::HTML(response.body)
     recipe = sandwich.recipes.sole
@@ -118,8 +122,18 @@ RSpec.describe "Admin menu item show page", type: :request do
     expect(doc.at_css(%(form[action="#{admin_menu_item_recipes_path(sandwich)}"]))).to be_present
     # No group has its own recipe yet: the matrix points to the Options tab.
     expect(doc.at_css(%(#recipe-matrix a[href="#{admin_menu_item_path(sandwich, tab: "options")}"]))).to be_present
-    # 0.1 kg beef = 30.00 of 100.00.
-    expect(doc.at_css("[data-recipe-summary]").text.squish).to include("30.00", "100.00", "30.0%")
+    # 0.1 kg beef = 30.00, against each selling branch's own price and target;
+    # not the branch where it is off sale.
+    summary = doc.at_css("[data-recipe-summary]")
+    expect(summary.text.squish).to include("30.00")
+    expect(summary.css("[data-recipe-branch]").map { |p| p["data-recipe-branch"] })
+      .to contain_exactly(location.id.to_s, mall.id.to_s)
+    downtown_line = summary.at_css("[data-recipe-branch='#{location.id}']")
+    expect(downtown_line.text.squish).to include("Downtown", "120.00", "25.0%", "30%")
+    expect(downtown_line.at_css("[data-food-cost-warning]")).to be_nil
+    mall_line = summary.at_css("[data-recipe-branch='#{mall.id}']")
+    expect(mall_line.text.squish).to include("Mall", "100.00", "30.0%", "25%")
+    expect(mall_line.at_css("[data-food-cost-warning]")).to be_present
 
     patch admin_menu_item_recipe_path(sandwich, recipe), params: { recipe: { quantity_used: "0.15" } }
     expect(response).to redirect_to(admin_menu_item_path(sandwich, tab: "recipe"))
@@ -158,6 +172,8 @@ RSpec.describe "Admin menu item show page", type: :request do
     allow_any_instance_of(MenuItemPolicy).to receive(:update?).and_return(false)
     single = size.modifiers.create!(company: company, name: "Single")
     ModifierRecipe.create!(modifier: double, ingredient: beef, quantity: 0.1, unit: "kg")
+    mall = create(:location, company: company, name: "Mall", food_cost_target_pct: 45)
+    sandwich.location_menu_items.create!(location: mall, available: true)
     get admin_menu_item_path(sandwich, tab: "recipe"), headers: frame
     doc = Nokogiri::HTML(response.body)
 
@@ -167,11 +183,16 @@ RSpec.describe "Admin menu item show page", type: :request do
     expect(double_row).to include("+0.1", "Beef", "60.00", "+30.00")
     expect(single_row).to include(I18n.t("admin.menu_items.show.option_effects.no_effect"), "30.00",
       I18n.t("admin.menu_items.show.option_effects.same_as_base"))
-    # Selling price is the base price plus the option's; food cost % = cost / price.
-    expect(doc.css("tr").find { |tr| tr.at_css("td")&.text&.strip == "Double" }
-      .at_css("[data-option-price]").text.strip).to eq("130.00")
-    expect(double_row).to include("46.2%")
-    expect(single_row).to include("100.00", "30.0%")
+    # Per selling branch: its price plus the option's, food cost % = cost / price,
+    # flagged against that branch's own target (Downtown 30, Mall 45).
+    double_tr = doc.css("tr").find { |tr| tr.at_css("td")&.text&.strip == "Double" }
+    price_lines = double_tr.css("[data-option-price] [data-branch]").to_h { |l| [l["data-branch"], l.text.squish] }
+    expect(price_lines).to eq(location.id => "Downtown 150.00", mall.id => "Mall 130.00")
+    pct_lines = double_tr.css("[data-option-food-cost-pct] [data-branch]").index_by { |l| l["data-branch"] }
+    expect(pct_lines[location.id].text.squish).to eq("⚠ 40.0%") # 60 / 150, above 30
+    expect(pct_lines[mall.id].text.squish).to eq("⚠ 46.2%")     # 60 / 130, above 45
+    expect(single_row).to include("120.00", "25.0%", "100.00", "30.0%")
+    expect(single_row).not_to include("⚠")
     # Quantity and unit sit in their own cells so they line up down the table.
     beef_row = doc.css("tr").find { |tr| tr.at_css("td a")&.text == "Beef" }
     expect(beef_row.css("td").map { |td| td.text.squish }.first(2)).to eq(["Beef", "0.1"])
