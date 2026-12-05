@@ -44,6 +44,10 @@ module Inventory
     FAR_FACTOR = 3
     LINE_TOLERANCE = BigDecimal("0.01")
     KINDS = %w[void_invoice line_mismatch zero_price far_off].freeze
+    # What an invoice line's base price needs (Ingredient#to_base: the main
+    # unit and every alternate unit), preloaded so the page stays a few
+    # queries however many batches it lists.
+    UNIT_PRELOAD = [:unit_ref, { ingredient_units: :unit_ref }].freeze
 
     # fix_source: "invoice_line" (its own line's price) or "last_invoice".
     Problem = Struct.new(:batch, :kinds, :fix_cents, :fix_source, keyword_init: true) do
@@ -141,7 +145,8 @@ module Inventory
     # Active ingredients only: an inactive one is no longer bought or used.
     def batches_scope
       scope = StockBatch.joins(:ingredient).with_stock.where(ingredients: { active: true })
-        .includes(:location, :ingredient, vendor_invoice_line: :vendor_invoice)
+        .includes(:location, ingredient: UNIT_PRELOAD,
+                  vendor_invoice_line: [:vendor_invoice, :unit_ref, { ingredient: UNIT_PRELOAD }])
       scope = scope.where(location_id: @location_id) if @location_id
       scope
     end
