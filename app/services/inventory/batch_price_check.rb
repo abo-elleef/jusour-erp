@@ -17,9 +17,11 @@ module Inventory
   #
   # Problems, worst first:
   #   void_invoice   the batch came in on an invoice that is now void or draft
-  #   line_mismatch  the batch no longer agrees with its invoice line (quantity
-  #                  or price more than 1% apart), e.g. the line was edited or
-  #                  its unit changed after receiving
+  #   line_mismatch  the batch's price is more than 1% from its invoice line's,
+  #                  e.g. the line was edited or its unit changed after
+  #                  receiving. Only the price: a received quantity left on an
+  #                  old conversion is history, and the average uses what is
+  #                  left, which later counts have set.
   #   zero_price     priced at 0, so it would pull the average down for free
   #   far_off        FAR_FACTOR times above or below the reference, the size of
   #                  a unit mix-up (a carton priced as a piece)
@@ -169,8 +171,7 @@ module Inventory
       if line
         invoice = line.vendor_invoice
         kinds << "void_invoice" if invoice.draft || invoice.payment_status == "void"
-        kinds << "line_mismatch" if apart?(batch.quantity_received, line.base_quantity) ||
-                                    apart?(batch.cost_per_unit_cents, line.base_unit_price_cents)
+        kinds << "line_mismatch" if apart?(batch.cost_per_unit_cents, line.base_unit_price_cents)
       end
       price = batch.cost_per_unit_cents.to_d
       if price.zero?
@@ -189,7 +190,6 @@ module Inventory
       if kinds.include?("line_mismatch")
         line_price = line.base_unit_price_cents.to_d
         return [nil, nil] if !line_price.positive? || far?(line_price, reference)
-        return [nil, nil] unless apart?(batch.cost_per_unit_cents, line_price) # only the quantity differs
 
         return [line_price, "invoice_line"]
       end

@@ -81,6 +81,14 @@ RSpec.describe "Batch price check", type: :request do
     expect(batch.reload.cost_per_unit_cents).to eq(250)
   end
 
+  it "leaves a batch whose price is right alone, even if its received quantity is from an old conversion" do
+    batch = invoice_batch(post_invoice)
+    batch.update_columns(quantity_received: 40) # the line now says 4
+
+    get admin_inventory_batch_price_checks_path
+    expect(response.body).to include('data-testid="batch-price-all-clear"')
+  end
+
   # The batch only repeats its invoice line, so the line is what is wrong
   # (نعناع on production: 36 boxes for 1,550 when a box costs 5).
   it "sends a far-off batch that matches its invoice line to the invoice" do
@@ -113,14 +121,15 @@ RSpec.describe "Batch price check", type: :request do
     expect(response.body).to include("← <span class=\"font-semibold text-green-700\">")
   end
 
-  it "flags a batch that no longer matches its invoice line, to be fixed on the invoice" do
+  it "sends stock from a void invoice to the invoice" do
     invoice = post_invoice
-    StockBatch.find_by!(vendor_invoice_line_id: invoice.vendor_invoice_lines.first.id).update_columns(quantity_received: 4000, quantity_remaining: 4000)
+    invoice.update_columns(payment_status: "void")
 
-    get admin_inventory_batch_price_checks_path(kind: "line_mismatch")
+    get admin_inventory_batch_price_checks_path(kind: "void_invoice")
 
-    expect(response.body).to include('data-testid="kind-chip-line_mismatch"')
+    expect(response.body).to include('data-testid="kind-chip-void_invoice"')
     expect(response.body).to include(I18n.t("inventory.batch_price_checks.fix_on_invoice"))
+    expect(response.body).not_to include(I18n.t("inventory.batch_price_checks.fix_last_invoice", price: "2.5"))
   end
 
   it "fixes a batch to the last invoice price and shows the result in the list" do
