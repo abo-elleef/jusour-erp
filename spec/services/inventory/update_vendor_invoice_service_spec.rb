@@ -47,6 +47,21 @@ RSpec.describe Inventory::UpdateVendorInvoiceService do
     invoice
   end
 
+  it "moves the running average: receipt in, edited line out and back in at its new price" do
+    invoice = receive_invoice!(quantity: 4) # 4 kg at 2.50
+    expect(ingredient.reload.average_cost_cents).to eq(250)
+    line = invoice.vendor_invoice_lines.first
+
+    described_class.new(
+      invoice, user,
+      { supplier_id: supplier.id, location_id: location.id, invoice_number: invoice.invoice_number,
+        invoice_date: invoice.invoice_date, received_on: invoice.received_on,
+        vendor_invoice_lines_attributes: { "0" => { id: line.id, ingredient_id: ingredient.id, quantity: "4", line_total_cents: 1_200 } } }
+    ).call
+
+    expect(ingredient.reload.average_cost_cents).to eq(300) # the corrected 12.00 / 4 kg
+  end
+
   it "updates invoice details and adjusts stock at the location" do
     invoice = receive_invoice!(quantity: 4)
     line = invoice.vendor_invoice_lines.first

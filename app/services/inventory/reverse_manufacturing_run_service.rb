@@ -57,6 +57,8 @@ module Inventory
       # The full output comes off the balance, including any part that paid back
       # a deficit; the batch only ever held the rest.
       quantity = batch.quantity_remaining.to_d + batch.deficit_covered.to_d
+      Inventory::RunningAverageCost.record!(ingredient: batch.ingredient, quantity: -quantity,
+                                            value_cents: -quantity * batch.cost_per_unit_cents.to_d)
       batch.update!(quantity_remaining: 0)
 
       StockAdjustment.create!(

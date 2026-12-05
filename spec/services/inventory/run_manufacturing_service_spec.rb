@@ -71,6 +71,21 @@ RSpec.describe Inventory::RunManufacturingService do
   end
 
   describe "#call" do
+    it "moves the output's running average, and its reversal takes it back" do
+      marinated.update_columns(average_cost_cents: 500)
+      StockBatch.create!(ingredient: marinated, location: kitchen, quantity_received: 10, quantity_remaining: 10,
+        cost_per_unit_cents: 500, received_on: Date.current)
+
+      described_class.new(template: template, user: user, location: kitchen, runs_count: 1,
+        shelf_life_days: 5, occurred_on: Date.current).call
+      run_cost = ((4 * 450) + (2 * 150)).to_d / 5 # 420 per kg
+      expected = ((10 * 500) + (5 * run_cost)) / 15  # 10 kg at 5.00 + 5 kg at 4.20
+      expect(marinated.reload.average_cost_cents).to eq(Inventory::UnitCost.round(expected))
+
+      Inventory::ReverseManufacturingRunService.new(run: ManufacturingRun.last, user: user).call
+      expect(marinated.reload.average_cost_cents).to eq(500)
+    end
+
     it "deducts inputs and adds output at the production location for multiple runs" do
       described_class.new(
         template: template,

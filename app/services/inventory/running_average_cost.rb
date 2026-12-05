@@ -11,11 +11,16 @@ module Inventory
   # It is kept in ingredients.average_cost_cents, one figure per ingredient
   # across every branch, like the typed cost it will replace.
   #
-  # Step 2 (this file): the formula, and the starting point (#seed). The
-  # average starts from the stock on hand: the value of the batches still
-  # holding stock ÷ their quantity, after the batch price check (step 1) has
-  # cleaned their prices. Nothing reads the average yet; step 3 moves it on
-  # each receipt, step 6 makes it the cost.
+  # The average starts from the stock on hand (#seed): the value of the
+  # batches still holding stock ÷ their quantity, after the batch price check
+  # has cleaned their prices. From then on .record! moves it, called before
+  # the batches change, from:
+  #   - a vendor invoice line received (+) or reversed by an edit (−)
+  #   - landed cost finalized (a value change on what is still in stock)
+  #   - a manufacturing run's output (+) or its reversal (−)
+  # Nothing else moves it. Transfers, stock counts, resyncs, credit-note
+  # returns, customer returns and consumption move stock at the average.
+  # Nothing reads the average until the switch-over (step 6).
   class RunningAverageCost
     # Where a seeded average came from:
     #   stock         the batches with stock
@@ -27,20 +32,54 @@ module Inventory
     end
 
     # The next average after +quantity+ comes in at +unit_cost+.
-    #
-    # On hand at or below zero counts as nothing on hand: what was there is
-    # gone (on hand may go negative — end-of-day manufacturing books usage
-    # before the receipt), so the new stock sets the price on its own. With no
-    # average yet, likewise.
     def self.next_average(average:, on_hand:, quantity:, unit_cost:)
+      after_change(average: average, on_hand: on_hand, quantity: quantity,
+                   value_cents: quantity.to_d * unit_cost.to_d)
+    end
+
+    # The average after +quantity+ worth +value_cents+ is added to +on_hand+
+    # (both negative for a reversal; quantity zero for a price correction).
+    #
+    # - On hand at or below zero counts as nothing on hand: what was there is
+    #   gone (on hand may go negative — end-of-day manufacturing books usage
+    #   before the receipt), so stock coming in sets the price on its own.
+    #   With no average yet, likewise.
+    # - When nothing would be left, or the value would go below zero, the
+    #   average stays: there is no stock left to carry a new figure.
+    def self.after_change(average:, on_hand:, quantity:, value_cents:)
       quantity = quantity.to_d
-      unit_cost = unit_cost.to_d
-      return UnitCost.round(average) unless quantity.positive?
-
+      value = value_cents.to_d
       on_hand = [on_hand.to_d, 0].max
-      return UnitCost.round(unit_cost) if average.nil? || on_hand.zero?
+      average = average&.to_d
 
-      UnitCost.round((on_hand * average.to_d + quantity * unit_cost) / (on_hand + quantity))
+      if quantity.positive? && (average.nil? || on_hand.zero?)
+        return UnitCost.round(value / quantity)
+      end
+      return UnitCost.round(average) if average.nil?
+
+      left = on_hand + quantity
+      return UnitCost.round(average) unless left.positive?
+
+      result = (on_hand * average + value) / left
+      UnitCost.round(result.negative? ? average : result)
+    end
+
+    # Moves +ingredient+'s average for stock coming in, a receipt reversed, or
+    # a receipt's price corrected. Call it BEFORE the batches change: on hand
+    # is read from them. Locks the ingredient row so two receipts at once
+    # cannot both start from the same average.
+    def self.record!(ingredient:, quantity:, value_cents:)
+      return if quantity.to_d.zero? && value_cents.to_d.zero?
+
+      Ingredient.transaction do
+        locked = Ingredient.lock.find(ingredient.id)
+        on_hand = StockBatch.with_stock.where(ingredient_id: locked.id).sum(:quantity_remaining)
+        average = after_change(average: locked.average_cost_cents, on_hand: on_hand,
+                               quantity: quantity, value_cents: value_cents)
+        next if average == (locked.average_cost_cents && UnitCost.round(locked.average_cost_cents))
+
+        locked.update_columns(average_cost_cents: average, average_cost_at: Time.current)
+      end
     end
 
     # Starting averages for +ingredients+ (default: every ingredient of the

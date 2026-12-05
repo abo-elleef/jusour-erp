@@ -42,6 +42,18 @@ RSpec.describe "Landed cost", type: :model do
       expect(shipment.reload).to be_finalized
     end
 
+    it "moves the running average by the landed cost on what is still in stock" do
+      a = batch_for(product_a, qty: 10, cost_cents: 10_000)
+      product_a.update_columns(average_cost_cents: 10_000)
+      a.update!(quantity_remaining: 4) # 6 already used
+      add_cost(20_000) # all on A: +2,000 per unit
+
+      described_class.new(shipment).finalize!
+
+      # Only the 4 left carry the extra 2,000 each: (4 × 10,000 + 8,000) / 4
+      expect(product_a.reload.average_cost_cents).to eq(12_000)
+    end
+
     it "is re-runnable from the provisional baseline when more costs arrive" do
       a = batch_for(product_a, qty: 10, cost_cents: 10_000)
       b = batch_for(product_b, qty: 10, cost_cents: 30_000)

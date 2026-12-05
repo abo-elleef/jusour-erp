@@ -29,6 +29,13 @@ module Inventory
       rows = build_rows
       ActiveRecord::Base.transaction do
         rows.each do |row|
+          # The running average takes the new price only on what is still in
+          # stock: landed cost on goods already used is not spread over the rest.
+          Inventory::RunningAverageCost.record!(
+            ingredient: row.ingredient, quantity: 0,
+            value_cents: row.batch.quantity_remaining.to_d *
+              (row.final_unit_cents.to_d - row.batch.cost_per_unit_cents.to_d)
+          )
           row.batch.update!(
             provisional_cost_per_unit_cents: row.provisional_cost_cents,
             cost_per_unit_cents: row.final_unit_cents
