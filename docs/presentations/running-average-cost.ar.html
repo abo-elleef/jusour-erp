@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>المتوسط المرجح للتكلفة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a product explainer for owners and clients, in Arabic, right to left
+   IDEA an engineering datasheet for one mechanism: the cost of an ingredient
+   PICTURE a live stepper: receipts and usage over time, the average line moving (or not) with each event
+   COLOUR cobalt title strip, white, black, pale cobalt zones; amber for "out of stock", green for "built"
+   TYPE Cairo 700 display + IBM Plex Sans Arabic text
+   LAYOUT strip with title and verdict; full-width chart with the event card beside it; then ruled sections */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d14,#eef1fb);--mute:light-dark(#4a5068,#a3abc6);--line:light-dark(#d9def0,#232a44);--zone:light-dark(#eef2ff,#121831);--cob:#1240e0;--cobl:light-dark(#1240e0,#7d9bff);--bar:light-dark(#c9d5ff,#26346b);--amb:light-dark(#b45309,#fbbf24);--ambz:light-dark(#fff4e0,#2a1f0c);--grn:light-dark(#0f7a43,#4ade80);--grnz:light-dark(#e6f6ec,#0d2418)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.75 "IBM Plex Sans Arabic",Tahoma,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Cairo,"IBM Plex Sans Arabic",sans-serif;line-height:1.3;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5vw,50px);font-weight:700}
+h2{font-size:clamp(26px,3.4vw,36px);font-weight:700;margin-bottom:10px}
+h3{font-size:20px;font-weight:700;margin-bottom:6px}
+p{margin:0 0 12px;max-width:68ch}
+.n{direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(32px,4.5vw,64px);padding-inline:max(5vw,16px)}
+.band+.band{border-top:1px solid var(--line)}
+.zone{background:var(--zone)}
+.strip{background:var(--cob);color:#fff;padding-block:clamp(28px,4vw,52px) 28px}
+.strip .wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px 48px;align-items:end}
+.strip p{color:#dfe6ff;font-size:18px;margin:0}
+.strip .tag{font:600 15px Cairo;color:#b9c8ff;margin-bottom:10px}
+.nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding-inline:max(5vw,16px)}
+.nav .wrap{display:flex;gap:4px;overflow-x:auto;align-items:center}
+.nav a{flex:none;color:var(--mute);text-decoration:none;font:500 15px "IBM Plex Sans Arabic";padding:13px 10px;border-bottom:2px solid transparent}
+.nav a:hover,.nav a.on{color:var(--ink);border-color:var(--cobl)}
+.nav button{margin-inline-start:auto;flex:none}
+button{font:600 15px "IBM Plex Sans Arabic";border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px;padding:0 16px;cursor:pointer}
+button:hover{border-color:var(--cobl)}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--cobl);outline-offset:2px}
+button.pri{background:var(--cob);border-color:var(--cob);color:#fff}
+button:disabled{opacity:.4;cursor:default}
+.hero{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:28px;align-items:stretch}
+.fig{position:relative;min-height:380px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;direction:ltr}
+svg text{font:500 13px "IBM Plex Sans Arabic";fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.card{border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:10px;background:var(--bg)}
+.kind{display:inline-flex;align-self:flex-start;font:600 14px "IBM Plex Sans Arabic";padding:2px 12px;border-radius:999px;background:var(--zone);color:var(--cobl)}
+.kind.out{background:var(--ambz);color:var(--amb)}
+.big{font:700 clamp(36px,5vw,48px)/1.1 Cairo;white-space:nowrap}
+.big small{font:500 15px "IBM Plex Sans Arabic";color:var(--mute)}
+.delta{font:600 15px "IBM Plex Sans Arabic";white-space:nowrap}
+.sum{font:500 15px/1.6 "IBM Plex Sans Arabic";background:var(--zone);border-radius:10px;padding:10px 12px;overflow-wrap:anywhere}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
+.dots{display:flex;gap:6px;flex-wrap:wrap}
+.dots i{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--cobl)}
+.note{font-size:14px;color:var(--mute);margin-top:12px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.formula{font:700 clamp(18px,2.3vw,24px)/1.6 Cairo;background:var(--zone);border-inline-start:4px solid var(--cobl);padding:16px 20px;border-start-end-radius:12px;border-end-end-radius:12px;margin:14px 0 18px}
+.calc{border:1px solid var(--line);border-radius:14px;padding:20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.calc label{font:500 14px "IBM Plex Sans Arabic";color:var(--mute);display:flex;flex-direction:column;gap:6px}
+.calc input{font:500 16px "IBM Plex Sans Arabic";padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%;direction:ltr;text-align:end}
+.calc .res{grid-column:1/-1;border-top:1px solid var(--line);padding-top:14px}
+ul.ticks{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+ul.ticks li{padding-block:12px;padding-inline:44px 14px;border-radius:12px;position:relative;background:var(--zone)}
+ul.ticks li::before{content:"";position:absolute;inset-inline-start:14px;top:17px;width:18px;height:18px;border-radius:50%;background:var(--cobl)}
+ul.ticks.no li{background:transparent;border:1px solid var(--line)}
+ul.ticks.no li::before{background:transparent;border:2px solid var(--mute)}
+ul.ticks b{display:block}
+ul.ticks span{color:var(--mute);font-size:15px}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin-top:18px}
+.rule{border:1px solid var(--line);border-radius:14px;padding:18px;background:var(--bg)}
+.rule .ex{font:500 14px "IBM Plex Sans Arabic";color:var(--mute);margin-top:8px;border-top:1px dashed var(--line);padding-top:8px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:start;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 14px "IBM Plex Sans Arabic";color:var(--mute)}
+td:first-child{font-weight:600}
+.flow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:18px}
+.flow div{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg);font-weight:600}
+.flow div span{display:block;font:400 13px "IBM Plex Sans Arabic";color:var(--mute)}
+.flow .arr{border:0;background:none;padding:0;color:var(--cobl);font-size:22px}
+.flow .hub{background:var(--cob);color:#fff;border-color:var(--cob)}
+.flow .hub span{color:#dfe6ff}
+.outs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px;margin-top:10px}
+.safe{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px;margin-top:18px}
+.safe .rule.have{background:var(--grnz);border-color:transparent}
+.safe .rule.gap{background:var(--ambz);border-color:transparent}
+.pill{font:600 14px "IBM Plex Sans Arabic";white-space:nowrap}
+.have .pill{color:var(--grn)}
+.gap .pill{color:var(--amb)}
+ol.steps{list-style:none;padding:0;margin:18px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));border-top:4px solid var(--cobl)}
+ol.steps li{padding-block-start:16px;padding-inline-end:16px;position:relative}
+ol.steps li::before{content:"";position:absolute;top:-10px;inset-inline-start:0;width:16px;height:16px;border-radius:50%;background:var(--cobl);border:3px solid var(--bg)}
+ol.steps b{font:700 18px Cairo;display:block;margin-bottom:4px}
+ol.steps span{font-size:15px;color:var(--mute)}
+.callout{border-radius:14px;padding:18px 20px;background:var(--ambz);margin-top:18px}
+.callout b{color:var(--amb)}
+body.present .band{min-height:100vh;display:flex;flex-direction:column;justify-content:center}
+body.present .nav{display:none}
+@media(max-width:900px){.hero,.strip .wrap,.two{grid-template-columns:minmax(0,1fr)}.fig{min-height:320px}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:8px 6px}.calc{grid-template-columns:minmax(0,1fr)}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:end}.stack td::before{content:attr(data-l);font-weight:500;color:var(--mute);text-align:start}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<header class="band strip" id="top">
+  <div class="wrap">
+    <div>
+      <div class="tag">جسور · تكلفة المخزون</div>
+      <h1>تكلفة المكونات تتبع الآن ما دفعته فعلاً</h1>
+    </div>
+    <p>لكل مكوّن متوسط مرجح متحرك لمشترياته. يتغير فقط عند دخول مخزون، ويثبت أثناء الاستهلاك، وعند تفعيله للشركة يصبح هو التكلفة التي تقرأها الوصفات ونسبة تكلفة الطعام وتقييم المخزون وتكلفة البضاعة المباعة.</p>
+  </div>
+</header>
+
+<nav class="nav"><div class="wrap scroll" id="nav">
+  <a href="#demo">مثال حي</a><a href="#formula">المعادلة</a><a href="#triggers">ما الذي يحرّكه</a><a href="#stockout">نفاد المخزون</a><a href="#switch">التفعيل</a><a href="#flow">أين تذهب التكلفة</a><a href="#safety">شبكات الأمان</a><a href="#built">كيف بنيناه</a>
+  <button id="present" type="button">عرض تقديمي</button>
+</div></nav>
+
+<section class="band" id="demo">
+  <div class="wrap">
+    <div class="hero">
+      <div class="fig" aria-label="متوسط التكلفة والكمية المتاحة بعد كل حدث"><svg id="chart" role="img"></svg></div>
+      <div class="card" aria-live="polite">
+        <span class="kind" id="ekind">البداية</span>
+        <h3 id="etitle">طماطم، قبل أي حركة</h3>
+        <div class="big" id="eavg">—</div>
+        <div class="delta" id="edelta"></div>
+        <p id="enote" style="margin:0"></p>
+        <div class="sum" id="esum"></div>
+        <div class="dots" id="dots"></div>
+        <div class="ctl">
+          <button id="next" class="pri" type="button">الحدث التالي</button>
+          <button id="prev" type="button">رجوع</button>
+          <button id="reset" type="button">من البداية</button>
+        </div>
+      </div>
+    </div>
+    <p class="note">مكوّن وأرقام توضيحية، محسوبة بنفس القواعد التي يعمل بها النظام. الخط الأزرق: متوسط التكلفة للكيلو. الأعمدة الفاتحة: الكمية المتاحة بالكيلو. استخدم الأزرار أو أسهم لوحة المفاتيح.</p>
+  </div>
+</section>
+
+<section class="band zone" id="formula">
+  <div class="wrap two">
+    <div>
+      <h2>معادلة واحدة تُطبَّق مع كل استلام</h2>
+      <div class="formula">المتوسط الجديد = (المتاح × المتوسط + المستلم × السعر) ÷ (المتاح + المستلم)</div>
+      <p>المخزون الموجود على الرف والمخزون المستلم للتو يُوزنان بالكمية. شحنة كبيرة تحرّك المتوسط كثيراً، وإضافة صغيرة بالكاد تحرّكه.</p>
+      <p>متوسط واحد لكل مكوّن على مستوى كل الفروع، محفوظ بأربعة أرقام عشرية حتى تبقى الأصناف الرخيصة المسعّرة بالجرام دقيقة. ولا يمكن لاستلامين في نفس اللحظة أن يبدآ من نفس المتوسط: المكوّن يُقفل أثناء تحديث متوسطه.</p>
+    </div>
+    <form class="calc" id="calc" autocomplete="off">
+      <label for="c-oh">المتاح الآن (كجم)<input id="c-oh" inputmode="decimal" value="4"></label>
+      <label for="c-avg">المتوسط الحالي للكيلو<input id="c-avg" inputmode="decimal" value="100"></label>
+      <label for="c-q">الكمية المستلمة (كجم)<input id="c-q" inputmode="decimal" value="20"></label>
+      <label for="c-p">سعر الكيلو في الفاتورة<input id="c-p" inputmode="decimal" value="130"></label>
+      <div class="res"><div class="big" id="c-out">125.00</div><div class="sum" id="c-sum" style="margin-top:10px"></div></div>
+    </form>
+  </div>
+</section>
+
+<section class="band" id="triggers">
+  <div class="wrap">
+    <h2>دخول المخزون فقط هو ما يحرّك المتوسط</h2>
+    <p>المتوسط يجيب عن سؤال واحد: كم كلّفنا المخزون الموجود على الرف؟ لذلك يتغير عند وصول مخزون له سعر أو عند تصحيح سعر، ولا يتغير في أي وقت آخر.</p>
+    <div class="two" style="margin-top:18px">
+      <div>
+        <h3>يعيد حساب المتوسط</h3>
+        <ul class="ticks">
+          <li><b>استلام فاتورة مورد</b><span>كل سطر مكوّن يُوزن بسعر الوحدة فيه.</span></li>
+          <li><b>تعديل فاتورة مورد</b><span>السطر القديم يُسحب، والسطر المصحّح يُوزن مكانه.</span></li>
+          <li><b>اعتماد تكاليف الشحن والاستيراد</b><span>الشحن والجمارك والرسوم تُضاف فقط على ما بقي في المخزون؛ البضاعة المستهلكة لا تحمّل نصيبها على الباقي.</span></li>
+          <li><b>تشغيلة تصنيع</b><span>الناتج (صوص، عجينة) يدخل بتكلفة ما دخل فيه؛ وإلغاء التشغيلة يسحبه.</span></li>
+        </ul>
+      </div>
+      <div>
+        <h3>يستخدم المتوسط ولا يغيّره</h3>
+        <ul class="ticks no">
+          <li><b>المبيعات والاستهلاك في المطبخ</b><span>الباقي اشتُري بنفس المتوسط.</span></li>
+          <li><b>التحويلات بين الفروع</b><span>المخزون ينتقل، وتكلفته تنتقل معه.</span></li>
+          <li><b>الجرد والتسويات</b><span>الجرد يصحّح الكمية، لا السعر المدفوع.</span></li>
+          <li><b>المرتجعات للمورد ومن العملاء</b><span>تُقيَّم بالمتوسط الذي كانت محمّلة به.</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band zone" id="stockout">
+  <div class="wrap">
+    <h2>عند نفاد المخزون يبقى آخر متوسط</h2>
+    <p>المكوّن النافد ليس مجانياً. يحتفظ النظام بآخر متوسط معروف حتى الشحنة التالية، ثم يترك تلك الشحنة تحدد السعر وحدها، لأنه لا يوجد شيء على الرف لوزنها معه.</p>
+    <div class="rules">
+      <div class="rule"><h3>الرف الفارغ يحتفظ بسعره</h3><p>يبقى المتوسط على آخر قيمة ما دام المتاح صفراً، فلا تهبط تكلفة الوصفات ونسبة تكلفة الطعام إلى صفر.</p><div class="ex">نفد عند <span class="n">125</span> ← يبقى <span class="n">125</span> حتى الفاتورة التالية.</div></div>
+      <div class="rule"><h3>الاستلام التالي يبدأ من جديد</h3><p>مع عدم وجود متاح، يصبح سعر الفاتورة الجديدة هو المتوسط وحده.</p><div class="ex"><span class="n">0</span> كجم عند <span class="n">125</span>، استلام <span class="n">10</span> كجم بسعر <span class="n">90</span> ← <span class="n">90</span>.</div></div>
+      <div class="rule"><h3>المخزون السالب يُعامل كفارغ</h3><p>استهلاك مسجّل قبل الاستلام (إنتاج آخر اليوم) قد ينزل بالمتاح تحت الصفر. هذا يُعامل كرف فارغ، لا كدَين يشوّه المتوسط.</p><div class="ex"><span class="n">−3</span> كجم، استلام <span class="n">10</span> كجم بسعر <span class="n">90</span> ← <span class="n">90</span>.</div></div>
+      <div class="rule"><h3>الوحدات المجانية تخفّض التكلفة</h3><p>عرض «<span class="n">10 + 1</span>» يحسب الوحدة المجانية بصفر: كل وحدة كلّفت أقل فعلاً. والوحدات المجانية وحدها على رف فارغ تُبقي المتوسط القديم.</p><div class="ex"><span class="n">10</span> كجم متاحة بسعر <span class="n">90</span>، استلام <span class="n">10 + 1</span> مجاناً بسعر <span class="n">110</span> ← <span class="n">95.24</span>.</div></div>
+      <div class="rule"><h3>إلغاء استلام يفرّغ المخزون</h3><p>إذا كان سحب الاستلام سيترك صفراً أو قيمة سالبة، يبقى المتوسط كما هو.</p><div class="ex">تعديل يحذف الشحنة الوحيدة ← المتوسط لا يتغير.</div></div>
+      <div class="rule"><h3>لا يوجد متوسط بعد</h3><p>مخزون دخل بالجرد أو بالتحويل يبدأ المتوسط بقيمته؛ ومع عدم وجود مخزون إطلاقاً، أول فاتورة تحدده.</p><div class="ex">صنف جديد، أول فاتورة بسعر <span class="n">40</span> ← <span class="n">40</span>.</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="switch">
+  <div class="wrap">
+    <h2>تفعيل على مستوى الشركة، بمعاينة قبل الضغط</h2>
+    <p>المتوسط يُتتبَّع لكل مكوّن من اليوم الأول بصمت. التفعيل يحدد هل يصبح أيضاً التكلفة التي يقرأها باقي النظام. صفحة المخزون ← «التكلفة من المتوسط» تعرض بالضبط ما سيتغير قبل أن يضغط أحد الزر.</p>
+    <div class="scroll" style="margin-top:18px">
+      <table class="stack">
+        <thead><tr><th>&nbsp;</th><th>غير مفعّل (الافتراضي)</th><th>مفعّل</th></tr></thead>
+        <tbody>
+          <tr><td>المتوسط</td><td data-l="غير مفعّل">يُتتبَّع مع كل استلام</td><td data-l="مفعّل">يُتتبَّع مع كل استلام</td></tr>
+          <tr><td>تكلفة المكوّن</td><td data-l="غير مفعّل">تُكتب يدوياً</td><td data-l="مفعّل">تُنسخ من المتوسط مع كل استلام</td></tr>
+          <tr><td>حقل التكلفة</td><td data-l="غير مفعّل">قابل للتعديل</td><td data-l="مفعّل">يُقفل بعد أول استلام بسعر؛ قابل للتعديل قبل ذلك</td></tr>
+          <tr><td>الأصناف المصنّعة</td><td data-l="غير مفعّل">مزامنة ليلية من الدفعات (<span class="n">04:30 UTC</span>)</td><td data-l="مفعّل">المزامنة الليلية تتوقف؛ التشغيلات تحرّك المتوسط بنفسها</td></tr>
+          <tr><td>من يملك التفعيل</td><td data-l="غير مفعّل" colspan="2">المستخدمون أصحاب صلاحية إعدادات المخزون. وأي مستخدم له وصول للمخزون يرى المعاينة.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="two" style="margin-top:22px">
+      <div>
+        <h3>ما تعرضه المعاينة</h3>
+        <ul class="ticks">
+          <li><b>المكونات التي ستتغير</b><span>التكلفة المكتوبة، المتوسط، نسبة التغيّر، الكمية المتاحة وتغيّر قيمة المخزون، مع فلاتر للتغيّرات فوق <span class="n">50%</span> وللمكونات المستخدمة في وصفات.</span></li>
+          <li><b>تغيّر قيمة المخزون</b><span>المتاح × (المتوسط − المكتوب)، مجموعاً: كيف تتحرك الميزانية.</span></li>
+          <li><b>تكلفة الطعام قبل وبعد</b><span>آخر <span class="n">30</span> يوم عمل بالأسعار الجديدة، إجمالاً ولكل صنف في المنيو، الأكبر أثراً مالياً أولاً.</span></li>
+        </ul>
+      </div>
+      <div>
+        <h3>لماذا يمكن إيقافه</h3>
+        <p>الإيقاف هو زر التراجع. يوقف نسخ المتوسط إلى التكلفة ويفتح الحقل للتعديل. كل مكوّن يحتفظ بالتكلفة التي كانت له لحظتها، والمتوسط يستمر في التتبع في الخلفية، فإعادة التفعيل لاحقاً لا تُفقد شيئاً.</p>
+        <p>التفعيل يكتب كل تكلفة متغيرة عبر النموذج المُراقَب، فيظهر في سجل كل مكوّن من فعّل والتكلفة قبل وبعد. تحديثات الاستلام اللاحقة لا تُسجَّل واحدة واحدة: دفعات المخزون هي نفسها ذلك السجل.</p>
+        <div class="callout"><b>توصية:</b> تعامل مع التفعيل كقرار يُتخذ مرة واحدة لكل شركة. الإيقاف ثم إعادة التفعيل آمن للأرقام، لكنه يغيّر تكلفة الوصفات ونسبة تكلفة الطعام في كل مرة، وهذا يربك تقارير تلك الفترة.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band zone" id="flow">
+  <div class="wrap">
+    <h2>رقم واحد يُقرأ في كل مكان</h2>
+    <p>عند التفعيل، المتوسط هو تكلفة المكوّن، ففاتورة واحدة تحدّث كل رقم يعتمد عليها، دون أن يعيد أحد كتابة أي شيء.</p>
+    <div class="flow" aria-label="من الاستلام إلى التقارير">
+      <div>فاتورة مورد<span>أو تكاليف شحن، أو تشغيلة تصنيع</span></div><div class="arr">←</div>
+      <div class="hub">المتوسط المرجح<span>لكل مكوّن</span></div><div class="arr">←</div>
+      <div>تكلفة المكوّن<span>مقفلة، تتبع المتوسط</span></div>
+    </div>
+    <div class="outs">
+      <div class="rule"><h3>الوصفات</h3><p style="margin:0">تكلفة وصفة الصنف والإضافات.</p></div>
+      <div class="rule"><h3>نسبة تكلفة الطعام</h3><p style="margin:0">مراجعة تكلفة الطعام، هندسة المنيو، لوحة التحكم.</p></div>
+      <div class="rule"><h3>تقييم المخزون</h3><p style="margin:0">قيمة المخزون لكل فرع وتصنيف.</p></div>
+      <div class="rule"><h3>تكلفة البضاعة المباعة</h3><p style="margin:0">التكلفة اليومية في دفتر الأستاذ وقائمة الدخل.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="safety">
+  <div class="wrap">
+    <h2>شبكات الأمان: أربع موجودة، وفحص ليلي واحد لم يُبنَ بعد</h2>
+    <p>المتوسط يُحدَّث داخل نفس المعاملة مع الاستلام، فلا يمكن أن يُكتب نصفه. ما ليس موجوداً بعد هو مهمة ليلية تراجع المتوسطات بشكل مستقل مقابل دفعات المخزون وتنبّه لأي انحراف.</p>
+    <div class="safe">
+      <div class="rule have"><span class="pill">موجود</span><h3>فحص أسعار الدفعات</h3><p style="margin:0">يجد دفعات المخزون التي يختلف سعرها عن فاتورتها قبل أن تدخل في المتوسط، مع إصلاح بضغطة واحدة.</p></div>
+      <div class="rule have"><span class="pill">موجود</span><h3>قفل لكل مكوّن</h3><p style="margin:0">فاتورتان تُحفظان في نفس اللحظة تُوزنان واحدة بعد الأخرى، ولا تبدآن أبداً من نفس المتوسط.</p></div>
+      <div class="rule have"><span class="pill">موجود</span><h3>معاينة قبل التفعيل</h3><p style="margin:0">كل تغيّر في التكلفة وأثره على تكلفة الطعام ظاهر قبل كتابة أي شيء.</p></div>
+      <div class="rule have"><span class="pill">موجود</span><h3>سجل عند التفعيل، وتراجع بالإيقاف</h3><p style="margin:0">كل تكلفة يكتبها التفعيل مسجّلة؛ والإيقاف يثبّت التكاليف دون فقدان المتوسط.</p></div>
+      <div class="rule gap"><span class="pill">لم يُبنَ</span><h3>فحص ليلي للاتساق</h3><p style="margin:0">مقترح: كل ليلة، مقارنة كل متوسط بقيمة الدفعات التي ما زال بها مخزون، وعرض المكونات التي تختلف بأكثر من نسبة محددة، وتنبيه مديري المخزون. للقراءة فقط: ينبّه ولا يصلح، والقرار لشخص.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band zone" id="built">
+  <div class="wrap">
+    <h2>بُني على ست خطوات، كل خطوة أُطلقت وحدها</h2>
+    <p>نُظّفت الأسعار أولاً، ثم خُزّن المتوسط واختُبر بصمت، وبعدها فقط سُمح له بأن يحل محل التكلفة المكتوبة.</p>
+    <ol class="steps">
+      <li><b>١ · فحص أسعار الدفعات</b><span>إيجاد وإصلاح دفعات المخزون المسعّرة بخلاف فاتورتها.</span></li>
+      <li><b>٢ · تخزين المتوسط</b><span>متوسط جديد لكل مكوّن، يبدأ من المخزون المتاح.</span></li>
+      <li><b>٣ · التحديث مع الاستلام</b><span>الفواتير والتعديلات وتكاليف الشحن وتشغيلات التصنيع تحرّكه.</span></li>
+      <li><b>٤ · قواعد نفاد المخزون</b><span>المخزون الفارغ أو السالب، الوحدات المجانية، الإلغاءات.</span></li>
+      <li><b>٥ · قفل التكلفة</b><span>حقل التكلفة يُقفل بعد أول استلام بسعر؛ واختصارات «استخدم سعر آخر فاتورة» أُزيلت.</span></li>
+      <li><b>٦ · المعاينة والتفعيل</b><span>صفحة معاينة وزر للشركة يفعّل كل ذلك، أو يوقفه.</span></li>
+    </ol>
+  </div>
+</section>
+
+<script>
+{
+const ev=[
+  {k:"البداية",t:"طماطم، قبل أي حركة",q:0,v:0,n:"لا مخزون ولا متوسط بعد."},
+  {k:"فاتورة",t:"فاتورة: 10 كجم بسعر 100",q:10,v:1000,n:"أول استلام. لا يوجد متاح للوزن معه، فسعر الفاتورة يحدد المتوسط."},
+  {k:"استهلاك",t:"المطبخ يستهلك 6 كجم",q:-6,use:1,n:"الاستهلاك لا يحرّك المتوسط أبداً: الـ 4 كجم الباقية اشتُريت بنفس السعر."},
+  {k:"فاتورة",t:"فاتورة: 20 كجم بسعر 130",q:20,v:2600,n:"4 كجم بسعر 100 تُوزن مع 20 كجم بسعر 130. الشحنة الأكبر تشدّ أكثر."},
+  {k:"نفاد المخزون",t:"نفد: استُهلكت 24 كجم",q:-24,use:1,out:1,n:"الرف فارغ، لكن المتوسط يبقى. المكوّن النافد ليس مجانياً."},
+  {k:"فاتورة",t:"فاتورة: 10 كجم بسعر 90",q:10,v:900,n:"لا يوجد متاح، فالسعر الجديد يقف وحده. الـ 125 القديمة لم يبقَ ما تُوزن به."},
+  {k:"فاتورة",t:"فاتورة: 10 كجم + 1 مجاناً بسعر 110",q:11,v:1100,n:"الكيلو المجاني يُحسب بصفر، فكل كيلو كلّف فعلاً أقل قليلاً من 110."},
+  {k:"تكاليف الشحن",t:"اعتماد 42 تكلفة شحن",q:0,v:42,n:"تغيّر في قيمة ما بقي في المخزون: نفس الـ 21 كجم، بقيمة أعلى بـ 42."}
+];
+const after=(a,oh,q,v)=>{oh=Math.max(oh,0);if(q>0&&(a==null||oh===0)){if(a!=null&&!(v>0))return a;return v/q}if(a==null)return a;const l=oh+q;if(!(l>0))return a;const r=(oh*a+v)/l;return r<0?a:r};
+const st=[];let a=null,oh=0;
+for(const e of ev){const prev={a,oh};if(e.use){oh+=e.q}else if(e.q||e.v){a=after(a,oh,e.q,e.v);oh+=e.q}st.push({a,oh,prev})}
+const f=x=>x==null?"—":x.toLocaleString("en",{minimumFractionDigits:2,maximumFractionDigits:2});
+const q=x=>x.toLocaleString("en",{maximumFractionDigits:3});
+const N=x=>`<span class="n">${x}</span>`;
+const $=id=>document.getElementById(id);
+let i=0;
+const s=$("chart");
+const draw=()=>{
+  const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
+  const L=W<520?14:48,R=W<520?14:24,T=34,B=36,bh=(H-T-B)*.32,top=H-B-bh;
+  const n=ev.length,step=(W-L-R)/n,cx=k=>L+step*(k+.5);
+  const as=st.map(x=>x.a).filter(x=>x!=null),lo=Math.min(...as)-15,hi=Math.max(...as)+10;
+  const y=v=>T+(top-24-T)*(1-(v-lo)/(hi-lo));
+  const om=Math.max(...st.map(x=>x.oh));
+  let h="";
+  for(const g of [lo+5,(lo+hi)/2,hi-5].map(Math.round)){if(W>=520)h+=`<text x="${L-8}" y="${y(g)+4}" text-anchor="end">${g}</text>`;h+=`<line x1="${L}" x2="${W-R}" y1="${y(g)}" y2="${y(g)}" stroke="var(--line)"/>`}
+  st.forEach((x,k)=>{const bw=Math.min(step*.55,44),hh=bh*Math.max(x.oh,0)/om,on=k<=i;
+    h+=`<rect x="${cx(k)-bw/2}" y="${H-B-hh}" width="${bw}" height="${Math.max(hh,0)}" rx="4" fill="${ev[k].out&&on?'var(--amb)':'var(--bar)'}" opacity="${on?1:.35}"/>`;
+    if(on&&(W>=520||k===i))h+=`<text x="${cx(k)}" y="${H-B-hh-6}" text-anchor="middle">${q(x.oh)} كجم</text>`;
+    h+=`<text x="${cx(k)}" y="${H-12}" text-anchor="middle" style="fill:${k===i?'var(--ink)':'var(--mute)'}">${k===0?'البداية':k}</text>`});
+  let d="",started=false;
+  for(let k=0;k<=i;k++){const v=st[k].a;if(v==null)continue;const X0=cx(k)-step/2,X1=cx(k)+step/2;d+=(started?`L${X0},${y(v)}`:`M${X0},${y(v)}`)+`L${X1},${y(v)}`;started=true}
+  h+=`<path d="${d}" fill="none" stroke="var(--cobl)" stroke-width="3.5" stroke-linejoin="round"/>`;
+  for(let k=0;k<=i;k++){const v=st[k].a;if(v==null)continue;const cur=k===i;
+    h+=`<circle cx="${cx(k)}" cy="${y(v)}" r="${cur?7:4}" fill="${cur?'var(--cobl)':'var(--bg)'}" stroke="var(--cobl)" stroke-width="2.5"/>`;
+    if(cur||(W>=720&&(k===0||st[k-1].a!==v)))h+=`<text x="${cx(k)}" y="${y(v)-14}" text-anchor="middle" style="fill:var(--ink);font-weight:600">${f(v)}</text>`}
+  if(W>=520)h+=`<text x="${L}" y="20" style="font-weight:600">متوسط التكلفة للكيلو</text><text x="${W-R}" y="20" text-anchor="end">الكمية المتاحة (كجم)</text>`;
+  s.innerHTML=h};
+const ro=new ResizeObserver(draw);ro.observe(s);
+const show=()=>{
+  const e=ev[i],x=st[i];
+  $("ekind").textContent=e.k;$("ekind").className="kind"+(e.out?" out":"");
+  $("etitle").textContent=e.t;
+  $("eavg").innerHTML=`${N(f(x.a))} <small>للكيلو · المتاح ${N(q(x.oh))} كجم</small>`;
+  const pa=x.prev.a;let dl="";
+  if(i>0){dl=pa==null||x.a==null?"تحدّد المتوسط":(x.a===pa?"المتوسط لم يتغير":(x.a>pa?"▲ ارتفع ":"▼ انخفض ")+f(Math.abs(x.a-pa)))}
+  $("edelta").textContent=dl;$("edelta").style.color=x.a===pa?"var(--mute)":"var(--cobl)";
+  $("enote").textContent=e.n;
+  let sm="";const po=Math.max(x.prev.oh,0);
+  if(e.use)sm=`${N(`${q(x.prev.oh)} − ${q(-e.q)} = ${q(x.oh)}`)} كجم. المتوسط يبقى ${N(f(x.a))}.`;
+  else if(i===0)sm="اضغط «الحدث التالي» لاستلام أول شحنة.";
+  else if(pa==null||po===0)sm=N(`${f(e.v)} ÷ ${q(e.q)} = ${f(x.a)}`);
+  else sm=N(`(${q(po)} × ${f(pa)} + ${f(e.v)}) ÷ ${q(po+e.q)} = ${f(x.a)}`);
+  $("esum").innerHTML=sm;
+  $("dots").innerHTML=ev.map((_,k)=>`<i class="${k<=i?'on':''}"></i>`).join("");
+  $("prev").disabled=i===0;$("next").disabled=i===ev.length-1;
+  draw()};
+const go=k=>{i=Math.max(0,Math.min(ev.length-1,k));show()};
+$("next").onclick=()=>go(i+1);$("prev").onclick=()=>go(i-1);$("reset").onclick=()=>go(0);
+show();
+
+const num=id=>{const v=parseFloat(String($(id).value).replace(/[٠-٩]/g,c=>"٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace("٫",".").replace(",","."));return isFinite(v)?v:0};
+const calc=()=>{const o=num("c-oh"),av=num("c-avg"),r=num("c-q"),p=num("c-p");
+  const res=after(o>0||av?av:null,o,r,r*p);
+  $("c-out").innerHTML=`${N(f(res))} <small>المتوسط الجديد</small>`;
+  const oo=Math.max(o,0);
+  $("c-sum").innerHTML=r>0&&oo===0?`لا يوجد متاح: سعر الفاتورة ${N(f(p))} يحدد المتوسط.`:N(`(${q(oo)} × ${f(av)} + ${q(r)} × ${f(p)}) ÷ ${q(oo+r)} = ${f(res)}`)};
+$("calc").addEventListener("input",calc);$("calc").addEventListener("submit",e=>e.preventDefault());calc();
+
+const secs=[...document.querySelectorAll("section.band, header.band")];
+const cur=()=>{let k=0;secs.forEach((el,j)=>{if(el.getBoundingClientRect().top<window.innerHeight*.4)k=j});return k};
+document.addEventListener("keydown",e=>{if(e.target.closest("input"))return;
+  const d=$("demo").getBoundingClientRect();const inDemo=d.top<window.innerHeight*.5&&d.bottom>window.innerHeight*.3;
+  if(inDemo&&(e.key==="ArrowRight"||e.key==="ArrowLeft")){go(i+(e.key==="ArrowLeft"?1:-1));e.preventDefault();return}
+  const pres=document.body.classList.contains("present");
+  if(e.key==="PageDown"||e.key==="ArrowDown"&&pres){secs[Math.min(secs.length-1,cur()+1)].scrollIntoView();e.preventDefault()}
+  if(e.key==="PageUp"||e.key==="ArrowUp"&&pres){secs[Math.max(0,cur()-1)].scrollIntoView();e.preventDefault()}
+  if(e.key==="Escape")document.body.classList.remove("present")});
+$("present").onclick=async()=>{document.body.classList.add("present");try{await document.documentElement.requestFullscreen()}catch(_){}secs[0].scrollIntoView()};
+document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement)document.body.classList.remove("present")});
+const links=[...document.querySelectorAll("#nav a")];
+const io=new IntersectionObserver(es=>{for(const x of es)if(x.isIntersecting)links.forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+x.target.id))},{rootMargin:"-40% 0px -55% 0px"});
+secs.forEach(el=>io.observe(el));
+}
+</script>
+</body>
+</html>
