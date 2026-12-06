@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_08_100000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_09_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pgcrypto"
   enable_extension "plpgsql"
@@ -418,6 +418,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_08_100000) do
     t.index ["company_id", "shipping_status"], name: "index_customer_invoices_on_company_id_and_shipping_status"
     t.index ["company_id", "status"], name: "index_customer_invoices_on_company_id_and_status"
     t.index ["company_id"], name: "index_customer_invoices_on_company_id"
+    t.index ["customer_id", "invoice_date"], name: "index_customer_invoices_realized_on_customer_and_date", where: "((status)::text = ANY ((ARRAY['confirmed'::character varying, 'historical'::character varying])::text[]))"
     t.index ["customer_id"], name: "index_customer_invoices_on_customer_id"
     t.index ["location_id"], name: "index_customer_invoices_on_location_id"
     t.index ["sales_payment_method_id"], name: "index_customer_invoices_on_sales_payment_method_id"

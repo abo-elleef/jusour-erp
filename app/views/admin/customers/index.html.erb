@@ -171,6 +171,9 @@
                   </div>
                 </th>
               <% end %>
+              <% if @show_last_invoice %>
+                <th class="p-3 text-start"><%= sort_header_link(t("customers.table.last_invoice"), :last_invoice_date, **sort_opts) %></th>
+              <% end %>
               <% if @show_salesperson %>
                 <th class="p-3 text-start"><%= t("customers.salesperson.label") %></th>
               <% end %>
@@ -217,6 +220,15 @@
                   <td class="p-3 text-end text-gray-900 tabular-nums bg-amber-50/40"><%= c.period_orders_count %></td>
                   <td class="p-3 text-end font-semibold text-gray-900 tabular-nums whitespace-nowrap bg-amber-50/40">
                     <%= format_amount(c.period_spent_cents) %>
+                  </td>
+                <% end %>
+                <% if @show_last_invoice %>
+                  <td class="p-3 text-gray-700 whitespace-nowrap tabular-nums">
+                    <% if c.last_invoice_date %>
+                      <%= l(c.last_invoice_date, format: :long) %>
+                    <% else %>
+                      <span class="text-gray-400"><%= t("customers.shared.em_dash") %></span>
+                    <% end %>
                   </td>
                 <% end %>
                 <% if @show_salesperson %>

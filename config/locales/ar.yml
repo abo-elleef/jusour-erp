@@ -5976,6 +5976,7 @@ ar:
       period_orders: "الطلبات في الفترة"
       period_spend: "الإنفاق في الفترة"
       joined: "تاريخ الانضمام"
+      last_invoice: "آخر فاتورة"
       actions: "إجراءات"
     loyalty_points:
       zero: "%{count} نقطة"
