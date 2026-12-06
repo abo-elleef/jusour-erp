@@ -31,6 +31,15 @@
     <p class="text-xs text-gray-500 mt-1"><%= t("admin.delivery_areas.fields.fee_hint") %></p>
   </div>
 
+  <% if Current.company&.feature_enabled?(:storefront) && ShippingCompany.exists? %>
+    <div>
+      <%= f.label :shipping_company_id, t("admin.delivery_areas.fields.shipping_company"), class: label_class %>
+      <%= f.collection_select :shipping_company_id, ShippingCompany.active.ordered, :id, :name, { include_blank: true },
+            class: "#{input_class} appearance-none" %>
+      <p class="text-xs text-gray-500 mt-1"><%= t("admin.delivery_areas.fields.shipping_company_hint") %></p>
+    </div>
+  <% end %>
+
   <div>
     <%= f.label :position, t("admin.delivery_areas.fields.position"), class: label_class %>
     <%= f.text_field :position, inputmode: "numeric", autocomplete: "off",

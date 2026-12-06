@@ -46,7 +46,8 @@ module Admin
           :show_prices, :seo_description, :seo_description_ar, :logo, :banner,
           :primary_color, :accent_color, :font, :header_style,
           :announcement_enabled, :announcement_text, :announcement_text_ar, :announcement_url,
-          :facebook_url, :instagram_url, :tiktok_url, :youtube_url, :map_url
+          :facebook_url, :instagram_url, :tiktok_url, :youtube_url, :map_url,
+          :orders_enabled, :web_rep_user_id
         )
       end
     end

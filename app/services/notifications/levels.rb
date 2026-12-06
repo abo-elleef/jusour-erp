@@ -18,6 +18,8 @@ module Notifications
     DEFAULTS = {
       "customer_invoice_stage_entered" => "alert",
       "customer_invoice_payment_pending" => "alert",
+      "storefront_order_received" => "alert",
+      "storefront_order_proof_received" => "alert",
       "lead_follow_up_due" => "popup",
       "ticket_assigned" => "alert",
       "ticket_resolved" => "popup",

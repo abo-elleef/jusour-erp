@@ -71,6 +71,9 @@ class Storefront < ApplicationRecord
 
   has_many :sections, -> { order(:position, :created_at) }, class_name: "StorefrontSection", dependent: :destroy
   has_many :pages, class_name: "StorefrontPage", dependent: :destroy
+  has_many :order_requests, class_name: "StorefrontOrderRequest", dependent: :restrict_with_error
+  # Records and owns every order sent from the storefront (see StorefrontOrders).
+  belongs_to :web_rep_user, class_name: "User", optional: true
 
   has_one_attached :logo do |attachable|
     attachable.variant :header, resize_to_limit: [320, 320], preprocessed: true
@@ -98,6 +101,7 @@ class Storefront < ApplicationRecord
   validate :social_urls_point_at_their_network
   validate :announcement_url_is_safe
   validate :map_url_is_google_maps
+  validate :orders_need_a_web_rep
 
   def self.reserved_subdomains
     RESERVED_SUBDOMAINS + ENV.fetch("STOREFRONT_RESERVED_SUBDOMAINS", "").split(",").map { |s| s.strip.downcase }
@@ -200,6 +204,16 @@ class Storefront < ApplicationRecord
     return StorefrontSection.default_layout(self) unless sections.exists?
 
     sections.where(enabled: true).includes(image_attachment: :blob, logos_attachments: :blob).to_a
+  end
+
+  # Visitors may build a basket and send it. Needs prices on the site.
+  def taking_orders?
+    enabled? && orders_enabled? && show_prices?
+  end
+
+  # Branches a visitor may order from.
+  def order_locations
+    Location.active.branches.where(storefront_orders_enabled: true).ordered
   end
 
   # Published info pages with content, in their fixed order — for the footer
@@ -334,5 +348,11 @@ class Storefront < ApplicationRecord
       errors.add(name, :invalid_image_type) unless IMAGE_CONTENT_TYPES.include?(attachment.blob.content_type)
       errors.add(name, :image_too_large) if attachment.blob.byte_size > MAX_IMAGE_SIZE
     end
+  end
+
+  def orders_need_a_web_rep
+    return unless orders_enabled? && web_rep_user.nil?
+
+    errors.add(:web_rep_user, :blank)
   end
 end

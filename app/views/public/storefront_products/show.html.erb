@@ -54,6 +54,19 @@
         <div class="mt-5 text-sm leading-relaxed text-stone-700"><%= simple_format(description) %></div>
       <% end %>
 
+      <% if storefront_buyable?(@listing) %>
+        <div class="mt-6 flex items-center gap-3" data-basket-item>
+          <label for="basket-quantity" class="sr-only"><%= t("public.storefront.checkout.js.quantity") %></label>
+          <input id="basket-quantity" type="text" inputmode="numeric" value="1"
+                 class="w-20 rounded-full border border-stone-300 px-4 py-3 text-center text-sm tabular-nums focus:border-(--sf-primary) focus:ring-2 focus:ring-(--sf-primary)/20"
+                 data-storefront-basket-target="quantity" data-controller="arabic-numerals" data-action="input->arabic-numerals#normalize">
+          <button type="button" data-listing-id="<%= @listing.id %>" data-action="storefront-basket#add"
+                  class="inline-flex flex-1 items-center justify-center rounded-full bg-(--sf-primary) px-6 py-3 text-sm font-semibold text-(--sf-on-primary) disabled:opacity-70">
+            <span data-label><%= t("public.storefront.checkout.add") %></span>
+          </button>
+        </div>
+      <% end %>
+
       <div class="mt-6 flex flex-col gap-3 sm:flex-row">
         <% if @storefront.whatsapp_url %>
           <%= link_to "#{@storefront.whatsapp_url}?text=#{ERB::Util.url_encode(inquiry)}", target: "_blank", rel: "noopener",

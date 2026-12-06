@@ -1,0 +1,171 @@
+ar:
+  public:
+    storefront:
+      pages:
+        terms: "الشروط والأحكام"
+      checkout:
+        title: "سلة المشتريات"
+        basket: "السلة"
+        add: "أضف إلى السلة"
+        add_named: "أضف %{product} إلى السلة"
+        added: "تمت الإضافة ✓"
+        empty: "سلتك فاضية."
+        browse: "كمّل التسوق"
+        recent_orders: "طلباتك الأخيرة"
+        basket_heading: "السلة"
+        branch_heading: "الفرع والتوصيل"
+        pickup: "استلام من الفرع"
+        delivery: "توصيل"
+        area: "منطقة التوصيل"
+        choose_area: "اختار منطقتك"
+        address: "عنوان التوصيل"
+        contact_heading: "بياناتك"
+        name: "الاسم"
+        phone: "رقم الموبايل"
+        email: "البريد الإلكتروني (اختياري)"
+        note: "ملاحظات (اختياري)"
+        payment_heading: "الدفع"
+        payment:
+          cash: "كاش في الفرع"
+          cash_on_delivery: "الدفع عند الاستلام"
+        proof: "صورة إثبات الدفع"
+        proof_hint: "حوّل المبلغ الأول، وبعدين ارفع صورة التحويل (JPG أو PNG أو WebP، لحد 10 ميجا)."
+        accept_terms: "أوافق على سياسات المتجر:"
+        send: "ابعت الطلب"
+        review_note: "فريقنا هيراجع طلبك ويتواصل معاك لتأكيده."
+        subtotal: "الإجمالي الفرعي"
+        delivery_fee: "مصاريف التوصيل"
+        total: "الإجمالي"
+        js:
+          unavailable: "بعض المنتجات مبقتش متاحة واتشالت من سلتك."
+          less: "أقل"
+          more: "أكتر"
+          quantity: "الكمية"
+          remove: "إزالة"
+          failed: "مقدرناش نبعت طلبك. حاول تاني."
+        errors:
+          closed: "المتجر مش بياخد طلبات دلوقتي."
+          spam: "راجع طلبك لحظة وابعته تاني."
+          invalid_phone: "اكتب رقم موبايل مصري صحيح."
+          missing_name: "اكتب اسمك."
+          terms_not_accepted: "لازم توافق على سياسات المتجر."
+          blocked: "مش هنقدر ناخد طلبات من الرقم ده. تواصل مع المتجر."
+          too_many_pending: "عندك طلبات لسه مستنية المراجعة. هنتواصل معاك قريب."
+          too_many_today: "بعت طلبات كتير النهارده. تواصل مع المتجر."
+          too_many_requests: "طلبات كتير من نفس الاتصال. حاول بعدين."
+          missing_branch: "اختار الفرع."
+          bad_fulfillment: "اختار استلام أو توصيل."
+          missing_area: "اختار منطقة التوصيل."
+          missing_address: "اكتب عنوان التوصيل."
+          empty_cart: "سلتك فاضية."
+          bad_items: "بعض المنتجات اللي في سلتك مبقتش متاحة."
+          bad_payment: "اختار طريقة الدفع."
+          missing_proof: "ارفع صورة إثبات الدفع."
+          bad_proof: "صورة الدفع لازم تكون JPG أو PNG أو WebP لحد 10 ميجا."
+      order:
+        title: "طلبك"
+        sent_at: "اتبعت"
+        branch: "الفرع"
+        fulfillment: "استلام أو توصيل"
+        payment: "الدفع"
+        invoice_number: "فاتورة %{number}"
+        keep_link: "احتفظ برابط الصفحة دي عشان تتابع طلبك بعدين."
+        status:
+          pending_review: "استلمنا طلبك"
+          converted: "تم قبول طلبك"
+          rejected: "مقدرناش نقبل الطلب"
+        status_hint:
+          pending_review: "فريقنا هيراجعه ويتواصل معاك للتأكيد."
+          converted: "طلبك اتقبل وبيتجهز."
+          rejected: "للأسف مقدرناش نقبل الطلب ده."
+        reject_reasons:
+          out_of_stock: "بعض المنتجات مش متوفرة"
+          out_of_area: "مش بنوصّل للعنوان ده"
+          unreachable: "مقدرناش نوصلك"
+          suspicious: "مقدرناش نتأكد من الطلب"
+          duplicate: "طلب مكرر"
+          other: "تواصل مع المتجر للتفاصيل"
+  sales:
+    nav:
+      web_orders: "طلبات الموقع"
+    storefront:
+      sections:
+        orders: "الطلبات أونلاين"
+      form:
+        orders_enabled: "استقبال طلبات على الموقع"
+        orders_enabled_hint: "الزوار يقدروا يضيفوا منتجات لسلة ويبعتوها. لازم الأسعار تكون ظاهرة على الموقع."
+        web_rep: "مسؤول طلبات الموقع"
+        web_rep_hint: "بيوصله كل طلب جديد من الموقع. العملاء الجداد من الموقع بيتسجلوا باسمه."
+        orders_setup_hint: "كمان اختار الفروع اللي الزوار يطلبوا منها (الفروع)، وحدد شركة شحن لكل منطقة توصيل، وانشر صفحة الشروط."
+    storefront_pages:
+      hints:
+        terms: "قواعد الشراء منك: الأسعار والدفع والإلغاء والاسترجاع."
+    payment_methods:
+      form:
+        storefront_enabled: "متاحة على الموقع"
+        storefront_enabled_hint: "عملاء الموقع يقدروا يختاروا الطريقة دي وقت الطلب. سيبها مقفولة لماكينة الكارت أو أي حساب داخلي."
+        instructions: "تعليمات لعملاء الموقع"
+        instructions_placeholder: "حوّل على عنوان إنستاباي name@instapay وارفع صورة التحويل."
+        instructions_hint: "بتظهر في صفحة الطلب على الموقع لما العميل يختار الطريقة دي."
+    storefront_orders:
+      title: "طلبات الموقع"
+      invoice_note: "طلب من الموقع — %{phone}"
+      invoice_address: "التوصيل إلى: %{address}"
+      index:
+        filter: "بحث"
+        hint: "السلال اللي اتبعتت من الموقع. حوّل الطلب لفاتورة مسودة أو ارفضه."
+        search: "الاسم أو الموبايل"
+        empty: "مفيش طلبات من الموقع لسه."
+      statuses:
+        pending_review: "مستني المراجعة"
+        converted: "اتحوّل لفاتورة"
+        rejected: "مرفوض"
+      table:
+        sent: "اتبعت"
+        customer: "العميل"
+        branch: "الفرع"
+        fulfillment: "الاستلام"
+        payment: "الدفع"
+        total: "الإجمالي"
+        status: "الحالة"
+      show:
+        title: "طلب من الموقع"
+        phone: "الموبايل"
+        email: "البريد الإلكتروني"
+        new_customer: "جديد — هيتسجل وقت التحويل"
+        product: "المنتج"
+        quantity: "الكمية"
+        price: "السعر"
+        proof: "صورة إثبات الدفع"
+        convert_hint: "بيعمل فاتورة مسودة بنفس البنود ويفتحها، عشان تراجعها وتأكدها."
+        convert: "حوّل لفاتورة"
+        convert_confirm: "تعمل فاتورة مسودة من الطلب ده؟"
+        reject: "رفض"
+        reject_note: "ملاحظة داخلية (العميل مش بيشوفها)"
+        reject_button: "ارفض الطلب"
+        decided_by: "قرار %{user}، %{at}"
+        same_phone: "طلبات تانية من نفس الرقم"
+        open_invoice: "افتح فاتورة %{number}"
+      flash:
+        converted: "اتعملت فاتورة مسودة %{number}. راجعها وأكدها."
+        rejected: "تم رفض الطلب."
+      errors:
+        not_pending: "الطلب ده اتاخد فيه قرار قبل كده."
+        invalid: "مقدرناش نعمل الفاتورة."
+        bad_reason: "اختار سبب."
+  admin:
+    locations:
+      fields:
+        storefront_orders_enabled: "طلبات الموقع"
+        storefront_orders_enabled_hint: "زوار موقعك يقدروا يختاروا الفرع ده للاستلام أو التوصيل."
+    delivery_areas:
+      fields:
+        shipping_company: "شركة الشحن"
+        shipping_company_hint: "طلبات الموقع للمنطقة دي بتتسلم لشركة الشحن دي. المناطق اللي من غير شركة مش بتظهر على الموقع."
+  notifications:
+    keys:
+      storefront_order_received: "طلب جديد من الموقع"
+      storefront_order_proof_received: "طلب من الموقع مدفوع بتحويل"
+    messages:
+      storefront_order_received: "طلب جديد من الموقع من %{customer} — %{total}."
+      storefront_order_proof_received: "طلب من الموقع من %{customer} مدفوع بـ %{method} (%{total}) — راجع التحويل."

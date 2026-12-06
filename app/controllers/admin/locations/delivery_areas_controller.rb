@@ -78,7 +78,7 @@ module Admin
       end
 
       def delivery_area_params
-        params.require(:delivery_area).permit(:name, :name_ar, :fee_pounds, :active, :position)
+        params.require(:delivery_area).permit(:name, :name_ar, :fee_pounds, :active, :position, :shipping_company_id)
       end
     end
   end

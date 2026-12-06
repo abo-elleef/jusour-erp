@@ -1,0 +1,171 @@
+en:
+  public:
+    storefront:
+      pages:
+        terms: "Terms & conditions"
+      checkout:
+        title: "Your basket"
+        basket: "Basket"
+        add: "Add to basket"
+        add_named: "Add %{product} to basket"
+        added: "Added ✓"
+        empty: "Your basket is empty."
+        browse: "Continue shopping"
+        recent_orders: "Your recent orders"
+        basket_heading: "Basket"
+        branch_heading: "Branch and delivery"
+        pickup: "Pick up from the branch"
+        delivery: "Delivery"
+        area: "Delivery area"
+        choose_area: "Choose your area"
+        address: "Delivery address"
+        contact_heading: "Your details"
+        name: "Name"
+        phone: "Mobile number"
+        email: "Email (optional)"
+        note: "Notes (optional)"
+        payment_heading: "Payment"
+        payment:
+          cash: "Cash at the branch"
+          cash_on_delivery: "Cash on delivery"
+        proof: "Payment screenshot"
+        proof_hint: "Send the transfer first, then upload a screenshot of it (JPG, PNG or WebP, up to 10 MB)."
+        accept_terms: "I agree to the store's policies:"
+        send: "Send order"
+        review_note: "Our team reviews your order and confirms it with you."
+        subtotal: "Subtotal"
+        delivery_fee: "Delivery fee"
+        total: "Total"
+        js:
+          unavailable: "Some products are no longer available and were removed from your basket."
+          less: "Less"
+          more: "More"
+          quantity: "Quantity"
+          remove: "Remove"
+          failed: "We couldn't send your order. Please try again."
+        errors:
+          closed: "The store isn't taking orders right now."
+          spam: "Please take a moment to review your order, then send it again."
+          invalid_phone: "Please enter a valid Egyptian mobile number."
+          missing_name: "Please enter your name."
+          terms_not_accepted: "Please agree to the store's policies."
+          blocked: "We can't take orders from this number. Please contact the store."
+          too_many_pending: "You already have orders waiting for review. We'll contact you soon."
+          too_many_today: "You've sent many orders today. Please contact the store."
+          too_many_requests: "Too many orders from this connection. Please try again later."
+          missing_branch: "Please choose a branch."
+          bad_fulfillment: "Please choose pickup or delivery."
+          missing_area: "Please choose your delivery area."
+          missing_address: "Please enter your delivery address."
+          empty_cart: "Your basket is empty."
+          bad_items: "Some products in your basket are no longer available."
+          bad_payment: "Please choose a payment method."
+          missing_proof: "Please upload a screenshot of your payment."
+          bad_proof: "The payment screenshot must be a JPG, PNG or WebP image up to 10 MB."
+      order:
+        title: "Your order"
+        sent_at: "Sent"
+        branch: "Branch"
+        fulfillment: "Pickup or delivery"
+        payment: "Payment"
+        invoice_number: "Invoice %{number}"
+        keep_link: "Keep this page's link to check your order later."
+        status:
+          pending_review: "Order received"
+          converted: "Order accepted"
+          rejected: "Order not accepted"
+        status_hint:
+          pending_review: "Our team will review it and contact you to confirm."
+          converted: "Your order was accepted and is being prepared."
+          rejected: "Sorry, we couldn't accept this order."
+        reject_reasons:
+          out_of_stock: "Some products are out of stock"
+          out_of_area: "We don't deliver to this address"
+          unreachable: "We couldn't reach you"
+          suspicious: "We couldn't verify the order"
+          duplicate: "Duplicate order"
+          other: "Please contact the store for details"
+  sales:
+    nav:
+      web_orders: "Web orders"
+    storefront:
+      sections:
+        orders: "Online orders"
+      form:
+        orders_enabled: "Take orders on the website"
+        orders_enabled_hint: "Visitors can add products to a basket and send it. Needs prices shown on the website."
+        web_rep: "Web orders owner"
+        web_rep_hint: "Gets every new web order. New customers from the website are assigned to this person."
+        orders_setup_hint: "Also pick the branches visitors may order from (Locations), give each branch's delivery areas a shipping company, and publish the Terms page."
+    storefront_pages:
+      hints:
+        terms: "The rules of buying from you: prices, payment, cancellation and returns."
+    payment_methods:
+      form:
+        storefront_enabled: "Offer on the website"
+        storefront_enabled_hint: "Website customers can pick this method at checkout. Leave off for a card machine or an internal account."
+        instructions: "Instructions for website customers"
+        instructions_placeholder: "Send to InstaPay address name@instapay, then upload the screenshot."
+        instructions_hint: "Shown on the website checkout when this method is picked."
+    storefront_orders:
+      title: "Web orders"
+      invoice_note: "Website order — %{phone}"
+      invoice_address: "Deliver to: %{address}"
+      index:
+        filter: "Filter"
+        hint: "Baskets sent from the website. Convert one into a draft invoice, or reject it."
+        search: "Name or phone"
+        empty: "No web orders yet."
+      statuses:
+        pending_review: "Waiting for review"
+        converted: "Converted"
+        rejected: "Rejected"
+      table:
+        sent: "Sent"
+        customer: "Customer"
+        branch: "Branch"
+        fulfillment: "Fulfillment"
+        payment: "Payment"
+        total: "Total"
+        status: "Status"
+      show:
+        title: "Web order"
+        phone: "Phone"
+        email: "Email"
+        new_customer: "New — created when converted"
+        product: "Product"
+        quantity: "Quantity"
+        price: "Price"
+        proof: "Payment screenshot"
+        convert_hint: "Creates a draft invoice with these lines and opens it, so you can check it and confirm."
+        convert: "Convert to invoice"
+        convert_confirm: "Create a draft invoice from this order?"
+        reject: "Reject"
+        reject_note: "Staff note (the customer doesn't see it)"
+        reject_button: "Reject order"
+        decided_by: "Decided by %{user}, %{at}"
+        same_phone: "Other orders from this phone"
+        open_invoice: "Open invoice %{number}"
+      flash:
+        converted: "Draft invoice %{number} created. Check it and confirm."
+        rejected: "Order rejected."
+      errors:
+        not_pending: "This order was already decided."
+        invalid: "The invoice couldn't be created."
+        bad_reason: "Choose a reason."
+  admin:
+    locations:
+      fields:
+        storefront_orders_enabled: "Website orders"
+        storefront_orders_enabled_hint: "Visitors to your website can pick this branch for pickup or delivery."
+    delivery_areas:
+      fields:
+        shipping_company: "Shipping company"
+        shipping_company_hint: "Website orders delivered to this area are handed to this courier. Areas without one aren't offered on the website."
+  notifications:
+    keys:
+      storefront_order_received: "New web order"
+      storefront_order_proof_received: "Web order paid by transfer"
+    messages:
+      storefront_order_received: "New web order from %{customer} — %{total}."
+      storefront_order_proof_received: "Web order from %{customer} paid by %{method} (%{total}) — check the transfer."

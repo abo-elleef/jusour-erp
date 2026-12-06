@@ -16,7 +16,7 @@ module Public
     layout "storefront"
 
     helper_method :storefront_home_path, :storefront_product_path, :storefront_product_url, :storefront_page_path,
-      :storefront_page_url, :via_host?
+      :storefront_page_url, :via_host?, :storefront_route
 
     private
 
@@ -53,6 +53,16 @@ module Public
 
     def storefront_home_path(**query)
       via_host? ? storefront_host_home_path(**query) : public_storefront_home_path(company_slug: @company.slug, **query)
+    end
+
+    # Checkout paths in whichever form the visitor arrived by:
+    # storefront_route(:basket), storefront_route(:order, token: ...).
+    def storefront_route(name, **args)
+      if via_host?
+        helpers.public_send(:"storefront_host_#{name}_path", **args)
+      else
+        helpers.public_send(:"public_storefront_#{name}_path", company_slug: @company.slug, **args)
+      end
     end
 
     def storefront_product_path(listing)

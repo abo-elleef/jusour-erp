@@ -11,6 +11,9 @@ class DeliveryArea < ApplicationRecord
   INDEX_DEFAULT_SORT = "position"
 
   belongs_to :location
+  # The courier that serves this area — needed by storefront (distribution)
+  # orders, whose delivery invoices must name a shipping company.
+  belongs_to :shipping_company, optional: true
 
   # A blank fee field means "free delivery", not "no fee recorded": the column is
   # NOT NULL, and money_input turns a blank *_pounds into nil.

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# One of the storefront's fixed info pages. There are exactly four slots and
+# One of the storefront's fixed info pages. There are exactly five slots and
 # no way to add others: admins fill in and publish them, they don't build
 # pages or menus. The body is Action Text, which Rails sanitizes on render —
 # no scripts, styles or embeds reach the public site.
@@ -10,7 +10,7 @@ class StorefrontPage < ApplicationRecord
 
   audited associated_with: :company
 
-  SLOTS = %w[about contact delivery_returns privacy].freeze
+  SLOTS = %w[about contact delivery_returns privacy terms].freeze
 
   belongs_to :storefront
 
