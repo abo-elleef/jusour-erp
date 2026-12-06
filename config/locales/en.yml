@@ -7577,7 +7577,6 @@ en:
         other: "Other"
     treasuries:
       title: "Treasury & cash"
-      description: "Track cash balances across registers, safes, and bank accounts."
       new: "New treasury"
       edit: "Edit treasury"
       new_button: "New treasury"
@@ -7606,8 +7605,6 @@ en:
       no_treasuries: "No treasuries found."
       search_name: "Search by name"
       search_placeholder: "Treasury name…"
-      filter_total: "Total balance — %{type}"
-      balance_as_of: "as of %{date}"
       balance_as_of_short: "Balance at %{date}"
       balance_as_of_header: "Balance as of"
       live_balance: "Live: %{amount}"

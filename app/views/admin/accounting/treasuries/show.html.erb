@@ -2,7 +2,7 @@
 <div class="max-w-7xl">
   <div class="flex flex-wrap justify-between items-start gap-4 mb-6">
     <div>
-      <h1 class="text-2xl font-bold tracking-tight text-gray-900"><%= @treasury.name %></h1>
+      <h1 class="text-2xl font-bold tracking-tight text-gray-900"><span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[t("accounting.treasuries.title"), admin_accounting_treasuries_path]] %></span><%= @treasury.name %></h1>
       <p class="text-gray-600 text-sm mt-1"><%= accounting_treasury_type(@treasury.treasury_type) %></p>
     </div>
     <div class="flex flex-wrap gap-2">
@@ -11,8 +11,6 @@
             class: "bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-4 py-2 rounded-xl" %>
       <%= link_to t("actions.edit"), edit_admin_accounting_treasury_path(@treasury),
             class: "border border-gray-200 text-gray-700 text-sm font-semibold px-4 py-2 rounded-xl hover:bg-gray-50" %>
-      <%= link_to t("accounting.treasuries.back"), admin_accounting_treasuries_path,
-            class: "text-sm font-semibold text-gray-600 hover:text-gray-900 px-4 py-2" %>
     </div>
   </div>
 

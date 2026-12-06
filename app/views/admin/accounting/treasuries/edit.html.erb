@@ -1,5 +1,5 @@
 <% content_for :title, t("accounting.treasuries.edit") %>
 <div class="max-w-7xl">
-  <h1 class="text-2xl font-bold tracking-tight text-gray-900 mb-4"><%= t("accounting.treasuries.edit") %></h1>
+  <h1 class="text-2xl font-bold tracking-tight text-gray-900 mb-4"><span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[t("accounting.treasuries.title"), admin_accounting_treasuries_path], [@treasury.name_was || @treasury.name, admin_accounting_treasury_path(@treasury)]] %></span><%= t("accounting.treasuries.edit") %></h1>
   <%= render "form", treasury: @treasury %>
 </div>
