@@ -932,8 +932,23 @@ module ApplicationHelper
   end
 
   def stock_parts_text(parts, signed: false)
+    negative, parts = negative_stock_parts(parts)
     text = parts.map { |number, unit| [number, unit].compact.join(" ") }.join(" + ")
+    return "-(#{text})" if negative
+
     signed ? "+#{text}" : text
+  end
+
+  # A negative figure in more than one unit: split_into_units puts the minus on
+  # the first part only, so "-9 شيكارة + 1 شيكارة ٥ + 500 جرام" read as if the
+  # later parts were added on. Returns [true, parts without that minus] so the
+  # whole figure can be bracketed: "-(9 … + 1 … + 500 …)". A single negative
+  # part stays as it is ("-7 كيس").
+  def negative_stock_parts(parts)
+    first = parts.first&.first.to_s
+    return [false, parts] unless parts.size > 1 && first.start_with?("-")
+
+    [true, [[first.delete_prefix("-"), parts.first.last], *parts.drop(1)]]
   end
 
   # The number keeps the surrounding colour and size (red/green deltas, big stat
@@ -945,6 +960,8 @@ module ApplicationHelper
   # drops the unit onto the line below its number; a long figure can only wrap
   # at the "+" between pieces.
   def stock_parts_chips(parts, signed: false)
+    negative, parts = negative_stock_parts(parts)
+    signed = false if negative
     pieces = parts.each_with_index.map do |(number, unit), index|
       shown = signed && index.zero? ? "+#{number}" : number
       tag.span(class: "inline-flex items-center gap-1.5 whitespace-nowrap") do
@@ -954,8 +971,9 @@ module ApplicationHelper
         ].compact)
       end
     end
-    tag.span(safe_join(pieces, tag.span("+", class: "text-gray-400")),
-      class: "inline-flex flex-wrap items-center gap-x-1.5 gap-y-1 align-middle")
+    pieces = safe_join(pieces, tag.span("+", class: "text-gray-400"))
+    pieces = safe_join([tag.span("-(", class: "tabular-nums"), pieces, tag.span(")", class: "tabular-nums")]) if negative
+    tag.span(pieces, class: "inline-flex flex-wrap items-center gap-x-1.5 gap-y-1 align-middle")
   end
 
   # The same figure in one unit only (a column headed with that unit).
