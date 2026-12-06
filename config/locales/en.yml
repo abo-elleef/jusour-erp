@@ -8180,7 +8180,6 @@ en:
     staff_payments_report:
       title: "Money paid to staff"
       description: "Each employee's monthly pay against what actually went to them during the month."
-      subtitle: "Monthly pay against every voucher to or from staff in the month."
       empty: "No staff on payroll or paid in this month."
       monthly_payroll: "Monthly payroll"
       earned_hint: "Earned this month: %{amount}"
@@ -8196,8 +8195,13 @@ en:
       balance: "Balance now"
       finalized: "Finalized"
       estimate: "Estimate"
-      vouchers_title: "Vouchers this month"
+      estimated_hint: "Of which estimated, not yet finalized: %{amount} (%{count} staff)"
+      estimate_tooltip: "What the month would pay if finalized now — not on the books yet."
       vouchers_hint: "Every payment to or receipt from an employee dated in the month."
+      tabs:
+        label: "Report sections"
+        staff: "Staff"
+        vouchers: "Vouchers"
 
   kitchen:
     title: "Kitchen Display"

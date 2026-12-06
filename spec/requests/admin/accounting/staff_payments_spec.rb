@@ -102,6 +102,34 @@ RSpec.describe "Money to staff", type: :request do
       expect(response.body).to include("1,000.00") # net paid: 1,200 out, 200 back
     end
 
+    # The month is not finalized, so the earned figure is only an estimate and
+    # must not read like the finalized ones around it.
+    it "marks an unfinalized month's earned figure as an estimate and totals it" do
+      staff
+      I18n.with_locale(:en) do
+        get admin_accounting_staff_payments_reports_path(payroll_month: Date.current.strftime("%Y-%m"), locale: :en)
+      end
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include('data-estimate="true"')
+      expect(response.body).to include("Of which estimated, not yet finalized: 3,000.00")
+    end
+
+    # Two tabs, like the food cost report: staff table by default, vouchers
+    # on ?tab=vouchers; the other tab's content is not rendered.
+    it "shows the staff table by default and the vouchers on their own tab" do
+      staff
+      month = Date.current.strftime("%Y-%m")
+      get admin_accounting_staff_payments_reports_path(payroll_month: month)
+      expect(response.body).to include('data-testid="staff-payments-tabs"')
+      expect(response.body).to include('data-testid="staff-payments-table"')
+      expect(response.body).not_to include('data-testid="staff-payments-vouchers"')
+
+      get admin_accounting_staff_payments_reports_path(payroll_month: month, tab: "vouchers")
+      expect(response.body).to include('data-testid="staff-payments-vouchers"')
+      expect(response.body).not_to include('data-testid="staff-payments-table"')
+    end
+
     it "is refused without payroll access" do
       cashier = create(:user, company: company, role: "cashier")
       sign_in cashier

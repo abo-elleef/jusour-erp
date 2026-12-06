@@ -44,6 +44,12 @@ module Accounting
 
     def total(column) = rows.sum { |r| r.public_send(column).to_i }
 
+    # Rows whose month is not finalized: their earned figure is an estimate,
+    # nothing of it posted to the books yet.
+    def estimated_rows = rows.reject(&:finalized)
+    def estimated_count = estimated_rows.size
+    def estimated_earned_cents = estimated_rows.sum { |r| r.earned_cents.to_i }
+
     private
 
     def build_row(user)

@@ -12,18 +12,24 @@
       safe_join([label, payroll_sort_indicator(@sort, @sort_direction, column)])
     end
   end
+  tab_path = lambda do |tab|
+    admin_accounting_staff_payments_reports_path(
+      request.query_parameters.slice("payroll_month", "location_id", "sort", "direction")
+        .merge(tab == "staff" ? {} : { "tab" => tab })
+    )
+  end
+  top = { turbo_frame: "_top" }
 %>
 
 <div class="max-w-full">
   <div class="mb-6">
-    <%= link_to t("reports_hub.title"), admin_reports_path, class: "text-xs font-semibold text-gray-500 hover:text-gray-900" %>
-    <h1 class="text-2xl font-bold tracking-tight text-gray-900 mt-1"><%= t("accounting.staff_payments_report.title") %></h1>
-    <p class="text-sm text-gray-600 mt-1"><%= t("accounting.staff_payments_report.subtitle") %></p>
+    <h1 class="text-2xl font-bold tracking-tight text-gray-900"><span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[t("reports_hub.title"), admin_reports_path]] %></span><%= t("accounting.staff_payments_report.title") %></h1>
   </div>
 
-  <%= form_with url: admin_accounting_staff_payments_reports_path, method: :get, class: "flex flex-wrap gap-4 items-end mb-6" do %>
-    <%= hidden_field_tag :sort, @sort %>
-    <%= hidden_field_tag :direction, @sort_direction %>
+  <%# Tab and sort live inside the frame below and join this form by id, so
+      Apply keeps you on the tab and order you moved to there. %>
+  <%= form_with url: admin_accounting_staff_payments_reports_path, method: :get, id: "staff-payments-filters",
+        class: "flex flex-wrap gap-4 items-end mb-6" do %>
     <div>
       <label class="block text-xs font-semibold text-gray-600 mb-1.5" for="payroll_month"><%= t("staff.payroll.month") %></label>
       <%= month_field_tag :payroll_month, @payroll_month.strftime("%Y-%m"), class: pos_input_class %>
@@ -58,6 +64,12 @@
         <p class="text-xs text-gray-500 mt-1.5">
           <%= t("accounting.staff_payments_report.earned_hint", amount: format_amount(@report.total(:earned_cents))) %>
         </p>
+        <% if @report.estimated_count.positive? %>
+          <p class="text-xs text-amber-800 mt-1">
+            <%= t("accounting.staff_payments_report.estimated_hint",
+                  amount: format_amount(@report.estimated_earned_cents), count: @report.estimated_count) %>
+          </p>
+        <% end %>
       </div>
       <div class="rounded-2xl border border-blue-200 bg-blue-50/40 p-4">
         <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide"><%= t("accounting.staff_payments_report.went_to_staff") %></p>
@@ -76,7 +88,29 @@
       </div>
     </div>
 
-    <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden mb-8">
+    <%# One tab at a time, as on the food cost report. Tabs and sort links swap
+        only the frame, so the scroll position stays; the URL follows (?tab=)
+        so a link or a reload lands on the same tab. The month and branch
+        filters above apply to both tabs. %>
+    <%= turbo_frame_tag "staff_payments_tab", data: { turbo_action: "advance" } do %>
+    <% { "tab" => (@tab == "staff" ? nil : @tab), "sort" => @sort, "direction" => @sort_direction }.compact.each do |key, value| %>
+      <%= hidden_field_tag key, value, id: nil, form: "staff-payments-filters" %>
+    <% end %>
+    <% tab_counts = { "staff" => rows.size, "vouchers" => @report.vouchers.size } %>
+    <nav class="flex gap-1 overflow-x-auto border-b border-gray-200 mb-4 print:hidden"
+         aria-label="<%= t("accounting.staff_payments_report.tabs.label") %>" data-testid="staff-payments-tabs">
+      <% @tabs.each do |name| %>
+        <%= link_to tab_path.call(name), class: admin_section_tab_class(name == @tab),
+              aria: { current: (name == @tab ? "page" : nil) }, data: { testid: "tab-#{name}" } do %>
+          <%= t("accounting.staff_payments_report.tabs.#{name}") %>
+          <span class="ms-1.5 text-xs tabular-nums rounded-full px-1.5 py-0.5 <%= name == @tab ? 'bg-amber-100 text-amber-800' : 'bg-gray-100 text-gray-500' %>"><%= tab_counts[name] %></span>
+        <% end %>
+      <% end %>
+    </nav>
+
+    <% case @tab %>
+    <% when "staff" %>
+    <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden" data-testid="staff-payments-table">
       <div class="overflow-x-auto">
         <table class="w-full text-sm">
           <thead class="border-b border-gray-100 bg-gray-50/80 text-xs font-semibold uppercase">
@@ -93,20 +127,29 @@
           </thead>
           <tbody class="divide-y divide-gray-100 table-zebra">
             <% rows.each do |row| %>
-              <tr>
-                <td class="p-3 ps-5">
+              <tr data-estimate="<%= !row.finalized %>">
+                <td class="p-3 ps-5 <%= 'border-s-4 border-amber-400' unless row.finalized %>">
                   <%= link_to row.user.name, admin_user_path(row.user, payroll_month: @payroll_month.strftime("%Y-%m")),
-                        class: "font-semibold text-gray-900 hover:text-amber-700 hover:underline" %>
+                        class: "font-semibold text-gray-900 hover:text-amber-700 hover:underline", data: top %>
                   <% unless row.user.active? %>
                     <span class="ms-1 text-[0.65rem] font-semibold uppercase text-gray-400"><%= t("staff.show.inactive") %></span>
                   <% end %>
                 </td>
                 <td class="p-3 text-end tabular-nums text-gray-700"><%= format_amount(row.monthly_salary_cents) %></td>
-                <td class="p-3 text-end tabular-nums">
-                  <span class="font-semibold text-gray-900"><%= format_amount(row.earned_cents) %></span>
-                  <span class="block text-[0.65rem] <%= row.finalized ? 'text-emerald-700' : 'text-gray-400' %>">
-                    <%= row.finalized ? t("accounting.staff_payments_report.finalized") : t("accounting.staff_payments_report.estimate") %>
-                  </span>
+                <%# An estimate is what the month would pay if it were finalized now;
+                    nothing of it is on the books yet, so it must not read like
+                    the finalized figures around it. %>
+                <td class="p-3 text-end tabular-nums <%= 'bg-amber-50' unless row.finalized %>"
+                    <% unless row.finalized %>title="<%= t("accounting.staff_payments_report.estimate_tooltip") %>"<% end %>>
+                  <% if row.finalized %>
+                    <span class="font-semibold text-gray-900"><%= format_amount(row.earned_cents) %></span>
+                    <span class="block text-[0.65rem] text-emerald-700"><%= t("accounting.staff_payments_report.finalized") %></span>
+                  <% else %>
+                    <span class="font-semibold text-amber-800 italic"><%= format_amount(row.earned_cents) %></span>
+                    <span class="mt-0.5 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-[0.65rem] font-semibold text-amber-800">
+                      <%= t("accounting.staff_payments_report.estimate") %>
+                    </span>
+                  <% end %>
                 </td>
                 <td class="p-3 text-end tabular-nums text-blue-700"><%= format_amount(row.paid_out_cents) %></td>
                 <td class="p-3 text-end tabular-nums text-emerald-700"><%= format_amount(row.received_cents) %></td>
@@ -131,10 +174,10 @@
       </div>
     </section>
 
-    <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
+    <% when "vouchers" %>
+    <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden" data-testid="staff-payments-vouchers">
       <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80">
-        <h2 class="text-sm font-semibold text-gray-900"><%= t("accounting.staff_payments_report.vouchers_title") %></h2>
-        <p class="text-xs text-gray-500 mt-0.5"><%= t("accounting.staff_payments_report.vouchers_hint") %></p>
+        <p class="text-xs text-gray-500"><%= t("accounting.staff_payments_report.vouchers_hint") %></p>
       </div>
       <% if @report.vouchers.any? %>
         <div class="overflow-x-auto">
@@ -153,12 +196,12 @@
               <% @report.vouchers.each do |voucher| %>
                 <tr>
                   <td class="p-3 ps-5 text-gray-600 whitespace-nowrap tabular-nums"><%= l(voucher.voucher_date, format: :short) %></td>
-                  <td class="p-3 font-mono text-xs"><%= link_to voucher.number, admin_accounting_voucher_path(voucher), class: "text-blue-700 hover:underline" %></td>
-                  <td class="p-3"><%= link_to voucher.party.name, admin_user_path(voucher.party), class: "text-gray-900 hover:underline" %></td>
+                  <td class="p-3 font-mono text-xs"><%= link_to voucher.number, admin_accounting_voucher_path(voucher), class: "text-blue-700 hover:underline", data: top %></td>
+                  <td class="p-3"><%= link_to voucher.party.name, admin_user_path(voucher.party), class: "text-gray-900 hover:underline", data: top %></td>
                   <td class="p-3 text-end tabular-nums font-semibold <%= voucher.payment? ? 'text-blue-700' : 'text-emerald-700' %>">
                     <%= voucher.payment? ? "−" : "+" %><%= format_amount(voucher.amount_cents) %>
                   </td>
-                  <td class="p-3"><%= link_to voucher.treasury.name, admin_accounting_treasury_path(voucher.treasury), class: "text-gray-600 hover:underline" %></td>
+                  <td class="p-3"><%= link_to voucher.treasury.name, admin_accounting_treasury_path(voucher.treasury), class: "text-gray-600 hover:underline", data: top %></td>
                   <td class="p-3 pe-5 text-gray-600"><%= voucher.notes.presence || t("accounting.shared.em_dash") %></td>
                 </tr>
               <% end %>
@@ -169,5 +212,7 @@
         <p class="p-5 text-sm text-gray-500"><%= t("staff.payroll.payments.empty") %></p>
       <% end %>
     </section>
+    <% end %>
+    <% end %>
   <% end %>
 </div>
