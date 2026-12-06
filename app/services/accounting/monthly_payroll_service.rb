@@ -122,7 +122,15 @@ module Accounting
       # full salary so legacy months are unaffected until the grid is used.
       attendance     = AttendanceMonthService.new(@user, @payroll_month).call
       recorded       = @user.attendance_paid? && attendance.marked_days.positive?
-      attendance_pay = recorded ? attendance.base_pay_cents : full_salary
+      # The fallback is for a month they worked. A month that starts after
+      # they left earns nothing: someone who left in October still shows in
+      # November when a voucher settles their account, and was being owed a
+      # full November salary for it. Only the end date is trusted here — the
+      # start date defaults to the day the account was created, which is often
+      # after the person started, so it must not zero a month they did work.
+      left_before    = @user.employment_end_on.present? && @user.employment_end_on < @payroll_month
+      fallback_pay   = left_before ? 0 : full_salary
+      attendance_pay = recorded ? attendance.base_pay_cents : fallback_pay
 
       penalties      = adjustments.penalties.sum(:amount_cents)
       bonuses        = adjustments.bonuses.sum(:amount_cents)

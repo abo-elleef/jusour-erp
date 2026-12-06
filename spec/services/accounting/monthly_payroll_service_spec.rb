@@ -23,6 +23,28 @@ RSpec.describe Accounting::MonthlyPayrollService do
       expect(result.net_pay_cents).to eq(300_000)
     end
 
+    # Production: a cashier who left in October showed in November's staff
+    # payments report because a 0.04 receipt settled his account, and was
+    # owed a full November salary by this fallback.
+    it "owes nothing for a month wholly after the employment ended" do
+      staff.update!(employment_start_on: payroll_month - 3.months, employment_end_on: payroll_month - 1.day)
+      result = described_class.new(staff, payroll_month).call
+      expect(result.attendance_pay_cents).to eq(0)
+      expect(result.net_pay_cents).to eq(0)
+    end
+
+    # The start date defaults to the day the account was created, so it is not
+    # trusted to zero a month: the person may well have worked it.
+    it "keeps the fallback for a month before the recorded start date" do
+      staff.update!(employment_start_on: payroll_month.next_month)
+      expect(described_class.new(staff, payroll_month).call.net_pay_cents).to eq(300_000)
+    end
+
+    it "keeps the full-salary fallback for the month the employment ended in" do
+      staff.update!(employment_start_on: payroll_month - 3.months, employment_end_on: payroll_month + 9.days)
+      expect(described_class.new(staff, payroll_month).call.net_pay_cents).to eq(300_000)
+    end
+
     it "drives net pay from recorded attendance for non-owner staff" do
       15.times do |i|
         StaffAttendance.create!(company: company, user: staff, recorded_by: owner,
