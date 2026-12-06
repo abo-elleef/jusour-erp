@@ -96,6 +96,14 @@ class Customer < ApplicationRecord
                          "status IN ('confirmed', 'historical')", "credit_note_date", from, to)})"
   end
 
+  # Newest invoice_date among the customer's realized invoices (confirmed or
+  # historical — never draft, awaiting confirmation or void), or NULL. One
+  # backward probe of index_customer_invoices_realized_on_customer_and_date.
+  def self.last_invoice_date_sql
+    stats_subquery("customer_invoices", "MAX(invoice_date)", "status IN ('confirmed', 'historical')",
+                   "invoice_date", nil, nil)
+  end
+
   def self.stats_subquery(table, aggregate, condition, date_column, from, to)
     sql = "SELECT #{aggregate} FROM #{table} s WHERE s.customer_id = customers.id AND s.#{condition}"
     sql += " AND s.#{date_column} >= #{connection.quote(from.to_date)}" if from

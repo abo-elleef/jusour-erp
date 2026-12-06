@@ -22,6 +22,7 @@ module Admin
       @orders_from = parse_date_param(:orders_from)
       @orders_to = parse_date_param(:orders_to)
       @orders_filtered = @orders_from.present? || @orders_to.present?
+      @show_last_invoice = Current.company&.feature_enabled?(:ar_credit_sales)
       scope = joined_scope(@q.result)
       scope = filter_by_salesperson(scope)
       scope = with_order_stats(scope)
@@ -330,6 +331,8 @@ module Admin
     # period_orders_count / period_spent_cents for that range.
     def with_order_stats(scope)
       selects = ["customers.*", "#{Customer.order_count_sql} AS orders_count"]
+      # Invoices exist only with credit sales; restaurants skip the subquery.
+      selects << "(#{Customer.last_invoice_date_sql}) AS last_invoice_date" if @show_last_invoice
       if @orders_filtered
         period = { from: @orders_from, to: @orders_to }
         selects << "#{Customer.order_count_sql(**period)} AS period_orders_count"
@@ -342,13 +345,14 @@ module Admin
     # The computed columns sort by their select alias; real columns as before.
     def sorted(scope)
       if COMPUTED_SORTS.include?(@sort)
-        scope.order(Arel.sql("#{@sort} #{@direction}"), id: :asc)
+        # NULLS LAST: customers never invoiced stay at the bottom either way.
+        scope.order(Arel.sql("#{@sort} #{@direction} NULLS LAST"), id: :asc)
       else
         scope.order(@sort => @direction, id: :asc)
       end
     end
 
-    COMPUTED_SORTS = %w[orders_count period_orders_count period_spent_cents].freeze
+    COMPUTED_SORTS = %w[orders_count period_orders_count period_spent_cents last_invoice_date].freeze
 
     # Joined-date range is inclusive of both days, in the app time zone.
     def joined_scope(scope)
@@ -366,6 +370,7 @@ module Admin
           t("customers.csv.default_address"), t("customers.table.loyalty"),
           t("customers.table.orders"), t("customers.table.lifetime_spend"), t("customers.table.joined")
         ]
+        header << t("customers.table.last_invoice") if @show_last_invoice
         header += [t("customers.table.period_orders"), t("customers.table.period_spend")] if @orders_filtered
         header += [t("customers.form.customer_type"), t("customers.csv.ar_balance")] if credit
         csv << header
@@ -378,6 +383,7 @@ module Admin
             default_address&.address, customer.loyalty_points, customer.orders_count,
             helpers.format_amount(customer.total_spent_cents), customer.created_at.to_date
           ]
+          row << customer.last_invoice_date if @show_last_invoice
           if @orders_filtered
             row += [customer.period_orders_count, helpers.format_amount(customer.period_spent_cents)]
           end
@@ -393,6 +399,7 @@ module Admin
     def parse_index_sort_param
       sort = params[:sort].to_s
       return sort if sort == "orders_count"
+      return sort if sort == "last_invoice_date" && Current.company&.feature_enabled?(:ar_credit_sales)
       return sort if sort.start_with?("period_") && COMPUTED_SORTS.include?(sort) &&
         (parse_date_param(:orders_from) || parse_date_param(:orders_to))
 

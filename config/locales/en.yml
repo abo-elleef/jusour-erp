@@ -5797,6 +5797,7 @@ en:
       period_orders: "Orders in period"
       period_spend: "Spend in period"
       joined: "Joined"
+      last_invoice: "Last invoice"
       actions: "Actions"
     loyalty_points:
       one: "%{count} pt"
