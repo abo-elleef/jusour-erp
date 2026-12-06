@@ -66,7 +66,20 @@ RSpec.describe ApplicationHelper, type: :helper do
 
     html = helper.stock_chips_in_count_unit(cheese, -2830, signed: true)
 
-    expect(numbers(html)).to eq(%w[-7 18 10])
+    expect(numbers(html)).to eq(["-(", "7", "18", "10", ")"])
     expect(chips(html)).to eq(["كرتونة", "بالته ١٢", pieces])
+  end
+
+  it "brackets a negative figure in several units so the minus covers all of it" do
+    cheese.reload
+    html = helper.stock_chips(cheese, -1519)
+
+    expect(Nokogiri::HTML.fragment(html).text.delete(" ")).to eq("-(126بالته١٢+7#{pieces})".delete(" "))
+    expect(helper.format_stock(cheese, -1519)).to eq("-(126 بالته ١٢ + 7 #{pieces})")
+  end
+
+  it "keeps a single negative part as a plain minus" do
+    cheese.reload
+    expect(numbers(helper.stock_chips(cheese, -24))).to eq(["-2"])
   end
 end

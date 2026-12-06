@@ -110,9 +110,10 @@ RSpec.describe "Ingredient units rule and mixed stock display", type: :model do
       expect(format_stock(bread, 0)).to eq("0 carton")
     end
 
-    it "keeps the sign on the first part only" do
+    it "keeps the sign on the first part only, and brackets a negative figure in text" do
       expect(bread.split_into_units(-2830, carton_row)).to eq([[-7, "carton"], [7, "bag of 12"], [9, "pieces"]])
-      expect(format_stock(bread, -226)).to eq("-7 bag of 12 + 9 #{pieces}")
+      expect(format_stock(bread, -226)).to eq("-(7 bag of 12 + 9 #{pieces})")
+      expect(format_stock(bread, -9)).to eq("-9 #{pieces}")
     end
 
     it "starts below the bag when the bag is the count unit" do
