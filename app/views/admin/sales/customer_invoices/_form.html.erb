@@ -118,7 +118,7 @@
           <% end %>
         <% end %>
         <div data-controller="image-preview">
-          <%= f.file_field :payment_proof_image, accept: "image/*", capture: "environment",
+          <%= f.file_field :payment_proof_image, accept: "image/*",
                 class: "text-sm text-gray-600 file:me-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-gray-100 file:font-semibold file:text-gray-700 hover:file:bg-gray-200",
                 data: { image_preview_target: "input", action: "change->image-preview#preview" } %>
           <img data-image-preview-target="preview" alt="<%= t("sales.customer_invoices.form.payment_proof_image") %>"
