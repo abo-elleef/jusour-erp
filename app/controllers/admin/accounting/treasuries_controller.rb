@@ -38,6 +38,7 @@ module Admin
         else
           @filter_total_cents = scoped.sum(:balance_cents)
         end
+        load_treasury_activity
       end
 
       def show
@@ -157,6 +158,28 @@ module Admin
       end
 
       private
+
+      # Last movement + money in / out this month for every listed treasury, in one
+      # grouped query (no per-row queries). "This month" is the month of the as-of
+      # date when one is picked, counted up to that date; otherwise the current month.
+      def load_treasury_activity
+        period_end = @as_of_date || Date.current
+        @activity_month = period_end.beginning_of_month
+        month_from = TreasuryTransaction.connection.quote(@activity_month)
+        rows = TreasuryTransaction
+          .where(treasury_id: @treasuries.reorder(nil).select(:id))
+          .where(occurred_on: ..period_end)
+          .group(:treasury_id)
+          .pluck(
+            :treasury_id,
+            Arel.sql("MAX(occurred_on)"),
+            Arel.sql("COALESCE(SUM(amount_cents) FILTER (WHERE amount_cents > 0 AND occurred_on >= #{month_from}), 0)"),
+            Arel.sql("COALESCE(-SUM(amount_cents) FILTER (WHERE amount_cents < 0 AND occurred_on >= #{month_from}), 0)")
+          )
+        @activity = rows.to_h { |id, last_on, in_cents, out_cents| [id, { last_on: last_on, in: in_cents.to_i, out: out_cents.to_i }] }
+        @activity_in_total = @activity.values.sum { |a| a[:in] }
+        @activity_out_total = @activity.values.sum { |a| a[:out] }
+      end
 
       # Grouped mode swaps row pagination for week pagination: one page is one
       # business week (Saturday→Friday, per config.beginning_of_week) and the
