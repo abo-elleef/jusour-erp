@@ -82,7 +82,7 @@ RSpec.describe "Admin::Sales::StageAccesses", type: :request do
     inv
   end
 
-  it "shows only the filter chips and count cards for stages the role can see" do
+  it "shows only the filter chips for stages the role can see" do
     CustomerInvoice::STAGES.each do |stage|
       Sales::StageAccess.create!(role: warehouse_role, stage: stage, can_see: stage == "waiting_for_shipping")
     end
@@ -98,8 +98,6 @@ RSpec.describe "Admin::Sales::StageAccesses", type: :request do
     expect(body).not_to include(chip_link(status: "historical"))
     expect(body).not_to include(chip_link(shipping: "shipped"))
     expect(body).not_to include(chip_link(shipping: "shipping_completed"))
-    expect(body).not_to include(I18n.t("sales.customer_invoices.stats.drafts"))
-    expect(body).to include(I18n.t("sales.customer_invoices.stats.waiting_for_shipping"))
   end
 
   it "keeps a chip for a hidden stage the user's own invoices are in" do

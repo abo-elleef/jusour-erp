@@ -2,21 +2,25 @@
 <% input_class = "w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500" %>
 <% label_class = "block text-xs font-semibold text-gray-600 mb-1.5" %>
 <% sort_opts = { sort: @sort, direction: @direction } %>
-<% total = @summary.values.sum %>
 
 <div class="max-w-full space-y-6">
   <div>
     <h1 class="text-2xl font-bold tracking-tight text-gray-900"><%= t("admin.online_orders.title") %></h1>
-    <p class="text-gray-600 text-sm mt-1"><%= t("admin.online_orders.description") %></p>
   </div>
 
-  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+  <%# Status tabs: each counts the requests it would list within the other
+      filters (channel, branch, day...), not within the status filter itself. %>
+  <% tab_params = { q: @other_q.presence, date: @filter_date, sort: params[:sort], dir: params[:dir] }.compact %>
+  <% current_status = @q.status_eq.presence %>
+  <div class="flex flex-wrap gap-1 border-b border-gray-200">
+    <%= link_to admin_online_order_requests_path(tab_params), class: admin_section_tab_class(current_status.nil?) do %>
+      <%= t("admin.online_orders.all") %><%= admin_tab_count(@summary.values.sum, active: current_status.nil?) %>
+    <% end %>
     <% OnlineOrderRequest::STATUSES.each do |status| %>
-      <div class="rounded-2xl border border-gray-200 bg-white p-4">
-        <p class="text-xs font-semibold uppercase tracking-wide text-gray-500"><%= t("pos.online_orders.statuses.#{status}") %></p>
-        <p class="mt-1 text-2xl font-bold tabular-nums text-gray-900"><%= @summary[status].to_i %></p>
-        <% if total.positive? %><p class="mt-1 text-xs text-gray-500 tabular-nums"><%= number_to_percentage(@summary[status].to_i * 100.0 / total, precision: 0) %></p><% end %>
-      </div>
+      <%= link_to admin_online_order_requests_path(tab_params.merge(q: @other_q.merge("status_eq" => status))),
+            class: admin_section_tab_class(current_status == status) do %>
+        <%= t("pos.online_orders.statuses.#{status}") %><%= admin_tab_count(@summary[status], active: current_status == status) %>
+      <% end %>
     <% end %>
   </div>
 

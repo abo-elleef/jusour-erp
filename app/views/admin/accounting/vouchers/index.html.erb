@@ -3,7 +3,6 @@
   <div class="flex flex-wrap justify-between items-start gap-4 mb-4">
     <div>
       <h1 class="text-2xl font-bold tracking-tight text-gray-900"><%= t("accounting.vouchers.title") %></h1>
-      <p class="text-sm text-gray-500 mt-1"><%= t("accounting.vouchers.subtitle") %></p>
     </div>
     <div class="flex flex-wrap gap-2 shrink-0">
       <%= link_to t("actions.export_csv"),
@@ -57,24 +56,6 @@
     <%= render "admin/accounting/treasury_filter" %>
   </div>
 
-  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-    <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
-      <p class="text-xs font-semibold text-emerald-700 uppercase tracking-wide mb-1"><%= t("accounting.vouchers.stats_received") %></p>
-      <p class="text-2xl font-black tabular-nums text-emerald-900"><%= format_amount(@received_cents) %></p>
-    </div>
-    <div class="rounded-2xl border border-rose-200 bg-rose-50 p-4">
-      <p class="text-xs font-semibold text-rose-700 uppercase tracking-wide mb-1"><%= t("accounting.vouchers.stats_paid") %></p>
-      <p class="text-2xl font-black tabular-nums text-rose-900"><%= format_amount(@paid_cents) %></p>
-    </div>
-    <div class="rounded-2xl border border-gray-200 bg-gray-50 p-4">
-      <p class="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1"><%= t("accounting.vouchers.stats_count") %></p>
-      <p class="text-2xl font-black tabular-nums text-gray-900"><%= @total_count %></p>
-      <% if @voided_count.to_i.positive? %>
-        <p class="text-xs text-gray-500 mt-1"><%= t("accounting.vouchers.voided_count", count: @voided_count) %></p>
-      <% end %>
-    </div>
-  </div>
-
   <% if @vouchers.any? %>
     <div class="overflow-x-auto rounded-2xl border border-gray-200 bg-white">
       <table class="w-full text-sm">
@@ -123,6 +104,17 @@
             </tr>
           <% end %>
         </tbody>
+        <%# Totals of every voucher the filters match (all pages, voided left out). %>
+        <tfoot class="border-t-2 border-gray-200 bg-gray-50/80 text-sm font-semibold">
+          <tr>
+            <td colspan="5" class="p-3 ps-5 text-gray-600"><%= t("accounting.vouchers.stats_received") %></td>
+            <td class="p-3 pe-5 text-end tabular-nums text-emerald-700">+<%= format_amount(@received_cents) %></td>
+          </tr>
+          <tr>
+            <td colspan="5" class="p-3 ps-5 text-gray-600"><%= t("accounting.vouchers.stats_paid") %></td>
+            <td class="p-3 pe-5 text-end tabular-nums text-rose-700">−<%= format_amount(@paid_cents) %></td>
+          </tr>
+        </tfoot>
       </table>
     </div>
     <%= render "admin/accounting/pagination", pagy: @pagy %>

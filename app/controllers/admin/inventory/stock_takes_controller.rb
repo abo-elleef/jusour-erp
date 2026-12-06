@@ -9,9 +9,6 @@ module Admin
 
       def index
         authorize_inventory_index!(StockTake)
-        @total_count = StockTake.count
-        @in_progress_count = StockTake.active.count
-        @completed_count = StockTake.where(status: "completed").count
         @stock_takes = StockTake.includes(:user, :location, :supplier, :stock_take_items).recent.limit(30)
       end
 

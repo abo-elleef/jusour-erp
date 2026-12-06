@@ -3,7 +3,6 @@
   <div class="flex flex-wrap justify-between items-start gap-4 mb-6">
     <div>
       <h1 class="text-2xl font-bold tracking-tight text-gray-900"><%= admin_page_title %></h1>
-      <p class="text-gray-600 text-sm mt-1"><%= t("admin.menu_promos.description") %></p>
     </div>
     <%= link_to new_admin_menu_promo_path,
           class: "inline-flex items-center gap-2 bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm transition-colors shrink-0" do %>
@@ -12,21 +11,6 @@
   </div>
 
   <% if @menu_promos.any? %>
-    <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-6">
-      <div class="rounded-2xl border border-gray-200 bg-white p-4">
-        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide"><%= t("admin.menu_promos.stats_total") %></p>
-        <p class="text-2xl font-bold mt-1 text-gray-900 tabular-nums"><%= @menu_promos.size %></p>
-      </div>
-      <div class="rounded-2xl border border-gray-200 bg-white p-4">
-        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide"><%= t("admin.menu_promos.stats_active_now") %></p>
-        <p class="text-2xl font-bold mt-1 text-rose-700 tabular-nums"><%= @active_now_count %></p>
-      </div>
-      <div class="rounded-2xl border border-gray-200 bg-white p-4">
-        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide"><%= t("admin.menu_promos.stats_upcoming") %></p>
-        <p class="text-2xl font-bold mt-1 text-amber-700 tabular-nums"><%= @upcoming_count %></p>
-      </div>
-    </div>
-
     <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
       <div class="overflow-x-auto">
         <table class="w-full text-sm min-w-[40rem]">

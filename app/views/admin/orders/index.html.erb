@@ -6,7 +6,6 @@
   <div class="flex flex-wrap justify-between items-start gap-4 mb-6">
     <div>
       <h1 class="text-2xl font-bold tracking-tight text-gray-900"><%= t("admin.orders.title") %></h1>
-      <p class="text-gray-600 text-sm mt-1"><%= t("admin.orders.description") %></p>
     </div>
     <% if current_user.can_access_pos? %>
       <%= link_to t("admin.orders.open_pos"), pos_path,
@@ -14,33 +13,20 @@
     <% end %>
   </div>
 
-  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-    <%= link_to admin_orders_filter_url(date: business_today, focus: nil),
-          class: orders_stat_card_class(@filter_date == business_today.to_s && @focus.blank?) do %>
-      <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide"><%= t("admin.orders.stats_today") %></p>
-      <p class="text-2xl font-bold mt-1 text-gray-900 tabular-nums"><%= @today_count %></p>
-      <p class="text-xs text-amber-700 mt-1.5 font-medium"><%= t("admin.hints.click_to_filter") %></p>
+  <%# Quick filters: what needs attention, one click away. Totals (today's
+      revenue and the like) live on the dashboard and the sales report. %>
+  <div class="flex flex-wrap gap-1 mb-6 border-b border-gray-200">
+    <% today_active = @filter_date == business_today.to_s && @focus.blank? %>
+    <%= link_to admin_orders_filter_url(date: business_today, focus: nil), class: admin_section_tab_class(today_active) do %>
+      <%= t("admin.orders.stats_today") %><%= admin_tab_count(@today_count, active: today_active) %>
     <% end %>
-
-    <%= link_to admin_orders_filter_url(date: business_today, focus: nil, q: { status_eq: "completed" }),
-          class: orders_stat_card_class(@filter_date == business_today.to_s && @q&.status_eq == "completed" && @focus.blank?) do %>
-      <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide"><%= t("admin.orders.stats_revenue_today") %></p>
-      <p class="text-2xl font-bold mt-1 text-gray-900 tabular-nums"><%= format_money(@today_revenue_cents) %></p>
-      <p class="text-xs text-gray-500 mt-1.5"><%= t("admin.orders.stats_completed_orders") %></p>
-    <% end %>
-
     <%= link_to admin_orders_filter_url(focus: "open", date: @filter_date, q: params[:q]&.to_unsafe_h),
-          class: orders_stat_card_class(@focus == "open") do %>
-      <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide"><%= t("admin.orders.stats_open") %></p>
-      <p class="text-2xl font-bold mt-1 text-indigo-600 tabular-nums"><%= @open_count %></p>
-      <p class="text-xs text-gray-500 mt-1.5"><%= t("admin.orders.stats_open_hint") %></p>
+          class: admin_section_tab_class(@focus == "open") do %>
+      <%= t("admin.orders.stats_open") %><%= admin_tab_count(@open_count, active: @focus == "open") %>
     <% end %>
-
     <%= link_to admin_orders_filter_url(focus: "unpaid", date: @filter_date, q: params[:q]&.to_unsafe_h),
-          class: orders_stat_card_class(@focus == "unpaid") do %>
-      <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide"><%= t("admin.orders.stats_unpaid") %></p>
-      <p class="text-2xl font-bold mt-1 text-amber-700 tabular-nums"><%= @unpaid_count %></p>
-      <p class="text-xs text-gray-500 mt-1.5"><%= t("admin.orders.stats_balance_due") %></p>
+          class: admin_section_tab_class(@focus == "unpaid") do %>
+      <%= t("admin.orders.stats_unpaid") %><%= admin_tab_count(@unpaid_count, active: @focus == "unpaid") %>
     <% end %>
   </div>
 

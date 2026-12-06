@@ -7,8 +7,6 @@ module Admin
     def index
       @categories = policy_scope(Category).includes(:menu_items).order(:position, :name)
       authorize Category
-      @active_count = @categories.count(&:active?)
-      @inactive_count = @categories.size - @active_count
     end
 
     def new

@@ -20,11 +20,14 @@ module Admin
       @q = OnlineOrderRequest.ransack(params[:q])
       scope = @q.result.includes(:location, :order, :decided_by, :customer, :created_by)
       @filter_date = params[:date].presence
-      if @filter_date && (day = Date.parse(@filter_date) rescue nil)
-        scope = scope.where(created_at: day.in_time_zone.all_day)
-      end
+      day = (Date.parse(@filter_date) rescue nil) if @filter_date
+      scope = scope.where(created_at: day.in_time_zone.all_day) if day
 
-      @summary = scope.unscope(:includes).group(:status).count
+      # The status tabs count within every filter except status itself.
+      @other_q = (params[:q]&.to_unsafe_h || {}).except("status_eq")
+      tab_scope = OnlineOrderRequest.ransack(@other_q).result
+      tab_scope = tab_scope.where(created_at: day.in_time_zone.all_day) if day
+      @summary = tab_scope.group(:status).count
       @sort = INDEX_SORTS.key?(params[:sort].to_s) ? params[:sort].to_s : "created_at"
       @direction = %w[asc desc].include?(params[:dir].to_s) ? params[:dir].to_s : "desc"
       scope = scope.order(Arel.sql("#{INDEX_SORTS.fetch(@sort)} #{@direction}"))
