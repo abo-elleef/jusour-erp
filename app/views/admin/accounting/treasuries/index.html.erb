@@ -15,8 +15,10 @@
   <% pill = ->(active) { "inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold border transition-colors whitespace-nowrap #{active ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'}" } %>
   <% badge = ->(active) { "text-xs px-1.5 py-0.5 rounded-full tabular-nums #{active ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-500'}" } %>
   <nav class="flex flex-wrap gap-2 mb-5" aria-label="<%= t("accounting.treasuries.types_label") %>">
+    <%# Types with no treasuries stay hidden (the active one always shows); "New treasury" creates any type. %>
     <% Treasury::TYPES.each do |type| %>
       <% count = @type_counts[type].to_i %>
+      <% next if count.zero? && @active_type != type %>
       <%= link_to admin_accounting_treasuries_path(type: type), class: pill.call(@active_type == type) do %>
         <%= accounting_treasury_type(type) %>
         <span class="<%= badge.call(@active_type == type) %>"><%= count %></span>
@@ -24,39 +26,25 @@
     <% end %>
   </nav>
 
-  <div class="flex flex-wrap gap-3 mb-5 items-end">
-    <%= search_form_for @q, url: admin_accounting_treasuries_path, method: :get,
-          class: "flex flex-wrap items-end gap-3 flex-1" do |f| %>
-      <%= hidden_field_tag :type, @active_type %>
-      <%= hidden_field_tag :as_of_date, @as_of_date %>
-      <div class="flex-1 min-w-[12rem]">
-        <%= f.label :name_cont, t("accounting.treasuries.search_name"), class: "block text-xs font-semibold text-gray-600 mb-1.5" %>
-        <%= f.search_field :name_cont, placeholder: t("accounting.treasuries.search_placeholder"), class: pos_input_class %>
-      </div>
-      <%= f.submit t("actions.apply_search"),
-            class: "bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors" %>
-      <% if @filtered %>
-        <%= link_to t("actions.clear"), admin_accounting_treasuries_path(type: @active_type, as_of_date: @as_of_date),
-              class: "text-sm font-medium text-gray-700 hover:bg-gray-100 px-4 py-2.5 rounded-xl transition-colors" %>
-      <% end %>
+  <%# One filter row: name + balance date share a single Apply, so neither drops the other. %>
+  <%= search_form_for @q, url: admin_accounting_treasuries_path, method: :get,
+        class: "flex flex-wrap items-end gap-3 mb-5" do |f| %>
+    <%= hidden_field_tag :type, @active_type %>
+    <div class="flex-1 min-w-[12rem] max-w-sm">
+      <%= f.label :name_cont, t("accounting.treasuries.search_name"), class: "block text-xs font-semibold text-gray-600 mb-1.5" %>
+      <%= f.search_field :name_cont, placeholder: t("accounting.treasuries.search_placeholder"), class: pos_input_class %>
+    </div>
+    <div>
+      <%= label_tag :as_of_date, t("accounting.treasuries.balance_as_of_header"), class: "block text-xs font-semibold text-gray-600 mb-1.5" %>
+      <%= date_field_tag :as_of_date, @as_of_date, max: Date.current, class: pos_input_class %>
+    </div>
+    <%= f.submit t("actions.apply_search"), name: nil,
+          class: "bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors" %>
+    <% if @filtered || @as_of_date %>
+      <%= link_to t("actions.clear"), admin_accounting_treasuries_path(type: @active_type),
+            class: "text-sm font-medium text-gray-700 hover:bg-gray-100 px-4 py-2.5 rounded-xl transition-colors" %>
     <% end %>
-
-    <%# Point-in-time balance filter %>
-    <%= form_with url: admin_accounting_treasuries_path, method: :get,
-          class: "flex items-end gap-2" do |f| %>
-      <%= hidden_field_tag :type, @active_type %>
-      <div>
-        <label class="block text-xs font-semibold text-gray-600 mb-1.5"><%= t("accounting.treasuries.balance_as_of_header") %></label>
-        <%= date_field_tag :as_of_date, @as_of_date, max: Date.current, class: pos_input_class %>
-      </div>
-      <%= submit_tag t("actions.apply_search"),
-            class: "bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition-colors" %>
-      <% if @as_of_date %>
-        <%= link_to t("actions.clear"), admin_accounting_treasuries_path(type: @active_type),
-              class: "text-sm font-medium text-gray-700 hover:bg-gray-100 px-4 py-2.5 rounded-xl transition-colors" %>
-      <% end %>
-    <% end %>
-  </div>
+  <% end %>
 
   <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
     <table class="w-full text-sm">
