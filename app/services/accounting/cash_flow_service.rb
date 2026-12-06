@@ -41,6 +41,14 @@ module Accounting
     # moved counts. Deliberately excluded from OPERATING_KINDS above.
     INVESTING_KINDS = %w[fixed_asset_purchase fixed_asset_payment].freeze
 
+    # A voucher paid to or received from a partner or a loan is financing, not
+    # operating: it is the same drawing, contribution or repayment the financing
+    # section reads from journal entries, just with its paperwork. Its cash row
+    # keeps the plain voucher kind, so the voucher's own journal entry — the one
+    # posted to the partner or loan account — is what places it here.
+    # Adjustment vouchers keep their own kind and are not affected.
+    FINANCING_VOUCHER_KINDS = %w[voucher_receipt voucher_payment].freeze
+
     CashFlowLine = Struct.new(:label, :amount_cents, :kind, :account_code, keyword_init: true)
 
     Section = Struct.new(:name, :lines, keyword_init: true) do
@@ -58,7 +66,7 @@ module Accounting
 
     def operating
       @operating ||= begin
-        grouped = asset_transactions.where(kind: OPERATING_KINDS).group(:kind).sum(:amount_cents)
+        grouped = operating_transactions.group(:kind).sum(:amount_cents)
         lines = OPERATING_KINDS.filter_map do |kind|
           cents = grouped[kind].to_i
           next if cents.zero?
@@ -89,8 +97,22 @@ module Accounting
     # rows — a line whose rows do not add up to it is worse than no drill-down.
     def transactions_for_kind(kind)
       return journal_entry_transactions if kind == JOURNAL_ENTRY_KIND
+      return operating_transactions.where(kind: kind) if OPERATING_KINDS.include?(kind)
 
       asset_transactions.where(kind: kind)
+    end
+
+    # Operating cash, minus the partner and loan vouchers the financing section
+    # reports. NULL-safe for the same reason as the journal-entry line: most rows
+    # have no source voucher, and a bare NOT IN would silently drop them.
+    def operating_transactions
+      scope = asset_transactions.where(kind: OPERATING_KINDS)
+      ids   = financing_voucher_ids
+      return scope if ids.empty?
+
+      scope.where("treasury_transactions.source_record_type IS DISTINCT FROM 'Voucher' OR " \
+                  "treasury_transactions.source_record_id IS NULL OR " \
+                  "treasury_transactions.source_record_id NOT IN (?)", ids)
     end
 
     # Journal-entry cash, minus anything the financing section already reports
@@ -189,8 +211,11 @@ module Accounting
                             .distinct.pluck(:journal_entry_id).compact
       return TreasuryTransaction.none if ids.empty?
 
-      asset_transactions.where(kind: JOURNAL_ENTRY_KIND,
-                               source_record_type: "JournalEntry", source_record_id: ids)
+      entries  = asset_transactions.where(kind: JOURNAL_ENTRY_KIND,
+                                          source_record_type: "JournalEntry", source_record_id: ids)
+      vouchers = asset_transactions.where(kind: FINANCING_VOUCHER_KINDS, source_record_type: "Voucher",
+                                          source_record_id: voucher_ids_for_entries(ids))
+      entries.or(vouchers)
     end
 
     private
@@ -239,6 +264,19 @@ module Accounting
           JournalEntryLine.where(account_code: codes).distinct.pluck(:journal_entry_id).compact
         end
       end
+    end
+
+    # Vouchers whose journal entry posts to a partner or loan account.
+    def financing_voucher_ids
+      @financing_voucher_ids ||= voucher_ids_for_entries(financing_journal_entry_ids)
+    end
+
+    def voucher_ids_for_entries(journal_entry_ids)
+      return [] if journal_entry_ids.empty?
+
+      JournalEntry.unscoped
+                  .where(id: journal_entry_ids, source_record_type: "Voucher")
+                  .distinct.pluck(:source_record_id).compact
     end
 
     # Asset-treasury transactions in the date range (excludes AP/AR ledgers).

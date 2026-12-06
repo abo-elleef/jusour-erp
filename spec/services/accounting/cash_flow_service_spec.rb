@@ -288,6 +288,58 @@ RSpec.describe Accounting::CashFlowService do
       end
     end
 
+    # A voucher's cash row keeps the plain voucher kind; its journal entry, posted
+    # to the partner or loan account, is what makes it financing. Mirrors
+    # PV-2026-02987 in production: a payment voucher to a partner that the
+    # statement filed under operating voucher payments.
+    def voucher_entry(account_code:, direction:, amount_cents:)
+      voucher = Voucher.create!(company: company, direction: direction, treasury: cash,
+                                user: owner, amount_cents: amount_cents, voucher_date: Date.current)
+      je = manual_je
+      je.update!(source_record_type: "Voucher", source_record_id: voucher.id, entry_type: "auto")
+      payment = direction == Voucher::PAYMENT
+      je_line(journal_entry: je, account_code: account_code,
+              debit_cents: payment ? amount_cents : 0, credit_cents: payment ? 0 : amount_cents)
+      txn(treasury: cash, kind: voucher.treasury_kind,
+          amount_cents: payment ? -amount_cents : amount_cents, source_record: voucher)
+      voucher
+    end
+
+    context "with vouchers" do
+      let!(:partner) { Partner.create!(name: "Ayman", ownership_percentage: 100, company: company) }
+      let!(:loan)    { Loan.create!(name: "Bank Loan", loan_type: "bank_loan", principal_cents: 0, company: company) }
+
+      it "reports a payment voucher to a partner as a drawing, not an operating payment" do
+        voucher_entry(account_code: partner.account_code, direction: Voucher::PAYMENT, amount_cents: 25_000)
+
+        drawing = service.financing.lines.find { |l| l.kind == "partner_drawings" }
+        expect(drawing.amount_cents).to eq(-25_000)
+        expect(service.operating.lines.find { |l| l.kind == "voucher_payment" }).to be_nil
+        expect(service).to be_balanced
+      end
+
+      it "reports a receipt voucher from a loan as proceeds" do
+        voucher_entry(account_code: loan.account_code, direction: Voucher::RECEIPT, amount_cents: 40_000)
+
+        expect(service.financing.lines.find { |l| l.kind == "loan_proceeds" }.amount_cents).to eq(40_000)
+        expect(service.operating.lines.find { |l| l.kind == "voucher_receipt" }).to be_nil
+        expect(service).to be_balanced
+      end
+
+      it "leaves other vouchers in operating, and every drill-down adds up" do
+        voucher_entry(account_code: partner.account_code, direction: Voucher::PAYMENT, amount_cents: 25_000)
+        voucher_entry(account_code: 5006, direction: Voucher::PAYMENT, amount_cents: 3_000)
+        txn(treasury: cash, kind: "voucher_payment", amount_cents: -1_000) # no source at all
+
+        expect(service.operating.lines.find { |l| l.kind == "voucher_payment" }.amount_cents).to eq(-4_000)
+        service.operating.lines.each do |line|
+          expect(service.transactions_for_kind(line.kind).sum(:amount_cents)).to eq(line.amount_cents)
+        end
+        expect(service.financing_transactions_for(partner.account_code).sum(:amount_cents)).to eq(-25_000)
+        expect(service).to be_balanced
+      end
+    end
+
     # Reproduces the pair of entries found in production (both described
     # "تيست"): one moved a pound of cash onto the loan, the other debited the
     # loan and credited an expense account without touching cash. The second was
