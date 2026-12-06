@@ -5934,8 +5934,6 @@ ar:
     new_button: "عميل جديد"
     new_subtitle: "أضف حساب ولاء للضيوف المتكررين."
     edit_subtitle: "%{points} · %{lifetime} إجمالي الإنفاق"
-    back_to_list: "← العملاء"
-    back_to_customer: "← %{name}"
     default_name: "عميل"
     stats:
       total: "الإجمالي"

@@ -5763,8 +5763,6 @@ en:
     new_button: "New customer"
     new_subtitle: "Add a loyalty account for repeat guests."
     edit_subtitle: "%{points} · %{lifetime} lifetime"
-    back_to_list: "← Customers"
-    back_to_customer: "← %{name}"
     default_name: "Customer"
     stats:
       total: "Total"
