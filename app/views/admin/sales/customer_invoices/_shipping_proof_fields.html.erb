@@ -15,7 +15,7 @@
     <span class="font-normal text-gray-400">(<%= t("sales.customer_invoices.shipping_proof.optional") %>)</span>
   </label>
   <%= file_field_tag "customer_invoice[waybill_image]", id: "customer_invoice_waybill_image",
-        accept: CustomerInvoice::WAYBILL_IMAGE_CONTENT_TYPES.join(","), capture: "environment",
+        accept: CustomerInvoice::WAYBILL_IMAGE_CONTENT_TYPES.join(","),
         class: "text-sm text-gray-600 file:me-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-gray-100 file:font-semibold file:text-gray-700 hover:file:bg-gray-200",
         data: { image_preview_target: "input", action: "change->image-preview#preview" } %>
   <img data-image-preview-target="preview" alt="<%= t("sales.customer_invoices.shipping_proof.waybill_image") %>"
