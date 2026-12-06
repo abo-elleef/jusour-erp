@@ -4,32 +4,17 @@
   <div class="flex flex-wrap justify-between items-start gap-4 mb-6">
     <div>
       <h1 class="text-2xl font-bold tracking-tight text-gray-900"><%= t("sales.customer_invoices.title") %></h1>
-      <p class="text-gray-600 text-sm mt-1"><%= t("sales.customer_invoices.description") %></p>
     </div>
-    <%= link_to new_admin_sales_customer_invoice_path,
-          class: "inline-flex items-center gap-2 bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm transition-colors shrink-0" do %>
-      <span aria-hidden="true">+</span> <%= t("sales.customer_invoices.new_button") %>
-    <% end %>
-  </div>
-
-  <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-6">
-    <div class="bg-white rounded-2xl border border-gray-200 p-4">
-      <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide"><%= t("sales.customer_invoices.stats.outstanding") %></p>
-      <p class="text-2xl font-bold mt-1 text-amber-700 tabular-nums"><%= format_money(@outstanding_cents) %></p>
-    </div>
-    <% if @filter_stages.include?("draft") %>
-      <div class="bg-white rounded-2xl border border-gray-200 p-4">
-        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide"><%= t("sales.customer_invoices.stats.drafts") %></p>
-        <p class="text-2xl font-bold mt-1 text-gray-900 tabular-nums"><%= @draft_count %></p>
-      </div>
-    <% end %>
-    <% if @filter_stages.include?("waiting_for_shipping") %>
-      <%= link_to admin_sales_customer_invoices_path(status: "confirmed", shipping: "waiting_for_shipping"),
-            class: "bg-white rounded-2xl border border-gray-200 p-4 hover:border-amber-300 transition-colors" do %>
-        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide"><%= t("sales.customer_invoices.stats.waiting_for_shipping") %></p>
-        <p class="text-2xl font-bold mt-1 text-gray-900 tabular-nums"><%= @waiting_for_shipping_count %></p>
+    <div class="flex flex-wrap items-center gap-2 shrink-0">
+      <% if current_user.can?("accounting:reports") %>
+        <%= link_to t("accounting.nav.ar_aging"), receivable_admin_accounting_aging_reports_path,
+              class: "border border-gray-200 text-gray-700 text-sm font-semibold px-5 py-2.5 rounded-xl hover:bg-gray-50" %>
       <% end %>
-    <% end %>
+      <%= link_to new_admin_sales_customer_invoice_path,
+            class: "inline-flex items-center gap-2 bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm transition-colors" do %>
+        <span aria-hidden="true">+</span> <%= t("sales.customer_invoices.new_button") %>
+      <% end %>
+    </div>
   </div>
 
   <% filter_params = { customer_id: @customer&.id, from_date: @from_date&.iso8601, to_date: @to_date&.iso8601, tracking: @tracking }.compact %>
@@ -84,9 +69,10 @@
   <div class="flex flex-wrap items-center gap-2 text-sm mb-4">
     <span class="text-gray-500 me-1"><%= t("sales.customer_invoices.filter") %>:</span>
     <% status_chips.each do |val, key| %>
-      <%= link_to t("sales.customer_invoices.statuses.#{key}"),
-            admin_sales_customer_invoices_path(**filter_params, **sort_params, status: val, shipping: @shipping),
-            class: "px-3 py-1.5 rounded-lg font-medium border transition-colors #{@status == val ? 'bg-gray-900 text-white border-gray-900' : 'text-gray-700 border-gray-200 hover:bg-gray-100'}" %>
+      <%= link_to admin_sales_customer_invoices_path(**filter_params, **sort_params, status: val, shipping: @shipping),
+            class: "px-3 py-1.5 rounded-lg font-medium border transition-colors #{@status == val ? 'bg-gray-900 text-white border-gray-900' : 'text-gray-700 border-gray-200 hover:bg-gray-100'}" do %>
+        <%= t("sales.customer_invoices.statuses.#{key}") %><%= admin_tab_count(@status_counts[val], active: @status == val) if val.in?(%w[draft pending_payment_confirmation]) %>
+      <% end %>
     <% end %>
   </div>
 
@@ -95,9 +81,10 @@
       <span class="text-gray-500 me-1"><%= t("sales.customer_invoices.filters.shipping") %>:</span>
       <% [[nil, t("sales.customer_invoices.filters.all_shipping")],
           *shipping_chips.map { |s| [s, t("sales.customer_invoices.shipping_statuses.#{s}")] }].each do |val, label| %>
-        <%= link_to label,
-              admin_sales_customer_invoices_path(**filter_params, **sort_params, status: @status, shipping: val),
-              class: "px-3 py-1.5 rounded-lg font-medium border transition-colors #{@shipping == val ? 'bg-gray-900 text-white border-gray-900' : 'text-gray-700 border-gray-200 hover:bg-gray-100'}" %>
+        <%= link_to admin_sales_customer_invoices_path(**filter_params, **sort_params, status: @status, shipping: val),
+              class: "px-3 py-1.5 rounded-lg font-medium border transition-colors #{@shipping == val ? 'bg-gray-900 text-white border-gray-900' : 'text-gray-700 border-gray-200 hover:bg-gray-100'}" do %>
+          <%= label %><%= admin_tab_count(@shipping_counts[val], active: @shipping == val) if val %>
+        <% end %>
       <% end %>
     </div>
   <% end %>

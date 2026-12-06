@@ -64,20 +64,6 @@ RSpec.describe "Sales ownership (own content only)", type: :request do
       end
     end
 
-    it "hides the customer stat cards from a limited rep only" do
-      stats_label = I18n.t("customers.stats.with_points")
-
-      sign_in rep_a
-      get admin_customers_path
-      expect(response.body).not_to include(stats_label)
-
-      [boss, owner].each do |user|
-        sign_in user
-        get admin_customers_path
-        expect(response.body).to include(stats_label)
-      end
-    end
-
     it "404s another rep's (or an unassigned) customer by URL" do
       sign_in rep_a
       get admin_customer_path(cust_a)

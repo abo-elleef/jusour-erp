@@ -784,11 +784,6 @@ module ApplicationHelper
     tag.span(t("order.payment.paid"), class: "text-green-700 text-xs font-medium")
   end
 
-  def orders_stat_card_class(active)
-    base = "bg-white rounded-2xl p-4 border transition-colors block hover:border-gray-300"
-    active ? "#{base} border-amber-500 bg-amber-50/40 ring-2 ring-amber-500/15" : "#{base} border-gray-200"
-  end
-
   def pos_order_item_form_data
     { data: { turbo_stream: true } }
   end

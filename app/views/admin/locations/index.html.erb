@@ -3,7 +3,6 @@
   <div class="flex flex-wrap justify-between items-start gap-4 mb-6">
     <div>
       <h1 class="text-2xl font-bold tracking-tight text-gray-900"><%= t("admin.locations.title") %></h1>
-      <p class="text-gray-600 text-sm mt-1"><%= t("admin.locations.description") %></p>
     </div>
     <% if policy(Location.new).create? %>
       <%= link_to new_admin_location_path,
@@ -14,21 +13,6 @@
   </div>
 
   <% if @locations.any? %>
-    <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-6">
-      <div class="rounded-2xl border border-gray-200 bg-white p-4">
-        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide"><%= t("admin.locations.stats_total") %></p>
-        <p class="text-2xl font-bold mt-1 text-gray-900 tabular-nums"><%= @locations.size %></p>
-      </div>
-      <div class="rounded-2xl border border-gray-200 bg-white p-4">
-        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide"><%= t("admin.locations.stats_branches") %></p>
-        <p class="text-2xl font-bold mt-1 text-blue-700 tabular-nums"><%= @locations.count(&:branch?) %></p>
-      </div>
-      <div class="rounded-2xl border border-gray-200 bg-white p-4">
-        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide"><%= t("admin.locations.stats_kitchens") %></p>
-        <p class="text-2xl font-bold mt-1 text-orange-700 tabular-nums"><%= @locations.count(&:central_kitchen?) %></p>
-      </div>
-    </div>
-
     <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
       <ul class="divide-y divide-gray-100">
         <% @locations.each do |location| %>

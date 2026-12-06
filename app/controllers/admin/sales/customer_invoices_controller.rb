@@ -39,8 +39,6 @@ module Admin
         scope = visible.left_joins(:customer).includes(:customer, :location)
           .order(Arel.sql("#{INDEX_SORTS.fetch(@sort)} #{@sort_direction} NULLS LAST, " \
                           "customer_invoices.invoice_date DESC, customer_invoices.created_at DESC, customer_invoices.id DESC"))
-        scope = scope.where(status: @status) if @status
-        scope = scope.where(shipping_status: @shipping) if @shipping
         @customer = ownership.customers.find_by(id: params[:customer_id]) if params[:customer_id].present?
         scope = scope.where(customer: @customer) if @customer
         @from_date = parse_filter_date(params[:from_date])
@@ -52,12 +50,15 @@ module Admin
           scope = scope.where("customer_invoices.shipping_tracking_number ILIKE ?",
             "%#{CustomerInvoice.sanitize_sql_like(@tracking)}%")
         end
+        # Chip counts follow the customer/date/tracking filters but not the
+        # status chips themselves, so each chip says what clicking it shows.
+        counted = scope.unscope(:order, :includes)
+        @status_counts = counted.group("customer_invoices.status").count
+        @shipping_counts = counted.confirmed.group("customer_invoices.shipping_status").count
+        scope = scope.where(status: @status) if @status
+        scope = scope.where(shipping_status: @shipping) if @shipping
         @customers = ownership.customers.order(:name)
         @pagy, @invoices = pagy(:offset, scope, limit: 50)
-        @draft_count = visible.draft.count
-        @pending_confirmation_count = visible.pending_payment_confirmation.count
-        @waiting_for_shipping_count = visible.confirmed.waiting_for_shipping.count
-        @outstanding_cents = visible.outstanding.sum(Arel.sql("total_cents - amount_paid_cents"))
         @filter_stages = filter_stages(visible)
       end
 

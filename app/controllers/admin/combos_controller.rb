@@ -7,8 +7,6 @@ module Admin
     def index
       scope = policy_scope(Combo)
       @total_count = scope.count
-      @active_count = scope.where(active: true).count
-      @inactive_count = @total_count - @active_count
       @combos = scope.includes(combo_items: :menu_item).order(:name)
       authorize Combo
     end

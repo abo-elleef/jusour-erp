@@ -2,7 +2,7 @@
 
 require "rails_helper"
 
-RSpec.describe "Admin orders cards with refunds", type: :request do
+RSpec.describe "Admin orders quick filters with refunds", type: :request do
   include Devise::Test::IntegrationHelpers
 
   let(:company) { create(:company) }
@@ -24,20 +24,15 @@ RSpec.describe "Admin orders cards with refunds", type: :request do
     order
   end
 
-  it "does not call a refunded order unpaid, and takes refunds out of today's revenue" do
-    kept = completed_order(total: 10_000)
-    refunded = completed_order(total: 4_000, refunded: 4_000)
+  it "does not count a refunded order as unpaid" do
+    completed_order(total: 10_000)
+    completed_order(total: 4_000, refunded: 4_000)
 
     get admin_orders_path
 
     expect(response).to have_http_status(:ok)
     page = Nokogiri::HTML(response.body)
-    unpaid_card = page.at_css("p.text-amber-700.text-2xl").text.strip
-    revenue_card = page.css("p.text-2xl.text-gray-900").map { |n| n.text.strip }
-
-    expect(unpaid_card).to eq("0")
-    # 100.00 kept; the 40.00 order was refunded in full, so it does not count.
-    expect(revenue_card).to include(ApplicationController.helpers.format_money(kept.total_cents))
-    expect(revenue_card).not_to include(ApplicationController.helpers.format_money(kept.total_cents + refunded.total_cents))
+    unpaid_tab = page.css("a").find { |a| a["href"].to_s.include?("focus=unpaid") }
+    expect(unpaid_tab.at_css("span").text.strip).to eq("0")
   end
 end

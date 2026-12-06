@@ -15,12 +15,12 @@ module Admin
         @filtered = params[:q].present? && params[:q].to_unsafe_h.values.any?(&:present?)
         scope = @q.result.includes(:supplier, :user, :location).recent
         @pagy, @vendor_invoices = pagy(:offset, scope, limit: 50)
-        all_scope = VendorInvoice.all
-        @total_count = all_scope.count
-        @unpaid_count = all_scope.unpaid.count
-        @partially_paid_count = all_scope.partially_paid.count
-        @paid_count = all_scope.paid.count
-        @outstanding_total_cents = all_scope.outstanding.sum(Arel.sql("total_cents - amount_paid_cents"))
+        # One grouped count feeds the payment-status tabs.
+        counts = VendorInvoice.group(:payment_status).count
+        @total_count = counts.values.sum
+        @unpaid_count = counts.fetch("unpaid", 0)
+        @partially_paid_count = counts.fetch("partially_paid", 0)
+        @paid_count = counts.fetch("paid", 0)
         @suppliers = Supplier.active.order(:name)
         @locations = Location.active.ordered
       end

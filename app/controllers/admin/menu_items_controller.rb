@@ -36,8 +36,6 @@ module Admin
     def index
       scope = policy_scope(MenuItem).includes(:category, :modifier_groups, image_attachment: :blob)
       @total_count = scope.count
-      @available_count = scope.where(available: true).count
-      @unavailable_count = @total_count - @available_count
       @sort = SORT_COLUMNS.key?(params[:sort].to_s) ? params[:sort].to_s : nil
       @direction = params[:dir].to_s == "desc" ? "desc" : "asc"
       @menu_items = scope.joins(:category)

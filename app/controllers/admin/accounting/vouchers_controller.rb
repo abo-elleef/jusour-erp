@@ -29,8 +29,6 @@ module Admin
         totals = scope.unscope(:includes).active
         @received_cents = totals.receipts.sum(:amount_cents)
         @paid_cents     = totals.payments.sum(:amount_cents)
-        @total_count    = totals.count
-        @voided_count   = scope.unscope(:includes).voided.count
 
         ordered = scope.order(voucher_date: :desc, created_at: :desc)
 

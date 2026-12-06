@@ -6,8 +6,6 @@ module Admin
 
     def index
       scope = policy_scope(MenuPromo)
-      @active_now_count = scope.active_at.count
-      @upcoming_count = scope.active.where("starts_at > ?", Time.current).count
       @menu_promos = scope.includes(:menu_item, :location, :modifier).ordered
       authorize MenuPromo
     end
