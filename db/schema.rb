@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_09_100000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_10_100300) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pgcrypto"
   enable_extension "plpgsql"
@@ -476,9 +476,11 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_09_100000) do
     t.integer "position", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.uuid "shipping_company_id"
     t.index ["company_id"], name: "index_delivery_areas_on_company_id"
     t.index ["location_id", "position"], name: "index_delivery_areas_on_location_id_and_position"
     t.index ["location_id"], name: "index_delivery_areas_on_location_id"
+    t.index ["shipping_company_id"], name: "index_delivery_areas_on_shipping_company_id"
   end
 
   create_table "digital_wallet_day_closes", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -967,6 +969,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_09_100000) do
     t.integer "cash_variance_alert_cents", default: 100000, null: false
     t.boolean "add_only_edits_without_pin", default: false, null: false
     t.decimal "food_cost_target_pct", precision: 5, scale: 2, default: "30.0", null: false
+    t.boolean "storefront_orders_enabled", default: false, null: false
     t.index ["active"], name: "index_locations_on_active"
     t.index ["cash_over_income_category_id"], name: "index_locations_on_cash_over_income_category_id"
     t.index ["cash_over_treasury_id"], name: "index_locations_on_cash_over_treasury_id"
@@ -1594,6 +1597,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_09_100000) do
     t.datetime "updated_at", null: false
     t.boolean "requires_approval", default: true, null: false
     t.boolean "requires_proof_image", default: false, null: false
+    t.string "instructions", limit: 500
+    t.boolean "storefront_enabled", default: false, null: false
     t.index ["company_id", "name"], name: "index_sales_payment_methods_on_company_id_and_name", unique: true
     t.index ["company_id"], name: "index_sales_payment_methods_on_company_id"
     t.index ["treasury_id"], name: "index_sales_payment_methods_on_treasury_id"
@@ -1937,6 +1942,52 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_09_100000) do
     t.index ["ingredient_id"], name: "index_storefront_listings_on_ingredient_id"
   end
 
+  create_table "storefront_order_requests", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "company_id", null: false
+    t.uuid "storefront_id", null: false
+    t.uuid "location_id", null: false
+    t.uuid "customer_id"
+    t.uuid "delivery_area_id"
+    t.uuid "shipping_company_id"
+    t.uuid "sales_payment_method_id"
+    t.uuid "customer_invoice_id"
+    t.uuid "decided_by_id"
+    t.string "status", default: "pending_review", null: false
+    t.string "fulfillment", null: false
+    t.string "payment_choice", null: false
+    t.string "customer_name", null: false
+    t.string "phone", null: false
+    t.string "email"
+    t.string "address"
+    t.string "note"
+    t.jsonb "cart", default: [], null: false
+    t.jsonb "quote", default: {}, null: false
+    t.integer "subtotal_cents", default: 0, null: false
+    t.integer "delivery_fee_cents", default: 0, null: false
+    t.integer "total_cents", default: 0, null: false
+    t.string "token", null: false
+    t.string "reject_reason"
+    t.string "reject_note"
+    t.datetime "decided_at"
+    t.string "ip"
+    t.string "user_agent"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["company_id", "phone"], name: "index_storefront_order_requests_on_company_id_and_phone"
+    t.index ["company_id", "status", "created_at"], name: "idx_on_company_id_status_created_at_63272b4f25"
+    t.index ["company_id"], name: "index_storefront_order_requests_on_company_id"
+    t.index ["customer_id"], name: "index_storefront_order_requests_on_customer_id"
+    t.index ["customer_invoice_id"], name: "index_storefront_order_requests_on_customer_invoice_id", unique: true
+    t.index ["decided_by_id"], name: "index_storefront_order_requests_on_decided_by_id"
+    t.index ["delivery_area_id"], name: "index_storefront_order_requests_on_delivery_area_id"
+    t.index ["ip", "created_at"], name: "index_storefront_order_requests_on_ip_and_created_at"
+    t.index ["location_id"], name: "index_storefront_order_requests_on_location_id"
+    t.index ["sales_payment_method_id"], name: "index_storefront_order_requests_on_sales_payment_method_id"
+    t.index ["shipping_company_id"], name: "index_storefront_order_requests_on_shipping_company_id"
+    t.index ["storefront_id"], name: "index_storefront_order_requests_on_storefront_id"
+    t.index ["token"], name: "index_storefront_order_requests_on_token", unique: true
+  end
+
   create_table "storefront_pages", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "company_id", null: false
     t.uuid "storefront_id", null: false
@@ -1994,9 +2045,12 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_09_100000) do
     t.string "seo_description_ar", default: "", null: false
     t.string "map_url", default: "", null: false
     t.string "custom_domain"
+    t.boolean "orders_enabled", default: false, null: false
+    t.uuid "web_rep_user_id"
     t.index "lower((custom_domain)::text)", name: "index_storefronts_on_lower_custom_domain", unique: true, where: "(custom_domain IS NOT NULL)"
     t.index "lower((subdomain)::text)", name: "index_storefronts_on_lower_subdomain", unique: true, where: "(subdomain IS NOT NULL)"
     t.index ["company_id"], name: "index_storefronts_on_company_id", unique: true
+    t.index ["web_rep_user_id"], name: "index_storefronts_on_web_rep_user_id"
   end
 
   create_table "super_admin_users", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -2468,6 +2522,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_09_100000) do
   add_foreign_key "customers", "users", column: "blocked_by_id"
   add_foreign_key "delivery_areas", "companies"
   add_foreign_key "delivery_areas", "locations"
+  add_foreign_key "delivery_areas", "shipping_companies"
   add_foreign_key "digital_wallet_day_closes", "companies"
   add_foreign_key "digital_wallet_day_closes", "locations"
   add_foreign_key "digital_wallet_day_closes", "users", column: "recorded_by_id"
@@ -2689,11 +2744,21 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_09_100000) do
   add_foreign_key "storefront_categories", "ingredient_categories"
   add_foreign_key "storefront_listings", "companies"
   add_foreign_key "storefront_listings", "ingredients"
+  add_foreign_key "storefront_order_requests", "companies"
+  add_foreign_key "storefront_order_requests", "customer_invoices"
+  add_foreign_key "storefront_order_requests", "customers"
+  add_foreign_key "storefront_order_requests", "delivery_areas"
+  add_foreign_key "storefront_order_requests", "locations"
+  add_foreign_key "storefront_order_requests", "sales_payment_methods"
+  add_foreign_key "storefront_order_requests", "shipping_companies"
+  add_foreign_key "storefront_order_requests", "storefronts"
+  add_foreign_key "storefront_order_requests", "users", column: "decided_by_id"
   add_foreign_key "storefront_pages", "companies"
   add_foreign_key "storefront_pages", "storefronts"
   add_foreign_key "storefront_sections", "companies"
   add_foreign_key "storefront_sections", "storefronts"
   add_foreign_key "storefronts", "companies"
+  add_foreign_key "storefronts", "users", column: "web_rep_user_id"
   add_foreign_key "supplier_ingredients", "ingredients"
   add_foreign_key "supplier_ingredients", "suppliers"
   add_foreign_key "supplier_price_histories", "ingredients"

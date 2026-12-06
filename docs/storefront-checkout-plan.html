@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Storefront Checkout Plan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: newspaper graphics desk — the finding first, calm reference below
+   IDEA: a printed route map of one order travelling from basket to shipment
+   PICTURE: two-lane flow diagram (card lane fast, cash/transfer lane via review)
+   COLOUR and TYPE: pink ground, ink, teal for card/fast, claret for review; Libre Franklin
+   LAYOUT: headline + map full width, then sections with stated-point headings */
+:root{color-scheme:light dark;--bg:light-dark(#ffe3dc,#1c1512);--card:light-dark(#fff4f0,#271d19);--ink:light-dark(#1a1817,#f3e9e4);--mute:light-dark(#5d5450,#b9aca6);--line:light-dark(#e7c7be,#43332d);--teal:light-dark(#0d7680,#4fb7c0);--claret:light-dark(#990f3d,#e0668f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.wrap{max-width:1180px;margin:0 auto}
+h1{font-weight:800;font-size:clamp(32px,5vw,50px);line-height:1.05;text-wrap:balance;margin:0 0 14px;max-width:22ch}
+h2{font-weight:800;font-size:clamp(22px,3vw,30px);line-height:1.15;margin:0 0 14px;text-wrap:balance}
+h3{font-size:17px;margin:0 0 6px}
+p{max-width:70ch;margin:0 0 12px}.lede{font-size:18px;color:var(--mute)}
+.small{font-size:13px;color:var(--mute)}
+nav.scroll{display:flex;gap:18px;overflow-x:auto;padding:12px max(5vw,16px);border-block:1px solid var(--line);font-weight:600;font-size:14px;background:var(--bg)}
+nav a{color:var(--ink);text-decoration:none;white-space:nowrap}nav a:hover{color:var(--teal)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:2}}
+html{scroll-padding-top:64px}
+.map{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:12px;margin-top:22px}
+.map svg{width:100%;height:auto;display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:18px}
+.tile b{display:block;margin-bottom:4px}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 9px;border-radius:99px;border:1px solid currentColor}
+.t{color:var(--teal)}.c{color:var(--claret)}
+table{width:100%;border-collapse:collapse;font-size:15px;background:var(--card)}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+ul{padding-inline-start:20px;margin:0}li{margin-bottom:6px;max-width:70ch}
+.slices{display:grid;gap:12px}.slice{display:grid;grid-template-columns:110px 1fr;gap:16px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px}
+.slice .n{font-weight:800;font-size:28px;line-height:1}
+code{font-size:14px;overflow-wrap:anywhere;background:color-mix(in srgb,var(--line) 45%,transparent);padding:1px 5px;border-radius:3px}
+hr{border:0;border-top:1px solid var(--line);margin:0}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.slice{grid-template-columns:1fr}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+
+<header class="band"><div class="wrap">
+<p class="small">Jusour · Distribution vertical · Plan dated 6 Dec 2026</p>
+<h1>Customers order and pay on your website, and every order lands in your sales flow</h1>
+<p class="lede">A visitor builds a basket on the company's storefront, picks a branch, pickup or delivery, and a way to pay. A card payment through Paymob becomes a confirmed invoice ready to ship. Cash and transfer orders go to sales for a quick review first, then follow the usual invoice, approval and shipping steps.</p>
+
+<div class="map" role="img" aria-label="Order flow: basket and checkout, then two lanes. Card via Paymob goes straight to a confirmed, paid invoice and waiting for shipping. Cash, cash on delivery and InstaPay or Vodafone Cash with proof go to sales review, then a draft invoice, payment approval if needed, confirmed, and shipping.">
+<svg viewBox="0 0 1000 330" font-family="Libre Franklin, sans-serif" font-size="15">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g fill="none" stroke-width="2.5">
+ <path d="M178 165 C215 165 215 75 250 75" stroke="var(--teal)" color="var(--teal)" marker-end="url(#ar)"/>
+ <path d="M178 165 C215 165 215 255 250 255" stroke="var(--claret)" color="var(--claret)" marker-end="url(#ar)"/>
+ <path d="M440 75 H770" stroke="var(--teal)" color="var(--teal)" marker-end="url(#ar)"/>
+ <path d="M440 255 H500" stroke="var(--claret)" color="var(--claret)" marker-end="url(#ar)"/>
+ <path d="M650 255 C710 255 700 100 770 92" stroke="var(--claret)" color="var(--claret)" marker-end="url(#ar)"/>
+</g>
+<g fill="var(--card)" stroke="var(--ink)" stroke-width="1.5">
+ <rect x="16" y="120" width="160" height="90" rx="6"/>
+ <rect x="252" y="40" width="186" height="70" rx="6" stroke="var(--teal)"/>
+ <rect x="252" y="215" width="186" height="80" rx="6" stroke="var(--claret)"/>
+ <rect x="502" y="215" width="146" height="80" rx="6" stroke="var(--claret)"/>
+ <rect x="772" y="40" width="212" height="90" rx="6"/>
+</g>
+<g fill="var(--ink)">
+ <text x="96" y="155" text-anchor="middle" font-weight="800">Basket &amp;</text>
+ <text x="96" y="175" text-anchor="middle" font-weight="800">checkout</text>
+ <text x="96" y="196" text-anchor="middle" font-size="13" fill="var(--mute)">branch · fulfillment</text>
+ <text x="345" y="70" text-anchor="middle" font-weight="800" fill="var(--teal)">Card via Paymob</text>
+ <text x="345" y="92" text-anchor="middle" font-size="13" fill="var(--mute)">paid instantly</text>
+ <text x="345" y="245" text-anchor="middle" font-weight="800" fill="var(--claret)">Cash · COD ·</text>
+ <text x="345" y="265" text-anchor="middle" font-weight="800" fill="var(--claret)">InstaPay + proof</text>
+ <text x="345" y="285" text-anchor="middle" font-size="13" fill="var(--mute)">web order request</text>
+ <text x="575" y="250" text-anchor="middle" font-weight="800">Sales review</text>
+ <text x="575" y="272" text-anchor="middle" font-size="13" fill="var(--mute)">convert or reject</text>
+ <text x="878" y="76" text-anchor="middle" font-weight="800">Confirmed invoice</text>
+ <text x="878" y="98" text-anchor="middle" font-size="13" fill="var(--mute)">stock out · money booked</text>
+ <text x="878" y="118" text-anchor="middle" font-size="13" fill="var(--mute)">→ waiting for shipping</text>
+ <text x="605" y="62" text-anchor="middle" font-size="13" fill="var(--teal)">skips review</text>
+ <text x="760" y="190" text-anchor="end" font-size="13" fill="var(--claret)">draft → approval if needed</text>
+</g>
+</svg></div>
+</div></header>
+
+<nav class="scroll" aria-label="Sections"><a href="#experience">Customer experience</a><a href="#decisions">Decisions</a><a href="#legal">Legal checklist</a><a href="#changes">Build changes</a><a href="#slices">Delivery slices</a><a href="#tech">How it's built</a><a href="#notify">Notifications</a><a href="#verify">Verification</a></nav>
+
+<section class="band" id="experience"><div class="wrap">
+<h2>What the customer and the company each see</h2>
+<div class="grid">
+<div class="tile"><b>1 · Browse and build a basket</b>Prices come from the product list. Only published products with a price can be added.</div>
+<div class="tile"><b>2 · Choose a branch and fulfillment</b>Pickup from the branch, or delivery to an area with its fee shown up front.</div>
+<div class="tile"><b>3 · Pay</b><span class="tag t">Card · Paymob</span> <span class="tag c">Cash at branch</span> <span class="tag c">Cash on delivery</span> <span class="tag c">InstaPay / Vodafone + photo</span></div>
+<div class="tile"><b>4 · Track the order</b>A private link shows its status, the reason if it is rejected, and the invoice number once it's accepted.</div>
+<div class="tile"><b>Inside the company</b>The web rep is alerted to every order. Approvers check transfers. Shipping staff see paid orders ready to go.</div>
+<div class="tile"><b>No double work</b>Every order becomes a normal customer invoice. Stock, treasury, reports and shipping work exactly as they do for orders entered by a rep.</div>
+</div></div></section>
+<hr>
+
+<section class="band" id="decisions"><div class="wrap">
+<h2>Decisions already made</h2>
+<table class="stack"><thead><tr><th>Topic</th><th>Decision</th><th>Why</th></tr></thead><tbody>
+<tr><td>Scope</td><td>Distribution vertical only. Restaurant self-ordering is unchanged.</td><td>Distribution sells through customer invoices, not POS orders.</td></tr>
+<tr><td>Buyers</td><td>Guest checkout for everyone. Existing customers are recognised by phone.</td><td>Customer login, price tiers and on-account credit come later.</td></tr>
+<tr><td>Card orders</td><td>Skip review. They become confirmed, paid invoices waiting to ship.</td><td>Paymob's confirmation is the proof of payment.</td></tr>
+<tr><td>Other orders</td><td>Sales reviews them, then converts to a draft invoice or rejects.</td><td>Stops spam from using invoice numbers. Lets sales check the address and the transfer.</td></tr>
+<tr><td>Owner</td><td>One default web rep per company records and owns web orders.</td><td>Every invoice needs a staff user, and reps only see customers they own.</td></tr>
+<tr><td>Branch</td><td>The customer chooses from the branches enabled for the storefront.</td><td>Stock leaves from that branch.</td></tr>
+<tr><td>Stock</td><td>Not checked at checkout. On-hand may go negative.</td><td>A shortage is handled by cancel and refund.</td></tr>
+<tr><td>Delivery fee</td><td>Set per delivery area, and each area names its shipping company.</td><td>Delivery invoices need a courier.</td></tr>
+<tr><td>Merchant</td><td>Each company signs its own Paymob contract. Jusour never holds the money.</td><td>Jusour stays a software vendor, with no payment licence needed.</td></tr>
+</tbody></table></div></section>
+<hr>
+
+<section class="band" id="legal"><div class="wrap">
+<h2>Before going live, each company signs with Paymob and publishes its policies</h2>
+<div class="grid">
+<div class="tile"><h3>Paymob onboarding (the company)</h3><ul><li>Commercial Registry extract, Tax Card, VAT certificate</li><li>National ID and authorisation of the signatory</li><li>A bank account in the company's name</li><li>Signed agreement and fees (about 2.5–3% plus a fixed amount; confirm in the contract)</li><li>A direct-capture card integration</li></ul></div>
+<div class="tile"><h3>What the storefront must show</h3><ul><li>Terms &amp; Conditions (a new page slot)</li><li>Delivery &amp; returns policy</li><li>Privacy policy</li><li>Legal name, address, phone and email</li><li>Prices in EGP including VAT, plus card logos</li></ul></div>
+<div class="tile"><h3>Laws to confirm with a lawyer</h3><ul><li>Consumer Protection Law 181/2018: Arabic terms and the right to return</li><li>Personal Data Protection Law 151/2020</li><li>PCI: hosted Paymob checkout only, so card data never reaches us</li><li><b class="c">Pharma:</b> the Egyptian Drug Authority restricts selling medicines online. Each client must confirm which products may be sold.</li></ul></div>
+<div class="tile"><h3>Jusour's own contract</h3><ul><li>The client is the merchant of record. Chargebacks are the client's.</li><li>A data-processing clause for their customers' data</li></ul></div>
+</div></div></section>
+<hr>
+
+<section class="band" id="changes"><div class="wrap">
+<h2>What changed while building slice 1</h2>
+<p class="small">Added on 6 Dec 2026. Mirrors the plan file's “Changes since approval” section.</p>
+<table class="stack"><thead><tr><th>Topic</th><th>Decision</th></tr></thead><tbody><tr><td>1. Policy pages</td><td>They reuse the storefront's info pages, with a fifth page, Terms. Checkout links to Terms, Privacy, and Delivery &amp; returns, and the customer must tick “I agree”.</td></tr><tr><td>2. Payment instructions</td><td>Each payment method gets a short text shown at checkout, for example “send to acme@instapay”.</td></tr><tr><td>3. Who reviews</td><td>The owner, anyone who sees all sales, and the web rep, under Sales › Web orders.</td></tr><tr><td>4. Statuses</td><td>Pending review, then converted or rejected. Orders don't expire, because distribution orders wait for review.</td></tr><tr><td>5. Payment choices</td><td>Cash for pickup only, cash on delivery for delivery only, or a named method such as InstaPay or Vodafone Cash.</td></tr><tr><td>6. Delivery areas</td><td>The website hides any area that has no shipping company set.</td></tr><tr><td>7. Rejecting</td><td>Reasons: out of stock, out of area, unreachable, suspicious, duplicate, other. The customer sees the reason. The note is for staff only.</td></tr><tr><td>8. Converting</td><td>Creates a draft invoice and opens it for editing. The reviewer records it. The salesperson is the customer's rep, otherwise the web rep. Prices stay as quoted. The address goes into the notes and is saved to the customer. The proof photo is copied over.</td></tr><tr><td>9. Spam guards</td><td>The same as restaurant self-ordering.</td></tr><tr><td>10. Basket</td><td>Stored in the customer's browser, one per company. Product cards have a “+” button, the product page has a quantity and “Add to basket”, and the header shows a count. Whole quantities only.</td></tr><tr><td>11. Notifications</td><td>The web rep is told about every new order. A payment method's approvers are told when a proof photo comes in. Both are at alert level.</td></tr><tr><td>12. Settings</td><td>A new “Online orders” section on the storefront settings, which needs a web rep before it can be turned on. Each branch has a “Website orders” checkbox. Each delivery area has a shipping company select.</td></tr></tbody></table></div></section>
+<hr>
+
+<section class="band" id="slices"><div class="wrap">
+<h2>Built in three shippable slices</h2>
+<div class="slices">
+<div class="slice"><div><div class="n">1</div><span class="tag c">in progress</span></div><div><h3>Basket, review and convert (no Paymob yet)</h3><p>Basket, checkout, tracking page, the Terms page, and an admin "Web orders" queue where sales can convert or reject. Covers cash at the branch, cash on delivery, and InstaPay/Vodafone with a proof photo. Orders don’t expire. Notifications go to the web rep and the approvers.</p><p class="small">Built so far (6 Dec): migrations, the request model, the quote, submit, convert, reject and notify services, routes, the public basket and checkout pages, and the admin queue. Specs and the browser check are still to do.</p></div></div>
+<div class="slice"><div><div class="n">2</div><span class="tag">next</span></div><div><h3>Card payments through Paymob</h3><p>A Paymob account per company with encrypted keys. Checkout by card, an HMAC-verified webhook, automatic confirm into a Paymob treasury, an inquiry job for stuck payments, and a "needs attention" fallback.</p></div></div>
+<div class="slice"><div><div class="n">3</div><span class="tag">next</span></div><div><h3>Cancel and refund a paid web invoice</h3><p>For a confirmed invoice that hasn't shipped: refund through Paymob, then reverse the stock, the treasury and the journal, and mark the invoice void with a reason.</p></div></div>
+<div class="slice"><div><div class="n">4</div><span class="tag">later</span></div><div><h3>Customer accounts</h3><p>Sign-in with a phone code, price tiers on invoice lines, and checkout on account for business customers.</p></div></div>
+</div></div></section>
+<hr>
+
+<section class="band" id="tech"><div class="wrap">
+<h2>How it's built: a staging request, then the existing invoice code</h2>
+<table class="stack"><thead><tr><th>Piece</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code>StorefrontOrderRequest</code></td><td>The basket as sent: branch, fulfillment, area, address, payment choice, proof photo, price snapshot, token. Statuses are <code>pending_review → converted | rejected</code>. Slice 2 adds the card statuses.</td></tr>
+<tr><td><code>StorefrontOrders::QuoteService</code></td><td>Prices on the server from the product's selling price. Whole quantities only, at most 50 lines.</td></tr>
+<tr><td><code>SubmitService</code></td><td>The same spam guards as restaurant self-ordering: honeypot, signed page time, phone and IP limits, blocked customers. Proof is required when the method asks for it.</td></tr>
+<tr><td><code>ConvertService</code></td><td>Finds the customer by phone or creates one assigned to the web rep. Saves the address. Builds a draft invoice with lines, courier, fee, payment method and the copied proof.</td></tr>
+<tr><td><code>RejectService</code></td><td>Records a reason the customer sees and a note only staff see.</td></tr>
+<tr><td>Settings</td><td>On the storefront: <code>orders_enabled</code>, <code>web_rep_user</code>. On each branch: <code>storefront_orders_enabled</code>. On each area: <code>delivery_areas.shipping_company</code>.</td></tr>
+<tr><td>Paymob (slice 2)</td><td>A <code>PaymentGatewayAccount</code> with keys encrypted by Rails <code>encrypts</code>. The card is a <code>Sales::PaymentMethod</code> with <code>gateway: paymob</code> and no approval step, so the existing <code>settle_now!</code> books it.</td></tr>
+<tr><td>Routes</td><td>Public: <code>/s/:slug/basket</code>, <code>/orders</code>, <code>/orders/:token</code>, and the same paths on a custom domain. Admin: <code>/admin/sales/web-orders</code>.</td></tr>
+</tbody></table></div></section>
+<hr>
+
+<section class="band" id="notify"><div class="wrap">
+<h2>Who hears about each order</h2>
+<div class="grid">
+<div class="tile"><b class="t">Web rep</b>Every new order and every card payment. Alert level.</div>
+<div class="tile"><b class="c">Payment approvers</b>When a transfer arrives with its proof photo, and again from the usual approval queue after conversion.</div>
+<div class="tile"><b>Branch shipping staff</b>When a paid order reaches waiting-for-shipping, through the existing stage alerts.</div>
+</div></div></section>
+<hr>
+
+<section class="band" id="verify"><div class="wrap">
+<h2>How we know it works</h2>
+<ul>
+<li>Specs for the guards and server pricing; for convert (customer match, owner, payment method, proof copied); for HMAC with a valid and a tampered signature; for an idempotent webhook and a wrong amount; for auto-confirm booking the treasury and journal; for cancel and refund reversals; and for notification recipients.</li>
+<li>A browser run on the Bazzar demo company: each payment choice from basket through review to confirm, plus a Paymob sandbox card payment through an ngrok webhook.</li>
+<li><code>accounting:verify_money_paths</code> against the production copy before merging slices 2 and 3.</li>
+</ul>
+<p class="small" style="margin-top:18px">Source plan: <code>~/.claude/plans/i-would-like-start-refactored-quilt.md</code>. Branch: <code>feature/storefront-checkout</code>.</p>
+</div></section>
+</body></html>

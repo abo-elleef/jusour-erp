@@ -27,6 +27,7 @@ module Sales
 
     validates :name, presence: true, uniqueness: { scope: :company_id }
     validates :treasury_id, presence: true
+    validates :instructions, length: { maximum: 500 }
 
     scope :active, -> { where(active: true) }
     scope :ordered, -> { order(:name) }

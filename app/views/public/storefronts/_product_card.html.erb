@@ -1,7 +1,8 @@
 <%# locals: listing: %>
 <% category_name = storefront_category_name(listing.ingredient.ingredient_category) %>
+<div class="relative flex" data-basket-item>
 <%= link_to storefront_product_path(listing),
-      class: "group flex flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm transition hover:border-(--sf-primary)/50 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--sf-primary)/40" do %>
+      class: "group flex w-full flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm transition hover:border-(--sf-primary)/50 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--sf-primary)/40" do %>
   <div class="aspect-square bg-stone-100">
     <% if (image = listing.cover_image) %>
       <%= image_tag image.variant(:card), alt: listing.display_title, loading: "lazy", decoding: "async",
@@ -18,3 +19,11 @@
     <%= render "public/storefronts/price", listing: listing, css: "mt-auto pt-1 text-sm" %>
   </div>
 <% end %>
+<% if storefront_buyable?(listing) %>
+  <button type="button" data-listing-id="<%= listing.id %>" data-action="storefront-basket#add"
+          aria-label="<%= t("public.storefront.checkout.add_named", product: listing.display_title) %>"
+          class="absolute end-2 top-2 inline-flex h-9 min-w-9 items-center justify-center rounded-full bg-(--sf-primary) px-2 text-sm font-bold text-(--sf-on-primary) shadow-md hover:opacity-90 disabled:opacity-80">
+    <span data-label>+</span>
+  </button>
+<% end %>
+</div>

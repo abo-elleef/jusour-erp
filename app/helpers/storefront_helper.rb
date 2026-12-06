@@ -25,6 +25,17 @@ module StorefrontHelper
     t("sales.storefront.image_hints.#{slot}", size: "#{width} × #{height}", **options)
   end
 
+  # localStorage keys for the visitor's basket and their sent orders, one set
+  # per company (two storefronts on one domain never share a basket).
+  def storefront_basket_key = "storefront-basket:#{@company.id}"
+  def storefront_recent_orders_key = "storefront-orders:#{@company.id}"
+
+  # Add-to-basket buttons and the basket link show only when the storefront takes
+  # orders and the product has a price.
+  def storefront_buyable?(listing)
+    @storefront.taking_orders? && listing.price_cents.to_i.positive?
+  end
+
   def storefront_header_dark?
     @storefront&.header_style == "dark"
   end

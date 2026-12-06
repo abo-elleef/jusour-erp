@@ -200,6 +200,17 @@
     </div>
     <%= render "admin/locations/top_sellers_fields", f: f, location: location %>
 
+    <%# Storefront checkout (distribution): visitors may pick this branch. %>
+    <% if Current.company&.feature_enabled?(:storefront) %>
+      <div class="flex items-start gap-3">
+        <%= f.check_box :storefront_orders_enabled, class: "w-4 h-4 mt-0.5 text-amber-600 border-gray-300 rounded" %>
+        <div>
+          <%= f.label :storefront_orders_enabled, t("admin.locations.fields.storefront_orders_enabled"), class: "text-sm font-semibold text-gray-700" %>
+          <p class="text-xs text-gray-500 mt-1"><%= t("admin.locations.fields.storefront_orders_enabled_hint") %></p>
+        </div>
+      </div>
+    <% end %>
+
     <%# Call center: staff away from the branch send phone / WhatsApp orders here
         as requests a cashier accepts (CallCenter::OrdersController). %>
     <fieldset class="rounded-xl border border-stone-200 p-4 space-y-2">

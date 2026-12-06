@@ -1,0 +1,82 @@
+<% content_for :title, t("sales.storefront_orders.title") %>
+<% filter_params = request.query_parameters.except("status", "page") %>
+<% header = ->(label, key) { sort_header_link(label, key, sort: @sort, direction: @sort_direction) } %>
+
+<div class="max-w-full">
+  <div class="mb-4">
+    <h1 class="text-xl font-bold tracking-tight text-gray-900"><%= t("sales.storefront_orders.title") %></h1>
+    <p class="text-sm text-gray-500 mt-0.5"><%= t("sales.storefront_orders.index.hint") %></p>
+  </div>
+
+  <div class="flex flex-wrap gap-1 mb-3 border-b border-gray-200">
+    <%= link_to admin_sales_storefront_order_requests_path(filter_params), class: admin_section_tab_class(@status.nil?) do %>
+      <%= t("actions.all") %><%= admin_tab_count(@all_count, active: @status.nil?) %>
+    <% end %>
+    <% StorefrontOrderRequest::STATUSES.each do |status| %>
+      <%= link_to admin_sales_storefront_order_requests_path(filter_params.merge("status" => status)), class: admin_section_tab_class(@status == status) do %>
+        <%= t("sales.storefront_orders.statuses.#{status}") %><%= admin_tab_count(@status_counts[status].to_i, active: @status == status) %>
+      <% end %>
+    <% end %>
+  </div>
+
+  <%= form_with url: admin_sales_storefront_order_requests_path, method: :get, class: "flex flex-wrap items-end gap-3 mb-4" do %>
+    <%= hidden_field_tag :status, @status if @status %>
+    <label class="text-xs text-gray-500"><%= t("sales.storefront_orders.index.search") %>
+      <%= search_field_tag :q, @query, class: "block mt-1 text-sm border border-gray-200 rounded-lg px-3 py-1.5 min-w-[14rem]" %>
+    </label>
+    <%= submit_tag t("sales.storefront_orders.index.filter"), name: nil,
+          class: "text-sm font-semibold px-4 py-1.5 rounded-lg bg-gray-900 text-white hover:bg-gray-800 cursor-pointer" %>
+  <% end %>
+
+  <% if @requests.any? %>
+    <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-start text-sm min-w-[52rem]">
+          <thead class="border-b border-gray-100 bg-gray-50/80 text-xs font-semibold text-gray-500 uppercase tracking-wide">
+            <tr>
+              <th class="p-3 ps-5 text-start"><%= header.(t("sales.storefront_orders.table.sent"), "created") %></th>
+              <th class="p-3 text-start"><%= header.(t("sales.storefront_orders.table.customer"), "customer") %></th>
+              <th class="p-3 text-start"><%= header.(t("sales.storefront_orders.table.branch"), "branch") %></th>
+              <th class="p-3 text-start"><%= t("sales.storefront_orders.table.fulfillment") %></th>
+              <th class="p-3 text-start"><%= t("sales.storefront_orders.table.payment") %></th>
+              <th class="p-3 text-end"><%= header.(t("sales.storefront_orders.table.total"), "total") %></th>
+              <th class="p-3 pe-5 text-start"><%= header.(t("sales.storefront_orders.table.status"), "status") %></th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100">
+            <% @requests.each do |req| %>
+              <tr class="hover:bg-gray-100 transition-colors">
+                <td class="p-3 ps-5 whitespace-nowrap">
+                  <%= link_to l(req.created_at, format: :short), admin_sales_storefront_order_request_path(req),
+                        class: "font-semibold text-amber-700 hover:underline" %>
+                </td>
+                <td class="p-3">
+                  <% if req.customer %>
+                    <%= link_to req.customer_name, admin_customer_path(req.customer), class: "text-gray-900 hover:underline", dir: "auto" %>
+                  <% else %>
+                    <span dir="auto"><%= req.customer_name %></span>
+                  <% end %>
+                  <span class="block text-xs text-gray-500 tabular-nums" dir="ltr"><%= req.phone %></span>
+                </td>
+                <td class="p-3"><%= link_to req.location.name, admin_location_path(req.location), class: "hover:underline" %></td>
+                <td class="p-3"><%= t("public.storefront.checkout.#{req.fulfillment}") %></td>
+                <td class="p-3" dir="auto"><%= req.payment_label %><%= " 📎" if req.payment_proof_image.attached? %></td>
+                <td class="p-3 text-end tabular-nums"><%= format_amount(req.total_cents) %></td>
+                <td class="p-3 pe-5">
+                  <%= t("sales.storefront_orders.statuses.#{req.status}") %>
+                  <% if req.customer_invoice %>
+                    <%= link_to req.customer_invoice.invoice_number, admin_sales_customer_invoice_path(req.customer_invoice),
+                          class: "block text-xs text-amber-700 hover:underline tabular-nums" %>
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+      <%= render "admin/accounting/pagination", pagy: @pagy %>
+    </section>
+  <% else %>
+    <p class="rounded-2xl border border-dashed border-gray-300 bg-white p-8 text-center text-sm text-gray-500"><%= t("sales.storefront_orders.index.empty") %></p>
+  <% end %>
+</div>

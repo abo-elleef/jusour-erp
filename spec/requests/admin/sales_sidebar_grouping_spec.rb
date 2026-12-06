@@ -34,6 +34,7 @@ RSpec.describe "Admin sidebar: Sales, Website, Settings grouping", type: :reques
     expect(module_links("sales")).to eq([
       admin_sales_leads_path,
       admin_sales_customer_invoices_path,
+      admin_sales_storefront_order_requests_path,
       admin_sales_customer_invoices_path(status: "pending_payment_confirmation"),
       admin_sales_credit_notes_path,
       admin_sales_shipping_companies_path

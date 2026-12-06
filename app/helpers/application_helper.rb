@@ -1815,6 +1815,11 @@ module ApplicationHelper
       items << { controller: "customer_invoices", label: "sales.nav.invoices", path: :admin_sales_customer_invoices_path }
     end
 
+    if credit_sales && manages_customers && Current.company&.feature_enabled?(:storefront) &&
+       ::StorefrontOrders.reviewer?(current_user)
+      items << { controller: "storefront_order_requests", label: "sales.nav.web_orders", path: :admin_sales_storefront_order_requests_path }
+    end
+
     if credit_sales && ::Sales::PaymentApproval.approver_anywhere?(current_user)
       items << { controller: "payment_approvals", label: "sales.nav.payment_approvals", path: :admin_sales_payment_approvals_path }
     end
@@ -2262,7 +2267,7 @@ module ApplicationHelper
     if raw[:variance_cents].present?
       raw[:variance] = format_money(raw[:variance_cents].to_i)
     end
-    %i[counted expected threshold].each do |field|
+    %i[counted expected threshold total].each do |field|
       raw[field] = format_money(raw[:"#{field}_cents"].to_i) if raw[:"#{field}_cents"].present?
     end
     if raw[:variance_kind].present?

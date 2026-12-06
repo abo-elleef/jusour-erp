@@ -1,0 +1,137 @@
+<% req = @order_request %>
+<% content_for :title, "#{t("sales.storefront_orders.show.title")} — #{req.customer_name}" %>
+<% label = "text-xs font-semibold text-gray-500" %>
+
+<div class="max-w-5xl space-y-5">
+  <div class="flex flex-wrap items-start justify-between gap-4">
+    <h1 class="text-xl font-bold tracking-tight text-gray-900">
+      <%= render "admin/title_crumbs", crumbs: [[t("sales.storefront_orders.title"), admin_sales_storefront_order_requests_path]] %>
+      <span dir="auto"><%= req.customer_name %></span>
+      <span class="ms-2 align-middle rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-semibold text-gray-700"><%= t("sales.storefront_orders.statuses.#{req.status}") %></span>
+    </h1>
+    <% if req.converted? && req.customer_invoice %>
+      <%= link_to t("sales.storefront_orders.show.open_invoice", number: req.customer_invoice.invoice_number),
+            admin_sales_customer_invoice_path(req.customer_invoice),
+            class: "rounded-xl bg-amber-600 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-700" %>
+    <% end %>
+  </div>
+
+  <div class="grid gap-5 lg:grid-cols-3">
+    <section class="lg:col-span-2 rounded-2xl border border-gray-200 bg-white p-5 space-y-4">
+      <dl class="grid gap-x-6 gap-y-3 sm:grid-cols-2 text-sm">
+        <div><dt class="<%= label %>"><%= t("sales.storefront_orders.table.sent") %></dt><dd><%= l(req.created_at, format: :long) %></dd></div>
+        <div><dt class="<%= label %>"><%= t("sales.storefront_orders.show.phone") %></dt><dd class="tabular-nums" dir="ltr"><%= req.phone %></dd></div>
+        <% if req.email.present? %>
+          <div><dt class="<%= label %>"><%= t("sales.storefront_orders.show.email") %></dt><dd><%= req.email %></dd></div>
+        <% end %>
+        <div><dt class="<%= label %>"><%= t("sales.storefront_orders.table.customer") %></dt>
+          <dd>
+            <% if req.customer %>
+              <%= link_to req.customer.display_name, admin_customer_path(req.customer), class: "text-amber-700 hover:underline" %>
+            <% else %>
+              <%= t("sales.storefront_orders.show.new_customer") %>
+            <% end %>
+          </dd></div>
+        <div><dt class="<%= label %>"><%= t("sales.storefront_orders.table.branch") %></dt><dd><%= link_to req.location.name, admin_location_path(req.location), class: "hover:underline" %></dd></div>
+        <div><dt class="<%= label %>"><%= t("sales.storefront_orders.table.fulfillment") %></dt>
+          <dd>
+            <%= t("public.storefront.checkout.#{req.fulfillment}") %>
+            <% if req.delivery? %>
+              — <%= req.delivery_area&.display_name %>
+              <% if req.shipping_company %>
+                (<%= link_to req.shipping_company.name, admin_sales_shipping_company_path(req.shipping_company), class: "hover:underline" %>)
+              <% end %>
+            <% end %>
+          </dd></div>
+        <% if req.delivery? %>
+          <div class="sm:col-span-2"><dt class="<%= label %>"><%= t("public.storefront.checkout.address") %></dt><dd class="whitespace-pre-line" dir="auto"><%= req.address %></dd></div>
+        <% end %>
+        <div><dt class="<%= label %>"><%= t("sales.storefront_orders.table.payment") %></dt><dd dir="auto"><%= req.payment_label %></dd></div>
+        <% if req.note.present? %>
+          <div class="sm:col-span-2"><dt class="<%= label %>"><%= t("public.storefront.checkout.note") %></dt><dd class="whitespace-pre-line" dir="auto"><%= req.note %></dd></div>
+        <% end %>
+      </dl>
+
+      <table class="w-full text-sm">
+        <thead class="border-b border-gray-200 text-xs font-semibold text-gray-500">
+          <tr>
+            <th class="py-2 text-start"><%= t("sales.storefront_orders.show.product") %></th>
+            <th class="py-2 text-end"><%= t("sales.storefront_orders.show.quantity") %></th>
+            <th class="py-2 text-end"><%= t("sales.storefront_orders.show.price") %></th>
+            <th class="py-2 text-end"><%= t("sales.storefront_orders.table.total") %></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          <% req.lines.each do |line| %>
+            <tr>
+              <td class="py-2"><%= link_to line["name"], admin_inventory_ingredient_path(line["ingredient_id"]), class: "hover:underline", dir: "auto" %></td>
+              <td class="py-2 text-end tabular-nums"><%= line["quantity"] %> <%= line["unit_label"] %></td>
+              <td class="py-2 text-end tabular-nums"><%= format_amount(line["unit_price_cents"]) %></td>
+              <td class="py-2 text-end tabular-nums"><%= format_amount(line["line_total_cents"]) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+        <tfoot class="border-t border-gray-200">
+          <% if req.delivery? %>
+            <tr><td colspan="3" class="py-1 text-end text-gray-600"><%= t("public.storefront.checkout.delivery_fee") %></td><td class="py-1 text-end tabular-nums"><%= format_amount(req.delivery_fee_cents) %></td></tr>
+          <% end %>
+          <tr class="font-semibold"><td colspan="3" class="py-1 text-end"><%= t("public.storefront.checkout.total") %></td><td class="py-1 text-end tabular-nums"><%= format_amount(req.total_cents) %></td></tr>
+        </tfoot>
+      </table>
+    </section>
+
+    <div class="space-y-5">
+      <% if req.payment_proof_image.attached? %>
+        <section class="rounded-2xl border border-gray-200 bg-white p-4">
+          <p class="<%= label %> mb-2"><%= t("sales.storefront_orders.show.proof") %></p>
+          <%= link_to url_for(req.payment_proof_image), target: "_blank", rel: "noopener" do %>
+            <%= image_tag req.payment_proof_image.variant(resize_to_limit: [600, 600]), class: "w-full rounded-lg border border-gray-200" %>
+          <% end %>
+        </section>
+      <% end %>
+
+      <% if req.pending_review? %>
+        <section class="rounded-2xl border border-gray-200 bg-white p-4 space-y-3">
+          <p class="text-sm text-gray-600"><%= t("sales.storefront_orders.show.convert_hint") %></p>
+          <%= button_to t("sales.storefront_orders.show.convert"), convert_admin_sales_storefront_order_request_path(req),
+                class: "w-full rounded-xl bg-amber-600 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-700",
+                form: { data: { turbo_confirm: t("sales.storefront_orders.show.convert_confirm") } } %>
+        </section>
+
+        <section class="rounded-2xl border border-gray-200 bg-white p-4">
+          <%= form_with url: reject_admin_sales_storefront_order_request_path(req), method: :post, class: "space-y-3" do %>
+            <label for="reject_reason" class="block text-sm font-semibold text-gray-900"><%= t("sales.storefront_orders.show.reject") %></label>
+            <%= select_tag :reject_reason,
+                  options_for_select(StorefrontOrderRequest::REJECT_REASONS.map { |r| [t("public.storefront.order.reject_reasons.#{r}"), r] }),
+                  required: true, include_blank: true, class: "#{pos_input_class} appearance-none" %>
+            <%= text_area_tag :reject_note, nil, rows: 2, maxlength: 500, placeholder: t("sales.storefront_orders.show.reject_note"), class: pos_input_class %>
+            <%= submit_tag t("sales.storefront_orders.show.reject_button"),
+                  class: "w-full rounded-xl border border-red-200 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 cursor-pointer" %>
+          <% end %>
+        </section>
+      <% elsif req.decided_at %>
+        <section class="rounded-2xl border border-gray-200 bg-white p-4 text-sm space-y-1">
+          <p><%= t("sales.storefront_orders.show.decided_by", user: req.decided_by&.name, at: l(req.decided_at, format: :short)) %></p>
+          <% if req.rejected? %>
+            <p><%= t("public.storefront.order.reject_reasons.#{req.reject_reason}") %></p>
+            <% if req.reject_note.present? %><p class="text-gray-600 whitespace-pre-line"><%= req.reject_note %></p><% end %>
+          <% end %>
+        </section>
+      <% end %>
+
+      <% if @same_phone.any? %>
+        <section class="rounded-2xl border border-gray-200 bg-white p-4">
+          <p class="<%= label %> mb-2"><%= t("sales.storefront_orders.show.same_phone") %></p>
+          <ul class="space-y-1 text-sm">
+            <% @same_phone.each do |other| %>
+              <li class="flex justify-between gap-2">
+                <%= link_to l(other.created_at, format: :short), admin_sales_storefront_order_request_path(other), class: "text-amber-700 hover:underline" %>
+                <span class="text-gray-600"><%= t("sales.storefront_orders.statuses.#{other.status}") %> · <span class="tabular-nums"><%= format_amount(other.total_cents) %></span></span>
+              </li>
+            <% end %>
+          </ul>
+        </section>
+      <% end %>
+    </div>
+  </div>
+</div>

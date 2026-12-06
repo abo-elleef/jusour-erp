@@ -9,6 +9,10 @@ Rails.application.routes.draw do
       get "p/:listing_slug", to: "storefront_products#show", as: :product
       get "pages/:page_slot", to: "storefront_pages#show", as: :page
       get "sitemap.xml", to: "storefronts#sitemap", as: :sitemap, defaults: { format: :xml }
+      get "basket", to: "storefront_orders#new", as: :basket
+      post "basket/quote", to: "storefront_orders#quote", as: :basket_quote
+      post "orders", to: "storefront_orders#create", as: :orders
+      get "orders/:token", to: "storefront_orders#show", as: :order
     end
     # Nothing else of the app answers on a storefront host — no sign-in page or
     # admin under a client's brand. Active Storage stays reachable for photos.
@@ -188,6 +192,10 @@ Rails.application.routes.draw do
     get "p/:listing_slug", to: "storefront_products#show", as: :product
     get "pages/:page_slot", to: "storefront_pages#show", as: :page
     get "sitemap.xml", to: "storefronts#sitemap", as: :sitemap, defaults: { format: :xml }
+    get "basket", to: "storefront_orders#new", as: :basket
+    post "basket/quote", to: "storefront_orders#quote", as: :basket_quote
+    post "orders", to: "storefront_orders#create", as: :orders
+    get "orders/:token", to: "storefront_orders#show", as: :order
   end
 
   get "staff/payroll/:token", to: "staff_payroll#show", as: :staff_payroll
@@ -244,6 +252,13 @@ Rails.application.routes.draw do
       end
       # The public catalog website — gated on the `storefront` feature.
       resource :storefront, only: %i[show update]
+      # Baskets sent from the storefront, waiting for sales to convert or reject.
+      resources :storefront_order_requests, path: "web-orders", param: :token, only: %i[index show] do
+        member do
+          post :convert
+          post :reject
+        end
+      end
       # Keyed by the inventory category's id: the storefront row is created on
       # first save, so a category without one can still be edited.
       resources :storefront_categories, only: %i[index edit update]
