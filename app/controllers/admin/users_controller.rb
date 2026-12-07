@@ -80,14 +80,11 @@ module Admin
       end
     end
 
-    # In distribution, someone still holding customers, leads, tickets or
-    # approvals is retired instead, so their work is handed over, not stranded.
+    # Deactivating keeps whatever they still look after (customers, leads,
+    # tickets, approvals) with them; their page then flags it until the owner
+    # moves it (Users::HandoversController) or retires them instead.
     def destroy
       authorize @user
-      if ::Staff::Retirement.pending_handover?(@user)
-        return redirect_to new_admin_user_retirement_path(@user), alert: t("staff.retirement.use_retire")
-      end
-
       @user.deactivate!
       redirect_to admin_users_path, notice: t("flash.user.deactivated")
     end

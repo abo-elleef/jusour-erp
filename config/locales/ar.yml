@@ -967,6 +967,7 @@ ar:
       assigned_treasury_none: "غير مخصصة"
       delete_confirm: "إزالة %{name}؟"
       deactivate_confirm: "تعطيل %{name}؟ لن يتمكن من تسجيل الدخول."
+      deactivate_confirm_keeps_work: "تعطيل %{name}؟ لن يتمكن من تسجيل الدخول، ويبقى عملاؤه وعملاؤه المحتملون وتذاكره لديه حتى تنقلهم."
       activate_confirm: "إعادة تفعيل %{name}؟"
       tabs:
         label: "أقسام الموظف"
@@ -981,6 +982,19 @@ ar:
         hint: "العملاء الذين مندوب مبيعاتهم %{name}."
         open_list: "فتح في قائمة العملاء"
         empty: "لا يوجد عملاء مسندون لهذا الموظف."
+    handover:
+      button: "نقل عمله"
+      title: "نقل عمل %{name}"
+      intro: "%{name} معطّل لكنه ما زال مسؤولًا عن العمل أدناه. اختر زميلًا نشطًا ليتولاه كله. يبقى %{name} معطّلًا ولا يُعتبر متقاعدًا."
+      banner: "معطّل، لكنه ما زال مسؤولًا عن:"
+      banner_hint: "العملاء والعملاء المحتملون المسندون إلى مستخدم معطّل لا يتابعهم أحد. انقلهم إلى زميل نشط."
+      list_chip: "ما زال لديه عمل"
+      submit: "نقل كل العمل"
+      confirm: "نقل كل عمل %{name} إلى الشخص الذي اخترته؟"
+      done: "أصبح عمل %{name} لدى %{successor}."
+      timeline_note: "نُقل من %{from} (معطّل) إلى %{to}."
+      errors:
+        not_inactive: "عطّل هذا الموظف أولًا، أو استخدم التقاعد."
     retirement:
       button: "تقاعد"
       title: "تقاعد %{name}"
@@ -996,7 +1010,6 @@ ar:
       submit: "تقاعد وتسليم"
       confirm: "تقاعد %{name} ونقل عمله إلى المستلم؟ لا يمكن التراجع عن ذلك بخطوة واحدة."
       done: "تقاعد %{name}. عمله الآن لدى %{successor}."
-      use_retire: "ما زال لدى هذا الموظف عملاء أو عملاء محتملون أو تذاكر أو اعتمادات دفع. استخدم التقاعد لينتقل عمله إلى موظف آخر."
       banner: "تقاعد في %{date}. سُلّم عمله إلى"
       banner_by: "نفّذ التقاعد: %{name}"
       nothing_moved: "لم يكن مسنداً إليه شيء وقتها."
@@ -4349,6 +4362,7 @@ ar:
       ticket_commented: "تعليق على تذكرة"
       activity_commented: "تعليق على نشاط"
       staff_handover_to_you: "عمل سُلّم إليك"
+      staff_work_moved_to_you: "عمل نُقل إليك"
       customer_invoice_stage_entered: "تغيّرت مرحلة فاتورة"
       unknown: "تنبيه"
     index:
@@ -4415,6 +4429,7 @@ ar:
       ticket_commented: "علّق %{by} على التذكرة %{ticket_number}: %{subject}"
       activity_commented: "علّق %{by} على نشاط مع %{name}: %{excerpt}"
       staff_handover_to_you: "تقاعد %{name} وسلّم %{by} عمله إليك — %{summary}."
+      staff_work_moved_to_you: "نقل %{by} عمل %{name} إليك — %{summary}."
       lead_follow_up_overdue: "متابعة العميل المحتمل %{lead_name} متأخرة — كان موعدها %{date}."
       customer_invoice_stage_entered: "الفاتورة %{invoice_number} أصبحت: %{stage}."
 

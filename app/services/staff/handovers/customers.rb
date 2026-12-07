@@ -18,7 +18,8 @@ module Staff
         customer.save!(validate: false)
         customer.customer_activities.create!(
           user: by, activity_type: "assignment_change", occurred_at: Time.current,
-          note: I18n.t("staff.retirement.timeline_note", from: user.name, to: to.name)
+          note: I18n.t(reason == :handover ? "staff.handover.timeline_note" : "staff.retirement.timeline_note",
+                       from: user.name, to: to.name)
         )
       end
 

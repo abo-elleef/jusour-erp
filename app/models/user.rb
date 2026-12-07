@@ -37,6 +37,17 @@ class User < ApplicationRecord
 
   devise :database_authenticatable, :recoverable, :rememberable
 
+  # A deactivated user cannot sign in, and one already signed in is signed out
+  # on their next request (Devise checks this on every request, not only at
+  # sign-in). Activate brings the login back.
+  def active_for_authentication?
+    super && active?
+  end
+
+  def inactive_message
+    active? ? super : :deactivated
+  end
+
   validates :name, presence: true
   validates :role, presence: true, inclusion: { in: ROLES }
   validates :email, presence: true, if: :email_required?
