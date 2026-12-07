@@ -1,7 +1,8 @@
 <%# Staff statement of account body, shared by the Statement tab (inside the
     tab frame) and the printable statement page.
     Locals: statement (Accounting::StaffStatementService with from/to set),
-    form_url, hidden_params (extra query to keep on apply). %>
+    form_url, hidden_params (extra query to keep on apply), and optionally
+    printable_url (the tab passes it; the printable page has its own button). %>
 <% label_class = "block text-xs font-semibold text-gray-600 mb-1.5" %>
 <% cell = "p-3 print:px-2 print:py-1.5 whitespace-nowrap" %>
 <% wrap_cell = "p-3 print:px-2 print:py-1.5" %>
@@ -24,31 +25,15 @@
     </div>
     <%= submit_tag t("actions.apply_range"),
           class: "bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors cursor-pointer" %>
+    <% if local_assigns[:printable_url] %>
+      <%= link_to t("staff.statement.print"), printable_url,
+            data: { turbo_frame: "_top" },
+            class: "ms-auto inline-flex text-sm font-semibold text-gray-700 hover:bg-gray-100 px-4 py-2.5 rounded-xl border border-gray-200 transition-colors" %>
+    <% end %>
   <% end %>
 </div>
 
-<div class="grid grid-cols-2 lg:grid-cols-4 print:grid-cols-4 gap-4 print:gap-2 mb-6 print:mb-4">
-  <div class="rounded-2xl border border-gray-200 bg-white p-4 print:p-3">
-    <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide"><%= t("staff.wages_ledger.opening") %></p>
-    <p class="text-xl font-bold mt-1 tabular-nums <%= opening.negative? ? 'text-red-700' : 'text-gray-900' %>"><%= format_amount(opening.abs) %></p>
-    <p class="text-xs text-gray-500 mt-1"><%= staff_balance_label(opening) %> · <%= l(statement.from, format: :long) %></p>
-  </div>
-  <div class="rounded-2xl border border-gray-200 bg-white p-4 print:p-3">
-    <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide"><%= t("staff.wages_ledger.credit") %></p>
-    <p class="text-xl font-bold mt-1 text-green-700 tabular-nums"><%= format_amount(statement.range_credit_cents) %></p>
-    <p class="text-xs text-gray-500 mt-1"><%= t("staff.statement.credit_hint") %></p>
-  </div>
-  <div class="rounded-2xl border border-gray-200 bg-white p-4 print:p-3">
-    <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide"><%= t("staff.wages_ledger.debit") %></p>
-    <p class="text-xl font-bold mt-1 text-blue-700 tabular-nums"><%= format_amount(statement.range_debit_cents) %></p>
-    <p class="text-xs text-gray-500 mt-1"><%= t("staff.statement.debit_hint") %></p>
-  </div>
-  <div class="rounded-2xl border border-gray-200 bg-white p-4 print:p-3">
-    <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide"><%= t("staff.wages_ledger.closing") %></p>
-    <p class="text-xl font-bold mt-1 tabular-nums <%= closing.negative? ? 'text-red-700' : 'text-gray-900' %>"><%= format_amount(closing.abs) %></p>
-    <p class="text-xs text-gray-500 mt-1"><%= staff_balance_label(closing) %> · <%= l(statement.to, format: :long) %></p>
-  </div>
-</div>
+<%= render "admin/users/statement_pending", statement: statement %>
 
 <%# Deliberately unsorted and unpaginated: a statement reads in date order with
     a running balance, and it has to print whole. The date range is the filter.
@@ -95,6 +80,11 @@
                 <% end %>
               <% else %>
                 <%= entry.description %>
+                <%# A month's payroll entry posts salary, bonuses and penalties
+                    as separate lines; the line note says which one this is. %>
+                <% if line.notes.present? %>
+                  <span class="block text-xs font-semibold text-gray-600 mt-0.5"><%= line.notes %></span>
+                <% end %>
               <% end %>
             </td>
             <td class="<%= cell %> text-end tabular-nums text-blue-700"><%= format_amount(line.debit_cents) if line.debit_cents.positive? %></td>

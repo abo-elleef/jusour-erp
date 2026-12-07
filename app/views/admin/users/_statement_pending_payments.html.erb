@@ -1,0 +1,91 @@
+<%# Read-only list of what went to (or came back from) the employee in one
+    pending month: its vouchers, plus staff meals and any manual entry on the
+    account, so the total matches "Paid in the month" on the statement table.
+    Opened from that amount. Locals: user, month (MonthlyPayrollService result). %>
+<% month_key = month.payroll_month.strftime("%Y-%m") %>
+<% vouchers = month.payments.to_a %>
+<% vouchers_net = -vouchers.sum(&:signed_amount_cents) %>
+<% other_entries = month.paid_cents.to_i - vouchers_net %>
+<% meals = month.staff_meals_cents.to_i %>
+<dialog id="pending-payments-<%= month_key %>"
+        class="m-auto rounded-[28px] shadow-2xl border-0 p-0 w-[720px] max-w-[95vw] backdrop:bg-black/50 backdrop:backdrop-blur-sm"
+        onclick="if(event.target===this)this.close()">
+  <div class="px-6 pt-6 pb-4 border-b border-gray-100 flex items-start justify-between gap-4">
+    <div>
+      <h3 class="text-lg font-bold text-gray-900">
+        <%= t("staff.statement.pending.payments_title", month: l(month.payroll_month, format: "%B %Y")) %>
+      </h3>
+      <p class="text-sm text-gray-500 mt-0.5"><%= user.name %></p>
+    </div>
+    <button type="button" onclick="this.closest('dialog').close()" aria-label="<%= t("actions.close") %>"
+            class="text-gray-400 hover:text-gray-700 text-2xl leading-none cursor-pointer">&times;</button>
+  </div>
+
+  <div class="max-h-[60vh] overflow-y-auto">
+    <table class="w-full text-sm">
+      <thead class="border-b border-gray-100 bg-gray-50/80 text-xs font-semibold text-gray-500">
+        <tr>
+          <th class="p-3 ps-6 text-start"><%= t("staff.payroll.happened_at") %></th>
+          <th class="p-3 text-start"><%= t("staff.payroll.payments.number") %></th>
+          <th class="p-3 text-start"><%= t("staff.statement.pending.kind") %></th>
+          <th class="p-3 text-start"><%= t("staff.payroll.payments.treasury") %></th>
+          <th class="p-3 text-start"><%= t("staff.payroll.notes") %></th>
+          <th class="p-3 pe-6 text-end"><%= t("staff.payroll.amount") %></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        <% vouchers.sort_by { |v| [v.voucher_date, v.created_at] }.each do |voucher| %>
+          <tr>
+            <td class="p-3 ps-6 text-gray-600 whitespace-nowrap tabular-nums"><%= l(voucher.voucher_date, format: :long) %></td>
+            <td class="p-3 font-mono text-xs whitespace-nowrap">
+              <%= link_to voucher.number, admin_accounting_voucher_path(voucher),
+                    data: { turbo_frame: "_top" }, class: "font-semibold text-blue-700 hover:underline" %>
+            </td>
+            <td class="p-3 whitespace-nowrap">
+              <span class="text-xs font-semibold px-2 py-1 rounded-full <%= voucher.payment? ? 'bg-blue-50 text-blue-800' : 'bg-emerald-50 text-emerald-800' %>">
+                <%= t(voucher.payment? ? "staff.statement.pending.kind_payment" : "staff.statement.pending.kind_receipt") %>
+              </span>
+            </td>
+            <td class="p-3 text-gray-600 whitespace-nowrap"><%= voucher.treasury.name %></td>
+            <td class="p-3 text-gray-700"><%= voucher.notes.presence || t("accounting.shared.em_dash") %></td>
+            <td class="p-3 pe-6 text-end font-semibold tabular-nums whitespace-nowrap <%= voucher.payment? ? 'text-blue-700' : 'text-emerald-700' %>"><%= format_amount(voucher.amount_cents) %></td>
+          </tr>
+        <% end %>
+        <% if meals.nonzero? %>
+          <tr>
+            <td class="p-3 ps-6 text-gray-700" colspan="5"><%= t("staff.statement.pending.staff_meals") %></td>
+            <td class="p-3 pe-6 text-end font-semibold tabular-nums text-blue-700"><%= format_amount(meals) %></td>
+          </tr>
+        <% end %>
+        <% if other_entries.nonzero? %>
+          <tr>
+            <td class="p-3 ps-6 text-gray-700" colspan="5"><%= t("staff.statement.pending.other_entries") %></td>
+            <td class="p-3 pe-6 text-end font-semibold tabular-nums text-blue-700"><%= format_amount(other_entries) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+      <tfoot class="border-t-2 border-gray-200 font-semibold">
+        <tr>
+          <td class="p-3 ps-6 text-gray-900" colspan="5">
+            <%= t("staff.statement.pending.total") %>
+            <% if vouchers.any?(&:receipt?) %>
+              <span class="block text-xs font-normal text-gray-500 mt-0.5"><%= t("staff.statement.pending.receipts_note") %></span>
+            <% end %>
+          </td>
+          <td class="p-3 pe-6 text-end tabular-nums text-gray-900"><%= format_amount(month.paid_cents.to_i + meals) %></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+
+  <div class="px-6 py-4 border-t border-gray-100 flex items-center justify-between gap-3">
+    <%= link_to t("staff.statement.pending.manage_on_payroll"),
+          admin_user_path(user, tab: "payroll", payroll_month: month_key),
+          data: { turbo_frame: "_top" },
+          class: "text-sm font-semibold text-blue-700 hover:text-blue-800" %>
+    <button type="button" onclick="this.closest('dialog').close()"
+            class="text-sm font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 px-4 py-2 rounded-xl cursor-pointer">
+      <%= t("actions.close") %>
+    </button>
+  </div>
+</dialog>
