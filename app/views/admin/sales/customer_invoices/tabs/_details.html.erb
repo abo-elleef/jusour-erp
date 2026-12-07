@@ -109,6 +109,52 @@
   </div>
 <% end %>
 
+<%# How the order leaves (and with which courier) and how it is paid — the form's "Fulfillment and
+    payment" fields, always shown (the totals and banners show them only in
+    some cases). %>
+<section class="rounded-2xl border border-gray-200 bg-white px-5 py-4 mb-6">
+  <dl class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-6 gap-y-3 text-sm">
+    <div>
+      <dt class="text-xs text-gray-500"><%= t("sales.customer_invoices.form.fulfillment_method") %></dt>
+      <dd class="font-semibold text-gray-900"><%= t("sales.customer_invoices.fulfillment_methods.#{@invoice.fulfillment_method}") %></dd>
+    </div>
+    <% if @invoice.delivery? %>
+      <div>
+        <dt class="text-xs text-gray-500"><%= t("sales.customer_invoices.show.shipping_company") %></dt>
+        <dd class="font-semibold text-gray-900 flex flex-wrap items-center gap-2">
+          <% if @invoice.shipping_company %>
+            <%= link_to @invoice.shipping_company.name, admin_sales_shipping_company_path(@invoice.shipping_company), class: "hover:text-amber-700 hover:underline" %>
+          <% end %>
+          <% if @invoice.shipping_status.present? %>
+            <%= render "shipping_badge", invoice: @invoice %>
+          <% end %>
+        </dd>
+      </div>
+    <% end %>
+    <div>
+      <dt class="text-xs text-gray-500"><%= t("sales.customer_invoices.form.payment_method") %></dt>
+      <dd class="font-semibold text-gray-900">
+        <%= t("sales.customer_invoices.payment_methods.#{@invoice.payment_method}") %><% if @invoice.sales_payment_method %> · <%= @invoice.sales_payment_method.name %><% end %>
+      </dd>
+    </div>
+    <% if @invoice.delivery? %>
+      <div>
+        <dt class="text-xs text-gray-500"><%= t("sales.customer_invoices.form.standard_delivery_fee") %></dt>
+        <dd class="font-semibold text-gray-900 tabular-nums"><%= format_amount(@invoice.standard_delivery_fee_cents) %></dd>
+      </div>
+      <div>
+        <dt class="text-xs text-gray-500"><%= t("sales.customer_invoices.form.delivery_fee") %></dt>
+        <dd class="font-semibold text-gray-900 tabular-nums">
+          <%= format_amount(@invoice.delivery_fee_cents) %>
+          <% if @invoice.waived_delivery_fee_cents.positive? %>
+            <span class="block text-xs font-normal text-amber-700"><%= t("sales.customer_invoices.show.delivery_fee_waived", amount: format_amount(@invoice.waived_delivery_fee_cents)) %></span>
+          <% end %>
+        </dd>
+      </div>
+    <% end %>
+  </dl>
+</section>
+
 <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden mb-6">
   <table class="w-full text-sm">
     <thead class="border-b border-gray-100 bg-gray-50/80 text-xs font-semibold text-gray-500 uppercase tracking-wide">

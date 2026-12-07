@@ -1,13 +1,14 @@
 <% content_for :title, @invoice.invoice_number %>
 
 <div class="max-w-7xl">
-  <div class="flex flex-wrap justify-between items-start gap-4 mb-6">
-    <div>
+  <div class="flex justify-between items-start gap-4 mb-6">
+    <div class="min-w-0 flex-1">
       <div class="flex items-center gap-3">
         <h1 class="text-2xl font-bold tracking-tight text-gray-900 tabular-nums"><span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[t("sales.customer_invoices.title"), admin_sales_customer_invoices_path]] %></span><%= @invoice.invoice_number %></h1>
         <%= render "status_with_details", invoice: @invoice %>
       </div>
-      <%# One row of label-over-value facts: scannable, wraps on narrow screens. %>
+      <%# One row of label-over-value facts: scannable, wraps on narrow screens.
+          Fulfillment, shipping, payment and fees live in the Details tab's card. %>
       <% fact_link_class = "hover:text-amber-700 hover:underline" %>
       <% seller = @invoice.salesperson || @invoice.user %>
       <dl class="flex flex-wrap gap-x-10 gap-y-3 mt-3 text-sm">
@@ -31,23 +32,10 @@
           <dt class="text-xs text-gray-500"><%= t("sales.customer_invoices.show.salesperson") %></dt>
           <dd class="font-semibold text-gray-900"><%= link_to seller.name, admin_user_path(seller), class: fact_link_class %></dd>
         </div>
-        <% if @invoice.delivery? %>
-          <div>
-            <dt class="text-xs text-gray-500"><%= t("sales.customer_invoices.show.shipping_company") %></dt>
-            <dd class="font-semibold text-gray-900 flex items-center gap-2">
-              <% if @invoice.shipping_company %>
-                <%= link_to @invoice.shipping_company.name, admin_sales_shipping_company_path(@invoice.shipping_company), class: fact_link_class %>
-              <% end %>
-              <% if @invoice.shipping_status.present? %>
-                <%= render "shipping_badge", invoice: @invoice %>
-              <% end %>
-            </dd>
-          </div>
-        <% end %>
       </dl>
       <%= render "shipping_proof_summary", invoice: @invoice %>
     </div>
-    <div class="flex items-center gap-2">
+    <div class="flex items-center gap-2 shrink-0">
       <%= edit_button(edit_admin_sales_customer_invoice_path(@invoice),
             blocked_reason: customer_invoice_edit_blocked_message(@invoice)) %>
     </div>
