@@ -3608,6 +3608,7 @@ ar:
         below_cost: "أقل من التكلفة"
         below_cost_title: "تكلفة الوحدة %{cost}"
         settled_hint: "مدفوعة بالكامل: %{amount} %{method}، إلى %{treasury}. لا يوجد مستحق على هذه العملية."
+        settled_hint_no_charge: "بدون مقابل: إجمالي هذه الفاتورة صفر، فلم يُحصَّل أي مبلغ ولا يوجد مستحق."
         settled_hint_cod: "تم الشحن: أصبحت %{shipping_company} مدينة لنا بمبلغ %{amount} عن طلب الدفع عند الاستلام هذا."
         settled_hint_cod_fee_netted: "يُخصم رسم الدليفري القياسي البالغ %{fee} من هذا المبلغ بشكل منفصل — تحتفظ به كنصيبها."
         confirm: "تأكيد البيع"

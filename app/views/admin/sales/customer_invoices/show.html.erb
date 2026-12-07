@@ -234,10 +234,14 @@
   <% elsif @invoice.confirmed? && @invoice.paid_on_issue? %>
     <div class="rounded-2xl border border-green-200 bg-green-50/60 px-5 py-4 mb-6">
       <p class="text-sm text-green-900">
-        <%= t("sales.customer_invoices.show.settled_hint",
-              amount: format_money(@invoice.total_cents),
-              method: t("sales.customer_invoices.payment_methods.#{@invoice.payment_method}"),
-              treasury: @invoice.treasury&.name) %>
+        <% if @invoice.treasury %>
+          <%= t("sales.customer_invoices.show.settled_hint",
+                amount: format_money(@invoice.total_cents),
+                method: t("sales.customer_invoices.payment_methods.#{@invoice.payment_method}"),
+                treasury: @invoice.treasury.name) %>
+        <% else %>
+          <%= t("sales.customer_invoices.show.settled_hint_no_charge") %>
+        <% end %>
       </p>
     </div>
   <% elsif @invoice.confirmed? %>

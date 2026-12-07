@@ -238,4 +238,26 @@ RSpec.describe Sales::ConfirmCustomerInvoiceService do
       end
     end
   end
+
+  describe "zero-total invoice" do
+    it "confirms on account without touching AR or writing a 0 treasury row" do
+      inv = draft_invoice(price_cents: 0)
+      expect { described_class.new(inv, user).call }.not_to change(TreasuryTransaction, :count)
+
+      expect(inv.reload).to have_attributes(status: "confirmed", payment_status: "paid")
+      expect(customer.reload.ar_balance_cents).to eq(0)
+      expect(ingredient.stock_batches.sum(:quantity_remaining).to_d).to eq(95)
+    end
+
+    it "confirms a paid-now (cash) sale as paid with no treasury or journal" do
+      inv = draft_invoice(price_cents: 0)
+      inv.update!(payment_method: "cash")
+      expect { described_class.new(inv, user).call }
+        .not_to change(TreasuryTransaction, :count)
+      expect(JournalEntry.for_source(inv)).to be_empty
+
+      expect(inv.reload).to have_attributes(status: "confirmed", payment_status: "paid", amount_paid_cents: 0)
+      expect(ingredient.stock_batches.sum(:quantity_remaining).to_d).to eq(95)
+    end
+  end
 end

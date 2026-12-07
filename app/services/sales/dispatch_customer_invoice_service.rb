@@ -43,13 +43,16 @@ module Sales
         end
 
         if @invoice.cash_on_delivery?
-          ledger_service.charge!(
-            amount_cents: @invoice.total_cents, user: @user,
-            occurred_on: Date.current, source: @invoice,
-            description: I18n.t("accounting.shipping_company_ledger.dispatch_charge_for_invoice",
-                                invoice_number: @invoice.invoice_number,
-                                default: "COD dispatch — invoice #{@invoice.invoice_number}")
-          )
+          # Nothing to collect on a zero-total invoice: no courier charge.
+          if @invoice.total_cents.positive?
+            ledger_service.charge!(
+              amount_cents: @invoice.total_cents, user: @user,
+              occurred_on: Date.current, source: @invoice,
+              description: I18n.t("accounting.shipping_company_ledger.dispatch_charge_for_invoice",
+                                  invoice_number: @invoice.invoice_number,
+                                  default: "COD dispatch — invoice #{@invoice.invoice_number}")
+            )
+          end
           @invoice.update!(dispatched_at: Time.current, shipping_status: "shipped",
                            payment_status: "paid", amount_paid_cents: @invoice.total_cents)
         else
