@@ -26,8 +26,8 @@ module Staff
       company.present? && company.distribution?
     end
 
-    def self.handovers_for(user)
-      HANDOVERS.map { |klass| klass.new(user) }
+    def self.handovers_for(user, reason: :retirement)
+      HANDOVERS.map { |klass| klass.new(user, reason: reason) }
     end
 
     # Anything still assigned to them? Then a plain deactivate would strand it.

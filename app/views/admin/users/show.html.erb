@@ -28,13 +28,38 @@
         <%= link_to t("staff.retirement.button"), new_admin_user_retirement_path(@user),
               class: "#{action_btn_class} #{pending_handover ? "bg-red-600 hover:bg-red-700 text-white" : "border border-red-300 text-red-700 hover:bg-red-50"}" %>
       <% end %>
-      <% if policy(@user).destroy? && @user.active? && !pending_handover %>
+      <% if policy(@user).destroy? && @user.active? %>
         <%= button_to t("actions.deactivate"), admin_user_path(@user), method: :delete,
-              form: { data: { turbo_confirm: t("staff.show.deactivate_confirm", name: @user.name) } },
+              form: { data: { turbo_confirm: t(pending_handover ? "staff.show.deactivate_confirm_keeps_work" : "staff.show.deactivate_confirm", name: @user.name) } },
               class: "#{action_btn_class} bg-red-600 hover:bg-red-700 text-white" %>
       <% end %>
     </div>
   </div>
+
+  <%# Deactivated but still holding work: nobody follows up these customers
+      and leads, so say so loudly and offer to move them. %>
+  <% if ::Staff::Handover.pending?(@user) %>
+    <% held = ::Staff::Retirement.handovers_for(@user).select { |h| h.count.positive? } %>
+    <div class="rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4 mb-6 text-sm text-amber-900 flex flex-wrap items-start justify-between gap-4" data-testid="held-work-banner">
+      <div class="min-w-0">
+        <p class="font-semibold"><%= t("staff.handover.banner") %></p>
+        <ul class="mt-1.5 flex flex-wrap gap-2">
+          <% held.each do |handover| %>
+            <% path = handover.path(self) %>
+            <li class="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-white px-3 py-1 text-xs font-semibold">
+              <%= path ? link_to(handover.label, path, class: "underline underline-offset-2 hover:text-amber-700") : handover.label %>
+              <span class="tabular-nums"><%= handover.count %></span>
+            </li>
+          <% end %>
+        </ul>
+        <p class="mt-2 text-amber-800"><%= t("staff.handover.banner_hint") %></p>
+      </div>
+      <% if policy(@user).hand_over? %>
+        <%= link_to t("staff.handover.button"), new_admin_user_handover_path(@user),
+              class: "#{action_btn_class} bg-amber-600 hover:bg-amber-700 text-white shrink-0" %>
+      <% end %>
+    </div>
+  <% end %>
 
   <% if @user.retired? %>
     <% retirement = @user.latest_retirement %>

@@ -1,0 +1,46 @@
+<% content_for :title, t("staff.handover.title", name: @user.name) %>
+
+<div class="max-w-3xl">
+  <div class="mb-6">
+    <h1 class="text-2xl font-bold tracking-tight text-gray-900">
+      <span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[bt_t("admin.pages.users.title"), admin_users_path], [@user.name, admin_user_path(@user)]] %></span><%= t("staff.handover.title", name: @user.name) %>
+    </h1>
+    <p class="text-gray-600 text-sm mt-1"><%= t("staff.handover.intro", name: @user.name) %></p>
+  </div>
+
+  <% input_class = "w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition-shadow" %>
+  <% label_class = "block text-xs font-semibold text-gray-600 mb-1.5" %>
+  <%= form_with url: admin_user_handover_path(@user), method: :post,
+        data: { turbo_confirm: t("staff.handover.confirm", name: @user.name),
+                searchable_select_options: @successors.map { |u| { value: u.id, label: u.name } }.to_json },
+        class: "rounded-2xl border border-gray-200 bg-white overflow-hidden mb-6" do |f| %>
+    <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80">
+      <h2 class="text-sm font-semibold text-gray-900"><%= t("staff.retirement.handover_heading") %></h2>
+    </div>
+    <div class="p-5">
+      <label class="<%= label_class %>" for="successor_search"><%= t("staff.retirement.successor") %></label>
+      <div class="relative"
+           data-controller="searchable-select"
+           data-searchable-select-no-results="<%= t("shared.searchable_select.no_results") %>">
+        <%= hidden_field_tag :successor_id, @successor_id, data: { searchable_select_target: "hidden" } %>
+        <input type="text" id="successor_search" autocomplete="off" spellcheck="false"
+               role="combobox" aria-expanded="false" aria-autocomplete="list"
+               placeholder="<%= t("staff.retirement.pick_successor") %>"
+               class="<%= input_class %>"
+               data-searchable-select-target="input"
+               data-action="input->searchable-select#filter focus->searchable-select#open keydown->searchable-select#keydown" />
+        <ul data-searchable-select-target="menu" role="listbox"
+            class="hidden overflow-auto rounded-xl border border-gray-200 bg-white shadow-lg py-1"></ul>
+      </div>
+      <p class="text-xs text-gray-500 mt-1.5"><%= t("staff.retirement.successor_hint") %></p>
+    </div>
+    <div class="px-5 py-4 border-t border-gray-100 bg-gray-50/80 flex justify-end gap-2">
+      <%= link_to t("actions.cancel"), admin_user_path(@user),
+            class: "text-sm font-semibold px-5 py-2.5 rounded-xl border border-gray-200 bg-white text-gray-700 hover:bg-gray-100 transition-colors" %>
+      <%= f.submit t("staff.handover.submit"),
+            class: "text-sm font-semibold px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white cursor-pointer transition-colors" %>
+    </div>
+  <% end %>
+
+  <%= render "admin/users/shared/handover_list", handovers: @handovers, testid: "handover-list", heading: t("staff.retirement.what_moves") %>
+</div>

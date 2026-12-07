@@ -940,6 +940,7 @@ en:
       assigned_treasury_none: "Not assigned"
       delete_confirm: "Remove %{name}?"
       deactivate_confirm: "Deactivate %{name}? They won't be able to log in."
+      deactivate_confirm_keeps_work: "Deactivate %{name}? They won't be able to log in, and their customers, leads and tickets stay with them until you move them."
       activate_confirm: "Reactivate %{name}?"
       tabs:
         label: "Staff member sections"
@@ -954,6 +955,19 @@ en:
         hint: "Customers whose salesperson is %{name}."
         open_list: "Open in customers list"
         empty: "No customers are assigned to this staff member."
+    handover:
+      button: "Move their work"
+      title: "Move %{name}'s work"
+      intro: "%{name} is deactivated but still looks after the work below. Pick an active colleague to take all of it. %{name} stays deactivated and is not retired."
+      banner: "Deactivated, but still looks after:"
+      banner_hint: "Customers and leads assigned to a deactivated user get no follow-up. Move them to an active colleague."
+      list_chip: "Still holds work"
+      submit: "Move all of it"
+      confirm: "Move all of %{name}'s work to the person you picked?"
+      done: "%{name}'s work now belongs to %{successor}."
+      timeline_note: "Moved from %{from} (deactivated) to %{to}."
+      errors:
+        not_inactive: "Deactivate this staff member first, or retire them."
     retirement:
       button: "Retire"
       title: "Retire %{name}"
@@ -969,7 +983,6 @@ en:
       submit: "Retire and hand over"
       confirm: "Retire %{name} and move their work to the successor? This can't be undone in one step."
       done: "%{name} is retired. Their work now belongs to %{successor}."
-      use_retire: "This staff member still has customers, leads, tickets or payment approvals. Retire them so their work goes to a successor."
       banner: "Retired on %{date}. Work handed over to"
       banner_by: "Retired by %{name}"
       nothing_moved: "Nothing was assigned to them at the time."
@@ -4248,6 +4261,7 @@ en:
       ticket_commented: "Ticket comment"
       activity_commented: "Feedback on an activity"
       staff_handover_to_you: "Work handed over to you"
+      staff_work_moved_to_you: "Work moved to you"
       customer_invoice_stage_entered: "Invoice stage changed"
       unknown: "Alert"
     index:
@@ -4314,6 +4328,7 @@ en:
       ticket_commented: "%{by} commented on ticket %{ticket_number}: %{subject}"
       activity_commented: "%{by} commented on an activity with %{name}: %{excerpt}"
       staff_handover_to_you: "%{name} retired and %{by} handed their work to you — %{summary}."
+      staff_work_moved_to_you: "%{by} moved %{name}'s work to you — %{summary}."
       lead_follow_up_overdue: "Follow-up with lead %{lead_name} is overdue — it was due %{date}."
       customer_invoice_stage_entered: "Invoice %{invoice_number} is now: %{stage}."
 

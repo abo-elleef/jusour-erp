@@ -40,13 +40,14 @@ RSpec.describe "Admin::Users::Retirements", type: :request do
     expect(rep.reload).to be_active
   end
 
-  it "sends a plain deactivate to the retire page while work is still assigned" do
-    create(:customer, company: company, assigned_user: rep)
+  it "lets a plain deactivate keep the work with them" do
+    customer = create(:customer, company: company, assigned_user: rep)
 
     delete admin_user_path(rep)
 
-    expect(response).to redirect_to(new_admin_user_retirement_path(rep))
-    expect(rep.reload).to be_active
+    expect(rep.reload).not_to be_active
+    expect(rep).not_to be_retired
+    expect(customer.reload.assigned_user).to eq(rep)
   end
 
   it "still deactivates someone with nothing assigned" do

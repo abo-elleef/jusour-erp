@@ -42,6 +42,11 @@ class UserPolicy < ApplicationPolicy
     destroy? && record.active? && ::Staff::Retirement.applies_to?(record.company)
   end
 
+  # Move a deactivated (not retired) person's leftover work to a colleague.
+  def hand_over?
+    user.owner? && ::Staff::Handover.applies_to?(record)
+  end
+
   def activate?
     user.owner? && !record.active?
   end

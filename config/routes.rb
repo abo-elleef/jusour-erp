@@ -321,6 +321,7 @@ Rails.application.routes.draw do
       end
       resources :payroll_adjustments, only: %i[create destroy], module: :users
       resource :retirement, only: %i[new create], module: :users
+      resource :handover, only: %i[new create], module: :users
       resource :payroll_snapshot, only: %i[create destroy], module: :users
     end
     get "settings", to: "settings#index", as: :settings

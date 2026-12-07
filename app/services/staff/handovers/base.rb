@@ -16,10 +16,13 @@ module Staff
     #                     either moves everything or nothing.
     #   #path(helpers)  — optional list page showing these records.
     class Base
-      attr_reader :user
+      attr_reader :user, :reason
 
-      def initialize(user)
+      # reason: :retirement (they left) or :handover (moved off someone who is
+      # only deactivated, Staff::Handover) — it picks the timeline wording.
+      def initialize(user, reason: :retirement)
         @user = user
+        @reason = reason
       end
 
       def key = self.class::KEY

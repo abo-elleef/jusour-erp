@@ -54,29 +54,5 @@
     </div>
   <% end %>
 
-  <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden" data-testid="retirement-handovers">
-    <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80">
-      <h2 class="text-sm font-semibold text-gray-900"><%= t("staff.retirement.what_moves") %></h2>
-    </div>
-    <ul class="divide-y divide-gray-100 text-sm">
-      <% @handovers.each do |handover| %>
-        <li class="px-5 py-3 flex flex-wrap justify-between items-start gap-3">
-          <div class="min-w-0">
-            <p class="font-medium text-gray-900">
-              <% path = handover.path(self) %>
-              <% if path && handover.count.positive? %>
-                <%= link_to handover.label, path, class: "text-amber-700 hover:text-amber-800 underline underline-offset-2" %>
-              <% else %>
-                <%= handover.label %>
-              <% end %>
-            </p>
-            <p class="text-xs text-gray-500 mt-0.5"><%= handover.hint %></p>
-          </div>
-          <span class="tabular-nums font-semibold <%= handover.count.positive? ? "text-gray-900" : "text-gray-400" %>"
-                data-testid="handover-<%= handover.key %>"><%= handover.count %></span>
-        </li>
-      <% end %>
-    </ul>
-    <p class="px-5 py-3 border-t border-gray-100 text-xs text-gray-500"><%= t("staff.retirement.what_stays") %></p>
-  </section>
+  <%= render "admin/users/shared/handover_list", handovers: @handovers, testid: "retirement-handovers", heading: t("staff.retirement.what_moves") %>
 </div>

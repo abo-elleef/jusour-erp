@@ -27,6 +27,7 @@ module Notifications
       # A manager's feedback on a rep's activity: stays until the rep opens it.
       "activity_commented" => "alert",
       "staff_handover_to_you" => "alert",
+      "staff_work_moved_to_you" => "alert",
       "cash_variance" => "alert",
       "drawer_shortage_moved_to_you" => "alert",
       "drawer_shortage_moved_off_you" => "popup",

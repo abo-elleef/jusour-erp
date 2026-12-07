@@ -125,9 +125,16 @@
                   <%= l(staff.created_at.to_date, format: :long) %>
                 </td>
                 <td class="p-3">
-                  <span class="text-xs font-semibold uppercase tracking-wide px-2.5 py-1 rounded-full border <%= user_active_status_class(staff.active?) %>">
-                    <%= staff.active? ? t("staff.show.active") : t("staff.show.inactive") %>
-                  </span>
+                  <div class="flex flex-col items-start gap-1.5">
+                    <span class="whitespace-nowrap text-xs font-semibold uppercase tracking-wide px-2.5 py-1 rounded-full border <%= user_active_status_class(staff.active?) %>">
+                      <%= staff.active? ? t("staff.show.active") : t("staff.show.inactive") %>
+                    </span>
+                    <% if !staff.active? && ::Staff::Handover.pending?(staff) %>
+                      <%= link_to t("staff.handover.list_chip"), admin_user_path(staff),
+                            class: "whitespace-nowrap text-xs font-semibold px-2.5 py-1 rounded-full border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100",
+                            data: { testid: "held-work-chip", turbo_frame: "_top" } %>
+                    <% end %>
+                  </div>
                 </td>
                 <td class="p-3 pr-5 text-right whitespace-nowrap">
                   <div class="inline-flex gap-2">
