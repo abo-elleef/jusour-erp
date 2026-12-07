@@ -396,8 +396,36 @@ module Accounting
                                     month: I18n.l(snapshot.payroll_month, format: "%B %Y"),
                                     default: "Payroll earned — #{snapshot.user.name}") do |lines|
           lines << debit(SystemAccount::SALARIES, snapshot.net_pay_cents)
-          lines << credit(snapshot.user, snapshot.net_pay_cents)
+          payroll_accrual_employee_lines(snapshot).each { |line| lines << line }
         end
+      end
+
+      # The employee side of the month's accrual, one line per part, so the
+      # staff statement shows salary, bonuses and penalties apart instead of a
+      # single net figure. The salary line is derived from net pay, so the
+      # lines always add up to exactly net_pay_cents (older snapshots that kept
+      # base salary rather than attendance pay included). The expense side stays
+      # one net Salaries line, so the P&L is unchanged.
+      def payroll_accrual_employee_lines(snapshot)
+        net       = snapshot.net_pay_cents
+        bonuses   = snapshot.bonuses_cents.to_i
+        waived    = snapshot.penalties_waived_cents.to_i
+        penalties = [snapshot.penalties_cents.to_i - waived, 0].max
+        salary    = net - bonuses + penalties
+        return [credit(snapshot.user, net)] unless salary.positive?
+
+        lines = [credit(snapshot.user, salary, notes: payroll_line_note(:salary))]
+        lines << credit(snapshot.user, bonuses, notes: payroll_line_note(:bonuses)) if bonuses.positive?
+        if penalties.positive?
+          note = payroll_line_note(:penalties)
+          note += " #{payroll_line_note(:penalties_waived, amount: format("%.2f", waived / 100.0))}" if waived.positive?
+          lines << debit(snapshot.user, penalties, notes: note)
+        end
+        lines
+      end
+
+      def payroll_line_note(key, **args)
+        I18n.t("accounting.journal_entries.auto.payroll_lines.#{key}", **args)
       end
 
       # ── Staff Meal ────────────────────────────────────────────────────

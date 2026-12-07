@@ -1,0 +1,102 @@
+<%# Payroll months in the statement's range that aren't recorded yet. None of
+    this is on the account: it is posted, as separate salary / bonus / penalty
+    lines, when the month is finalized. Shown apart, one row per month, so the
+    running balance below stays the ledger's. A month's bonuses or penalties
+    and its payments open in read-only dialogs (so the reader keeps their place); adding or
+    removing them stays on the Payroll tab. Local: statement.
+
+    Amounts carry no +/− sign: the column says what they are and the colour
+    backs it up, and a sign next to a number flips sides in Arabic. %>
+<% months = statement.pending_payroll_months %>
+<% if months.any? %>
+  <%# Same card, header and rows as the statement table below, so it reads as
+      part of the page; only the small "estimate" badge marks it as unposted. %>
+  <% cell = "p-3 print:px-2 print:py-1.5 whitespace-nowrap" %>
+  <% amount_button = "tabular-nums font-semibold underline decoration-dotted underline-offset-4 hover:decoration-solid cursor-pointer" %>
+  <section class="rounded-2xl border border-gray-200 bg-white mb-6 print:mb-4 overflow-hidden print:overflow-visible">
+    <div class="px-5 py-3.5 print:px-3 print:py-2 border-b border-gray-100 flex items-center gap-2.5">
+      <h3 class="text-sm font-semibold text-gray-900"><%= t("staff.statement.pending.title") %></h3>
+      <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800"><%= t("staff.statement.pending.estimate") %></span>
+    </div>
+    <div class="overflow-x-auto print:overflow-visible">
+      <table class="w-full text-sm print:text-xs">
+        <thead class="border-b border-gray-100 bg-gray-50/80 text-xs font-semibold text-gray-500 uppercase tracking-wide">
+          <tr>
+            <th class="<%= cell %> ps-5 text-start"><%= t("staff.statement.pending.month") %></th>
+            <th class="<%= cell %> text-end"><%= t("staff.statement.pending.salary") %></th>
+            <th class="<%= cell %> text-end"><%= t("staff.statement.pending.bonuses") %></th>
+            <th class="<%= cell %> text-end"><%= t("staff.statement.pending.penalties") %></th>
+            <th class="<%= cell %> text-end"><%= t("staff.statement.pending.expected_pay") %></th>
+            <th class="<%= cell %> text-end"><%= t("staff.statement.pending.paid_this_month") %></th>
+            <th class="<%= cell %> pe-5 text-end"><%= t("staff.statement.pending.to_pay") %></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100 table-zebra">
+          <% months.each do |month| %>
+            <% applied_penalties = month.penalties_cents.to_i - month.penalties_waived_cents.to_i %>
+            <% month_payments = month.paid_cents.to_i + month.staff_meals_cents.to_i %>
+            <% month_key = month.payroll_month.strftime("%Y-%m") %>
+            <tr>
+              <td class="<%= cell %> ps-5">
+                <%= link_to l(month.payroll_month, format: "%B %Y"),
+                      admin_user_path(statement.user, tab: "payroll", payroll_month: month_key),
+                      data: { turbo_frame: "_top" }, class: "font-semibold text-blue-700 hover:text-blue-800" %>
+                <span class="block text-xs text-gray-500 mt-0.5">
+                  <%= month.attendance_recorded ? t("staff.statement.pending.days_marked", days: month.payable_days.to_d.to_s("F").sub(/\.0\z/, "")) : t("staff.statement.pending.full_month") %>
+                </span>
+              </td>
+              <td class="<%= cell %> text-end tabular-nums text-gray-900"><%= format_amount(month.attendance_pay_cents) %></td>
+              <td class="<%= cell %> text-end">
+                <% if month.bonuses_cents.to_i.positive? %>
+                  <button type="button" onclick="document.getElementById('pending-bonus-<%= month_key %>').showModal()"
+                          class="<%= amount_button %> text-emerald-700 hover:text-emerald-800">
+                    <%= format_amount(month.bonuses_cents) %>
+                  </button>
+                <% else %>
+                  <span class="text-gray-300"><%= t("accounting.shared.em_dash") %></span>
+                <% end %>
+              </td>
+              <td class="<%= cell %> text-end">
+                <% if month.penalties_cents.to_i.positive? %>
+                  <button type="button" onclick="document.getElementById('pending-penalty-<%= month_key %>').showModal()"
+                          class="<%= amount_button %> text-red-700 hover:text-red-800">
+                    <%= format_amount(applied_penalties) %>
+                  </button>
+                  <% if month.penalties_waived_cents.to_i.positive? %>
+                    <span class="block text-xs text-gray-500 mt-0.5"><%= t("staff.statement.pending.waived", amount: format_amount(month.penalties_waived_cents)) %></span>
+                  <% end %>
+                <% else %>
+                  <span class="text-gray-300"><%= t("accounting.shared.em_dash") %></span>
+                <% end %>
+              </td>
+              <td class="<%= cell %> text-end tabular-nums font-semibold text-gray-900"><%= format_amount([month.net_pay_cents.to_i, 0].max) %></td>
+              <td class="<%= cell %> text-end">
+                <% if month_payments.nonzero? %>
+                  <button type="button" onclick="document.getElementById('pending-payments-<%= month_key %>').showModal()"
+                          class="<%= amount_button %> text-blue-700 hover:text-blue-800">
+                    <%= format_amount(month_payments) %>
+                  </button>
+                <% else %>
+                  <span class="text-gray-300"><%= t("accounting.shared.em_dash") %></span>
+                <% end %>
+              </td>
+              <td class="<%= cell %> pe-5 text-end tabular-nums font-bold text-gray-900"><%= format_amount(month.payout_cents) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <% months.each do |month| %>
+    <% if (month.paid_cents.to_i + month.staff_meals_cents.to_i).nonzero? %>
+      <%= render "admin/users/statement_pending_payments", user: statement.user, month: month %>
+    <% end %>
+    <% %w[bonus penalty].each do |kind| %>
+      <% items = month.adjustments.select { |adj| adj.kind == kind } %>
+      <% next if items.empty? %>
+      <%= render "admin/users/statement_pending_adjustments",
+            user: statement.user, month: month, kind: kind, items: items %>
+    <% end %>
+  <% end %>
+<% end %>

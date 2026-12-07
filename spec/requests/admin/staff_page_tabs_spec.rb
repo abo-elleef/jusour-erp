@@ -91,6 +91,62 @@ RSpec.describe "Staff member page tabs and statement of account", type: :request
   end
 
   describe "statement of account" do
+    it "shows the month's payroll as separate salary, bonus and penalty lines" do
+      travel_to Time.zone.local(2026, 6, 20, 10) do
+        PayrollAdjustment.create!(user: staff, recorded_by: owner, kind: "bonus", unit_type: "fixed",
+                                  amount_cents: 20_000, payroll_month: Date.new(2026, 6, 1), happened_at: Date.new(2026, 6, 5))
+        PayrollAdjustment.create!(user: staff, recorded_by: owner, kind: "penalty", unit_type: "fixed",
+                                  amount_cents: 5_000, payroll_month: Date.new(2026, 6, 1), happened_at: Date.new(2026, 6, 6))
+        Accounting::FinalizePayrollService.new(staff, Date.new(2026, 6, 1), finalized_by: owner).call
+
+        get_user_tab(staff, "statement", start_date: "2026-06-01", end_date: "2026-06-30")
+
+        body = response.body
+        salary, bonuses, penalties = %i[salary bonuses penalties].map do |key|
+          body.index(I18n.t("accounting.journal_entries.auto.payroll_lines.#{key}"))
+        end
+        expect([salary, bonuses, penalties]).to all(be_present)
+        expect(salary).to be < bonuses
+        expect(bonuses).to be < penalties
+        expect(body).not_to include(CGI.escapeHTML(I18n.t("staff.statement.pending.title")))
+      end
+    end
+
+    it "lists a pending month's vouchers in a dialog opened from what was paid" do
+      travel_to Time.zone.local(2026, 6, 20, 10) do
+        staff.update!(employment_start_on: Date.new(2026, 6, 1))
+        paid = voucher(Voucher::PAYMENT, 50_000, on: Date.new(2026, 6, 10))
+        back = voucher(Voucher::RECEIPT, 10_000, on: Date.new(2026, 6, 15))
+
+        get_user_tab(staff, "statement", start_date: "2026-06-01", end_date: "2026-06-20")
+
+        dialog = response.body[/<dialog id="pending-payments-2026-06".*?<\/dialog>/m]
+        expect(dialog).to include(paid.number, back.number, admin_accounting_voucher_path(paid))
+        expect(dialog).to include(ApplicationController.helpers.format_amount(40_000)) # 500 out, 100 back
+      end
+    end
+
+    it "shows a month not recorded yet apart, as pending, without touching the balance" do
+      travel_to Time.zone.local(2026, 6, 20, 10) do
+        staff.update!(employment_start_on: Date.new(2026, 6, 1))
+        PayrollAdjustment.create!(user: staff, recorded_by: owner, kind: "bonus", unit_type: "fixed",
+                                  amount_cents: 20_000, payroll_month: Date.new(2026, 6, 1), happened_at: Date.new(2026, 6, 5))
+
+        get_user_tab(staff, "statement", start_date: "2026-06-01", end_date: "2026-06-20")
+
+        body = response.body
+        expect(body).to include(CGI.escapeHTML(I18n.t("staff.statement.pending.title")))
+        expect(body).to include(I18n.l(Date.new(2026, 6, 1), format: "%B %Y"))
+        expect(body).to include(ApplicationController.helpers.format_amount(20_000))
+        expect(body).to include('id="pending-bonus-2026-06"')
+        expect(body).to include(CGI.escapeHTML(I18n.t("staff.statement.pending.bonuses_title", month: I18n.l(Date.new(2026, 6, 1), format: "%B %Y"))))
+        expect(body).not_to include('id="pending-penalty-2026-06"')
+        expect(body).not_to include('id="pending-payments-2026-06"')
+        expect(body).to include(ApplicationController.helpers.format_amount(320_000))
+        expect(staff.staff_balance_cents).to eq(0)
+      end
+    end
+
     it "runs oldest first from the opening balance to the account balance" do
       old = voucher(Voucher::PAYMENT, 1_000, on: Date.new(2026, 1, 5))
       first = voucher(Voucher::PAYMENT, 2_000, on: Date.new(2026, 3, 5))
