@@ -1581,6 +1581,7 @@ ar:
         status_all: "الكل"
         stock_filter: "المخزون"
         stock_all: "الكل"
+        no_selling_price: "بدون سعر بيع"
         setup_issues:
           one: "مشكلة إعداد واحدة"
           other: "%{count} مشكلات إعداد"
@@ -1605,6 +1606,7 @@ ar:
           stock: "المخزون"
           status: "الحالة"
           cost_per_unit: "التكلفة / الوحدة"
+          selling_price: "سعر البيع"
           value: "القيمة"
           actions: "إجراءات"
         empty_title: "لم يُعثر على مكونات"
