@@ -87,7 +87,11 @@ class User < ApplicationRecord
     inverse_of: :users, optional: true
   belongs_to :assigned_treasury, class_name: "Treasury", optional: true
 
-  validates :assigned_treasury, presence: true, on: :update
+  # A personal cash drawer is required where staff run a till (restaurants).
+  # Distribution sells by invoice: cash without a valid drawer falls back to
+  # the company drawer (Sales::SettlementTreasury), so the drawer is optional
+  # there and a bad one never blocks saving the user (e.g. a password change).
+  validates :assigned_treasury, presence: true, on: :update, if: :cash_drawer_required?
   before_create :ensure_assigned_treasury
   validate :assigned_treasury_must_be_valid_cash_drawer, if: -> { assigned_treasury.present? }
 
@@ -465,11 +469,17 @@ class User < ApplicationRecord
     treasury = assigned_treasury
     return if treasury.blank?
 
+    errors.add(:assigned_treasury_id, :must_be_same_company) if treasury.company_id != company_id
+    return unless cash_drawer_required?
+
     unless treasury.treasury_type == "cash_drawer"
       errors.add(:assigned_treasury_id, :must_be_cash_drawer)
     end
     errors.add(:assigned_treasury_id, :must_be_active) unless treasury.active?
-    errors.add(:assigned_treasury_id, :must_be_same_company) if treasury.company_id != company_id
+  end
+
+  def cash_drawer_required?
+    !company&.distribution?
   end
 
   def email_required?
