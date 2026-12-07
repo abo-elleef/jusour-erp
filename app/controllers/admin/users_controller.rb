@@ -120,7 +120,12 @@ module Admin
     end
 
     def load_drawer_treasuries
-      @drawer_treasuries = Treasury.active.cash_drawers.ordered
+      @drawer_treasuries = Treasury.active.cash_drawers.ordered.to_a
+      # Keep the user's current treasury in the list even when it is no longer
+      # a cash drawer (allowed in distribution), so the select shows it as it
+      # is instead of silently pre-picking another drawer.
+      current = @user&.assigned_treasury
+      @drawer_treasuries.unshift(current) if current && @drawer_treasuries.exclude?(current)
     end
 
     def visible_tabs
@@ -262,7 +267,12 @@ module Admin
       attrs[:location_ids] = Array(attrs[:location_ids]).reject(&:blank?) if attrs.key?(:location_ids)
       attrs[:role] = sanitize_role(attrs[:role]) if attrs[:role].present?
       attrs.delete(:pin) if attrs[:pin].blank?
-      attrs.delete(:assigned_treasury_id) if attrs[:assigned_treasury_id].blank?
+      if attrs.key?(:assigned_treasury_id) && attrs[:assigned_treasury_id].blank?
+        # Restaurants always keep a drawer (blank = keep / auto-create). In
+        # distribution it is optional, so a blank choice on edit clears it.
+        clear = action_name == "update" && Current.company&.distribution?
+        clear ? attrs[:assigned_treasury_id] = nil : attrs.delete(:assigned_treasury_id)
+      end
       attrs
     end
 
