@@ -37,14 +37,22 @@ class CustomerInvoiceLine < ApplicationRecord
 
   def sales_document = customer_invoice
 
-  # A blank (or zero) price falls back to the product's selling price — the
-  # same starting value the form fills on product select. Sales may type any
-  # other price; record_list_price marks it as changed.
+  # A price nobody set falls back to the product's selling price — the same
+  # starting value the form fills on product select. "Nobody set" means a
+  # blank field (nil) or the column's default 0 on a line built in code
+  # without a price. A 0 someone typed is a real price (a free item) and is
+  # kept; record_list_price marks it as changed.
   def apply_product_selling_price
     return if ingredient.blank?
-    return if unit_price_cents.to_i.positive?
+    return unless price_unset?
 
     self.unit_price_cents = ingredient.selling_price_cents.to_i
+  end
+
+  def price_unset?
+    return true if unit_price_cents.nil?
+
+    new_record? && unit_price_cents.zero? && !unit_price_cents_came_from_user?
   end
 
   # The auto-filled price is captured when the line is created or its product

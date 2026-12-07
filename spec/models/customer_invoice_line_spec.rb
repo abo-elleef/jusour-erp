@@ -35,6 +35,34 @@ RSpec.describe CustomerInvoiceLine do
       expect(line.price_overridden).to be(false)
     end
 
+    it "starts at the selling price when built in code without a price" do
+      inv = invoice
+      line = line_on(inv)
+      inv.save!
+
+      expect(line.reload.unit_price_cents).to eq(2_000)
+    end
+
+    it "keeps a typed 0 (a free item) and marks the line as changed" do
+      inv = invoice
+      line = line_on(inv, unit_price_pounds: "0")
+      inv.save!
+
+      expect(line.reload.unit_price_cents).to eq(0)
+      expect(line.line_total_cents).to eq(0)
+      expect(line.price_overridden).to be(true)
+      expect(inv.reload.total_cents).to eq(0)
+    end
+
+    it "keeps a saved 0 price when the line is saved again" do
+      inv = invoice
+      line = line_on(inv, unit_price_pounds: "0")
+      inv.save!
+      line.reload.update!(quantity: 3)
+
+      expect(line.reload.unit_price_cents).to eq(0)
+    end
+
     it "saves a typed price and marks the line as changed" do
       inv = invoice
       line = line_on(inv, unit_price_pounds: "18.50")
