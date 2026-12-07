@@ -148,6 +148,15 @@
     <div class="rounded-2xl border border-slate-200 bg-slate-50 px-5 py-4 mb-6">
       <p class="text-sm text-slate-700"><%= t("sales.customer_invoices.show.historical_hint") %></p>
     </div>
+  <%# Cancelled: who, when and why (older voids have no record of who). %>
+  <% elsif @invoice.void? && @invoice.voided_at %>
+    <div class="rounded-2xl border border-red-200 bg-red-50/60 px-5 py-4 mb-6 text-sm text-red-900">
+      <p><%= t("sales.customer_invoices.show.cancelled_hint",
+               name: @invoice.voided_by&.name || "—", date: l(@invoice.voided_at, format: :long)) %></p>
+      <% if @invoice.void_reason.present? %>
+        <p class="mt-1 whitespace-pre-line"><%= t("sales.customer_invoices.show.cancelled_reason", reason: @invoice.void_reason) %></p>
+      <% end %>
+    </div>
   <% end %>
 
   <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden mb-6">
@@ -348,6 +357,9 @@
         </div>
       </section>
     <% end %>
+  <% end %>
+  <% if @invoice.confirmed? %>
+    <%= render "cancel_section", invoice: @invoice %>
   <% end %>
   <%= render "tickets", invoice: @invoice %>
 </div>

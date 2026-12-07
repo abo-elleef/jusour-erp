@@ -166,14 +166,26 @@ module Admin
       # A draft (including one bounced back here by reject_payment) or a still-
       # pending invoice posts nothing yet, so voiding it is just marking it
       # dead — same reasoning as Sales::CreditNotesController#void.
+      #
+      # A confirmed invoice already posted stock and money, so it is cancelled
+      # through Sales::CancelCustomerInvoiceService, which undoes both and
+      # needs a reason.
       def void
+        if @invoice.confirmed?
+          ::Sales::CancelCustomerInvoiceService.new(@invoice, current_user, reason: params[:void_reason]).call
+          redirect_to admin_sales_customer_invoice_path(@invoice), notice: t("sales.customer_invoices.flash.cancelled")
+          return
+        end
+
         unless @invoice.voidable?
           redirect_to admin_sales_customer_invoice_path(@invoice), alert: t("sales.customer_invoices.errors.cannot_void")
           return
         end
 
-        @invoice.update!(status: "void")
+        @invoice.update!(status: "void", voided_at: Time.current, voided_by: current_user)
         redirect_to admin_sales_customer_invoices_path, notice: t("sales.customer_invoices.flash.voided")
+      rescue ::Sales::CancelCustomerInvoiceService::Error => e
+        redirect_to admin_sales_customer_invoice_path(@invoice), alert: e.message
       end
 
       # Mirrors Admin::Inventory::VendorInvoicesController#attach_invoice_image:

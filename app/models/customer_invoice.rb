@@ -60,6 +60,7 @@ class CustomerInvoice < ApplicationRecord
   # Required when payment_method is "online" — which configured method/treasury was used.
   belongs_to :sales_payment_method, class_name: "Sales::PaymentMethod", optional: true
   belongs_to :shipping_completed_by, class_name: "User", optional: true
+  belongs_to :voided_by, class_name: "User", optional: true
 
   # Evidence of payment — an InstaPay/bank-transfer screenshot, mainly. Mirrors
   # VendorInvoice#invoice_image: one attachment, replace to change, no delete.
@@ -78,6 +79,7 @@ class CustomerInvoice < ApplicationRecord
 
   has_many :payment_allocations, as: :settles, dependent: :destroy
   has_many :tickets, dependent: :nullify
+  has_many :credit_notes, dependent: :nullify
   has_many :payment_vouchers, -> { distinct.active.order(voucher_date: :desc, created_at: :desc) },
            through: :payment_allocations, source: :payment, source_type: "Voucher"
 
@@ -163,6 +165,22 @@ class CustomerInvoice < ApplicationRecord
   # Sales::CreditNotesController#void uses for a draft credit note. A confirmed
   # invoice already moved stock/money and isn't handled here.
   def voidable?   = draft? || pending_payment_confirmation?
+
+  # A confirmed invoice already moved stock and money, so cancelling it means
+  # undoing both (Sales::CancelCustomerInvoiceService). Only while nothing
+  # else has built on it: once the courier has it, a voucher has paid it or a
+  # credit note points at it, those have to be undone first.
+  def cancellable? = confirmed? && cancel_blocked_reason.nil?
+
+  # => i18n key under sales.customer_invoices.errors, or nil when it can go.
+  def cancel_blocked_reason
+    return :cancel_not_confirmed unless confirmed?
+    return :cancel_dispatched if dispatched?
+    return :cancel_has_vouchers if payment_vouchers.exists?
+    return :cancel_has_credit_notes if credit_notes.where.not(status: "void").exists?
+
+    nil
+  end
 
   # Paid on issue — the customer settled (or will settle) outside of AR, so
   # this sale never becomes a receivable on the customer's own statement.
