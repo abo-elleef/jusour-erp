@@ -6,39 +6,52 @@
   <div class="flex flex-wrap justify-between items-start gap-4 mb-6">
     <div>
       <div class="flex items-center gap-3">
-        <h1 class="text-2xl font-bold tracking-tight text-gray-900 tabular-nums"><%= @invoice.invoice_number %></h1>
+        <h1 class="text-2xl font-bold tracking-tight text-gray-900 tabular-nums"><span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[t("sales.customer_invoices.title"), admin_sales_customer_invoices_path]] %></span><%= @invoice.invoice_number %></h1>
         <%= render "status_badge", invoice: @invoice %>
       </div>
-      <% header_link_class = "hover:text-gray-900 hover:underline" %>
+      <%# One row of label-over-value facts: scannable, wraps on narrow screens. %>
+      <% fact_link_class = "hover:text-amber-700 hover:underline" %>
       <% seller = @invoice.salesperson || @invoice.user %>
-      <p class="text-gray-600 text-sm mt-1">
-        <%= link_to_if ::Sales::OwnershipScope.for(current_user).can_see_customer?(@invoice.customer), @invoice.customer.display_name, admin_customer_path(@invoice.customer), class: header_link_class %>
-        · <%= l(@invoice.invoice_date, format: :long) %>
+      <dl class="flex flex-wrap gap-x-10 gap-y-3 mt-3 text-sm">
+        <div>
+          <dt class="text-xs text-gray-500"><%= t("sales.customer_invoices.table.customer") %></dt>
+          <dd class="font-semibold text-gray-900">
+            <%= link_to_if ::Sales::OwnershipScope.for(current_user).can_see_customer?(@invoice.customer), @invoice.customer.display_name, admin_customer_path(@invoice.customer), class: fact_link_class %>
+          </dd>
+        </div>
+        <div>
+          <dt class="text-xs text-gray-500"><%= t("sales.customer_invoices.table.date") %></dt>
+          <dd class="font-semibold text-gray-900"><%= l(@invoice.invoice_date, format: :long) %></dd>
+        </div>
         <% if @invoice.location %>
-          · <%= link_to @invoice.location.name, admin_location_path(@invoice.location), class: header_link_class %>
+          <div>
+            <dt class="text-xs text-gray-500"><%= t("sales.customer_invoices.form.location") %></dt>
+            <dd class="font-semibold text-gray-900"><%= link_to @invoice.location.name, admin_location_path(@invoice.location), class: fact_link_class %></dd>
+          </div>
         <% end %>
-      </p>
-      <p class="text-gray-500 text-xs mt-0.5">
-        <%= t("sales.customer_invoices.show.salesperson") %>:
-        <%= link_to seller.name, admin_user_path(seller), class: "font-medium text-gray-700 #{header_link_class}" %>
+        <div>
+          <dt class="text-xs text-gray-500"><%= t("sales.customer_invoices.show.salesperson") %></dt>
+          <dd class="font-semibold text-gray-900"><%= link_to seller.name, admin_user_path(seller), class: fact_link_class %></dd>
+        </div>
         <% if @invoice.delivery? %>
-          · <%= t("sales.customer_invoices.show.shipping_company") %>:
-          <% if @invoice.shipping_company %>
-            <%= link_to @invoice.shipping_company.name, admin_sales_shipping_company_path(@invoice.shipping_company),
-                  class: "font-medium text-gray-700 #{header_link_class}" %>
-          <% end %>
-          <% if @invoice.shipping_status.present? %>
-            <span class="ms-1"><%= render "shipping_badge", invoice: @invoice %></span>
-          <% end %>
+          <div>
+            <dt class="text-xs text-gray-500"><%= t("sales.customer_invoices.show.shipping_company") %></dt>
+            <dd class="font-semibold text-gray-900 flex items-center gap-2">
+              <% if @invoice.shipping_company %>
+                <%= link_to @invoice.shipping_company.name, admin_sales_shipping_company_path(@invoice.shipping_company), class: fact_link_class %>
+              <% end %>
+              <% if @invoice.shipping_status.present? %>
+                <%= render "shipping_badge", invoice: @invoice %>
+              <% end %>
+            </dd>
+          </div>
         <% end %>
-      </p>
+      </dl>
       <%= render "shipping_proof_summary", invoice: @invoice %>
     </div>
     <div class="flex items-center gap-2">
       <%= edit_button(edit_admin_sales_customer_invoice_path(@invoice),
             blocked_reason: customer_invoice_edit_blocked_message(@invoice)) %>
-      <%= link_to t("sales.customer_invoices.back"), admin_sales_customer_invoices_path,
-            class: "text-sm font-semibold text-gray-600 hover:text-gray-900 px-4 py-2" %>
     </div>
   </div>
 
@@ -212,6 +225,18 @@
           <td class="p-3 ps-5 font-semibold text-gray-900" colspan="3"><%= t("sales.customer_invoices.form.total") %></td>
           <td class="p-3 pe-5 text-end font-bold text-gray-900 tabular-nums"><%= format_money(@invoice.total_cents) %></td>
         </tr>
+        <%# On-account invoices: what came in so far and what is still owed.
+            Paid-on-issue and cash-on-delivery settle in full, so their banners say it. %>
+        <% if @invoice.confirmed? && !@invoice.cash_on_delivery? && !@invoice.paid_on_issue? %>
+          <tr>
+            <td class="p-3 ps-5 text-gray-600" colspan="3"><%= t("sales.customer_invoices.show.amount_paid") %></td>
+            <td class="p-3 pe-5 text-end text-gray-700 tabular-nums"><%= format_money(@invoice.amount_paid_cents) %></td>
+          </tr>
+          <tr>
+            <td class="p-3 ps-5 font-semibold text-gray-900" colspan="3"><%= t("sales.customer_invoices.show.balance_due") %></td>
+            <td class="p-3 pe-5 text-end font-bold text-amber-700 tabular-nums"><%= format_money(@invoice.balance_due_cents) %></td>
+          </tr>
+        <% end %>
       </tfoot>
     </table>
   </section>
@@ -248,21 +273,6 @@
       </p>
     </div>
   <% elsif @invoice.confirmed? %>
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-      <div class="bg-white rounded-2xl border border-gray-200 p-4">
-        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide"><%= t("sales.customer_invoices.show.invoice_total") %></p>
-        <p class="text-xl font-bold mt-1 text-gray-900 tabular-nums"><%= format_money(@invoice.total_cents) %></p>
-      </div>
-      <div class="bg-white rounded-2xl border border-gray-200 p-4">
-        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide"><%= t("sales.customer_invoices.show.invoice_balance") %></p>
-        <p class="text-xl font-bold mt-1 text-amber-700 tabular-nums"><%= format_money(@invoice.balance_due_cents) %></p>
-      </div>
-      <div class="bg-white rounded-2xl border border-gray-200 p-4">
-        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide"><%= t("sales.customer_invoices.show.customer_balance") %></p>
-        <p class="text-xl font-bold mt-1 text-gray-900 tabular-nums"><%= format_money(@invoice.customer.ar_balance_cents) %></p>
-      </div>
-    </div>
-
     <% if @invoice.balance_due_cents.positive? && policy(Voucher).create? %>
       <section class="rounded-2xl border border-gray-200 bg-white px-5 py-4 flex flex-wrap items-center justify-between gap-3 print-hide">
         <div>
