@@ -231,33 +231,6 @@ RSpec.describe "Admin::Sales::CustomerInvoices", type: :request do
 
       follow_redirect!
       expect(response.body).to include(I18n.t("sales.customer_invoices.show.price_changed"))
-      expect(response.body).not_to include(I18n.t("sales.customer_invoices.show.below_cost"))
-    end
-
-    it "warns about a below-cost price but still saves and confirms" do
-      post admin_sales_customer_invoices_path, params: {
-        commit_action: "confirm",
-        customer_invoice: { customer_id: customer.id, location_id: location.id, invoice_date: Date.current,
-          customer_invoice_lines_attributes: { "0" => { ingredient_id: ingredient.id, quantity: "2",
-                                                         unit: ingredient.unit, unit_price_pounds: "10" } } }
-      }
-
-      inv = CustomerInvoice.last
-      expect(inv.status).to eq("confirmed")
-      expect(inv.total_cents).to eq(2_000)
-
-      get admin_sales_customer_invoice_path(inv)
-      expect(response.body).to include(I18n.t("sales.customer_invoices.show.below_cost"))
-    end
-
-    it "shows the below-cost warning on the edit form for a saved draft" do
-      inv = CustomerInvoice.new(company: company, customer: customer, user: owner, location: location, invoice_date: Date.current)
-      inv.customer_invoice_lines.build(ingredient: ingredient, quantity: 1, unit: ingredient.unit, unit_price_cents: 1_000)
-      inv.save!
-
-      get edit_admin_sales_customer_invoice_path(inv)
-      warning = response.body[/<p class="([^"]*)"[^>]*data-role="below-cost"/, 1]
-      expect(warning).not_to include("hidden")
     end
 
     it "does not mark a line whose price was left at the selling price" do

@@ -5,11 +5,7 @@ import { Controller } from "@hotwired/stimulus"
 // totals live from quantity × unit price.
 export default class extends Controller {
   static targets = ["list", "template", "row", "runningTotal", "deliveryFeeInput"]
-  static values = { availableUnits: Object, sellingPrices: Object, unitCosts: Object }
-
-  connect() {
-    this.rowTargets.forEach((row) => this.markBelowCost(row))
-  }
+  static values = { availableUnits: Object, sellingPrices: Object }
 
   add(event) {
     event.preventDefault()
@@ -79,21 +75,6 @@ export default class extends Controller {
     })
   }
 
-  // Red warning when the price is under the product's standard cost for the
-  // chosen unit. A warning only — the line still saves. No cost, no warning.
-  markBelowCost(row) {
-    const warning = row.querySelector("[data-role='below-cost']")
-    if (!warning) return
-    const ingredientId = row.querySelector("input[name*='[ingredient_id]']")?.value
-    const unit = row.querySelector("select[data-role='unit']")?.value
-    const cost = Number(((this.unitCostsValue || {})[ingredientId] || {})[unit])
-    const price = this.toNumber(row.querySelector("[data-role='price']")?.value)
-    const below = cost > 0 && price < cost
-    warning.classList.toggle("hidden", !below)
-    const costEl = warning.querySelector("[data-role='cost']")
-    if (costEl && below) costEl.textContent = this.format(cost)
-  }
-
   // Prices may be typed with Arabic-Indic digits; arabic-numerals normally
   // converts them first, but don't rely on listener order.
   toNumber(value) {
@@ -111,7 +92,6 @@ export default class extends Controller {
       const qty = parseFloat(row.querySelector("[data-role='qty']")?.value) || 0
       const price = this.toNumber(row.querySelector("[data-role='price']")?.value)
       const line = qty * price
-      this.markBelowCost(row)
       total += line
       // A row has more than one line-total element (mobile + desktop) — update all.
       row.querySelectorAll("[data-role='line-total']").forEach((el) => { el.textContent = this.format(line) })

@@ -95,27 +95,4 @@ RSpec.describe CustomerInvoiceLine do
       expect(line.list_price_cents).to be_nil
     end
   end
-
-  describe "#below_cost?" do
-    it "warns when the price is under the product's cost, and still saves" do
-      inv = invoice
-      line = line_on(inv, unit_price_cents: 1_200)
-      expect(inv.save).to be(true)
-
-      expect(line.reload).to be_below_cost
-      expect(line.unit_cost_cents).to eq(1_500)
-    end
-
-    it "does not warn at or above cost" do
-      line = line_on(invoice, unit_price_cents: 1_500)
-      expect(line).not_to be_below_cost
-    end
-
-    it "does not warn when the product has no cost" do
-      ingredient.update_columns(cost_per_unit_cents: 0)
-      line = line_on(invoice, unit_price_cents: 1)
-      expect(line).not_to be_below_cost
-      expect(line.unit_cost_cents).to be_nil
-    end
-  end
 end

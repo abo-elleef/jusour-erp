@@ -187,12 +187,6 @@
                   <span class="text-gray-500 font-normal line-through ms-1 print-hide"><%= format_amount(line.list_price_cents) %></span>
                 </span>
               <% end %>
-              <% if line.below_cost? %>
-                <span class="block mt-0.5 text-[10px] font-semibold text-red-700 print-hide"
-                      title="<%= t("sales.customer_invoices.show.below_cost_title", cost: format_amount(line.unit_cost_cents)) %>">
-                  <%= t("sales.customer_invoices.show.below_cost") %> (<%= format_amount(line.unit_cost_cents) %>)
-                </span>
-              <% end %>
             </td>
             <td class="p-3 text-end pe-5 tabular-nums font-medium text-gray-900"><%= format_money(line.line_total_cents) %></td>
           </tr>
