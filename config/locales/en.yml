@@ -3533,6 +3533,7 @@ en:
         below_cost: "Below cost"
         below_cost_title: "Unit cost %{cost}"
         settled_hint: "Paid in full: %{amount} by %{method}, into %{treasury}. Nothing is owed on this sale."
+        settled_hint_no_charge: "No charge: this sale's total is 0, so no money was collected and nothing is owed."
         settled_hint_cod: "Dispatched: %{shipping_company} now owes us %{amount} for this cash-on-delivery order."
         settled_hint_cod_fee_netted: "Their standard delivery fee of %{fee} is deducted from that separately — they keep it as their cut."
         confirm: "Confirm sale"

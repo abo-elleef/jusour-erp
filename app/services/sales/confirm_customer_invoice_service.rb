@@ -68,13 +68,19 @@ module Sales
 
       ActiveRecord::Base.transaction do
         deduct_stock!
-        Accounting::CustomerArLedgerService.new(customer).charge!(
-          amount_cents: @invoice.total_cents,
-          user: @user,
-          occurred_on: @invoice.invoice_date,
-          source: @invoice
-        )
-        @invoice.update!(status: "confirmed", payment_status: "unpaid", confirmed_at: Time.current)
+        # A zero-total sale (free samples, fully discounted) owes nothing:
+        # there is no receivable to raise, and a 0 treasury row is invalid.
+        if @invoice.total_cents.positive?
+          Accounting::CustomerArLedgerService.new(customer).charge!(
+            amount_cents: @invoice.total_cents,
+            user: @user,
+            occurred_on: @invoice.invoice_date,
+            source: @invoice
+          )
+        end
+        # Nothing owed on a zero-total sale, so it is not "unpaid".
+        @invoice.update!(status: "confirmed", confirmed_at: Time.current,
+                         payment_status: @invoice.total_cents.positive? ? "unpaid" : "paid")
         customer.increment!(:total_spent_cents, @invoice.total_cents)
       end
 
@@ -98,13 +104,14 @@ module Sales
     # recognised against it, and the invoice is settled on the spot. No credit
     # check — nothing is being extended.
     def settle_now!
+      amount_cents = @invoice.total_cents
+      return settle_free! unless amount_cents.positive?
+
       treasury = @invoice.treasury || SettlementTreasury.for(invoice: @invoice, user: @user)
       if treasury.blank?
         raise Error, I18n.t("sales.customer_invoices.errors.no_settlement_treasury",
                             default: "No treasury is set up to receive this payment method.")
       end
-
-      amount_cents = @invoice.total_cents
 
       ActiveRecord::Base.transaction do
         deduct_stock!
@@ -127,6 +134,18 @@ module Sales
                          amount_paid_cents: amount_cents, treasury: treasury,
                          confirmed_at: Time.current)
         @invoice.customer.increment!(:total_spent_cents, amount_cents)
+      end
+
+      Result.new(invoice: @invoice, credit_warning: false)
+    end
+
+    # Zero-total sale: the goods leave but no money moves, so no treasury,
+    # no treasury row (0 is invalid there) and no journal entry.
+    def settle_free!
+      ActiveRecord::Base.transaction do
+        deduct_stock!
+        @invoice.update!(status: "confirmed", payment_status: "paid",
+                         amount_paid_cents: 0, confirmed_at: Time.current)
       end
 
       Result.new(invoice: @invoice, credit_warning: false)

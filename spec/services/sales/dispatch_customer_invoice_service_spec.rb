@@ -17,11 +17,11 @@ RSpec.describe Sales::DispatchCustomerInvoiceService do
       quantity_remaining: 100, cost_per_unit_cents: 1_000, received_on: Date.current)
   end
 
-  def cod_invoice(confirmed: true)
+  def cod_invoice(confirmed: true, price_cents: 20_000)
     inv = CustomerInvoice.new(company: company, customer: customer, user: user, location: location,
       invoice_date: Date.current, payment_method: "cash_on_delivery", fulfillment_method: "delivery",
       shipping_company: shipping_company)
-    inv.customer_invoice_lines.build(ingredient: ingredient, quantity: 5, unit: ingredient.unit, unit_price_cents: 20_000)
+    inv.customer_invoice_lines.build(ingredient: ingredient, quantity: 5, unit: ingredient.unit, unit_price_cents: price_cents)
     inv.save!
     Sales::ConfirmCustomerInvoiceService.new(inv, user).call if confirmed
     inv
@@ -39,6 +39,14 @@ RSpec.describe Sales::DispatchCustomerInvoiceService do
 
     entry = JournalEntry.where(company: company).order(:created_at).last
     expect(entry.lines.sum(&:debit_cents)).to eq(entry.lines.sum(&:credit_cents))
+  end
+
+  it "dispatches a zero-total COD invoice without charging the shipping company" do
+    inv = cod_invoice(price_cents: 0)
+
+    expect { described_class.new(inv, user).call }.not_to change(TreasuryTransaction, :count)
+    expect(inv.reload).to have_attributes(shipping_status: "shipped", payment_status: "paid", amount_paid_cents: 0)
+    expect(shipping_company.reload.balance_cents).to eq(0)
   end
 
   it "is a pure fulfillment stamp for a delivery that already settled online — the shipping company is untouched" do
