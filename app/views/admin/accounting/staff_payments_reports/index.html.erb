@@ -206,6 +206,32 @@
                 </tr>
               <% end %>
             </tbody>
+            <%# Summed from the vouchers listed above, with the same signs:
+                payments out are −, money received back is +. %>
+            <%
+              voucher_paid = @report.vouchers.select(&:payment?).sum(&:amount_cents)
+              voucher_received = @report.vouchers.reject(&:payment?).sum(&:amount_cents)
+              voucher_net = voucher_paid - voucher_received
+            %>
+            <tfoot class="border-t border-gray-200 bg-gray-50 font-semibold" data-testid="staff-payments-vouchers-totals">
+              <% if voucher_received.positive? %>
+                <tr>
+                  <td class="p-3 ps-5 text-gray-600" colspan="3"><%= t("accounting.staff_payments_report.paid_out") %></td>
+                  <td class="p-3 text-end tabular-nums text-blue-700">−<%= format_amount(voucher_paid) %></td>
+                  <td class="p-3 pe-5" colspan="2"></td>
+                </tr>
+                <tr>
+                  <td class="p-3 ps-5 text-gray-600" colspan="3"><%= t("accounting.staff_payments_report.received") %></td>
+                  <td class="p-3 text-end tabular-nums text-emerald-700">+<%= format_amount(voucher_received) %></td>
+                  <td class="p-3 pe-5" colspan="2"></td>
+                </tr>
+              <% end %>
+              <tr>
+                <td class="p-3 ps-5 text-gray-900" colspan="3"><%= t("accounting.monthly_payroll.totals") %></td>
+                <td class="p-3 text-end tabular-nums text-gray-900"><%= voucher_net.negative? ? "+" : "−" %><%= format_amount(voucher_net.abs) %></td>
+                <td class="p-3 pe-5" colspan="2"></td>
+              </tr>
+            </tfoot>
           </table>
         </div>
       <% else %>
