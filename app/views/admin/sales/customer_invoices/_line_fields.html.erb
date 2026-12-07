@@ -48,7 +48,10 @@
       <%# Filled with the product's selling price on product select (the
           customer-invoice-lines controller); anyone who can edit the invoice may
           type another price. Text input so Arabic-Indic digits work. %>
-      <% price_value = line.unit_price_cents.to_i.positive? ? format("%.2f", line.unit_price_cents / 100.0) : "" %>
+      <%# Blank only while no price was ever set; a saved or typed 0 shows as
+          0.00 so re-saving keeps it instead of reverting to the selling price. %>
+      <% price_unset = line.unit_price_cents.nil? || (line.new_record? && line.unit_price_cents.zero? && !line.unit_price_cents_came_from_user?) %>
+      <% price_value = price_unset ? "" : format("%.2f", line.unit_price_cents / 100.0) %>
       <%= f.text_field :unit_price_pounds, value: price_value, placeholder: "0.00", class: input_class,
             autocomplete: "off", inputmode: "decimal",
             title: t("sales.customer_invoices.form.unit_price_hint"),
