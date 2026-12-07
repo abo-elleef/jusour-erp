@@ -15,8 +15,17 @@
       the expense waits for a voucher. Naming a treasury says the money moved
       now, and raises the voucher for it.
     %>
-    <%= f.collection_select :treasury_id, @treasuries, :id, :name,
-          { include_blank: t("accounting.expenses.on_account_option") }, class: pos_input_class %>
+    <%# Searchable: a company can hold many treasuries. The blank option stays
+        first so "on account" can still be picked back after naming a treasury. %>
+    <% treasury_options = [{ value: "", label: t("accounting.expenses.on_account_option") }] +
+                          @treasuries.map { |treasury| { value: treasury.id, label: treasury.name } } %>
+    <div data-searchable-select-options="<%= treasury_options.to_json %>">
+      <%= render "shared/searchable_select",
+            form: f, field: :treasury_id, selected: expense.treasury_id,
+            placeholder: t("accounting.expenses.on_account_option"),
+            input_class: pos_input_class,
+            html: { data: { searchable_select_browse_on_open_value: true } } %>
+    </div>
     <p class="text-xs text-gray-500 mt-1.5"><%= t("accounting.expenses.treasury_hint") %></p>
   </div>
   <div>
