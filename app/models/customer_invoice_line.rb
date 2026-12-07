@@ -33,25 +33,6 @@ class CustomerInvoiceLine < ApplicationRecord
     quantity.to_d
   end
 
-  # The product's standard cost (Ingredient#cost_per_unit_cents, per base unit)
-  # for one of this line's units; nil when the product has no cost set, so no
-  # warning is ever raised against a blank or zero cost.
-  def unit_cost_cents
-    return if ingredient.blank?
-
-    cost = ingredient.cost_per_unit_cents.to_d
-    return unless cost.positive?
-
-    factor = ingredient.base_units_per(unit) || 1
-    (cost * factor).round
-  end
-
-  # A warning, not a rule: the sale still saves and confirms.
-  def below_cost?
-    cost = unit_cost_cents
-    cost.present? && unit_price_cents.to_i < cost
-  end
-
   private
 
   def sales_document = customer_invoice
