@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_10_100300) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_10_100301) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pgcrypto"
   enable_extension "plpgsql"
@@ -411,6 +411,9 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_10_100300) do
     t.datetime "shipping_completed_at"
     t.uuid "shipping_completed_by_id"
     t.string "shipping_tracking_number"
+    t.datetime "voided_at"
+    t.uuid "voided_by_id"
+    t.text "void_reason"
     t.index ["company_id", "fulfillment_method"], name: "index_customer_invoices_on_company_id_and_fulfillment_method"
     t.index ["company_id", "invoice_number"], name: "index_customer_invoices_on_company_id_and_invoice_number", unique: true
     t.index ["company_id", "legacy_number"], name: "index_customer_invoices_on_company_id_and_legacy_number", unique: true, where: "(legacy_number IS NOT NULL)"
@@ -427,6 +430,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_10_100300) do
     t.index ["shipping_completed_by_id"], name: "index_customer_invoices_on_shipping_completed_by_id"
     t.index ["treasury_id"], name: "index_customer_invoices_on_treasury_id"
     t.index ["user_id"], name: "index_customer_invoices_on_user_id"
+    t.index ["voided_by_id"], name: "index_customer_invoices_on_voided_by_id"
   end
 
   create_table "customers", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -2517,6 +2521,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_10_100300) do
   add_foreign_key "customer_addresses", "customers"
   add_foreign_key "customer_invoices", "treasuries"
   add_foreign_key "customer_invoices", "users", column: "shipping_completed_by_id"
+  add_foreign_key "customer_invoices", "users", column: "voided_by_id"
   add_foreign_key "customers", "companies"
   add_foreign_key "customers", "users", column: "assigned_user_id"
   add_foreign_key "customers", "users", column: "blocked_by_id"

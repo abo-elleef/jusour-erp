@@ -1,0 +1,38 @@
+<%# Cancel a confirmed invoice: stock comes back, the sale leaves the books
+    (Sales::CancelCustomerInvoiceService). Collapsed by default so it is never
+    clicked by accident; when something blocks it, says what to undo first. %>
+<% blocked = invoice.cancel_blocked_reason %>
+<details class="rounded-2xl border border-red-200 bg-white mt-6 print-hide group">
+  <summary class="px-5 py-4 cursor-pointer text-sm font-semibold text-red-700 select-none">
+    <%= t("sales.customer_invoices.show.cancel_title") %>
+  </summary>
+  <div class="px-5 pb-5 space-y-4 border-t border-red-100 pt-4">
+    <% if blocked %>
+      <p class="text-sm text-gray-700"><%= t("sales.customer_invoices.errors.#{blocked}") %></p>
+    <% else %>
+      <% money = if invoice.cash_on_delivery?
+                   t("sales.customer_invoices.show.cancel_money_cod")
+                 elsif invoice.on_account?
+                   invoice.total_cents.positive? ? t("sales.customer_invoices.show.cancel_money_on_account") : t("sales.customer_invoices.show.cancel_money_free")
+                 elsif invoice.treasury
+                   t("sales.customer_invoices.show.cancel_money_treasury", treasury: invoice.treasury.name)
+                 else
+                   t("sales.customer_invoices.show.cancel_money_free")
+                 end %>
+      <p class="text-sm text-gray-700">
+        <%= t("sales.customer_invoices.show.cancel_hint", location: invoice.location.name, money: money) %>
+      </p>
+      <%= form_with url: void_admin_sales_customer_invoice_path(invoice), method: :patch,
+            data: { turbo_confirm: t("sales.customer_invoices.show.cancel_prompt") },
+            html: { class: "flex flex-wrap items-end gap-4" } do %>
+        <div class="flex-1 min-w-[16rem]">
+          <%= label_tag :void_reason, t("sales.customer_invoices.show.cancel_reason"),
+                class: "block text-xs font-semibold text-gray-600 mb-1.5" %>
+          <%= text_area_tag :void_reason, nil, rows: 2, required: true, class: pos_input_class %>
+        </div>
+        <%= submit_tag t("sales.customer_invoices.show.cancel_submit"),
+              class: "bg-red-600 hover:bg-red-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm" %>
+      <% end %>
+    <% end %>
+  </div>
+</details>

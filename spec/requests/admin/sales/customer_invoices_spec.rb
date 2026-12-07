@@ -396,4 +396,41 @@ RSpec.describe "Admin::Sales::CustomerInvoices", type: :request do
     get admin_sales_customer_invoices_path
     expect(response).to redirect_to(admin_root_path)
   end
+
+  describe "cancelling a confirmed invoice" do
+    let(:invoice) do
+      inv = CustomerInvoice.new(company: company, customer: customer, user: owner,
+        location: location, invoice_date: Date.current)
+      inv.customer_invoice_lines.build(ingredient: ingredient, quantity: 2, unit: ingredient.unit, unit_price_cents: 5_000)
+      inv.save!
+      Sales::ConfirmCustomerInvoiceService.new(inv, owner).call
+      inv.reload
+    end
+
+    it "shows the cancel section and cancels with a reason" do
+      get admin_sales_customer_invoice_path(invoice, locale: "en")
+      expect(response.body).to include("Cancel invoice")
+
+      patch void_admin_sales_customer_invoice_path(invoice), params: { void_reason: "Wrong items" }
+
+      expect(response).to redirect_to(admin_sales_customer_invoice_path(invoice))
+      invoice.reload
+      expect(invoice.status).to eq("void")
+      expect(invoice.void_reason).to eq("Wrong items")
+      expect(invoice.voided_by).to eq(owner)
+      expect(customer.reload.ar_balance_cents).to eq(0)
+
+      get admin_sales_customer_invoice_path(invoice, locale: "en")
+      expect(response.body).to include("Reason: Wrong items")
+      expect(response.body).not_to include('name="void_reason"')
+    end
+
+    it "refuses without a reason and leaves the invoice confirmed" do
+      patch void_admin_sales_customer_invoice_path(invoice), params: { void_reason: "" }
+
+      expect(response).to redirect_to(admin_sales_customer_invoice_path(invoice))
+      expect(invoice.reload.status).to eq("confirmed")
+      expect(customer.reload.ar_balance_cents).to eq(10_000)
+    end
+  end
 end
