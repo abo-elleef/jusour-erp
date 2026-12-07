@@ -121,6 +121,28 @@ RSpec.describe "Admin::Inventory::ManufacturingTemplates", type: :request do
     end
   end
 
+  describe "GET edit (line costs)" do
+    it "prices each input line and totals them, with the cost data the form recalculates from" do
+      salt = create(:ingredient, company: company, ingredient_category: category, name: "Salt")
+      input.update_columns(cost_per_unit_cents: 300)
+      salt.update_columns(cost_per_unit_cents: 50)
+      template = ManufacturingTemplate.create!(company: company, name: "Sauce", yield_quantity: 1,
+        active: false, output_ingredient: output, yield_unit: output.unit)
+      template.manufacturing_template_lines.create!(ingredient: input, quantity_used: 2, unit: input.unit)
+      template.manufacturing_template_lines.create!(ingredient: salt, quantity_used: 4, unit: salt.unit)
+
+      get edit_admin_inventory_manufacturing_template_path(template)
+
+      expect(response).to have_http_status(:ok)
+      body = Nokogiri::HTML(response.body)
+      expect(body.css("[data-mfg-line-cost]").map { |el| el.text.strip }).to include("6.00", "2.00")
+      expect(body.at_css("[data-manufacturing-units-target='total']").text.strip).to eq("8.00")
+      costs = JSON.parse(body.at_css("form[data-manufacturing-units-costs-value]")["data-manufacturing-units-costs-value"])
+      expect(costs[input.id.to_s]["cost"]).to eq(300.0)
+      expect(costs[input.id.to_s]["factors"][input.unit]).to eq(1.0)
+    end
+  end
+
   describe "GET manufacturing_run show" do
     it "surfaces the main-ingredient amount for a main-driven run" do
       kitchen = create(:location, :central_kitchen, company: company)

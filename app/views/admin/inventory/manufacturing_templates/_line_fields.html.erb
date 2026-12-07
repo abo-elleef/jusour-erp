@@ -6,7 +6,7 @@
      data-mfg-line data-manufacturing-units-target="row">
   <%= f.hidden_field :_destroy, value: false, data: { manufacturing_units_target: "destroy" } %>
   <%= f.hidden_field :id %>
-  <div class="md:col-span-5">
+  <div class="md:col-span-4">
     <span class="md:hidden text-xs font-semibold text-gray-600 mb-1.5 block"><%= t("inventory.manufacturing.templates.ingredient") %></span>
     <%= render "shared/searchable_select",
           form: f,
@@ -16,19 +16,30 @@
           input_class: input_class,
           html: { data: { action: "searchable-select:change->manufacturing-units#lineChanged" } } %>
   </div>
-  <div class="md:col-span-3">
+  <div class="md:col-span-2">
     <span class="md:hidden text-xs font-semibold text-gray-600 mb-1.5 block"><%= t("inventory.manufacturing.templates.quantity") %></span>
     <%= f.number_field :quantity_used, step: 0.0001, min: 0.0001,
           placeholder: "0",
-          class: "#{input_class} tabular-nums" %>
+          class: "#{input_class} tabular-nums",
+          data: { "mfg-line-quantity": "", action: "input->manufacturing-units#recalculate" } %>
   </div>
-  <div class="md:col-span-3">
+  <div class="md:col-span-2">
     <span class="md:hidden text-xs font-semibold text-gray-600 mb-1.5 block"><%= t("inventory.ingredients.alternate_units.unit") %></span>
     <%= f.select :unit,
           options_for_select(line_units.map { |u| [ingredient_unit_label(u), u] }, line.unit.presence || line.ingredient&.unit),
           { include_blank: line.ingredient.nil? },
           class: "#{input_class} appearance-none px-2",
-          data: { "mfg-line-unit": "" } %>
+          data: { "mfg-line-unit": "", action: "change->manufacturing-units#recalculate" } %>
+  </div>
+  <%# Line cost at the ingredient's standard cost, and its share of the
+      template's total input cost. Server-drawn first, then kept live. %>
+  <div class="md:col-span-2 flex md:block justify-between md:text-end md:pt-2.5 text-sm tabular-nums text-gray-900">
+    <span class="md:hidden text-xs font-semibold text-gray-600"><%= t("inventory.manufacturing.templates.line_cost") %></span>
+    <span data-mfg-line-cost><%= line.ingredient ? format_amount(manufacturing_line_cost_cents(line)) : "—" %></span>
+  </div>
+  <div class="md:col-span-1 flex md:block justify-between md:text-end md:pt-2.5 text-sm tabular-nums text-gray-500">
+    <span class="md:hidden text-xs font-semibold text-gray-600"><%= t("inventory.manufacturing.templates.cost_share") %></span>
+    <span data-mfg-line-share dir="ltr">—</span>
   </div>
   <div class="md:col-span-1 flex md:justify-end md:pt-1.5">
     <button type="button"
