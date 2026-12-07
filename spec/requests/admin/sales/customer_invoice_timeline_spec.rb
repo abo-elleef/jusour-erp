@@ -53,8 +53,8 @@ RSpec.describe "Customer invoice timeline", type: :request do
     expect(edited.line_changes.first[:quantity].map(&:to_d)).to eq([5, 7].map(&:to_d))
     expect(event(inv, :confirmed).user).to eq(owner)
 
-    get admin_sales_customer_invoice_path(inv)
-    expect(response.body).to include(I18n.t("sales.customer_invoices.timeline.title"))
+    get admin_sales_customer_invoice_path(inv, tab: "timeline")
+    expect(response.body).to include('id="invoice-timeline"')
     expect(response.body).to include(I18n.t("sales.customer_invoices.timeline.kinds.edited"))
     expect(response.body).to include("Owner Person")
   end
@@ -114,7 +114,7 @@ RSpec.describe "Customer invoice timeline", type: :request do
     expect(confirmed.data[:from_columns]).to be(true)
     expect(kinds(inv)).to eq(%i[created confirmed shipped])
 
-    get admin_sales_customer_invoice_path(inv)
+    get admin_sales_customer_invoice_path(inv, tab: "timeline")
     expect(response.body).to include(I18n.t("sales.customer_invoices.timeline.unknown_user"))
   end
 
@@ -127,5 +127,49 @@ RSpec.describe "Customer invoice timeline", type: :request do
     patch attach_payment_proof_image_admin_sales_customer_invoice_path(inv), params: { customer_invoice: { payment_proof_image: image } }
 
     expect(event(inv, :payment_proof_attached).user).to eq(owner)
+  end
+
+  describe "tabs" do
+    let(:inv) do
+      invoice = CustomerInvoice.new(company: company, customer: customer, user: owner, location: location, invoice_date: Date.current)
+      invoice.customer_invoice_lines.build(ingredient: ingredient, quantity: 1, unit: ingredient.unit, unit_price_cents: 2_000)
+      invoice.save!
+      invoice
+    end
+
+    it "opens on Details, with the lines but not the timeline" do
+      get admin_sales_customer_invoice_path(inv)
+      expect(response.body).to include("Kit")
+      expect(response.body).to include(I18n.t("sales.customer_invoices.tabs.timeline"))
+      expect(response.body).not_to include('id="invoice-timeline"')
+    end
+
+    it "answers a tab click with just the frame, and keeps actions full-page" do
+      get admin_sales_customer_invoice_path(inv, tab: "timeline"),
+          headers: { "Turbo-Frame" => Admin::Sales::CustomerInvoicesController::TAB_FRAME }
+      expect(response.body).to include('id="invoice-timeline"')
+      expect(response.body).not_to include("<aside") # no admin sidebar layout
+      expect(response.body).to include('target="_top"')
+    end
+
+    it "shows the tickets tab only where the ticket desk runs" do
+      tickets_tab = ERB::Util.html_escape(admin_sales_customer_invoice_path(inv, tab: "tickets"))
+      get admin_sales_customer_invoice_path(inv)
+      expect(response.body).to include(tickets_tab)
+
+      allow(Sales::OwnershipScope).to receive(:applies_to?).and_return(false)
+      get admin_sales_customer_invoice_path(inv)
+      expect(response.body).not_to include(tickets_tab)
+      get admin_sales_customer_invoice_path(inv, tab: "tickets")
+      expect(response.body).not_to include('data-testid="invoice-tickets"')
+    end
+
+    it "puts who voided it, when and why in the status popover, not a banner" do
+      inv.update_columns(status: "void", voided_at: Time.current, voided_by_id: owner.id, void_reason: "Wrong items")
+      get admin_sales_customer_invoice_path(inv)
+      expect(response.body).to include('data-controller="tooltip"')
+      expect(response.body).to include("Wrong items", "Owner Person")
+      expect(response.body.scan("Wrong items").size).to eq(1)
+    end
   end
 end

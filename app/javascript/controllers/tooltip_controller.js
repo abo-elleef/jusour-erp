@@ -33,10 +33,11 @@ export default class extends Controller {
     this.close()
   }
 
-  // Hover already opens/closes it on a hover-capable device, so a click there
-  // would just re-close what the mouseenter above it opened.
+  // Hover already opens/closes it on a hover-capable device, so a mouse click
+  // there would just re-close what the mouseenter above it opened. A keyboard
+  // "click" (Enter/Space on a button, event.detail 0) still toggles.
   toggle(event) {
-    if (this.hoverCapable) return
+    if (this.hoverCapable && event.detail !== 0) return
 
     event.stopPropagation()
     this.panelTarget.classList.contains("hidden") ? this.open() : this.close()

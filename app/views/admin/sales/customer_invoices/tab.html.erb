@@ -1,0 +1,6 @@
+<%# Frame response for a tab click. The frame advances the URL, and Turbo then
+    takes the document title from this response, so give it the page's title. %>
+<% content_for :head, tag.title(@invoice.invoice_number) %>
+<%= turbo_frame_tag Admin::Sales::CustomerInvoicesController::TAB_FRAME, target: "_top" do %>
+  <%= render "tab_body" %>
+<% end %>

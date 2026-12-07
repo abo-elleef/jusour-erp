@@ -3,6 +3,9 @@
 module Admin
   module Sales
     class CustomerInvoicesController < BaseController
+      TAB_FRAME = "customer_invoice_tab"
+      TABS = %w[details tickets timeline].freeze
+
       before_action :set_invoice, only: %i[show edit update confirm approve_payment reject_payment mark_dispatched complete_shipping void attach_payment_proof_image update_shipping_proof]
       before_action :require_own_invoice, except: %i[index new create]
       before_action :require_stage_visible, only: %i[show edit update update_shipping_proof]
@@ -113,7 +116,19 @@ module Admin
         end
       end
 
-      def show; end
+      # Header + one tab frame (?tab=): details, tickets, timeline. A full page
+      # load renders the active tab inline; a tab click asks for just the frame.
+      def show
+        @tabs = visible_tabs
+        @tab = @tabs.include?(params[:tab]) ? params[:tab] : @tabs.first
+        @tab_counts = {}
+        @tab_counts["tickets"] = invoice_tickets.count if @tabs.include?("tickets")
+        return unless turbo_frame_request_id == TAB_FRAME
+
+        # The admin layout is set explicitly and would override turbo-rails'
+        # bare frame layout.
+        render "tab", layout: "turbo_rails/frame"
+      end
 
       def confirm
         confirm_now
@@ -236,6 +251,17 @@ module Admin
       end
 
       private
+
+      # Tickets only where the ticket desk runs and for people who work it —
+      # the same gate the tickets tab used as a section.
+      def visible_tabs
+        tickets = ::Sales::OwnershipScope.applies_to?(Current.company) && Ticket.worker?(current_user)
+        tickets ? TABS : TABS - ["tickets"]
+      end
+
+      def invoice_tickets
+        ::Sales::OwnershipScope.for(current_user).tickets(@invoice.tickets)
+      end
 
       # Photos are attachments, not columns, so the invoice's own audits never
       # see them; the timeline reads these entries instead.

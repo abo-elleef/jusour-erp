@@ -75,7 +75,7 @@ RSpec.describe "Customer tickets", type: :request do
     it "opens from an invoice, pre-filling customer and invoice, and lists it on the invoice" do
       invoice = invoice_for(cust_a)
       sign_in rep_a
-      get admin_sales_customer_invoice_path(invoice)
+      get admin_sales_customer_invoice_path(invoice, tab: "tickets")
       expect(response.body).to include(
         ERB::Util.html_escape(new_admin_sales_ticket_path(customer_id: cust_a.id, customer_invoice_id: invoice.id))
       )
@@ -86,7 +86,7 @@ RSpec.describe "Customer tickets", type: :request do
       open!(cust_a, customer_invoice_id: invoice.id)
       expect(Ticket.find_by!(customer: cust_a).customer_invoice).to eq(invoice)
 
-      get admin_sales_customer_invoice_path(invoice)
+      get admin_sales_customer_invoice_path(invoice, tab: "tickets")
       expect(response.body).to include("T-0001")
     end
 

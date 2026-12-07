@@ -3537,6 +3537,7 @@ en:
         cancel_reason: "Reason"
         cancel_submit: "Cancel invoice"
         cancel_prompt: "Cancel this invoice? Stock comes back and the sale is removed from the books. This cannot be undone."
+        void_details: "Who cancelled it, and why"
         cancelled_hint: "Cancelled by %{name} on %{date}."
         cancelled_reason: "Reason: %{reason}"
         cod_awaiting_dispatch_hint: "Confirmed — stock deducted. The shipping company will be charged %{amount} once this is dispatched."
@@ -3576,9 +3577,12 @@ en:
         confirm_failed: "Could not confirm the sale: %{error}"
         shipping_proof_saved: "Shipping details saved."
         cannot_update_shipping_proof: "A waybill and tracking number can only be added to a delivery invoice once it has shipped."
+      tabs:
+        label: "Invoice sections"
+        details: "Details"
+        tickets: "Tickets"
+        timeline: "Timeline"
       timeline:
-        title: "Timeline"
-        hint: "Everything that happened to this invoice, oldest first. Invoices from before the timeline existed show only what was recorded then."
         unknown_user: "Person not recorded"
         historical: "Imported from the previous system (number %{number})"
         void_reason: "Reason: %{reason}"

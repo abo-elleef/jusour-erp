@@ -1,0 +1,92 @@
+<%# locals: invoice — everything that happened to it, oldest first, grouped by
+    day (Sales::CustomerInvoiceTimeline). Each entry: icon, step, who and the
+    time, then only what that step adds (a step's own status is its title). %>
+<% events = ::Sales::CustomerInvoiceTimeline.new(invoice).events %>
+<% person_class = "font-medium text-gray-700 hover:text-amber-700 hover:underline" %>
+<% chip_class = "inline-flex items-center gap-1.5 rounded-lg bg-gray-50 border border-gray-200 px-2 py-1 text-xs text-gray-700" %>
+<section class="rounded-2xl border border-gray-200 bg-white p-5 print-hide" id="invoice-timeline">
+  <% events.group_by { |event| event.at.in_time_zone.to_date }.each do |day, day_events| %>
+    <h3 class="mb-3 text-xs font-semibold text-gray-500 [&:not(:first-child)]:mt-6"><%= l(day, format: :long) %></h3>
+    <ol>
+      <% day_events.each_with_index do |event, index| %>
+        <li class="relative flex gap-3 pb-5 last:pb-0">
+          <% unless index == day_events.size - 1 %>
+            <span class="absolute top-8 bottom-0 start-4 w-px bg-gray-200" aria-hidden="true"></span>
+          <% end %>
+          <%= timeline_icon(event) %>
+          <div class="min-w-0 flex-1 pt-1">
+            <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+              <p class="text-sm text-gray-900">
+                <span class="font-semibold"><%= timeline_title(event) %></span>
+                <span class="text-gray-500">·
+                  <% if event.user %>
+                    <%= link_to event.user.name, admin_user_path(event.user), class: person_class %>
+                  <% else %>
+                    <span class="italic"><%= t("sales.customer_invoices.timeline.unknown_user") %></span>
+                  <% end %>
+                </span>
+              </p>
+              <time datetime="<%= event.at.iso8601 %>" class="text-xs tabular-nums text-gray-400" dir="ltr"><%= event.at.in_time_zone.strftime("%H:%M") %></time>
+            </div>
+
+            <% notes = [] %>
+            <% if event.kind == :created && event.data[:historical] %>
+              <% notes << t("sales.customer_invoices.timeline.historical", number: event.data[:legacy_number].presence || t("accounting.shared.em_dash")) %>
+            <% end %>
+            <% if event.kind == :voided && event.data[:reason].present? %>
+              <% notes << t("sales.customer_invoices.timeline.void_reason", reason: event.data[:reason]) %>
+            <% end %>
+            <% notes.each do |note| %>
+              <p class="mt-1 text-sm text-gray-600 whitespace-pre-line"><%= note %></p>
+            <% end %>
+
+            <% chips = [] %>
+            <% if event.kind == :payment_received %>
+              <% voucher = event.data[:voucher] %>
+              <% chips << safe_join([tag.span(format_amount(event.data[:amount_cents]), class: "font-semibold tabular-nums"),
+                                     link_to(voucher.number, admin_accounting_voucher_path(voucher), class: "font-mono text-blue-700 hover:underline")]) %>
+            <% end %>
+            <% if event.kind == :credit_note %>
+              <% note = event.data[:credit_note] %>
+              <% chips << safe_join([link_to(note.credit_note_number, admin_sales_credit_note_path(note), class: "font-mono text-blue-700 hover:underline"),
+                                     tag.span(format_amount(note.total_cents), class: "font-semibold tabular-nums"),
+                                     (note.void? ? tag.span(t("sales.customer_invoices.statuses.void"), class: "text-red-600") : nil)].compact) %>
+            <% end %>
+            <% event.line_changes.each do |change| %>
+              <% text = timeline_line_text(change) %>
+              <% chips << text if text %>
+            <% end %>
+            <% timeline_field_rows(event).each do |row| %>
+              <% value = case row[:kind]
+                         when :set then tag.bdi(row[:to], class: "font-semibold text-gray-900")
+                         when :cleared then tag.bdi(row[:from], class: "text-gray-400 line-through")
+                         else safe_join([tag.bdi(row[:from], class: "text-gray-400 line-through"),
+                                         tag.span("→", class: "text-gray-400 rtl:-scale-x-100 inline-block", "aria-hidden": "true"),
+                                         tag.bdi(row[:to], class: "font-semibold text-gray-900")], " ")
+                         end %>
+              <% chip = safe_join([tag.span(row[:label], class: "text-gray-500"), value], " ") %>
+              <% if row[:label] == t("sales.customer_invoices.timeline.fields.shipping_tracking_number") && row[:kind] != :cleared %>
+                <% chip = safe_join([chip, render("shared/copy_icon_button", text: row[:to])]) %>
+              <% end %>
+              <% chips << chip %>
+            <% end %>
+            <% if chips.any? %>
+              <div class="mt-2 flex flex-wrap gap-1.5">
+                <% chips.each do |chip| %>
+                  <span class="<%= chip_class %>"><%= chip %></span>
+                <% end %>
+              </div>
+            <% end %>
+
+            <% if (image = timeline_image(invoice, event)) %>
+              <%= link_to url_for(image), target: "_blank", rel: "noopener", class: "mt-2 inline-block",
+                    data: { turbo_frame: "_top" }, title: t("sales.customer_invoices.shipping_proof.open_full_size") do %>
+                <%= image_tag image, alt: timeline_title(event), class: "h-16 w-24 rounded-lg border border-gray-200 object-cover hover:opacity-90" %>
+              <% end %>
+            <% end %>
+          </div>
+        </li>
+      <% end %>
+    </ol>
+  <% end %>
+</section>

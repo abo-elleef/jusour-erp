@@ -1,0 +1,19 @@
+<%# locals: none — uses @invoice, @tabs, @tab, @tab_counts (CustomerInvoicesController#show).
+    Tab links carry data-turbo-frame so they swap only the tab frame (which
+    otherwise targets _top) and advance the URL. %>
+<nav class="flex gap-1 overflow-x-auto border-b border-gray-200 print-hide" aria-label="<%= t("sales.customer_invoices.tabs.label") %>">
+  <% @tabs.each_with_index do |name, index| %>
+    <%= link_to admin_sales_customer_invoice_path(@invoice, (index.zero? ? {} : { tab: name })),
+          class: admin_section_tab_class(name == @tab),
+          data: { turbo_frame: Admin::Sales::CustomerInvoicesController::TAB_FRAME, turbo_action: "advance" },
+          aria: { current: (name == @tab ? "page" : nil) } do %>
+      <%= t("sales.customer_invoices.tabs.#{name}") %>
+      <% if @tab_counts[name] %>
+        <span class="ms-1.5 text-xs tabular-nums rounded-full px-1.5 py-0.5 <%= name == @tab ? 'bg-amber-100 text-amber-800' : 'bg-gray-100 text-gray-500' %>"><%= @tab_counts[name] %></span>
+      <% end %>
+    <% end %>
+  <% end %>
+</nav>
+<div class="mt-6">
+  <%= render "admin/sales/customer_invoices/tabs/#{@tab}", invoice: @invoice %>
+</div>
