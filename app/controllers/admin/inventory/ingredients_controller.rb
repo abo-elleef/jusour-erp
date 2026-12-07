@@ -8,16 +8,22 @@ module Admin
       before_action :set_ingredient,
         only: %i[show edit update destroy adjust adjustments batches sync_cost_from_batches]
 
-      SORT_COLUMNS = %w[name quantity_on_hand status cost_per_unit_cents stock_value].freeze
+      SORT_COLUMNS = %w[name quantity_on_hand status cost_per_unit_cents selling_price_cents stock_value].freeze
 
       def index
         authorize_inventory_index!
 
-        @stock_filter = %w[low out expiring].include?(params[:stock]) ? params[:stock] : nil
+        # Distribution sells these products on invoices, so its list also shows
+        # the selling price and flags the products that have none.
+        @show_selling_price = Current.company&.distribution?
+        stock_filters = %w[low out expiring]
+        stock_filters += %w[no_price] if @show_selling_price
+        @stock_filter = stock_filters.include?(params[:stock]) ? params[:stock] : nil
         @status = %w[active inactive all].include?(params[:status]) ? params[:status] : "active"
         @supplier_id = resolve_supplier_filter(params[:supplier_id])
         @location_id = resolve_location_filter(params[:location_id])
         @sort = SORT_COLUMNS.include?(params[:sort].to_s) ? params[:sort].to_s : "name"
+        @sort = "name" if @sort == "selling_price_cents" && !@show_selling_price
         @direction = params[:dir].to_s == "desc" ? "desc" : "asc"
         @q = Ingredient.ransack(params[:q])
         filtered = filtered_scope
@@ -41,6 +47,7 @@ module Admin
               out: filtered.stocked.out_of_stock.count,
               expiring: filtered.stocked.expiring_soon.count
             }
+            @stock_counts[:no_price] = filtered.stocked.without_selling_price.count if @show_selling_price
             @accessible_locations = Location.active.ordered
               .where(id: current_user.accessible_location_ids)
           end
@@ -419,6 +426,7 @@ module Admin
         when "low" then scope.stocked.below_reorder
         when "out" then scope.stocked.out_of_stock
         when "expiring" then scope.stocked.expiring_soon.includes(:stock_batches)
+        when "no_price" then scope.stocked.without_selling_price
         else scope
         end
       end
@@ -467,6 +475,8 @@ module Admin
           scope.order(quantity_on_hand: @direction.to_sym)
         when "cost_per_unit_cents"
           scope.order(cost_per_unit_cents: @direction.to_sym)
+        when "selling_price_cents"
+          scope.order(selling_price_cents: @direction.to_sym, name: :asc)
         when "stock_value"
           scope.order(Arel.sql("(ingredients.quantity_on_hand * ingredients.cost_per_unit_cents) #{dir_sql}"))
         when "status"

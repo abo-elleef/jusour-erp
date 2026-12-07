@@ -149,7 +149,8 @@
         <% [[nil, t("inventory.ingredients.index.stock_all"), :all, "bg-gray-900 text-white border-gray-900", "text-gray-700"],
             ["low", t("inventory.ingredients.index.stats.low_stock"), :low, "bg-amber-500 text-white border-amber-500", "text-amber-700"],
             ["out", t("inventory.ingredients.index.stats.out_of_stock"), :out, "bg-red-600 text-white border-red-600", "text-red-700"],
-            ["expiring", t("inventory.ingredients.index.stats.expiring"), :expiring, "bg-orange-500 text-white border-orange-500", "text-orange-700"]].each do |value, label, key, on_class, count_class| %>
+            ["expiring", t("inventory.ingredients.index.stats.expiring"), :expiring, "bg-orange-500 text-white border-orange-500", "text-orange-700"],
+            (["no_price", t("inventory.ingredients.index.no_selling_price"), :no_price, "bg-red-600 text-white border-red-600", "text-red-700"] if @show_selling_price)].compact.each do |value, label, key, on_class, count_class| %>
           <% selected = @stock_filter.to_s == value.to_s %>
           <%= link_to admin_inventory_ingredients_path(index_filter_params.except(:stock).merge(stock: (value unless selected))),
                 class: "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border font-medium transition-colors #{selected ? on_class : 'border-gray-200 text-gray-700 hover:bg-gray-100'}",
@@ -204,13 +205,16 @@
             <%# One cost line per unit, count unit first (as on the Purchases tab).
                 The sort stays on the cost of one main unit. %>
             <th class="p-3 text-right"><%= sort_header_link(t("inventory.ingredients.index.table.cost_per_unit"), :cost_per_unit_cents, **sort_opts) %></th>
+            <% if @show_selling_price %>
+              <th class="p-3 text-right"><%= sort_header_link(t("inventory.ingredients.index.table.selling_price"), :selling_price_cents, **sort_opts) %></th>
+            <% end %>
             <th class="p-3 pr-4 text-right"><%= sort_header_link(t("inventory.ingredients.index.table.value"), :stock_value, **sort_opts) %></th>
           </tr>
         </thead>
         <tbody class="divide-y divide-gray-100 table-zebra">
           <% if @ingredients.empty? %>
             <tr>
-              <td colspan="6" class="p-12 text-center">
+              <td colspan="<%= @show_selling_price ? 7 : 6 %>" class="p-12 text-center">
                 <p class="text-gray-600 font-medium mb-1"><%= t("inventory.ingredients.index.empty_title") %></p>
                 <p class="text-gray-500 text-sm mb-4">
                   <% if @filtered %>
@@ -296,6 +300,25 @@
               <td class="p-3 text-right whitespace-nowrap">
                 <%= render "admin/inventory/ingredients/unit_costs", ingredient: ingredient %>
               </td>
+              <% if @show_selling_price %>
+                <td class="p-3 text-right whitespace-nowrap" data-role="selling-price">
+                  <%# A stock product with no selling price is flagged in red,
+                      linked to its edit page for those who can set it. %>
+                  <% if ingredient.service? %>
+                    <span class="text-gray-400">—</span>
+                  <% elsif ingredient.selling_price_cents.to_i.positive? %>
+                    <span class="tabular-nums text-gray-900"><%= format_amount(ingredient.selling_price_cents) %></span>
+                  <% else %>
+                    <% chip_class = "inline-flex items-center rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-700" %>
+                    <% if can_manage_inventory_settings? %>
+                      <%= link_to t("inventory.ingredients.index.no_selling_price"), edit_admin_inventory_ingredient_path(ingredient),
+                            class: "#{chip_class} hover:bg-red-100" %>
+                    <% else %>
+                      <span class="<%= chip_class %>"><%= t("inventory.ingredients.index.no_selling_price") %></span>
+                    <% end %>
+                  <% end %>
+                </td>
+              <% end %>
               <td class="p-3 pr-4 text-right font-medium whitespace-nowrap tabular-nums"><%= format_amount(ingredient.stock_value_cents) %></td>
             </tr>
           <% end %>

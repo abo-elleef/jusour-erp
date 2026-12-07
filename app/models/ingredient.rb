@@ -111,6 +111,8 @@ class Ingredient < ApplicationRecord
   # transfers, stock takes, stock levels, selling) lists from here.
   scope :stocked, -> { where(item_type: "stock") }
   scope :services, -> { where(item_type: "service") }
+  # Stock products with no selling price yet (0 means not set).
+  scope :without_selling_price, -> { where(selling_price_cents: ..0) }
   scope :low_stock, -> { where("quantity_on_hand <= reorder_threshold") }
   scope :out_of_stock, -> { where("quantity_on_hand <= 0") }
   # The rows whose status badge reads "Low": at or under the reorder threshold

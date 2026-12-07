@@ -1554,6 +1554,7 @@ en:
         status_all: "All"
         stock_filter: "Stock"
         stock_all: "All"
+        no_selling_price: "No selling price"
         setup_issues:
           one: "1 setup issue"
           other: "%{count} setup issues"
@@ -1578,6 +1579,7 @@ en:
           stock: "Stock"
           status: "Status"
           cost_per_unit: "Cost / unit"
+          selling_price: "Selling price"
           value: "Value"
           actions: "Actions"
         empty_title: "No ingredients found"
