@@ -76,6 +76,7 @@ module Admin
         @invoice.status = "draft"
 
         if customer_allowed?(@invoice) && @invoice.save
+          log_image_upload(:payment_proof_attached) if params.dig(:customer_invoice, :payment_proof_image).present?
           if params[:commit_action] == "confirm"
             confirm_now
           else
@@ -99,6 +100,7 @@ module Admin
       def update
         @invoice.assign_attributes(invoice_params)
         if customer_allowed?(@invoice) && @invoice.save
+          log_image_upload(:payment_proof_attached) if params.dig(:customer_invoice, :payment_proof_image).present?
           if params[:commit_action] == "confirm"
             confirm_now
           else
@@ -143,6 +145,7 @@ module Admin
       def mark_dispatched
         @invoice.assign_attributes(shipping_proof_params)
         ::Sales::DispatchCustomerInvoiceService.new(@invoice, current_user).call
+        log_image_upload(:waybill_attached) if shipping_proof_params.key?(:waybill_image)
         redirect_after_change(@invoice, notice: t("sales.customer_invoices.flash.dispatched"))
       rescue ::Sales::DispatchCustomerInvoiceService::Error => e
         redirect_to admin_sales_customer_invoice_path(@invoice), alert: e.message
@@ -205,6 +208,7 @@ module Admin
         end
 
         @invoice.payment_proof_image.attach(image)
+        log_image_upload(:payment_proof_attached)
         redirect_to admin_sales_customer_invoice_path(@invoice),
           notice: t("sales.customer_invoices.flash.payment_proof_attached")
       end
@@ -222,6 +226,7 @@ module Admin
         attrs = shipping_proof_params
         attrs[:shipping_tracking_number] = params.dig(:customer_invoice, :shipping_tracking_number).to_s
         if @invoice.update(attrs)
+          log_image_upload(:waybill_attached) if attrs.key?(:waybill_image)
           redirect_to admin_sales_customer_invoice_path(@invoice),
             notice: t("sales.customer_invoices.flash.shipping_proof_saved")
         else
@@ -231,6 +236,12 @@ module Admin
       end
 
       private
+
+      # Photos are attachments, not columns, so the invoice's own audits never
+      # see them; the timeline reads these entries instead.
+      def log_image_upload(action)
+        AuditLogEntry.record!(action: action.to_s, record: @invoice, user: current_user, ip_address: request.remote_ip)
+      end
 
       # Only what was actually sent: a blank file field means "keep the photo".
       def shipping_proof_params
