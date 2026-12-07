@@ -5,9 +5,15 @@ import { Controller } from "@hotwired/stimulus"
 // options are only rebuilt when an ingredient picker changes. Works with both a
 // native <select> (change event) and the searchable-select combobox
 // (searchable-select:change custom event carrying the value in event.detail).
+// Also prices each input line at its ingredient's standard cost and shows its
+// share of the total input cost, recalculated as lines change.
 export default class extends Controller {
-  static targets = ["yieldUnit", "list", "template", "row", "mainField"]
-  static values = { units: Object }
+  static targets = ["yieldUnit", "list", "template", "row", "mainField", "total"]
+  static values = { units: Object, costs: Object }
+
+  connect() {
+    this.recalculate()
+  }
 
   // Show the "main ingredient" picker only when the control mode is set to
   // main-ingredient-driven production.
@@ -21,6 +27,7 @@ export default class extends Controller {
     event.preventDefault()
     const content = this.templateTarget.innerHTML.replace(/NEW_RECORD/g, Date.now())
     this.listTarget.insertAdjacentHTML("beforeend", content)
+    this.recalculate()
   }
 
   // Remove a line: persisted rows are flagged for destruction and hidden;
@@ -32,10 +39,12 @@ export default class extends Controller {
 
     if (idField?.value) {
       row.querySelector("[data-manufacturing-units-target='destroy']").value = "1"
-      row.classList.add("hidden")
+      // An inline style, because the row's md:grid class outranks "hidden".
+      row.style.display = "none"
     } else {
       row.remove()
     }
+    this.recalculate()
   }
 
   outputChanged(event) {
@@ -46,6 +55,44 @@ export default class extends Controller {
     const row = event.target.closest("[data-mfg-line]")
     const unitSelect = row?.querySelector("[data-mfg-line-unit]")
     if (unitSelect) this.fill(unitSelect, this.ingredientIdFrom(event))
+    this.recalculate()
+  }
+
+  // Cost of each visible line (quantity × unit factor × cost per base unit),
+  // its share of the total, and the total.
+  recalculate() {
+    if (!this.hasListTarget) return
+    const rows = Array.from(this.listTarget.querySelectorAll("[data-mfg-line]"))
+      .filter((row) => row.querySelector("[data-manufacturing-units-target='destroy']")?.value !== "1")
+    const priced = rows.map((row) => [row, this.lineCost(row)])
+    const total = priced.reduce((sum, [, cost]) => sum + (cost || 0), 0)
+
+    priced.forEach(([row, cost]) => {
+      const costEl = row.querySelector("[data-mfg-line-cost]")
+      const shareEl = row.querySelector("[data-mfg-line-share]")
+      if (costEl) costEl.textContent = cost == null ? "—" : this.formatAmount(cost)
+      if (shareEl) {
+        shareEl.textContent = cost == null || total <= 0
+          ? "—"
+          : `${(cost / total * 100).toFixed(1)}%`
+      }
+    })
+    if (this.hasTotalTarget) this.totalTarget.textContent = this.formatAmount(total)
+  }
+
+  // Cost in cents of one line, or null when no ingredient is picked yet.
+  lineCost(row) {
+    const ingredientId = row.querySelector("input[name*='[ingredient_id]']")?.value
+    const data = ingredientId && this.costsValue[ingredientId]
+    if (!data) return null
+    const quantity = parseFloat(row.querySelector("[data-mfg-line-quantity]")?.value) || 0
+    const unit = row.querySelector("[data-mfg-line-unit]")?.value
+    const factor = data.factors[unit] ?? 1
+    return Math.round(quantity * factor * data.cost)
+  }
+
+  formatAmount(cents) {
+    return (cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   }
 
   ingredientIdFrom(event) {

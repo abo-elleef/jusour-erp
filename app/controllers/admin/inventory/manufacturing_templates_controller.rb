@@ -146,6 +146,15 @@ module Admin
         @ingredient_available_units = @ingredients.to_h do |i|
           [i.id, i.available_units.map { |u| [helpers.ingredient_unit_label(u), u] }]
         end
+        # Standard cost per base unit and each unit's base factor, so the form
+        # prices every input line (and its share of the total) as it is typed.
+        # The template's own lines are priced too, even when their ingredient
+        # is no longer active and so missing from the picker list.
+        line_ingredients = @template.manufacturing_template_lines.filter_map(&:ingredient)
+        @ingredient_costs = (@ingredients.to_a | line_ingredients).to_h do |i|
+          [i.id, { cost: i.cost_per_unit_cents.to_f,
+                   factors: i.available_units.to_h { |u| [u, i.base_units_per(u).to_f] } }]
+        end
       end
 
       # Input lines are managed dynamically in the form (add/remove). Only seed a
