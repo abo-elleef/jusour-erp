@@ -5,6 +5,10 @@ class CustomerInvoiceLine < ApplicationRecord
   include MoneyInputs
   include WholeSalesQuantity
 
+  # Grouped under the invoice (its associated_audits) for the invoice timeline.
+  # position only reorders rows, so it is not worth a timeline entry.
+  audited associated_with: :customer_invoice, except: %i[position]
+
   belongs_to :customer_invoice
   belongs_to :ingredient
   references_unit :unit, column: :unit_id

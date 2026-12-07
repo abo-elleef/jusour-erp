@@ -46,6 +46,11 @@ class CustomerInvoice < ApplicationRecord
   PAID_NOW_METHODS = [CASH, CASH_ON_DELIVERY, ONLINE].freeze
   PAYMENT_METHODS = [ON_ACCOUNT, *PAID_NOW_METHODS].freeze
 
+  # Every change (status, payment, shipping, edits) with who made it — read by
+  # Sales::CustomerInvoiceTimeline. Line changes land in associated_audits.
+  audited associated_with: :company
+  has_associated_audits
+
   belongs_to :customer
   belongs_to :user
   belongs_to :location
