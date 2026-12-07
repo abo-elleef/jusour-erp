@@ -36,8 +36,13 @@ export default class extends Controller {
     this.boundCloseOnOutside = this.closeOnOutsideClick.bind(this)
     this.boundRepositionMenu = this.repositionMenu.bind(this)
     this.boundHandleMenuMouseDown = this.handleMenuMouseDown.bind(this)
+    this.boundOpenOnClick = this.openOnClick.bind(this)
 
     this.menu.addEventListener("mousedown", this.boundHandleMenuMouseDown)
+    // Bound here rather than in each view's data-action, so every picker gets it,
+    // inline markup included. The input is kept so teardown removes the same one.
+    this.clickInput = this.inputTarget
+    this.clickInput.addEventListener("click", this.boundOpenOnClick)
     document.addEventListener("click", this.boundCloseOnOutside)
     window.addEventListener("resize", this.boundRepositionMenu)
     window.addEventListener("scroll", this.boundRepositionMenu, true)
@@ -76,6 +81,9 @@ export default class extends Controller {
   teardownListeners() {
     if (this.boundHandleMenuMouseDown && this.menu) {
       this.menu.removeEventListener("mousedown", this.boundHandleMenuMouseDown)
+    }
+    if (this.boundOpenOnClick && this.clickInput) {
+      this.clickInput.removeEventListener("click", this.boundOpenOnClick)
     }
     if (this.boundCloseOnOutside) document.removeEventListener("click", this.boundCloseOnOutside)
     if (this.boundRepositionMenu) {
@@ -127,6 +135,13 @@ export default class extends Controller {
       this.renderOptions(this.inputTarget.value)
     }
     this.repositionMenu()
+  }
+
+  // A pick closes the list but leaves focus in the box, so the focus action
+  // would not fire again: a second click on the box reopens it instead. The
+  // first click into the box is handled by focus, which has already opened it.
+  openOnClick() {
+    if (this.menu && this.menu.classList.contains("hidden")) this.open()
   }
 
   get showingSelectedLabel() {

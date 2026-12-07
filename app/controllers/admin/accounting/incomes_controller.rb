@@ -50,7 +50,8 @@ module Admin
           .group("income_categories.id", "income_categories.name")
           .sum(:amount_cents)
         @categories = IncomeCategory.ordered
-        @treasuries = Treasury.active.visible_to(current_user).ordered
+        # Filter list: AR/AP ledgers never hold an expense or income.
+        @treasuries = Treasury.active.payable.visible_to(current_user).ordered
       end
 
       def new
