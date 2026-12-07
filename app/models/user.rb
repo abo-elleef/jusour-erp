@@ -454,6 +454,12 @@ class User < ApplicationRecord
                     .where(account_code: wages_account_code)
   end
 
+  # Restaurants need a personal cash drawer for the till; distribution does
+  # not (see the assigned_treasury validations above).
+  def cash_drawer_required?
+    !company&.distribution?
+  end
+
     private
 
   # Walks forward past any code a treasury already holds in this company —
@@ -487,10 +493,6 @@ class User < ApplicationRecord
       errors.add(:assigned_treasury_id, :must_be_cash_drawer)
     end
     errors.add(:assigned_treasury_id, :must_be_active) unless treasury.active?
-  end
-
-  def cash_drawer_required?
-    !company&.distribution?
   end
 
   def email_required?

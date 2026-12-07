@@ -130,14 +130,19 @@
       <div class="p-5 space-y-4">
         <div>
           <%= f.label :assigned_treasury_id, t("staff.form.assigned_treasury"), class: label_class %>
+          <% drawer_optional = Current.company&.distribution? %>
           <% treasury_select_options = {} %>
-          <% treasury_select_options[:include_blank] = t("staff.form.assigned_treasury_auto") if user.assigned_treasury_id.blank? %>
+          <% if user.new_record? || (user.assigned_treasury_id.blank? && !drawer_optional) %>
+            <% treasury_select_options[:include_blank] = t("staff.form.assigned_treasury_auto") %>
+          <% elsif drawer_optional %>
+            <% treasury_select_options[:include_blank] = t("staff.form.assigned_treasury_blank") %>
+          <% end %>
           <%= f.collection_select :assigned_treasury_id,
                 @drawer_treasuries || [], :id, :name,
                 treasury_select_options,
                 class: "#{input_class} appearance-none",
-                required: user.assigned_treasury_id.present? %>
-          <p class="text-xs text-gray-500 mt-1.5"><%= t("staff.form.assigned_treasury_required_hint") %></p>
+                required: !drawer_optional && user.assigned_treasury_id.present? %>
+          <p class="text-xs text-gray-500 mt-1.5"><%= t(drawer_optional ? "staff.form.assigned_treasury_optional_hint" : "staff.form.assigned_treasury_required_hint") %></p>
         </div>
         <% if user.persisted? && user.assigned_treasury_id.blank? %>
           <div class="flex flex-wrap items-center gap-3">

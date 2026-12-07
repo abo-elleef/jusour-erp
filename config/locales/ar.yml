@@ -945,6 +945,7 @@ ar:
       assigned_treasury_blank: "— بدون —"
       assigned_treasury_auto: "— إنشاء تلقائي —"
       assigned_treasury_required_hint: "مطلوبة. اتركها فارغة عند الإنشاء ليُنشأ درج نقد شخصي تلقائياً."
+      assigned_treasury_optional_hint: "اختيارية. نقدية فواتير هذا الموظف تذهب إليها، وبدونها تذهب إلى درج النقد الرئيسي للشركة."
       create_assigned_treasury: "إنشاء درج لهذا الموظف"
       create_assigned_treasury_hint: "ينشئ خزينة درج نقد ويخصصها لهذا الموظف."
       drawer_name: "درج — %{name}"

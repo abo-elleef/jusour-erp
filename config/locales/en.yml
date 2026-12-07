@@ -918,6 +918,7 @@ en:
       assigned_treasury_blank: "— None —"
       assigned_treasury_auto: "— Create automatically —"
       assigned_treasury_required_hint: "Required. Leave blank on create to auto-create a personal cash drawer treasury."
+      assigned_treasury_optional_hint: "Optional. Cash from this person's invoices goes here; with none, it goes to the company cash drawer."
       create_assigned_treasury: "Create drawer for this staff"
       create_assigned_treasury_hint: "Creates a cash-drawer treasury and assigns it."
       drawer_name: "Drawer — %{name}"
