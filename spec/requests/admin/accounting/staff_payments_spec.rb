@@ -130,6 +130,27 @@ RSpec.describe "Money to staff", type: :request do
       expect(response.body).not_to include('data-testid="staff-payments-table"')
     end
 
+    it "totals the vouchers tab: paid out, received back and the net" do
+      Accounting::RecordVoucherService.new(direction: Voucher::PAYMENT, treasury: safe, user: owner,
+                                           amount_cents: 120_000, voucher_date: Date.current,
+                                           party_type: "User", party_id: staff.id).call
+      Accounting::RecordVoucherService.new(direction: Voucher::PAYMENT, treasury: safe, user: owner,
+                                           amount_cents: 30_000, voucher_date: Date.current,
+                                           party_type: "User", party_id: staff.id).call
+      Accounting::RecordVoucherService.new(direction: Voucher::RECEIPT, treasury: safe, user: owner,
+                                           amount_cents: 20_000, voucher_date: Date.current,
+                                           party_type: "User", party_id: staff.id).call
+
+      get admin_accounting_staff_payments_reports_path(payroll_month: Date.current.strftime("%Y-%m"), tab: "vouchers")
+
+      footer = Nokogiri::HTML(response.body).at_css('[data-testid="staff-payments-vouchers-totals"]')
+      expect(footer).to be_present
+      text = footer.text.squish
+      expect(text).to include("−1,500.00") # paid out
+      expect(text).to include("+200.00")   # received back
+      expect(text).to include("−1,300.00") # net
+    end
+
     it "is refused without payroll access" do
       cashier = create(:user, company: company, role: "cashier")
       sign_in cashier
