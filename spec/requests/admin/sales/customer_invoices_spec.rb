@@ -406,4 +406,47 @@ RSpec.describe "Admin::Sales::CustomerInvoices", type: :request do
       expect(customer.reload.ar_balance_cents).to eq(10_000)
     end
   end
+
+  describe "delivery address" do
+    let(:shipping_company) { create(:shipping_company, company: company) }
+
+    it "saves the typed address on the invoice and on the customer" do
+      post admin_sales_customer_invoices_path, params: {
+        commit_action: "draft",
+        customer_invoice: { customer_id: customer.id, location_id: location.id, invoice_date: Date.current,
+          fulfillment_method: "delivery", shipping_company_id: shipping_company.id,
+          delivery_address: "5 Tahrir Sq", save_address_to_customer: "1",
+          customer_invoice_lines_attributes: line_attrs }
+      }
+
+      expect(CustomerInvoice.last.delivery_address).to eq("5 Tahrir Sq")
+      expect(customer.reload.default_address.address).to eq("5 Tahrir Sq")
+    end
+
+    it "prefills the new form with the customer's default address" do
+      customer.addresses.create!(address: "Main St 7")
+
+      get new_admin_sales_customer_invoice_path(customer_id: customer.id, locale: "en")
+
+      expect(response.body).to include("Main St 7")
+    end
+
+    it "lists a customer's saved addresses as JSON, default first" do
+      customer.addresses.create!(address: "Second", label: "Branch")
+      customer.addresses.create!(address: "First", is_default: true)
+
+      get customer_addresses_admin_sales_customer_invoices_path(customer_id: customer.id), as: :json
+
+      expect(response.parsed_body.pluck("address")).to eq(%w[First Second])
+    end
+
+    it "returns nothing for a customer of another company" do
+      other = create(:customer, company: create(:company))
+      other.addresses.create!(address: "Hidden")
+
+      get customer_addresses_admin_sales_customer_invoices_path(customer_id: other.id), as: :json
+
+      expect(response.parsed_body).to eq([])
+    end
+  end
 end

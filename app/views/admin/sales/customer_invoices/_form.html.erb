@@ -84,6 +84,37 @@
           <p class="text-xs text-gray-500 mt-1"><%= t("sales.customer_invoices.form.delivery_fee_hint") %></p>
         </div>
       </div>
+      <%# Where this delivery goes. Saved on the invoice itself (a later change to
+          the customer's addresses leaves it alone); blank takes the customer's
+          default address on save. %>
+      <% saved_addresses = invoice.customer ? invoice.customer.addresses.ordered.to_a : [] %>
+      <% picked_address = saved_addresses.find { |a| a.address == invoice.delivery_address } %>
+      <div class="sm:col-span-2 space-y-2" data-sale-fulfillment-target="deliveryAddressWrap"
+           data-controller="invoice-delivery-address"
+           data-invoice-delivery-address-url-value="<%= customer_addresses_admin_sales_customer_invoices_path %>"
+           data-invoice-delivery-address-customer-field-value="customer_invoice[customer_id]"
+           data-invoice-delivery-address-new-label-value="<%= t("sales.customer_invoices.form.new_address") %>">
+        <%= f.label :delivery_address, t("sales.customer_invoices.form.delivery_address"), class: label_class %>
+        <div data-invoice-delivery-address-target="selectWrap">
+          <select class="<%= input_class %> appearance-none" aria-label="<%= t("sales.customer_invoices.form.saved_addresses") %>"
+                  data-invoice-delivery-address-target="select" data-action="change->invoice-delivery-address#pick">
+            <% saved_addresses.each do |a| %>
+              <option value="<%= a.id %>" data-address="<%= a.address %>" <%= "selected" if a == picked_address %>><%= a.display_label %></option>
+            <% end %>
+            <option value="" <%= "selected" unless picked_address %>><%= t("sales.customer_invoices.form.new_address") %></option>
+          </select>
+        </div>
+        <%= f.text_area :delivery_address, rows: 2, dir: "auto", class: input_class,
+              data: { invoice_delivery_address_target: "input", action: "input->invoice-delivery-address#refreshState" } %>
+        <p class="text-xs text-gray-500" data-invoice-delivery-address-target="emptyHint"><%= t("sales.customer_invoices.form.no_saved_address_hint") %></p>
+        <label class="inline-flex items-center gap-2 text-sm text-gray-700" data-invoice-delivery-address-target="saveWrap">
+          <%= f.check_box :save_address_to_customer,
+                { checked: invoice.save_address_to_customer || (invoice.customer && saved_addresses.empty?),
+                  class: "rounded border-gray-300 text-amber-600 focus:ring-amber-500/40",
+                  data: { invoice_delivery_address_target: "saveCheckbox" } } %>
+          <%= t("sales.customer_invoices.form.save_address_to_customer") %>
+        </label>
+      </div>
       <div>
         <%= f.label :payment_method, t("sales.customer_invoices.form.payment_method"), class: label_class %>
         <% method_options = [[t("sales.customer_invoices.payment_methods.on_account"), CustomerInvoice::ON_ACCOUNT]] +

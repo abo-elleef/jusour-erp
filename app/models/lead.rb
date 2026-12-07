@@ -100,6 +100,9 @@ class Lead < ApplicationRecord
         customer_type: customer_type, originating_lead: self, skip_phone_length_check: true,
         assigned_user: assigned_user
       )
+      # The address the rep collected while chasing the lead becomes the
+      # customer's default address, so a delivery invoice can use it at once.
+      new_customer.addresses.create!(address: address.strip, is_default: true) if address.present?
       update!(stage: "converted", customer: new_customer, converted_at: Time.current, next_follow_up_at: nil)
       log_activity!(by, "stage_change", I18n.t("sales.leads.activity.converted", customer: new_customer.name))
       new_customer

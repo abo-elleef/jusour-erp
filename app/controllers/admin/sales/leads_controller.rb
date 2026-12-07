@@ -184,7 +184,7 @@ module Admin
       def lead_params
         params.require(:lead).permit(
           :name, :phone, :phone_secondary, :email, :source, :location_id,
-          :assigned_user_id, :stage, :next_follow_up_at, :notes
+          :assigned_user_id, :stage, :next_follow_up_at, :notes, :address
         )
       end
     end

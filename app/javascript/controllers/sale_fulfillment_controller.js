@@ -6,7 +6,8 @@ import { Controller } from "@hotwired/stimulus"
 export default class extends Controller {
   static targets = [
     "fulfillmentSelect", "paymentSelect", "shippingCompanyWrap", "onlineMethodWrap",
-    "deliveryFeeWrap", "deliveryFeeAmountInput", "onlineMethodSelect", "proofWrap"
+    "deliveryFeeWrap", "deliveryFeeAmountInput", "onlineMethodSelect", "proofWrap",
+    "deliveryAddressWrap"
   ]
 
   connect() {
@@ -18,6 +19,7 @@ export default class extends Controller {
     const isDelivery = this.fulfillmentSelectTarget.value === "delivery"
     this.shippingCompanyWrapTarget.hidden = !isDelivery
     if (this.hasDeliveryFeeWrapTarget) this.deliveryFeeWrapTarget.hidden = !isDelivery
+    if (this.hasDeliveryAddressWrapTarget) this.deliveryAddressWrapTarget.hidden = !isDelivery
 
     // Pickup never carries a delivery fee (the model zeroes it on save) — clear
     // the visible field too, so the live running total stays accurate while hidden.

@@ -85,4 +85,51 @@ RSpec.describe CustomerInvoice do
     expect(inv.standard_delivery_fee_cents).to eq(10_000)
     expect(inv.total_cents).to eq(100_000)
   end
+
+  describe "delivery address" do
+    it "takes the customer's default address when a delivery leaves it blank" do
+      customer.addresses.create!(address: "Old St")
+      customer.addresses.create!(address: "Main St", is_default: true)
+
+      inv = build_invoice(fulfillment_method: "delivery", shipping_company: shipping_company)
+      inv.save!
+
+      expect(inv.delivery_address).to eq("Main St")
+    end
+
+    it "keeps its own copy when the customer's address changes later" do
+      address = customer.addresses.create!(address: "Main St")
+      inv = build_invoice(fulfillment_method: "delivery", shipping_company: shipping_company)
+      inv.save!
+
+      address.update!(address: "Moved St")
+
+      expect(inv.reload.delivery_address).to eq("Main St")
+    end
+
+    it "has no address on a pickup" do
+      customer.addresses.create!(address: "Main St")
+      inv = build_invoice(fulfillment_method: "pickup", delivery_address: "Somewhere")
+      inv.save!
+
+      expect(inv.delivery_address).to be_nil
+    end
+
+    it "saves a typed address on the customer when asked, once" do
+      inv = build_invoice(fulfillment_method: "delivery", shipping_company: shipping_company,
+        delivery_address: "5 Tahrir Sq", save_address_to_customer: true)
+      inv.save!
+      inv.update!(notes: "again", save_address_to_customer: true)
+
+      expect(customer.addresses.pluck(:address)).to eq(["5 Tahrir Sq"])
+      expect(customer.default_address.address).to eq("5 Tahrir Sq")
+    end
+
+    it "leaves the customer alone when not asked" do
+      build_invoice(fulfillment_method: "delivery", shipping_company: shipping_company,
+        delivery_address: "5 Tahrir Sq").save!
+
+      expect(customer.addresses).to be_empty
+    end
+  end
 end

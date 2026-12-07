@@ -88,6 +88,21 @@ RSpec.describe Lead, type: :model do
       expect(lead.converted_at).to be_present
     end
 
+    it "gives the customer the lead's address as their default address" do
+      lead = create(:lead, created_by: creator, address: "  12 Nile St, Giza  ")
+
+      customer = lead.convert!(by: creator)
+
+      expect(customer.addresses.count).to eq(1)
+      expect(customer.default_address.address).to eq("12 Nile St, Giza")
+    end
+
+    it "creates no address when the lead has none" do
+      customer = create(:lead, created_by: creator, address: nil).convert!(by: creator)
+
+      expect(customer.addresses).to be_empty
+    end
+
     it "is idempotent once converted" do
       lead = create(:lead, created_by: creator)
       first_customer = lead.convert!(by: creator)

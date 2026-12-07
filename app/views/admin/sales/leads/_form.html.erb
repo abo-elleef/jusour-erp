@@ -72,6 +72,11 @@
         <%= f.date_field :next_follow_up_at, class: input_class %>
       </div>
       <div class="sm:col-span-2">
+        <%= f.label :address, t("sales.leads.form.address"), class: label_class %>
+        <%= f.text_area :address, rows: 2, class: input_class, dir: "auto" %>
+        <p class="text-xs text-gray-500 mt-1"><%= t("sales.leads.form.address_hint") %></p>
+      </div>
+      <div class="sm:col-span-2">
         <%= f.label :notes, t("sales.leads.form.notes"), class: label_class %>
         <%= f.text_area :notes, rows: 3, class: input_class %>
       </div>

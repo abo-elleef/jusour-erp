@@ -131,6 +131,12 @@
         </dd>
       </div>
     <% end %>
+    <% if @invoice.delivery? && @invoice.delivery_address.present? %>
+      <div class="col-span-2">
+        <dt class="text-xs text-gray-500"><%= t("sales.customer_invoices.form.delivery_address") %></dt>
+        <dd class="font-semibold text-gray-900 whitespace-pre-line" dir="auto"><%= @invoice.delivery_address %></dd>
+      </div>
+    <% end %>
     <div>
       <dt class="text-xs text-gray-500"><%= t("sales.customer_invoices.form.payment_method") %></dt>
       <dd class="font-semibold text-gray-900">
