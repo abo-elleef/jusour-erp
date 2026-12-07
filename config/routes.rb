@@ -208,6 +208,7 @@ Rails.application.routes.draw do
     # Distribution sales (AR / credit sales) — gated behind the ar_credit_sales feature.
     namespace :sales do
       resources :customer_invoices, only: %i[index new create show edit update] do
+        get :customer_addresses, on: :collection
         member do
           post :confirm
           post :approve_payment

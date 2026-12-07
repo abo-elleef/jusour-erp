@@ -7,7 +7,7 @@ module Admin
       TABS = %w[details tickets timeline].freeze
 
       before_action :set_invoice, only: %i[show edit update confirm approve_payment reject_payment mark_dispatched complete_shipping void attach_payment_proof_image update_shipping_proof]
-      before_action :require_own_invoice, except: %i[index new create]
+      before_action :require_own_invoice, except: %i[index new create customer_addresses]
       before_action :require_stage_visible, only: %i[show edit update update_shipping_proof]
       before_action :require_draft_for_edit, only: %i[edit update]
       before_action :require_payment_approver, only: %i[approve_payment reject_payment]
@@ -69,7 +69,16 @@ module Admin
         @invoice = CustomerInvoice.new(invoice_date: Date.current, location_id: default_location&.id,
           customer_id: ownership.customers.find_by(id: params[:customer_id])&.id)
         @invoice.customer_invoice_lines.build
+        @invoice.delivery_address = @invoice.customer&.default_address&.address
         load_form_data
+      end
+
+      # The picked customer's saved addresses, default first — the invoice form
+      # fills its delivery address from these when the customer changes.
+      def customer_addresses
+        customer = ownership.customers.find_by(id: params[:customer_id])
+        addresses = customer ? customer.addresses.ordered : CustomerAddress.none
+        render json: addresses.map { |a| { id: a.id, label: a.display_label, address: a.address, default: a.is_default? } }
       end
 
       def create
@@ -419,6 +428,7 @@ module Admin
           :customer_id, :location_id, :invoice_date, :notes, :salesperson_id, :payment_method,
           :fulfillment_method, :shipping_company_id, :sales_payment_method_id,
           :delivery_fee_pounds, :standard_delivery_fee_pounds, :payment_proof_image,
+          :delivery_address, :save_address_to_customer,
           customer_invoice_lines_attributes: %i[id ingredient_id quantity unit unit_price_pounds _destroy]
         )
       end

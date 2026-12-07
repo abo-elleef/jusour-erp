@@ -111,14 +111,22 @@ class CustomerInvoice < ApplicationRecord
   validate :delivery_fee_within_standard
   validate :waybill_image_acceptable
   validates :shipping_tracking_number, length: { maximum: 100 }
+  validates :delivery_address, length: { maximum: 1000 }
+  normalizes :delivery_address, with: ->(value) { value.strip.presence }
   normalizes :shipping_tracking_number, with: ->(value) { value.strip.presence }
 
   before_validation :assign_invoice_number, on: :create
   before_validation :default_blank_delivery_fees
   before_validation :zero_delivery_fees_for_pickup
+  before_validation :resolve_delivery_address
   before_save :recalculate_total
   before_save :start_shipping_track
+  after_save :save_delivery_address_to_customer
   after_commit :notify_stage_entered, on: %i[create update]
+
+  # Form checkbox: also keep the typed delivery address on the customer, so
+  # the next invoice (and the customer page) has it without a separate edit.
+  attribute :save_address_to_customer, :boolean, default: false
 
   scope :draft, -> { where(status: "draft") }
   scope :pending_payment_confirmation, -> { where(status: "pending_payment_confirmation") }
@@ -340,5 +348,24 @@ class CustomerInvoice < ApplicationRecord
 
     self.delivery_fee_cents = 0
     self.standard_delivery_fee_cents = 0
+  end
+
+  # The invoice keeps its own copy of where it was shipped: a later change to
+  # the customer's addresses must not rewrite an old invoice. Pickup has no
+  # address; a delivery left blank takes the customer's default one.
+  def resolve_delivery_address
+    if pickup?
+      self.delivery_address = nil
+    elsif delivery_address.blank? && customer
+      self.delivery_address = customer.default_address&.address
+    end
+  end
+
+  def save_delivery_address_to_customer
+    return unless save_address_to_customer && delivery? && delivery_address.present? && customer
+    return if customer.addresses.any? { |a| a.address.to_s.squish == delivery_address.squish }
+
+    customer.addresses.create!(address: delivery_address)
+    customer.addresses.reset
   end
 end

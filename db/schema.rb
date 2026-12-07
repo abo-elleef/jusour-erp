@@ -414,6 +414,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_10_100301) do
     t.datetime "voided_at"
     t.uuid "voided_by_id"
     t.text "void_reason"
+    t.text "delivery_address"
     t.index ["company_id", "fulfillment_method"], name: "index_customer_invoices_on_company_id_and_fulfillment_method"
     t.index ["company_id", "invoice_number"], name: "index_customer_invoices_on_company_id_and_invoice_number", unique: true
     t.index ["company_id", "legacy_number"], name: "index_customer_invoices_on_company_id_and_legacy_number", unique: true, where: "(legacy_number IS NOT NULL)"
@@ -874,6 +875,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_10_100301) do
     t.text "notes"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.text "address"
     t.index ["assigned_user_id"], name: "index_leads_on_assigned_user_id"
     t.index ["company_id", "stage"], name: "index_leads_on_company_id_and_stage"
     t.index ["company_id"], name: "index_leads_on_company_id"
