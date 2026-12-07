@@ -1,0 +1,304 @@
+<%# The invoice itself: next-step banners and actions, lines and totals,
+    shipping and payment proof, cancel. Its forms leave the tab frame (it
+    targets _top), so their redirects load the full page as before. %>
+<%# Draft: confirm either settles now, waits for payment approval, or (COD)
+    deducts stock and leaves the shipping company to be charged at dispatch. %>
+<% if @invoice.draft? && @invoice.payment_proof_missing? %>
+  <div class="rounded-2xl border border-red-200 bg-red-50 px-5 py-3 mb-3 text-sm font-medium text-red-800" role="alert">
+    <%= t("sales.customer_invoices.show.payment_proof_missing", method: @invoice.sales_payment_method.name) %>
+  </div>
+<% end %>
+<% if @invoice.draft? %>
+  <div class="rounded-2xl border border-amber-200 bg-amber-50/50 px-5 py-4 mb-6 flex flex-wrap items-center justify-between gap-3">
+    <p class="text-sm text-amber-900">
+      <% if @invoice.cash_on_delivery? %>
+        <%= t("sales.customer_invoices.show.draft_hint_cod") %>
+      <% elsif @invoice.requires_payment_approval? %>
+        <%= t("sales.customer_invoices.show.draft_hint_online") %>
+      <% elsif @invoice.paid_on_issue? %>
+        <%= t("sales.customer_invoices.show.draft_hint_paid_now",
+              method: @invoice.sales_payment_method&.name || t("sales.customer_invoices.payment_methods.#{@invoice.payment_method}")) %>
+      <% else %>
+        <%= t("sales.customer_invoices.show.draft_hint") %>
+      <% end %>
+    </p>
+    <div class="flex items-center gap-2">
+      <%= button_to t("actions.void"), void_admin_sales_customer_invoice_path(@invoice),
+            method: :patch,
+            class: "text-sm font-semibold text-red-600 hover:bg-red-50 px-4 py-2.5 rounded-xl border border-red-200 transition-colors",
+            form: { data: { turbo_confirm: t("sales.customer_invoices.show.void_prompt") } } %>
+      <%= button_to t("sales.customer_invoices.show.confirm"), confirm_admin_sales_customer_invoice_path(@invoice),
+            method: :post,
+            class: "bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm",
+            form: { data: { turbo_confirm: t("sales.customer_invoices.show.confirm_prompt") } } %>
+    </div>
+  </div>
+<%# Online payment, awaiting someone with sales:confirm_payments. %>
+<% elsif @invoice.pending_payment_confirmation? %>
+  <div class="rounded-2xl border border-blue-200 bg-blue-50/50 px-5 py-4 mb-6 flex flex-wrap items-center justify-between gap-3">
+    <p class="text-sm text-blue-900"><%= t("sales.customer_invoices.show.pending_hint") %></p>
+    <div class="flex items-center gap-2">
+      <%= button_to t("actions.void"), void_admin_sales_customer_invoice_path(@invoice),
+            method: :patch,
+            class: "text-sm font-semibold text-red-600 hover:bg-red-50 px-4 py-2.5 rounded-xl border border-red-200 transition-colors",
+            form: { data: { turbo_confirm: t("sales.customer_invoices.show.void_prompt") } } %>
+      <% if ::Sales::PaymentApproval.can_approve?(current_user, @invoice) %>
+        <%= button_to t("sales.customer_invoices.show.reject"), reject_payment_admin_sales_customer_invoice_path(@invoice),
+              method: :post,
+              class: "bg-white hover:bg-gray-50 text-gray-700 text-sm font-semibold px-4 py-2.5 rounded-xl border border-gray-300",
+              form: { data: { turbo_confirm: t("sales.customer_invoices.show.reject_prompt") } } %>
+        <%= button_to t("sales.customer_invoices.show.approve"), approve_payment_admin_sales_customer_invoice_path(@invoice),
+              method: :post,
+              class: "bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm",
+              form: { data: { turbo_confirm: t("sales.customer_invoices.show.approve_prompt") } } %>
+      <% end %>
+    </div>
+  </div>
+<%# Confirmed delivery, not yet handed to the shipping company. COD charges
+    their balance here; anything else is just a fulfillment stamp. %>
+<% elsif @invoice.confirmed? && @invoice.delivery? && !@invoice.dispatched? %>
+  <div class="rounded-2xl border border-amber-200 bg-amber-50/50 px-5 py-4 mb-6 flex flex-wrap items-center justify-between gap-3">
+    <p class="text-sm text-amber-900">
+      <%= @invoice.cash_on_delivery? ?
+            t("sales.customer_invoices.show.cod_awaiting_dispatch_hint", amount: format_money(@invoice.total_cents)) :
+            t("sales.customer_invoices.show.not_dispatched") %>
+    </p>
+    <% if current_user.can?("sales:dispatch") %>
+      <%# Waybill + tracking number are optional; they can also be added later. %>
+      <%= form_with url: mark_dispatched_admin_sales_customer_invoice_path(@invoice), method: :post,
+            data: { turbo_confirm: t("sales.customer_invoices.show.dispatch_prompt") },
+            html: { multipart: true, class: "w-full flex flex-wrap items-end gap-4 pt-3 border-t border-amber-200" } do %>
+        <%= render "shipping_proof_fields", invoice: @invoice %>
+        <%= submit_tag t("sales.customer_invoices.show.dispatch"),
+              class: "bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm" %>
+      <% end %>
+    <% else %>
+      <p class="text-xs text-amber-800"><%= t("sales.customer_invoices.show.dispatch_needs_permission") %></p>
+    <% end %>
+  </div>
+<%# With the courier: whoever checks the courier's system marks it delivered.
+    No money moves here — the courier's balance settled at dispatch. %>
+<% elsif @invoice.confirmed? && @invoice.shipped? %>
+  <div class="rounded-2xl border border-blue-200 bg-blue-50/50 px-5 py-4 mb-6 flex flex-wrap items-center justify-between gap-3">
+    <p class="text-sm text-blue-900">
+      <%= t("sales.customer_invoices.show.shipped_hint",
+            shipping_company: @invoice.shipping_company&.name,
+            date: l(@invoice.dispatched_at, format: :long)) %>
+    </p>
+    <% if current_user.can?("sales:complete_shipping") %>
+      <%= button_to t("sales.customer_invoices.show.complete_shipping"), complete_shipping_admin_sales_customer_invoice_path(@invoice),
+            method: :post,
+            class: "bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm",
+            form: { data: { turbo_confirm: t("sales.customer_invoices.show.complete_shipping_prompt") } } %>
+    <% end %>
+  </div>
+<% elsif @invoice.confirmed? && @invoice.shipping_completed? %>
+  <div class="rounded-2xl border border-green-200 bg-green-50/60 px-5 py-4 mb-6">
+    <p class="text-sm text-green-900">
+      <% completer = @invoice.shipping_completed_by %>
+      <%= t("sales.customer_invoices.show.shipping_completed_hint",
+            name: completer&.name || "—",
+            date: l(@invoice.shipping_completed_at, format: :long)) %>
+    </p>
+  </div>
+<%# Imported history: a completed sale from the previous system, with no balance
+    of its own to settle here. %>
+<% elsif @invoice.historical? %>
+  <div class="rounded-2xl border border-slate-200 bg-slate-50 px-5 py-4 mb-6">
+    <p class="text-sm text-slate-700"><%= t("sales.customer_invoices.show.historical_hint") %></p>
+  </div>
+<% end %>
+
+<section class="rounded-2xl border border-gray-200 bg-white overflow-hidden mb-6">
+  <table class="w-full text-sm">
+    <thead class="border-b border-gray-100 bg-gray-50/80 text-xs font-semibold text-gray-500 uppercase tracking-wide">
+      <tr>
+        <th class="p-3 ps-5 text-start"><%= t("sales.customer_invoices.form.product") %></th>
+        <th class="p-3 text-end"><%= t("sales.customer_invoices.form.quantity") %></th>
+        <th class="p-3 text-end"><%= t("sales.customer_invoices.form.unit_price") %></th>
+        <th class="p-3 text-end pe-5"><%= t("sales.customer_invoices.form.line_total") %></th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-gray-100">
+      <% @invoice.customer_invoice_lines.each do |line| %>
+        <tr>
+          <td class="p-3 ps-5 text-gray-800">
+            <%= link_to line.ingredient.name, admin_inventory_ingredient_path(line.ingredient),
+                  class: "font-semibold text-amber-700 hover:text-amber-800" %>
+          </td>
+          <td class="p-3 text-end tabular-nums text-gray-700"><%= sales_quantity_value(line.quantity) %> <%= ingredient_unit_label(line.unit.presence || line.ingredient.unit) %></td>
+          <td class="p-3 text-end tabular-nums text-gray-700">
+            <%= format_money(line.unit_price_cents) %>
+            <%# Typed rather than auto-filled — for managers checking discounts. %>
+            <% if line.price_overridden? %>
+              <span class="block mt-0.5 text-[10px] font-semibold text-blue-800"
+                    title="<%= t("sales.customer_invoices.show.price_changed_title", price: format_amount(line.list_price_cents)) %>">
+                <span class="bg-blue-50 border border-blue-200 rounded px-1.5 py-0.5"><%= t("sales.customer_invoices.show.price_changed") %></span>
+                <span class="text-gray-500 font-normal line-through ms-1 print-hide"><%= format_amount(line.list_price_cents) %></span>
+              </span>
+            <% end %>
+          </td>
+          <td class="p-3 text-end pe-5 tabular-nums font-medium text-gray-900"><%= format_money(line.line_total_cents) %></td>
+        </tr>
+      <% end %>
+    </tbody>
+    <tfoot class="border-t border-gray-100 bg-gray-50/60">
+      <% if @invoice.delivery? && @invoice.standard_delivery_fee_cents.positive? %>
+        <tr>
+          <td class="p-3 ps-5 text-gray-600" colspan="3"><%= t("sales.customer_invoices.form.subtotal") %></td>
+          <td class="p-3 pe-5 text-end text-gray-700 tabular-nums"><%= format_money(@invoice.subtotal_cents) %></td>
+        </tr>
+        <tr>
+          <td class="p-3 ps-5 text-gray-600" colspan="3">
+            <%= t("sales.customer_invoices.form.delivery_fee") %>
+            <% if @invoice.waived_delivery_fee_cents.positive? %>
+              <span class="text-xs text-amber-700 font-medium">(<%= t("sales.customer_invoices.show.delivery_fee_waived", amount: format_money(@invoice.waived_delivery_fee_cents)) %>)</span>
+            <% end %>
+          </td>
+          <td class="p-3 pe-5 text-end text-gray-700 tabular-nums"><%= format_money(@invoice.delivery_fee_cents) %></td>
+        </tr>
+      <% end %>
+      <tr>
+        <td class="p-3 ps-5 font-semibold text-gray-900" colspan="3"><%= t("sales.customer_invoices.form.total") %></td>
+        <td class="p-3 pe-5 text-end font-bold text-gray-900 tabular-nums"><%= format_money(@invoice.total_cents) %></td>
+      </tr>
+      <%# On-account invoices: what came in so far and what is still owed.
+          Paid-on-issue and cash-on-delivery settle in full, so their banners say it. %>
+      <% if @invoice.confirmed? && !@invoice.cash_on_delivery? && !@invoice.paid_on_issue? %>
+        <tr>
+          <td class="p-3 ps-5 text-gray-600" colspan="3"><%= t("sales.customer_invoices.show.amount_paid") %></td>
+          <td class="p-3 pe-5 text-end text-gray-700 tabular-nums"><%= format_money(@invoice.amount_paid_cents) %></td>
+        </tr>
+        <tr>
+          <td class="p-3 ps-5 font-semibold text-gray-900" colspan="3"><%= t("sales.customer_invoices.show.balance_due") %></td>
+          <td class="p-3 pe-5 text-end font-bold text-amber-700 tabular-nums"><%= format_money(@invoice.balance_due_cents) %></td>
+        </tr>
+      <% end %>
+    </tfoot>
+  </table>
+</section>
+
+<% if @invoice.confirmed? && @invoice.cash_on_delivery? %>
+  <% if @invoice.dispatched? %>
+    <div class="rounded-2xl border border-green-200 bg-green-50/60 px-5 py-4 mb-6">
+      <p class="text-sm text-green-900">
+        <%= t("sales.customer_invoices.show.settled_hint_cod",
+              amount: format_money(@invoice.total_cents),
+              shipping_company: @invoice.shipping_company.name) %>
+      </p>
+      <% if @invoice.standard_delivery_fee_cents.positive? %>
+        <p class="text-xs text-green-800 mt-1">
+          <%= t("sales.customer_invoices.show.settled_hint_cod_fee_netted",
+                fee: format_money(@invoice.standard_delivery_fee_cents)) %>
+        </p>
+      <% end %>
+    </div>
+  <% end %>
+  <%# Not yet dispatched: the amber banner above already covers it — nothing
+      more to show (no treasury, no AR, no record-payment form applies). %>
+<% elsif @invoice.confirmed? && @invoice.paid_on_issue? %>
+  <div class="rounded-2xl border border-green-200 bg-green-50/60 px-5 py-4 mb-6">
+    <p class="text-sm text-green-900">
+      <% if @invoice.treasury %>
+        <%= t("sales.customer_invoices.show.settled_hint",
+              amount: format_money(@invoice.total_cents),
+              method: t("sales.customer_invoices.payment_methods.#{@invoice.payment_method}"),
+              treasury: @invoice.treasury.name) %>
+      <% else %>
+        <%= t("sales.customer_invoices.show.settled_hint_no_charge") %>
+      <% end %>
+    </p>
+  </div>
+<% elsif @invoice.confirmed? %>
+  <% if @invoice.balance_due_cents.positive? && policy(Voucher).create? %>
+    <section class="rounded-2xl border border-gray-200 bg-white px-5 py-4 flex flex-wrap items-center justify-between gap-3 print-hide">
+      <div>
+        <h2 class="text-sm font-semibold text-gray-900"><%= t("sales.customer_invoices.show.receive_by_voucher_heading") %></h2>
+        <p class="text-xs text-gray-500 mt-0.5"><%= t("sales.customer_invoices.show.receive_by_voucher_hint") %></p>
+      </div>
+      <%= link_to t("sales.customer_invoices.show.receive_by_voucher_button"),
+            new_admin_accounting_voucher_path(direction: Voucher::RECEIPT, settles: "CustomerInvoice:#{@invoice.id}"),
+            class: "bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold px-5 py-2.5 rounded-xl" %>
+    </section>
+  <% end %>
+<% end %>
+
+<%# ── Shipping proof — waybill photo + tracking number, added at dispatch
+    or any time after. No money or stock effect. ─────────────────────────── %>
+<% if @invoice.delivery? && @invoice.shipping_proof_editable? &&
+      (current_user.can?("sales:dispatch") || current_user.can?("sales:complete_shipping")) %>
+  <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden mt-6 print-hide">
+    <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80">
+      <h2 class="text-sm font-semibold text-gray-900"><%= t("sales.customer_invoices.shipping_proof.title") %></h2>
+      <p class="text-xs text-gray-500 mt-0.5"><%= t("sales.customer_invoices.shipping_proof.hint") %></p>
+    </div>
+    <div class="p-5 space-y-5">
+      <% if @invoice.waybill_image.attached? %>
+        <%= link_to url_for(@invoice.waybill_image), target: "_blank", rel: "noopener" do %>
+          <%= image_tag @invoice.waybill_image, alt: t("sales.customer_invoices.shipping_proof.waybill_image"),
+                class: "max-h-72 w-full object-contain rounded-xl border border-gray-200" %>
+        <% end %>
+      <% end %>
+      <%= form_with url: update_shipping_proof_admin_sales_customer_invoice_path(@invoice), method: :patch,
+            html: { multipart: true, class: "flex flex-wrap items-end gap-4" } do %>
+        <%= render "shipping_proof_fields", invoice: @invoice %>
+        <%= submit_tag t("sales.customer_invoices.shipping_proof.save"),
+              class: "bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm transition-colors" %>
+      <% end %>
+    </div>
+  </section>
+<% end %>
+
+<%# ── Payment proof — mainly an InstaPay/bank-transfer screenshot ────────── %>
+<% show_payment_proof = !@invoice.void? || @invoice.payment_proof_image.attached? %>
+<% if show_payment_proof %>
+  <% if @invoice.void? %>
+    <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden mt-6 print-hide">
+      <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80">
+        <h2 class="text-sm font-semibold text-gray-900"><%= t("sales.customer_invoices.show.payment_proof") %></h2>
+      </div>
+      <div class="p-5">
+        <%= link_to url_for(@invoice.payment_proof_image), target: "_blank", rel: "noopener" do %>
+          <%= image_tag @invoice.payment_proof_image, class: "max-h-96 w-full object-contain rounded-xl border border-gray-200" %>
+        <% end %>
+      </div>
+    </section>
+  <% else %>
+    <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden mt-6 print-hide">
+      <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80">
+        <h2 class="text-sm font-semibold text-gray-900"><%= t("sales.customer_invoices.show.payment_proof") %></h2>
+        <p class="text-xs text-gray-500 mt-0.5"><%= t("sales.customer_invoices.show.payment_proof_hint") %></p>
+      </div>
+      <div class="p-5 space-y-5">
+        <% if @invoice.payment_proof_image.attached? %>
+          <%= link_to url_for(@invoice.payment_proof_image), target: "_blank", rel: "noopener" do %>
+            <%= image_tag @invoice.payment_proof_image, class: "max-h-96 w-full object-contain rounded-xl border border-gray-200" %>
+          <% end %>
+        <% end %>
+        <% submit_label = @invoice.payment_proof_image.attached? ? t("sales.customer_invoices.form.payment_proof_replace") : t("sales.customer_invoices.form.payment_proof_attach") %>
+        <div data-controller="image-preview">
+          <%= form_with url: attach_payment_proof_image_admin_sales_customer_invoice_path(@invoice),
+                method: :patch,
+                html: { multipart: true, class: "flex flex-wrap items-end gap-4" } do %>
+            <div class="min-w-[12rem] flex-1">
+              <label class="block text-xs font-semibold text-gray-600 mb-1.5"><%= t("sales.customer_invoices.show.payment_proof") %></label>
+              <%= file_field_tag "customer_invoice[payment_proof_image]", accept: "image/*",
+                    class: "text-sm text-gray-600 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-gray-100 file:font-semibold file:text-gray-700 hover:file:bg-gray-200",
+                    data: { image_preview_target: "input", action: "change->image-preview#preview" } %>
+              <div class="mt-3">
+                <img data-image-preview-target="preview"
+                     alt="<%= t("sales.customer_invoices.show.payment_proof") %>"
+                     class="hidden max-h-48 rounded-xl border border-gray-200 object-contain">
+              </div>
+            </div>
+            <%= submit_tag submit_label,
+                  class: "bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm transition-colors" %>
+          <% end %>
+        </div>
+      </div>
+    </section>
+  <% end %>
+<% end %>
+<% if @invoice.confirmed? %>
+  <%= render "cancel_section", invoice: @invoice %>
+<% end %>

@@ -7,7 +7,7 @@ export default class extends Controller {
     text: String,
     copiedLabel: { type: String, default: "Copied!" }
   }
-  static targets = ["source", "button", "feedback"]
+  static targets = ["source", "button", "feedback", "idleIcon", "doneIcon"]
 
   async copy(event) {
     event?.preventDefault()
@@ -43,6 +43,17 @@ export default class extends Controller {
   }
 
   #flashCopied() {
+    // Icon button: swap the copy icon for a check mark, keep the button as is.
+    if (this.hasIdleIconTarget && this.hasDoneIconTarget) {
+      this.idleIconTarget.classList.add("hidden")
+      this.doneIconTarget.classList.remove("hidden")
+      window.setTimeout(() => {
+        this.doneIconTarget.classList.add("hidden")
+        this.idleIconTarget.classList.remove("hidden")
+      }, 1500)
+      return
+    }
+
     if (this.hasButtonTarget) {
       const original = this.buttonTarget.textContent
       this.buttonTarget.textContent = this.copiedLabelValue
