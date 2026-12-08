@@ -88,10 +88,10 @@ RSpec.describe "Recipe and manufacturing template change history", type: :reques
     expect(template.audits.pluck(:action)).to eq(%w[create update])
     expect(template.associated_audits.where(auditable_type: "ManufacturingTemplateLine").count).to eq(2)
 
-    get admin_inventory_manufacturing_template_path(template)
+    get admin_inventory_manufacturing_template_path(template, tab: "history"),
+        headers: { "Turbo-Frame" => Admin::Inventory::ManufacturingTemplatesController::TAB_FRAME }
     expect(response).to have_http_status(:ok)
     text = Nokogiri::HTML(response.body).text.squish
-    expect(text).to include(I18n.t("accounting.audit_history.title"))
     expect(text).to include(I18n.t("accounting.audit_history.fields.yield_quantity"))
     expect(text).to include("Beef")
   end

@@ -1,0 +1,10 @@
+<%# Tab links live inside the frame, so a click swaps only the frame and the
+    page keeps its scroll. Each tab starts clean: its own params only. %>
+<nav class="flex gap-1 overflow-x-auto border-b border-gray-200" aria-label="<%= t("inventory.manufacturing.templates.tabs.label") %>">
+  <% tabs.each_with_index do |name, index| %>
+    <%= link_to t("inventory.manufacturing.templates.tabs.#{name}"),
+          admin_inventory_manufacturing_template_path(template, (index.zero? ? {} : { tab: name })),
+          class: admin_section_tab_class(name == active_tab),
+          aria: { current: (name == active_tab ? "page" : nil) } %>
+  <% end %>
+</nav>

@@ -11,12 +11,14 @@ RSpec.describe "Admin::Inventory::ManufacturingTemplates", type: :request do
   let!(:output) { create(:ingredient, company: company, ingredient_category: category, name: "Sauce Base") }
   let!(:input) { create(:ingredient, company: company, ingredient_category: category, name: "Tomato") }
 
+  let(:tab_frame) { { "Turbo-Frame" => Admin::Inventory::ManufacturingTemplatesController::TAB_FRAME } }
+
   before do
     Current.company = company
     sign_in owner
   end
 
-  describe "POST run (location-aware production)" do
+  describe "POST production run (location-aware production)" do
     let(:kitchen) { create(:location, :central_kitchen, company: company) }
 
     def active_template
@@ -30,7 +32,7 @@ RSpec.describe "Admin::Inventory::ManufacturingTemplates", type: :request do
     it "requires a location and records nothing without one" do
       template = active_template
       expect {
-        post run_admin_inventory_manufacturing_template_path(template),
+        post production_run_path(template),
           params: { runs_count: 1, shelf_life_days: 3 }
       }.not_to change(ManufacturingRun, :count)
       expect(flash[:alert]).to be_present
@@ -38,7 +40,7 @@ RSpec.describe "Admin::Inventory::ManufacturingTemplates", type: :request do
 
     it "produces the output batch at the chosen location" do
       template = active_template
-      post run_admin_inventory_manufacturing_template_path(template),
+      post production_run_path(template),
         params: { location_id: kitchen.id, runs_count: 1, shelf_life_days: 3 }
 
       run = ManufacturingRun.last
@@ -51,7 +53,7 @@ RSpec.describe "Admin::Inventory::ManufacturingTemplates", type: :request do
       template = active_template
       two_days_ago = 2.days.ago.to_date
 
-      post run_admin_inventory_manufacturing_template_path(template),
+      post production_run_path(template),
         params: { location_id: kitchen.id, runs_count: 1, shelf_life_days: 3, occurred_on: two_days_ago.to_s }
 
       run = ManufacturingRun.last
@@ -63,14 +65,14 @@ RSpec.describe "Admin::Inventory::ManufacturingTemplates", type: :request do
 
     it "clamps a future production date to today" do
       template = active_template
-      post run_admin_inventory_manufacturing_template_path(template),
+      post production_run_path(template),
         params: { location_id: kitchen.id, runs_count: 1, shelf_life_days: 3, occurred_on: 5.days.from_now.to_date.to_s }
 
       expect(ManufacturingRun.last.occurred_on).to eq(Date.current)
     end
   end
 
-  describe "POST run (main-ingredient-controlled)" do
+  describe "POST production run (main-ingredient-controlled)" do
     let(:kitchen) { create(:location, :central_kitchen, company: company) }
 
     def main_template
@@ -85,7 +87,7 @@ RSpec.describe "Admin::Inventory::ManufacturingTemplates", type: :request do
       template = main_template
 
       expect {
-        post run_admin_inventory_manufacturing_template_path(template),
+        post production_run_path(template),
           params: { location_id: kitchen.id, main_input_quantity: 3, main_input_unit: input.unit, shelf_life_days: 3 }
       }.to change(ManufacturingRun, :count).by(1)
 
@@ -99,20 +101,20 @@ RSpec.describe "Admin::Inventory::ManufacturingTemplates", type: :request do
       template = main_template
 
       expect {
-        post run_admin_inventory_manufacturing_template_path(template),
+        post production_run_path(template),
           params: { location_id: kitchen.id, main_input_quantity: 0, shelf_life_days: 3 }
       }.not_to change(ManufacturingRun, :count)
       expect(flash[:alert]).to be_present
     end
   end
 
-  describe "GET edit (production control)" do
+  describe "Details tab (production control)" do
     it "renders the control-mode selector and main-ingredient picker" do
       template = ManufacturingTemplate.create!(company: company, name: "Meatballs", yield_quantity: 2,
         active: false, output_ingredient: output, yield_unit: output.unit)
       template.manufacturing_template_lines.create!(ingredient: input, quantity_used: 1, unit: input.unit)
 
-      get edit_admin_inventory_manufacturing_template_path(template)
+      get admin_inventory_manufacturing_template_path(template), headers: tab_frame
 
       expect(response).to have_http_status(:ok)
       expect(response.body).to include("manufacturing_template[control_mode]")
@@ -121,7 +123,7 @@ RSpec.describe "Admin::Inventory::ManufacturingTemplates", type: :request do
     end
   end
 
-  describe "GET edit (line costs)" do
+  describe "Details tab (line costs)" do
     it "prices each input line and totals them, with the cost data the form recalculates from" do
       salt = create(:ingredient, company: company, ingredient_category: category, name: "Salt")
       input.update_columns(cost_per_unit_cents: 300)
@@ -131,7 +133,7 @@ RSpec.describe "Admin::Inventory::ManufacturingTemplates", type: :request do
       template.manufacturing_template_lines.create!(ingredient: input, quantity_used: 2, unit: input.unit)
       template.manufacturing_template_lines.create!(ingredient: salt, quantity_used: 4, unit: salt.unit)
 
-      get edit_admin_inventory_manufacturing_template_path(template)
+      get admin_inventory_manufacturing_template_path(template), headers: tab_frame
 
       expect(response).to have_http_status(:ok)
       body = Nokogiri::HTML(response.body)
@@ -190,7 +192,7 @@ RSpec.describe "Admin::Inventory::ManufacturingTemplates", type: :request do
       template.manufacturing_template_lines.create!(ingredient: input, quantity_used: 1, unit: input.unit)
       template.update!(active: true)
 
-      post run_admin_inventory_manufacturing_template_path(template),
+      post production_run_path(template),
         params: { location_id: kitchen.id, runs_count: 1, shelf_life_days: 3 }
       run = ManufacturingRun.last
 
@@ -275,17 +277,23 @@ RSpec.describe "Admin::Inventory::ManufacturingTemplates", type: :request do
     expect(ManufacturingTemplate.find_by(name: "Spice Mix").manufacturing_template_lines.count).to eq(2)
   end
 
-  it "renders the edit form for a template with an input line" do
+  it "sends the old edit link to the template page, whose Details tab is the edit form" do
     template = ManufacturingTemplate.create!(company: company, name: "Sauce", yield_quantity: 1,
       active: false, output_ingredient: output, yield_unit: output.unit)
     template.manufacturing_template_lines.create!(ingredient: input, quantity_used: 2, unit: input.unit)
 
     get edit_admin_inventory_manufacturing_template_path(template)
+    expect(response).to redirect_to(admin_inventory_manufacturing_template_path(template))
+
+    get admin_inventory_manufacturing_template_path(template), headers: tab_frame
     expect(response).to have_http_status(:ok)
+    form = Nokogiri::HTML(response.body).at_css(%(form[action="#{admin_inventory_manufacturing_template_path(template)}"]))
+    expect(form).to be_present
+    expect(form["data-turbo-frame"]).to eq("_top")
     expect(response.body).to include("manufacturing-units#outputChanged")
   end
 
-  it "renders the show page without the input-ingredients management section" do
+  it "renders the page as three tabs, with no record-production form" do
     template = ManufacturingTemplate.create!(company: company, name: "Sauce", yield_quantity: 1,
       active: false, output_ingredient: output, yield_unit: output.unit)
     template.manufacturing_template_lines.create!(ingredient: input, quantity_used: 2, unit: input.unit)
@@ -293,9 +301,41 @@ RSpec.describe "Admin::Inventory::ManufacturingTemplates", type: :request do
 
     get admin_inventory_manufacturing_template_path(template)
     expect(response).to have_http_status(:ok)
-    # The input-lines list/add-line form was moved to the edit form; the show
-    # page no longer renders it or its add-line action.
-    expect(response.body).not_to include(admin_inventory_manufacturing_template_lines_path(template))
-    expect(response.body).to include(I18n.t("inventory.manufacturing.runs.recent"))
+    doc = Nokogiri::HTML(response.body)
+    frame = doc.at_css("turbo-frame##{Admin::Inventory::ManufacturingTemplatesController::TAB_FRAME}")
+    expect(frame["src"]).to eq(admin_inventory_manufacturing_template_path(template))
+    expect(doc.css("nav a").map { |a| a.text.strip }).to include(
+      *%w[details runs history].map { |tab| I18n.t("inventory.manufacturing.templates.tabs.#{tab}") }
+    )
+    expect(doc.at_css("form[action*='production']")).to be_nil
+    expect(response.body).not_to include("runs_count")
+  end
+
+  it "lists the template's production runs on the Runs tab" do
+    kitchen = create(:location, :central_kitchen, company: company)
+    template = ManufacturingTemplate.create!(company: company, name: "Sauce", yield_quantity: 1,
+      active: false, output_ingredient: output, yield_unit: output.unit)
+    template.manufacturing_template_lines.create!(ingredient: input, quantity_used: 1, unit: input.unit)
+    template.update!(active: true)
+    post production_run_path(template), params: { location_id: kitchen.id, runs_count: 1, shelf_life_days: 3 }
+    run = ManufacturingRun.last
+
+    get admin_inventory_manufacturing_template_path(template, tab: "runs"), headers: tab_frame
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include(run.run_number)
+    expect(response.body).to include(admin_inventory_manufacturing_run_path(run))
+  end
+
+  it "redraws the whole page with the Details tab and its errors when a save fails" do
+    template = ManufacturingTemplate.create!(company: company, name: "Sauce", yield_quantity: 1,
+      active: false, output_ingredient: output, yield_unit: output.unit)
+
+    patch admin_inventory_manufacturing_template_path(template), params: { manufacturing_template: { name: "" } }
+
+    expect(response).to have_http_status(:unprocessable_entity)
+    doc = Nokogiri::HTML(response.body)
+    frame = doc.at_css("turbo-frame##{Admin::Inventory::ManufacturingTemplatesController::TAB_FRAME}")
+    expect(frame["src"]).to be_nil
+    expect(frame.at_css("[role=alert]")).to be_present
   end
 end
