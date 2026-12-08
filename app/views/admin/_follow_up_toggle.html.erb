@@ -1,8 +1,13 @@
 <%# The "follow-ups due" switch beside a list's title (customers, leads). It is
     a link, not a search field: it flips ?due_only and keeps every other
     filter already in the URL. Locals: active, count, path_for (a lambda that
-    turns query params into the list's URL), testid. %>
-<% toggle_params = request.query_parameters.except("page", "due_only").merge(active ? {} : { "due_only" => "1" }) %>
+    turns query params into the list's URL), testid. Optional: param (default
+    "due_only"), label (default "Follow-ups due"), count (nil = no chip) —
+    tickets use it as the "My tickets" switch. %>
+<% param = local_assigns.fetch(:param, "due_only") %>
+<% label = local_assigns[:label] || t("customers.follow_up.due_only") %>
+<% count = local_assigns[:count] %>
+<% toggle_params = request.query_parameters.except("page", param).merge(active ? {} : { param => "1" }) %>
 <%= link_to path_for.call(toggle_params), role: "switch", aria: { checked: (active ? "true" : "false") },
       data: { testid: testid },
       class: "inline-flex items-center gap-2 rounded-full border bg-white py-1 ps-1 pe-1.5 text-sm font-medium leading-5 shadow-sm transition-colors " +
@@ -11,6 +16,8 @@
   <span class="inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors <%= active ? "justify-end bg-gray-900" : "justify-start bg-gray-300" %>" aria-hidden="true">
     <span class="h-4 w-4 rounded-full bg-white shadow-sm"></span>
   </span>
-  <span><%= t("customers.follow_up.due_only") %></span>
+  <span><%= label %></span>
+  <% unless count.nil? %>
   <span class="min-w-[1.5rem] rounded-full px-1.5 text-center text-xs font-semibold tabular-nums leading-5 <%= active ? "bg-gray-900 text-white" : "bg-gray-100 text-gray-700" %>"><%= count.to_i %></span>
+  <% end %>
 <% end %>
