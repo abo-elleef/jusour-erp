@@ -1,97 +1,127 @@
 <% content_for :title, t("sales.customer_invoices.title") %>
 
 <div class="max-w-full">
-  <div class="flex flex-wrap justify-between items-start gap-4 mb-6">
-    <div>
-      <h1 class="text-2xl font-bold tracking-tight text-gray-900"><%= t("sales.customer_invoices.title") %></h1>
-    </div>
-    <div class="flex flex-wrap items-center gap-2 shrink-0">
+  <%# Title and buttons on one line even on a phone ("+" only there). %>
+  <div class="flex items-center justify-between gap-3 mb-4">
+    <h1 class="text-xl font-bold tracking-tight text-gray-900"><%= t("sales.customer_invoices.title") %></h1>
+    <div class="flex items-center gap-2 shrink-0">
       <% if current_user.can?("accounting:reports") %>
         <%= link_to t("accounting.nav.ar_aging"), receivable_admin_accounting_aging_reports_path,
-              class: "border border-gray-200 text-gray-700 text-sm font-semibold px-5 py-2.5 rounded-xl hover:bg-gray-50" %>
+              class: "inline-flex h-10 items-center border border-gray-200 text-gray-700 text-sm font-semibold px-3 sm:px-5 rounded-xl hover:bg-gray-50" %>
       <% end %>
-      <%= link_to new_admin_sales_customer_invoice_path,
-            class: "inline-flex items-center gap-2 bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm transition-colors" do %>
-        <span aria-hidden="true">+</span> <%= t("sales.customer_invoices.new_button") %>
+      <%= link_to new_admin_sales_customer_invoice_path, aria: { label: t("sales.customer_invoices.new_button") }, title: t("sales.customer_invoices.new_button"),
+            class: "inline-flex items-center justify-center gap-2 bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold h-10 w-10 sm:w-auto sm:px-5 rounded-xl shadow-sm transition-colors" do %>
+        <span aria-hidden="true" class="text-lg leading-none">+</span><span class="hidden sm:inline"><%= t("sales.customer_invoices.new_button") %></span>
       <% end %>
     </div>
   </div>
 
-  <% filter_params = { customer_id: @customer&.id, from_date: @from_date&.iso8601, to_date: @to_date&.iso8601, tracking: @tracking }.compact %>
-  <% status_params = { status: @status, shipping: @shipping }.compact %>
-  <%# The chosen column sort survives filter and chip changes. %>
+  <%# The chosen column sort survives filter changes. %>
   <% sort_params = params[:sort].present? ? { sort: @sort, dir: @sort_direction } : {} %>
-  <% label_class = "block text-xs font-semibold text-gray-600 mb-1.5" %>
-  <section class="rounded-2xl border border-gray-200 bg-white p-4 mb-4">
-    <%= form_with url: admin_sales_customer_invoices_path, method: :get, class: "flex flex-wrap items-end gap-4" do |f| %>
-      <%= hidden_field_tag :status, @status if @status %>
-      <%= hidden_field_tag :shipping, @shipping if @shipping %>
-      <% sort_params.each do |key, value| %><%= hidden_field_tag key, value %><% end %>
-      <div class="min-w-[16rem] flex-1 max-w-sm" data-searchable-select-options="<%= customer_search_options(@customers) %>">
-        <%= label_tag :customer_id, t("sales.customer_invoices.table.customer"), class: label_class %>
-        <%= render "shared/searchable_select",
-              form: f, field: :customer_id, selected: @customer&.id,
-              placeholder: t("sales.customer_invoices.filters.all_customers"),
-              input_class: pos_input_class,
-              html: { "data-searchable-select-clear-on-empty-value" => "true" } %>
-      </div>
-      <div class="min-w-[10rem]">
-        <%= label_tag :from_date, t("sales.customer_invoices.filters.from_date"), class: label_class %>
-        <%= date_field_tag :from_date, @from_date, class: pos_input_class %>
-      </div>
-      <div class="min-w-[10rem]">
-        <%= label_tag :to_date, t("sales.customer_invoices.filters.to_date"), class: label_class %>
-        <%= date_field_tag :to_date, @to_date, class: pos_input_class %>
-      </div>
-      <div class="min-w-[12rem]">
-        <%= label_tag :tracking, t("sales.customer_invoices.filters.tracking"), class: label_class %>
-        <%= text_field_tag :tracking, @tracking, class: pos_input_class, dir: "ltr", autocomplete: "off",
-              placeholder: t("sales.customer_invoices.filters.tracking_placeholder") %>
-      </div>
-      <%= submit_tag t("sales.customer_invoices.filters.apply"), name: nil,
-            class: "bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors" %>
-      <% if filter_params.any? %>
-        <%= link_to t("sales.customer_invoices.filters.clear"), admin_sales_customer_invoices_path(**status_params, **sort_params),
-              class: "text-sm font-semibold text-gray-600 hover:text-gray-900 px-2 py-2.5" %>
-      <% end %>
-    <% end %>
-  </section>
-
-  <%# Only stages this user can see get a chip (see #filter_stages). A
+  <% filtered = [@customer, @from_date, @to_date, @tracking, @status, @shipping].any?(&:present?) %>
+  <% select_class = "w-full sm:w-auto h-10 rounded-xl border border-gray-200 bg-white px-3 text-sm" %>
+  <% field_class = "w-full h-10 rounded-xl border border-gray-200 bg-white px-3 text-sm" %>
+  <%# Only stages this user can see get an option (see #filter_stages). A
       confirmed invoice's stage is its shipping step, so "confirmed" shows if
       any of those is visible. %>
   <% confirmed_stages = ["confirmed", *CustomerInvoice::SHIPPING_STATUSES] %>
-  <% status_chips = [[nil, "all"], ["draft", "draft"], ["pending_payment_confirmation", "pending_payment_confirmation"],
-                     ["confirmed", "confirmed"], ["historical", "historical"], ["void", "void"]].select do |val, _key|
-       val.nil? || (val == "confirmed" ? (@filter_stages & confirmed_stages).any? : @filter_stages.include?(val))
+  <% status_options = %w[draft pending_payment_confirmation confirmed historical void].select do |val|
+       val == "confirmed" ? (@filter_stages & confirmed_stages).any? : @filter_stages.include?(val)
      end %>
-  <% shipping_chips = CustomerInvoice::SHIPPING_STATUSES & @filter_stages %>
-  <div class="flex flex-wrap items-center gap-2 text-sm mb-4">
-    <span class="text-gray-500 me-1"><%= t("sales.customer_invoices.filter") %>:</span>
-    <% status_chips.each do |val, key| %>
-      <%= link_to admin_sales_customer_invoices_path(**filter_params, **sort_params, status: val, shipping: @shipping),
-            class: "px-3 py-1.5 rounded-lg font-medium border transition-colors #{@status == val ? 'bg-gray-900 text-white border-gray-900' : 'text-gray-700 border-gray-200 hover:bg-gray-100'}" do %>
-        <%= t("sales.customer_invoices.statuses.#{key}") %><%= admin_tab_count(@status_counts[val], active: @status == val) if val.in?(%w[draft pending_payment_confirmation]) %>
-      <% end %>
-    <% end %>
-  </div>
+  <% shipping_options = CustomerInvoice::SHIPPING_STATUSES & @filter_stages %>
 
-  <% if shipping_chips.any? %>
-    <div class="flex flex-wrap items-center gap-2 text-sm mb-4">
-      <span class="text-gray-500 me-1"><%= t("sales.customer_invoices.filters.shipping") %>:</span>
-      <% [[nil, t("sales.customer_invoices.filters.all_shipping")],
-          *shipping_chips.map { |s| [s, t("sales.customer_invoices.shipping_statuses.#{s}")] }].each do |val, label| %>
-        <%= link_to admin_sales_customer_invoices_path(**filter_params, **sort_params, status: @status, shipping: val),
-              class: "px-3 py-1.5 rounded-lg font-medium border transition-colors #{@shipping == val ? 'bg-gray-900 text-white border-gray-900' : 'text-gray-700 border-gray-200 hover:bg-gray-100'}" do %>
-          <%= label %><%= admin_tab_count(@shipping_counts[val], active: @shipping == val) if val %>
-        <% end %>
-      <% end %>
+  <%# One filter block: customer; status and shipping as selects that apply on
+      change; dates and tracking number behind "More filters" on a phone. %>
+  <%= form_with url: admin_sales_customer_invoices_path, method: :get,
+        class: "grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-3 mb-4", data: { testid: "invoices-filters" } do |f| %>
+    <% sort_params.each do |key, value| %><%= hidden_field_tag key, value %><% end %>
+    <div class="col-span-2 sm:flex-1 sm:min-w-[14rem] sm:max-w-sm" data-searchable-select-options="<%= customer_search_options(@customers) %>">
+      <%= label_tag :customer_id, t("sales.customer_invoices.table.customer"), class: "sr-only" %>
+      <%= render "shared/searchable_select",
+            form: f, field: :customer_id, selected: @customer&.id,
+            placeholder: t("sales.customer_invoices.filters.all_customers"),
+            input_class: "#{field_class} focus:border-gray-400 focus:ring-gray-300",
+            html: { "data-searchable-select-clear-on-empty-value" => "true" } %>
     </div>
+    <input type="checkbox" id="invoices-more-filters" class="peer hidden" <%= "checked" if @status || @shipping || @from_date || @to_date || @tracking.present? %>>
+    <label for="invoices-more-filters"
+           class="sm:hidden order-1 flex h-10 items-center justify-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 text-sm font-medium text-gray-700 cursor-pointer select-none hover:bg-gray-50">
+      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5h18M6 12h12M10 19h4"/></svg>
+      <%= t("customers.search.more_filters") %>
+    </label>
+    <%# Phones show only the customer picker; status, shipping, dates and
+        tracking open under "More filters" (already open when one is set). %>
+    <div class="max-sm:hidden max-sm:peer-checked:grid max-sm:order-3 max-sm:col-span-2 max-sm:grid-cols-2 max-sm:gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
+      <div class="min-w-0 <%= "col-span-2" if shipping_options.empty? %>">
+        <%= label_tag :status, t("sales.customer_invoices.filter"), class: "sr-only" %>
+        <%= select_tag :status,
+              options_for_select([[t("sales.customer_invoices.filters.all_statuses"), ""]] +
+                status_options.map { |val| [[t("sales.customer_invoices.statuses.#{val}"), (" (#{@status_counts[val].to_i})" if val.in?(%w[draft pending_payment_confirmation]))].join, val] }, @status),
+              onchange: "this.form.requestSubmit()", class: select_class, data: { testid: "invoice-status-select" } %>
+      </div>
+      <% if shipping_options.any? %>
+        <div class="min-w-0">
+          <%= label_tag :shipping, t("sales.customer_invoices.filters.shipping"), class: "sr-only" %>
+          <%= select_tag :shipping,
+                options_for_select([[t("sales.customer_invoices.filters.any_shipping"), ""]] +
+                  shipping_options.map { |val| ["#{t("sales.customer_invoices.shipping_statuses.#{val}")} (#{@shipping_counts[val].to_i})", val] }, @shipping),
+                onchange: "this.form.requestSubmit()", class: select_class, data: { testid: "invoice-shipping-select" } %>
+        </div>
+      <% end %>
+      <%# Labelled on a phone, where the two date boxes look alike. %>
+      <% { from_date: @from_date, to_date: @to_date }.each do |key, value| %>
+        <div class="min-w-0">
+          <%= label_tag key, t("sales.customer_invoices.filters.#{key}"), class: "block mb-1 text-xs font-medium text-gray-500 sm:sr-only" %>
+          <%= date_field_tag key, value, title: t("sales.customer_invoices.filters.#{key}"), class: "#{field_class} sm:w-auto" %>
+        </div>
+      <% end %>
+      <div class="col-span-2 min-w-0">
+        <%= label_tag :tracking, t("sales.customer_invoices.filters.tracking"), class: "sr-only" %>
+        <%= text_field_tag :tracking, @tracking, class: "#{field_class} sm:w-52", dir: "ltr", autocomplete: "off", enterkeyhint: "search",
+              placeholder: t("sales.customer_invoices.filters.tracking_placeholder") %>
+      </div>
+    </div>
+    <%# The customer picker doesn't submit by itself, so the button stays on
+        phones too, beside "More filters". %>
+    <%= submit_tag t("sales.customer_invoices.filters.apply"), name: nil,
+          class: "order-2 sm:order-none h-10 bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold px-5 rounded-xl transition-colors cursor-pointer" %>
+    <% if filtered %>
+      <%= link_to t("sales.customer_invoices.filters.clear"), admin_sales_customer_invoices_path(**sort_params),
+            class: "order-4 sm:order-none col-span-2 text-center text-sm font-medium text-gray-700 hover:bg-gray-100 px-3 py-2 rounded-xl transition-colors" %>
+    <% end %>
   <% end %>
 
   <% if @invoices.any? %>
     <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
-      <div class="overflow-x-auto">
+      <%# Phones get one card per invoice instead of a table that scrolls sideways. %>
+      <ul class="sm:hidden divide-y divide-gray-100" data-testid="invoices-cards">
+        <% @invoices.each do |inv| %>
+          <li>
+            <%= link_to admin_sales_customer_invoice_path(inv), class: "block px-4 py-3 hover:bg-gray-50" do %>
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <span class="font-semibold text-amber-700 tabular-nums"><%= inv.invoice_number %></span>
+                  <span class="block text-gray-900 truncate"><%= inv.customer.display_name %></span>
+                </div>
+                <span class="shrink-0 flex flex-col items-end gap-1">
+                  <%= render "status_badge", invoice: inv %>
+                  <% if inv.shipping_status.present? %><%= render "shipping_badge", invoice: inv %><% end %>
+                </span>
+              </div>
+              <div class="mt-1 flex items-center justify-between gap-3 text-xs text-gray-500">
+                <span class="tabular-nums"><%= l(inv.invoice_date, format: :long) %></span>
+                <span class="tabular-nums">
+                  <span class="text-gray-700"><%= format_amount(inv.total_cents) %></span>
+                  <% if !inv.historical? && inv.balance_due_cents.positive? %>
+                    · <span class="font-semibold text-amber-700" title="<%= t("sales.customer_invoices.table.balance") %>"><%= t("sales.customer_invoices.table.balance") %> <%= format_amount(inv.balance_due_cents) %></span>
+                  <% end %>
+                </span>
+              </div>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+      <div class="hidden sm:block relative overflow-x-auto">
         <table class="w-full text-left text-sm min-w-[48rem]">
           <thead class="border-b border-gray-100 bg-gray-50/80 text-xs font-semibold text-gray-500 uppercase tracking-wide">
             <tr>

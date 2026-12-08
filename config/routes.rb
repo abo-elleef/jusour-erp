@@ -322,9 +322,6 @@ Rails.application.routes.draw do
     resources :combos
     resources :ticket_categories, except: %i[show]
     resources :customers do
-      collection do
-        patch :bulk_assign
-      end
       member do
         post :block
         post :unblock
