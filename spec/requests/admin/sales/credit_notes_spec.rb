@@ -25,6 +25,20 @@ RSpec.describe "Admin::Sales::CreditNotes", type: :request do
     cn
   end
 
+  describe "GET /admin/sales/credit_notes" do
+    it "lists each credit note as a phone card and a table row" do
+      cn = draft_credit_note
+
+      get admin_sales_credit_notes_path
+
+      page = Nokogiri::HTML(response.body)
+      card = page.at_css('[data-testid="credit-notes-cards"] li a')
+      expect(card["href"]).to eq(admin_sales_credit_note_path(cn))
+      expect(card.text).to include(cn.credit_note_number, "Clinic")
+      expect(page.at_css("table tbody").text).to include(cn.credit_note_number)
+    end
+  end
+
   describe "PATCH /admin/sales/credit_notes/:id/void" do
     it "voids a draft without touching the customer balance" do
       cn = draft_credit_note

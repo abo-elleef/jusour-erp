@@ -31,7 +31,7 @@
   <div class="lg:grid lg:grid-cols-12 lg:gap-6 lg:items-start space-y-6 lg:space-y-0">
     <div class="lg:col-span-8 space-y-6 min-w-0">
       <section class="rounded-2xl border border-gray-200 bg-white">
-        <div class="p-5 grid grid-cols-1 sm:grid-cols-4 gap-4">
+        <div class="p-5 grid grid-cols-1 sm:grid-cols-3 gap-4">
       <%# Its own options attribute: `closest` wins over the form-level ingredient
           list, so the two searchable pickers on this form stay independent. %>
         <div class="sm:col-span-2" data-searchable-select-options="<%= customer_search_options(@customers) %>">
@@ -46,12 +46,6 @@
       <div>
         <%= f.label :invoice_date, t("sales.customer_invoices.form.invoice_date"), class: label_class %>
         <%= f.date_field :invoice_date, class: input_class %>
-      </div>
-      <div>
-        <%= f.label :location_id, t("sales.customer_invoices.form.location"), class: label_class %>
-        <%= f.collection_select :location_id, @locations, :id, :name,
-              { prompt: t("sales.customer_invoices.form.select_location") },
-              class: "#{input_class} appearance-none", required: true %>
       </div>
         </div>
         <%# Rarely changed: who gets the commission, and a free note. %>
@@ -163,6 +157,13 @@
         <% fulfillment_options = CustomerInvoice::FULFILLMENT_METHODS.map { |m| [t("sales.customer_invoices.fulfillment_methods.#{m}"), m] } %>
         <%= f.select :fulfillment_method, fulfillment_options, {}, class: "#{input_class} appearance-none",
               data: { sale_fulfillment_target: "fulfillmentSelect", action: "change->sale-fulfillment#applyFulfillment" } %>
+      </div>
+      <%# The branch the goods leave from (stock and cost), for pickup and delivery alike. %>
+      <div>
+        <%= f.label :location_id, t("sales.customer_invoices.form.location"), class: label_class %>
+        <%= f.collection_select :location_id, @locations, :id, :name,
+              { prompt: t("sales.customer_invoices.form.select_location") },
+              class: "#{input_class} appearance-none", required: true %>
       </div>
       <div data-sale-fulfillment-target="shippingCompanyWrap" data-searchable-select-options="<%= shipping_company_search_options(@shipping_companies) %>">
         <%= f.label :shipping_company_id, t("sales.customer_invoices.form.shipping_company"), class: label_class %>
