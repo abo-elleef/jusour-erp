@@ -30,10 +30,17 @@ module StorefrontHelper
   def storefront_basket_key = "storefront-basket:#{@company.id}"
   def storefront_recent_orders_key = "storefront-orders:#{@company.id}"
 
+  # Once per request: the layout and every product card ask.
+  def storefront_taking_orders?
+    return @storefront_taking_orders if defined?(@storefront_taking_orders)
+
+    @storefront_taking_orders = @storefront.taking_orders?
+  end
+
   # Add-to-basket buttons and the basket link show only when the storefront takes
   # orders and the product has a price.
   def storefront_buyable?(listing)
-    @storefront.taking_orders? && listing.price_cents.to_i.positive?
+    storefront_taking_orders? && listing.price_cents.to_i.positive?
   end
 
   def storefront_header_dark?

@@ -68,8 +68,11 @@ RSpec.describe StorefrontOrders::SubmitService do
     expect(submit(accept_terms: "0").error).to eq(:terms_not_accepted)
     expect(submit(phone: "123").error).to eq(:invalid_phone)
 
+    expect(submit(location_id: nil).error).to eq(:missing_branch)
+
     branch.update!(storefront_orders_enabled: false)
-    expect(submit.error).to eq(:missing_branch)
+    expect(submit.error).to eq(:closed)
+    branch.update!(storefront_orders_enabled: true)
 
     storefront.update!(orders_enabled: false)
     expect(submit.error).to eq(:closed)

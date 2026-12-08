@@ -207,13 +207,15 @@ class Storefront < ApplicationRecord
   end
 
   # Visitors may build a basket and send it. Needs prices on the site.
+  # Buy buttons, the basket and checkout show only when all of this holds —
+  # including at least one location visitors can order from.
   def taking_orders?
-    enabled? && orders_enabled? && show_prices?
+    enabled? && orders_enabled? && show_prices? && order_locations.exists?
   end
 
   # Branches a visitor may order from.
   def order_locations
-    Location.active.branches.where(storefront_orders_enabled: true).ordered
+    Location.active.where(storefront_orders_enabled: true).ordered
   end
 
   # Published info pages with content, in their fixed order — for the footer

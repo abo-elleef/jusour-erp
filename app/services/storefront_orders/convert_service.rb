@@ -75,6 +75,7 @@ module StorefrontOrders
         invoice_date: Date.current, status: "draft",
         fulfillment_method: @request.fulfillment,
         shipping_company: (@request.shipping_company if @request.delivery?),
+        delivery_address: (@request.address if @request.delivery?),
         delivery_fee_cents: @request.delivery_fee_cents, standard_delivery_fee_cents: @request.delivery_fee_cents,
         payment_method: @request.invoice_payment_method,
         sales_payment_method: (@request.sales_payment_method if @request.method_payment?),
@@ -92,7 +93,6 @@ module StorefrontOrders
     def notes
       [
         I18n.t("sales.storefront_orders.invoice_note", phone: @request.phone),
-        (I18n.t("sales.storefront_orders.invoice_address", address: @request.address) if @request.delivery?),
         @request.note
       ].compact.join("\n")
     end

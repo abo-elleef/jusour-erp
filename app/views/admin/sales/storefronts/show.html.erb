@@ -119,6 +119,9 @@
           <p class="<%= hint_class %>"><%= t("sales.storefront.form.web_rep_hint") %></p>
         </div>
         <p class="text-xs text-gray-500"><%= t("sales.storefront.form.orders_setup_hint") %></p>
+        <% if @storefront.orders_enabled? && !@storefront.order_locations.exists? %>
+          <p class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800"><%= t("sales.storefront.form.no_order_locations") %></p>
+        <% end %>
       </div>
     </section>
 

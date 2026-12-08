@@ -45,8 +45,20 @@ RSpec.describe StorefrontOrders::ConvertService do
 
     expect(invoice).to have_attributes(fulfillment_method: "delivery", shipping_company: courier,
                                        payment_method: "cash_on_delivery", delivery_fee_cents: 5_000, total_cents: 23_900)
-    expect(invoice.notes).to include("12 Merghany St")
+    expect(invoice.delivery_address).to eq("12 Merghany St")
+    expect(invoice.notes).not_to include("12 Merghany St")
     expect(invoice.customer.addresses.pluck(:address)).to eq(["12 Merghany St"])
+  end
+
+  it "ships to the address typed on the website, not the customer's saved default" do
+    customer = create(:customer, company: company, name: "Dr. Mona", phone: "01012345678")
+    customer.addresses.create!(address: "Old clinic, Heliopolis", is_default: true)
+    request = submitted(fulfillment: "delivery", delivery_area_id: area.id, address: "12 Merghany St",
+                        payment_choice: "cash_on_delivery")
+    invoice = described_class.call(request: request, user: reviewer).invoice
+
+    expect(invoice.customer).to eq(customer)
+    expect(invoice.delivery_address).to eq("12 Merghany St")
   end
 
   it "maps a transfer to an online invoice with the proof, which then goes to the approval queue" do

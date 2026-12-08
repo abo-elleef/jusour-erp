@@ -24,6 +24,25 @@ RSpec.describe "Public storefront orders", type: :request do
     expect(response.body).to include("Nasr City", "Heliopolis", "InstaPay", "Send to acme@instapay")
   end
 
+  it "hides buying and the basket until a location takes website orders" do
+    branch.update!(storefront_orders_enabled: false)
+
+    get public_storefront_product_path(company_slug: slug, listing_slug: mirror.slug)
+    expect(response.body).not_to include("storefront-basket#add")
+
+    get public_storefront_basket_path(company_slug: slug)
+    expect(response).to have_http_status(:not_found)
+  end
+
+  it "offers a warehouse that takes website orders, with its delivery areas" do
+    warehouse = create(:location, company: company, name: "Main warehouse", location_type: "central_kitchen",
+                                  storefront_orders_enabled: true)
+    DeliveryArea.create!(company: company, location: warehouse, name: "Giza", fee_cents: 7_000, shipping_company: courier)
+
+    get public_storefront_basket_path(company_slug: slug)
+    expect(response.body).to include("Main warehouse", "Giza")
+  end
+
   it "is not found while the storefront takes no orders" do
     storefront.update!(orders_enabled: false)
     get public_storefront_basket_path(company_slug: slug)

@@ -96,6 +96,7 @@ en:
         orders_enabled_hint: "Visitors can add products to a basket and send it. Needs prices shown on the website."
         web_rep: "Web orders owner"
         web_rep_hint: "Gets every new web order. New customers from the website are assigned to this person."
+        no_order_locations: "Visitors can't order yet: no location has \"Website orders\" ticked. Tick it on the location you ship from (Settings → Locations)."
         orders_setup_hint: "Also pick the branches visitors may order from (Locations), give each branch's delivery areas a shipping company, and publish the Terms page."
     storefront_pages:
       hints:
@@ -110,7 +111,6 @@ en:
     storefront_orders:
       title: "Web orders"
       invoice_note: "Website order — %{phone}"
-      invoice_address: "Deliver to: %{address}"
       index:
         filter: "Filter"
         hint: "Baskets sent from the website. Convert one into a draft invoice, or reject it."
@@ -157,7 +157,7 @@ en:
     locations:
       fields:
         storefront_orders_enabled: "Website orders"
-        storefront_orders_enabled_hint: "Visitors to your website can pick this branch for pickup or delivery."
+        storefront_orders_enabled_hint: "Visitors to your website can pick this location for pickup or delivery. Give it delivery areas to offer delivery."
     delivery_areas:
       fields:
         shipping_company: "Shipping company"
