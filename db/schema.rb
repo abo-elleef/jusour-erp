@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_10_100301) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_10_100600) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pgcrypto"
   enable_extension "plpgsql"
@@ -1375,6 +1375,26 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_10_100301) do
     t.index ["settles_type", "settles_id"], name: "index_payment_allocations_on_settles"
   end
 
+  create_table "payment_gateway_accounts", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "company_id", null: false
+    t.uuid "sales_payment_method_id"
+    t.string "provider", default: "paymob", null: false
+    t.string "mode", default: "test", null: false
+    t.boolean "enabled", default: false, null: false
+    t.text "secret_key"
+    t.text "public_key"
+    t.text "api_key"
+    t.text "hmac_secret"
+    t.string "card_integration_id"
+    t.datetime "last_checked_at"
+    t.string "last_check_error"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["company_id", "provider"], name: "index_payment_gateway_accounts_on_company_id_and_provider", unique: true
+    t.index ["company_id"], name: "index_payment_gateway_accounts_on_company_id"
+    t.index ["sales_payment_method_id"], name: "index_payment_gateway_accounts_on_sales_payment_method_id"
+  end
+
   create_table "payment_method_treasuries", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "company_id", null: false
     t.string "payment_method", null: false
@@ -1605,6 +1625,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_10_100301) do
     t.boolean "requires_proof_image", default: false, null: false
     t.string "instructions", limit: 500
     t.boolean "storefront_enabled", default: false, null: false
+    t.string "gateway"
     t.index ["company_id", "name"], name: "index_sales_payment_methods_on_company_id_and_name", unique: true
     t.index ["company_id"], name: "index_sales_payment_methods_on_company_id"
     t.index ["treasury_id"], name: "index_sales_payment_methods_on_treasury_id"
@@ -1979,6 +2000,15 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_10_100301) do
     t.string "user_agent"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "payment_attempts", default: 0, null: false
+    t.string "paymob_intention_id"
+    t.string "paymob_order_id"
+    t.string "paymob_transaction_id"
+    t.datetime "paid_at"
+    t.integer "paid_amount_cents"
+    t.jsonb "payment_events", default: [], null: false
+    t.string "attention_reason"
+    t.text "attention_detail"
     t.index ["company_id", "phone"], name: "index_storefront_order_requests_on_company_id_and_phone"
     t.index ["company_id", "status", "created_at"], name: "idx_on_company_id_status_created_at_63272b4f25"
     t.index ["company_id"], name: "index_storefront_order_requests_on_company_id"
@@ -1988,6 +2018,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_10_100301) do
     t.index ["delivery_area_id"], name: "index_storefront_order_requests_on_delivery_area_id"
     t.index ["ip", "created_at"], name: "index_storefront_order_requests_on_ip_and_created_at"
     t.index ["location_id"], name: "index_storefront_order_requests_on_location_id"
+    t.index ["paymob_transaction_id"], name: "index_storefront_order_requests_on_paymob_transaction_id", unique: true
     t.index ["sales_payment_method_id"], name: "index_storefront_order_requests_on_sales_payment_method_id"
     t.index ["shipping_company_id"], name: "index_storefront_order_requests_on_shipping_company_id"
     t.index ["storefront_id"], name: "index_storefront_order_requests_on_storefront_id"
@@ -2657,6 +2688,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_10_100301) do
   add_foreign_key "overtime_rules", "companies"
   add_foreign_key "partners", "companies"
   add_foreign_key "payment_allocations", "companies"
+  add_foreign_key "payment_gateway_accounts", "companies"
+  add_foreign_key "payment_gateway_accounts", "sales_payment_methods"
   add_foreign_key "payment_method_treasuries", "companies"
   add_foreign_key "payment_method_treasuries", "treasuries"
   add_foreign_key "payments", "cash_drawer_sessions"

@@ -23,7 +23,7 @@ module StorefrontOrders
 
     def call
       @request.with_lock do
-        return Result.new(error: :not_pending) unless @request.pending_review?
+        return Result.new(error: :not_pending) unless convertible?
 
         ActiveRecord::Base.transaction(requires_new: true) do
           customer = find_or_create_customer
@@ -49,6 +49,15 @@ module StorefrontOrders
     private
 
     def web_rep = @request.storefront.web_rep_user
+
+    # Waiting for review, or a card order Paymob has paid (AutoConfirm).
+    def convertible?
+      return true if @request.pending_review?
+
+      @request.card_payment? && @request.paid? && @request.customer_invoice_id.nil? &&
+        (@request.status.in?(StorefrontOrderRequest::UNPAID_CARD_STATUSES) || @request.expired? ||
+          (@request.needs_attention? && @request.attention_reason.in?(StorefrontOrderRequest::RETRYABLE_REASONS)))
+    end
 
     def find_or_create_customer
       customer = @request.customer || OnlineOrders::FindOrCreateCustomer.lookup(@request.phone) ||
@@ -78,7 +87,7 @@ module StorefrontOrders
         delivery_address: (@request.address if @request.delivery?),
         delivery_fee_cents: @request.delivery_fee_cents, standard_delivery_fee_cents: @request.delivery_fee_cents,
         payment_method: @request.invoice_payment_method,
-        sales_payment_method: (@request.sales_payment_method if @request.method_payment?),
+        sales_payment_method: (@request.sales_payment_method if @request.method_payment? || @request.card_payment?),
         notes: notes
       )
       @request.lines.each_with_index do |line, index|

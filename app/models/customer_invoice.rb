@@ -191,6 +191,9 @@ class CustomerInvoice < ApplicationRecord
     return :cancel_dispatched if dispatched?
     return :cancel_has_vouchers if payment_vouchers.exists?
     return :cancel_has_credit_notes if credit_notes.where.not(status: "void").exists?
+    # Paid by card through Paymob: undoing the books here would not give the
+    # customer their money back. Refunding is Paymob's side (cancel & refund).
+    return :cancel_paid_by_gateway if online? && sales_payment_method&.gateway?
 
     nil
   end

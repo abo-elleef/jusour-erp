@@ -1,13 +1,28 @@
 <% content_for :title, "#{t("public.storefront.order.title")} — #{@company.name}" %>
 <% req = @order_request %>
 <% tone = { "pending_review" => "bg-amber-50 text-amber-900 border-amber-200",
+            "awaiting_payment" => "bg-amber-50 text-amber-900 border-amber-200",
+            "needs_attention" => "bg-amber-50 text-amber-900 border-amber-200",
             "converted" => "bg-emerald-50 text-emerald-900 border-emerald-200",
-            "rejected" => "bg-red-50 text-red-900 border-red-200" }.fetch(req.status) %>
+            "payment_failed" => "bg-red-50 text-red-900 border-red-200",
+            "rejected" => "bg-red-50 text-red-900 border-red-200",
+            "expired" => "bg-stone-100 text-stone-700 border-stone-200" }.fetch(req.status) %>
+<% status_key = req.card_payment? && req.converted? ? "paid" : req.status %>
+<% status_key = "confirming" if @waiting_for_paymob %>
 
-<div class="max-w-2xl mx-auto px-4 py-8 space-y-6">
+<div class="max-w-2xl mx-auto px-4 py-8 space-y-6"<% if @waiting_for_paymob %> data-controller="auto-refresh" data-auto-refresh-interval-value="4000"<% end %>>
   <div class="rounded-2xl border p-5 <%= tone %>">
-    <p class="text-lg font-semibold"><%= t("public.storefront.order.status.#{req.status}") %></p>
-    <p class="mt-1 text-sm"><%= t("public.storefront.order.status_hint.#{req.status}") %></p>
+    <p class="text-lg font-semibold"><%= t("public.storefront.order.status.#{status_key}") %></p>
+    <p class="mt-1 text-sm"><%= t("public.storefront.order.status_hint.#{status_key}") %></p>
+    <% if flash[:alert].present? %>
+      <p class="mt-2 text-sm font-medium"><%= flash[:alert] %></p>
+    <% end %>
+    <% if req.card_payment? && (req.payment_failed? || (req.awaiting_payment? && !@waiting_for_paymob)) && PaymentGatewayAccount.card_ready %>
+      <%= button_to t(req.payment_failed? ? "public.storefront.order.pay_again" : "public.storefront.order.pay_now"),
+            storefront_route(:order_pay, token: req.token), method: :post, data: { turbo: false },
+            form: { class: "mt-3" },
+            class: "inline-flex min-h-11 items-center rounded-xl bg-(--sf-primary) px-5 text-sm font-semibold text-white hover:opacity-90" %>
+    <% end %>
     <% if req.rejected? && req.reject_reason.present? %>
       <p class="mt-2 text-sm font-medium"><%= t("public.storefront.order.reject_reasons.#{req.reject_reason}") %></p>
     <% end %>

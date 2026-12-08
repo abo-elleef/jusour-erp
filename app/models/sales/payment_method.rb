@@ -31,6 +31,14 @@ module Sales
 
     scope :active, -> { where(active: true) }
     scope :ordered, -> { order(:name) }
+    # Methods a person records by hand; a gateway method ("paymob") is only
+    # ever settled by the gateway's callback.
+    scope :manual, -> { where(gateway: nil) }
+
+    GATEWAYS = %w[paymob].freeze
+    validates :gateway, inclusion: { in: GATEWAYS }, allow_nil: true
+
+    def gateway? = gateway.present?
 
     def self.ransackable_attributes(_auth_object = nil)
       %w[name active requires_approval requires_proof_image created_at]

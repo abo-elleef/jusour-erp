@@ -20,6 +20,8 @@ module Notifications
       "customer_invoice_payment_pending" => "alert",
       "storefront_order_received" => "alert",
       "storefront_order_proof_received" => "alert",
+      "storefront_order_paid" => "alert",
+      "storefront_order_needs_attention" => "alert",
       "lead_follow_up_due" => "popup",
       "ticket_assigned" => "alert",
       "ticket_resolved" => "popup",

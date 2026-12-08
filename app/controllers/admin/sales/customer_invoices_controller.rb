@@ -414,7 +414,7 @@ module Admin
         @locations = Location.active.ordered
         @ingredients = Ingredient.active.stocked.order(:name)
         @shipping_companies = ShippingCompany.active.ordered
-        @sales_payment_methods = ::Sales::PaymentMethod.active.ordered
+        @sales_payment_methods = ::Sales::PaymentMethod.active.manual.ordered
         # Teammates the sale can be credited to (drives their bonus).
         @salespeople = User.where(company_id: Current.company.id).active.order(:name)
       end

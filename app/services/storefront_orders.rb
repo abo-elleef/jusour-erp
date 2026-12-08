@@ -22,6 +22,6 @@ module StorefrontOrders
   # Named methods (InstaPay, Vodafone Cash, ...) a visitor may pick — only the
   # ones switched on for the website (never a counter card machine by accident).
   def payment_methods
-    Sales::PaymentMethod.active.where(storefront_enabled: true).ordered
+    Sales::PaymentMethod.active.manual.where(storefront_enabled: true).ordered
   end
 end

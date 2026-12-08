@@ -1,0 +1,94 @@
+<% content_for :title, t("sales.paymob_account.title") %>
+<% label_class = "block text-xs font-semibold text-gray-600 mb-1.5" %>
+<% hint_class = "text-xs text-gray-500 mt-1" %>
+<% account = @account %>
+
+<div class="max-w-2xl">
+  <h1 class="text-2xl font-bold tracking-tight text-gray-900 mb-1">
+    <%= render "admin/title_crumbs", crumbs: [[t("sales.payment_methods.title"), admin_sales_payment_methods_path]] %><%= t("sales.paymob_account.title") %>
+  </h1>
+  <p class="text-sm text-gray-500 mb-6"><%= t("sales.paymob_account.hint") %></p>
+
+  <% if account.persisted? %>
+    <div class="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-gray-200 bg-white p-4 text-sm">
+      <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold <%= account.ready? ? "bg-emerald-50 text-emerald-700" : "bg-gray-100 text-gray-600" %>">
+        <%= t(account.ready? ? "sales.paymob_account.status.on" : "sales.paymob_account.status.off") %>
+      </span>
+      <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold <%= account.test? ? "bg-amber-50 text-amber-800" : "bg-sky-50 text-sky-800" %>">
+        <%= t("sales.paymob_account.modes.#{account.mode}") %>
+      </span>
+      <% if account.last_checked_at %>
+        <span class="<%= account.last_check_error ? "text-red-700" : "text-gray-600" %>">
+          <%= account.last_check_error ? t("sales.paymob_account.last_check_failed", at: l(account.last_checked_at, format: :short), error: account.last_check_error)
+                                       : t("sales.paymob_account.last_check_ok", at: l(account.last_checked_at, format: :short)) %>
+        </span>
+      <% end %>
+      <%= button_to t("sales.paymob_account.check"), check_admin_sales_paymob_account_path, method: :post,
+            form: { class: "ms-auto" },
+            class: "inline-flex items-center rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50" %>
+    </div>
+  <% end %>
+
+  <%= form_with model: account, url: admin_sales_paymob_account_path, method: :patch, scope: :payment_gateway_account, class: "space-y-5" do |f| %>
+    <% if account.errors.any? %>
+      <div class="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
+        <%= account.errors.full_messages.to_sentence %>
+      </div>
+    <% end %>
+
+    <section class="rounded-2xl border border-gray-200 bg-white p-5 space-y-5">
+      <label class="flex items-start gap-3 cursor-pointer">
+        <%= f.check_box :enabled, class: "mt-0.5 rounded border-gray-300 text-amber-600 focus:ring-amber-500/40" %>
+        <span>
+          <span class="block text-sm font-medium text-gray-900"><%= t("sales.paymob_account.form.enabled") %></span>
+          <span class="block <%= hint_class %>"><%= t("sales.paymob_account.form.enabled_hint") %></span>
+        </span>
+      </label>
+
+      <fieldset>
+        <legend class="<%= label_class %>"><%= t("sales.paymob_account.form.mode") %></legend>
+        <div class="flex gap-4">
+          <% PaymentGatewayAccount::MODES.each do |mode| %>
+            <label class="flex items-center gap-2 text-sm text-gray-900">
+              <%= f.radio_button :mode, mode, class: "text-amber-600 focus:ring-amber-500/40" %>
+              <%= t("sales.paymob_account.modes.#{mode}") %>
+            </label>
+          <% end %>
+        </div>
+        <p class="<%= hint_class %>"><%= t("sales.paymob_account.form.mode_hint") %></p>
+      </fieldset>
+    </section>
+
+    <section class="rounded-2xl border border-gray-200 bg-white p-5 space-y-5">
+      <div>
+        <h2 class="text-sm font-semibold text-gray-900"><%= t("sales.paymob_account.form.keys_heading") %></h2>
+        <p class="<%= hint_class %>"><%= t("sales.paymob_account.form.keys_hint") %></p>
+      </div>
+      <% %i[secret_key public_key api_key hmac_secret].each do |key| %>
+        <div>
+          <%= f.label key, t("sales.paymob_account.form.#{key}"), class: label_class %>
+          <%= f.password_field key, value: nil, autocomplete: "off", dir: "ltr", class: pos_input_class,
+                placeholder: (account.persisted? && account.attribute_in_database(key).present? ? t("sales.paymob_account.form.key_saved") : "") %>
+        </div>
+      <% end %>
+      <div>
+        <%= f.label :card_integration_id, t("sales.paymob_account.form.card_integration_id"), class: label_class %>
+        <%= f.text_field :card_integration_id, inputmode: "numeric", dir: "ltr", class: pos_input_class %>
+        <p class="<%= hint_class %>"><%= t("sales.paymob_account.form.card_integration_id_hint") %></p>
+      </div>
+    </section>
+
+    <section class="rounded-2xl border border-gray-200 bg-white p-5 space-y-2">
+      <%= label_tag "payment_gateway_account[treasury_id]", t("sales.paymob_account.form.treasury"), class: label_class %>
+      <%= select_tag "payment_gateway_account[treasury_id]",
+            options_from_collection_for_select(@treasuries, :id, :name, account.sales_payment_method&.treasury_id),
+            include_blank: t("sales.paymob_account.form.new_treasury"),
+            class: "#{pos_input_class} appearance-none" %>
+      <p class="<%= hint_class %>"><%= t("sales.paymob_account.form.treasury_hint") %></p>
+    </section>
+
+    <div class="flex justify-end">
+      <%= f.submit t("actions.save"), class: "inline-flex items-center bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm cursor-pointer" %>
+    </div>
+  <% end %>
+</div>

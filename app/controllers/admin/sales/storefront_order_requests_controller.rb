@@ -8,7 +8,7 @@ module Admin
     class StorefrontOrderRequestsController < BaseController
       before_action { require_feature!(:storefront) }
       before_action :require_reviewer
-      before_action :set_request, only: %i[show convert reject]
+      before_action :set_request, only: %i[show convert reject retry_confirm]
 
       INDEX_SORTS = {
         "created" => "storefront_order_requests.created_at",
@@ -60,6 +60,25 @@ module Admin
         else
           redirect_to admin_sales_storefront_order_request_path(@order_request),
                       alert: t("sales.storefront_orders.errors.#{result.error}")
+        end
+      end
+
+      # A paid card order whose invoice failed to save or confirm: try again once
+      # the cause is fixed (a product's unit, the Paymob treasury, ...).
+      def retry_confirm
+        unless @order_request.needs_attention? &&
+               @order_request.attention_reason.in?(StorefrontOrderRequest::RETRYABLE_REASONS)
+          return redirect_to admin_sales_storefront_order_request_path(@order_request),
+                             alert: t("sales.storefront_orders.errors.not_pending")
+        end
+
+        invoice = ::StorefrontOrders::AutoConfirm.call(request: @order_request)
+        if invoice
+          redirect_to admin_sales_customer_invoice_path(invoice),
+                      notice: t("sales.storefront_orders.flash.confirmed", number: invoice.invoice_number)
+        else
+          redirect_to admin_sales_storefront_order_request_path(@order_request),
+                      alert: t("sales.storefront_orders.errors.retry_failed")
         end
       end
 

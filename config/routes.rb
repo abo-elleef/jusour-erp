@@ -1,6 +1,10 @@
 # frozen_string_literal: true
 
 Rails.application.routes.draw do
+  # Paymob's signed transaction callback for one company's card orders. Before
+  # the storefront-host block, so it answers on whichever host Paymob was given.
+  post "webhooks/paymob/:company_slug", to: "public/paymob_webhooks#create", as: :paymob_webhook
+
   # Storefronts on their own subdomain (acme.<storefront_domain>). Must come
   # first: on a storefront host nothing else of the app may match, sign-in included.
   constraints(->(request) { Storefront.host_match?(request) }) do
@@ -13,6 +17,7 @@ Rails.application.routes.draw do
       post "basket/quote", to: "storefront_orders#quote", as: :basket_quote
       post "orders", to: "storefront_orders#create", as: :orders
       get "orders/:token", to: "storefront_orders#show", as: :order
+      post "orders/:token/pay", to: "storefront_orders#pay", as: :order_pay
     end
     # Nothing else of the app answers on a storefront host — no sign-in page or
     # admin under a client's brand. Active Storage stays reachable for photos.
@@ -196,6 +201,7 @@ Rails.application.routes.draw do
     post "basket/quote", to: "storefront_orders#quote", as: :basket_quote
     post "orders", to: "storefront_orders#create", as: :orders
     get "orders/:token", to: "storefront_orders#show", as: :order
+    post "orders/:token/pay", to: "storefront_orders#pay", as: :order_pay
   end
 
   get "staff/payroll/:token", to: "staff_payroll#show", as: :staff_payroll
@@ -221,6 +227,10 @@ Rails.application.routes.draw do
         end
       end
       resources :payment_methods, controller: "payment_methods", except: %i[show]
+      # The company's own Paymob account: card payment on the website.
+      resource :paymob_account, only: %i[edit update] do
+        post :check
+      end
       resource :stage_access, only: %i[show update]
       resources :credit_notes, only: %i[index new create show] do
         member do
@@ -258,6 +268,7 @@ Rails.application.routes.draw do
         member do
           post :convert
           post :reject
+          post :retry_confirm
         end
       end
       # Keyed by the inventory category's id: the storefront row is created on
