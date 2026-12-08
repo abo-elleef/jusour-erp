@@ -33,6 +33,8 @@ class StorefrontSection < ApplicationRecord
       { name: "limit", kind: :limit, default: 4 }
     ],
     "all_products" => [{ name: "title", kind: :text }],
+    # Published bundles (Sales → Bundles), each with its saving.
+    "bundles" => [{ name: "title", kind: :text }, { name: "limit", kind: :limit, default: 4 }],
     "text_image" => [
       { name: "title", kind: :text },
       { name: "body", kind: :long_text },

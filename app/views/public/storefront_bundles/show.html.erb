@@ -1,0 +1,88 @@
+<% description = @bundle.display_description %>
+<% content_for :title, "#{@bundle.display_name} — #{@company.name}" %>
+<% content_for :meta_description, description.presence&.truncate(160) || t("public.storefront.bundles.meta_description", bundle: @bundle.display_name, company: @company.name) %>
+<% content_for :canonical_url, storefront_bundle_url(@bundle) %>
+<% content_for :og_type, "product" %>
+<% cover = @bundle.cover_image %>
+<% if cover %>
+  <% content_for :og_image, url_for(cover.variant(:detail)) %>
+<% end %>
+
+<div class="max-w-6xl mx-auto px-4 py-6">
+  <nav class="mb-4 text-sm text-stone-500" aria-label="<%= t("public.storefront.breadcrumb") %>">
+    <%= link_to t("public.storefront.all_products"), storefront_home_path, class: "hover:text-(--sf-primary)" %>
+    <span class="mx-1" aria-hidden="true">/</span>
+    <span><%= t("public.storefront.bundles.title") %></span>
+  </nav>
+
+  <div class="grid gap-8 md:grid-cols-2">
+    <div data-controller="storefront-gallery">
+      <div class="aspect-square overflow-hidden rounded-2xl border border-stone-200 bg-white">
+        <% if cover %>
+          <%= image_tag cover.variant(:detail), alt: @bundle.display_name, class: "h-full w-full object-contain",
+                data: { storefront_gallery_target: "main" } %>
+        <% else %>
+          <div class="flex h-full w-full items-center justify-center text-sm font-semibold text-stone-400"><%= t("public.storefront.bundles.badge") %></div>
+        <% end %>
+      </div>
+      <% if @bundle.images.size > 1 %>
+        <div class="mt-3 flex gap-2 overflow-x-auto">
+          <% @bundle.ordered_images.each_with_index do |image, index| %>
+            <button type="button"
+                    class="shrink-0 overflow-hidden rounded-xl border-2 <%= index.zero? ? 'border-(--sf-primary)' : 'border-transparent' %>"
+                    data-action="storefront-gallery#show" data-storefront-gallery-target="thumb"
+                    data-src="<%= url_for(image.variant(:detail)) %>"
+                    aria-label="<%= t("public.storefront.show_photo", number: index + 1) %>">
+              <%= image_tag image.variant(:thumb), alt: "", loading: "lazy", class: "h-16 w-16 object-cover" %>
+            </button>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+
+    <div>
+      <p class="text-xs font-medium uppercase tracking-wide text-(--sf-primary)/80"><%= t("public.storefront.bundles.badge") %></p>
+      <h1 class="mt-1 text-2xl sm:text-3xl font-semibold leading-tight text-stone-900" dir="auto"><%= @bundle.display_name %></h1>
+
+      <%= render "public/storefronts/bundle_price", bundle: @bundle, css: "mt-4 text-xl" %>
+      <p class="mt-1 text-xs text-stone-500"><%= t("public.storefront.bundles.whole_only") %></p>
+
+      <% if description.present? %>
+        <div class="mt-5 text-sm leading-relaxed text-stone-700" dir="auto"><%= simple_format(description) %></div>
+      <% end %>
+
+      <div class="mt-6 rounded-2xl border border-stone-200 bg-white">
+        <h2 class="border-b border-stone-100 px-4 py-3 text-sm font-semibold text-stone-900"><%= t("public.storefront.bundles.inside") %></h2>
+        <ul class="divide-y divide-stone-100 text-sm">
+          <% @bundle.bundle_items.each do |item| %>
+            <% listing = @listings_by_ingredient[item.ingredient_id] %>
+            <li class="flex items-center justify-between gap-3 px-4 py-2.5">
+              <span class="min-w-0" dir="auto">
+                <span class="tabular-nums font-semibold"><%= item.quantity %></span> ×
+                <% if listing %>
+                  <%= link_to listing.display_title, storefront_product_path(listing), class: "hover:text-(--sf-primary) hover:underline" %>
+                <% else %>
+                  <%= item.ingredient.name %>
+                <% end %>
+              </span>
+              <span class="tabular-nums text-stone-500"><%= format_money(item.ingredient.selling_price_cents.to_i * item.quantity) %></span>
+            </li>
+          <% end %>
+        </ul>
+      </div>
+
+      <% if storefront_taking_orders? %>
+        <div class="mt-6 flex items-center gap-3" data-basket-item>
+          <label for="basket-quantity" class="sr-only"><%= t("public.storefront.checkout.js.quantity") %></label>
+          <input id="basket-quantity" type="text" inputmode="numeric" value="1"
+                 class="w-20 rounded-full border border-stone-300 px-4 py-3 text-center text-sm tabular-nums focus:border-(--sf-primary) focus:ring-2 focus:ring-(--sf-primary)/20"
+                 data-storefront-basket-target="quantity" data-controller="arabic-numerals" data-action="input->arabic-numerals#normalize">
+          <button type="button" data-listing-id="<%= @bundle.basket_key %>" data-action="storefront-basket#add"
+                  class="inline-flex flex-1 items-center justify-center rounded-full bg-(--sf-primary) px-6 py-3 text-sm font-semibold text-(--sf-on-primary) disabled:opacity-70">
+            <span data-label><%= t("public.storefront.checkout.add") %></span>
+          </button>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>

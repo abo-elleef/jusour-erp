@@ -1,0 +1,15 @@
+<%# A web-order bundle line's products, one per line. Requests saved before
+    "items" existed only have the joined "contents" text. %>
+<% if line["items"].present? %>
+  <ul class="<%= css %>">
+    <% line["items"].each do |item| %>
+      <li><bdi><span class="tabular-nums"><%= item["quantity"] %></span> × <%= item["name"] %></bdi></li>
+    <% end %>
+  </ul>
+<% elsif line["contents"].present? %>
+  <ul class="<%= css %>">
+    <% line["contents"].split(" + ").each do |text| %>
+      <li><bdi><%= text %></bdi></li>
+    <% end %>
+  </ul>
+<% end %>

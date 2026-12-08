@@ -186,6 +186,21 @@ ar:
         many: "%{count} صنفاً"
         other: "%{count} صنف"
     storefront:
+      bundles:
+        badge: "باقة"
+        title: "الباقات"
+        items_count:
+          zero: "%{count} قطعة"
+          one: "قطعة واحدة"
+          two: "قطعتان"
+          few: "%{count} قطع"
+          many: "%{count} قطعة"
+          other: "%{count} قطعة"
+        you_save: "توفر %{amount}"
+        meta_description: "%{bundle} — سعر باقة من %{company}."
+        whole_only: "سعر الباقة على المجموعة كاملة فقط."
+        inside: "محتويات الباقة"
+        save_with: "وفّر مع باقة"
       read_more: "اقرأ المزيد"
       home: "الرئيسية"
       pages_nav: "معلومات"
@@ -1297,6 +1312,7 @@ ar:
         complete_shipping: "تأكيد اكتمال التوصيل"
         see_all: "رؤية العملاء المحتملين والعملاء والفواتير لكل المندوبين"
         coach: "التعليق والتوجيه على أي نشاط لعميل محتمل أو عميل"
+        manage_bundles: "إعداد الباقات (مجموعات منتجات بسعر ثابت)"
       storefront:
         manage: "إدارة الموقع الإلكتروني"
       tickets:
@@ -3481,6 +3497,16 @@ ar:
       flash:
         updated: "تم الحفظ. أصبحت رؤية الفواتير والإشعارات تتبع هذا الجدول."
     customer_invoices:
+      bundles:
+        title: "الباقات"
+        hint: "الباقة تُباع كاملة بسعرها. تُضاف منتجاتها تلقائياً ولا يمكن تعديلها واحداً واحداً."
+        add: "إضافة باقة"
+        bundle: "الباقة"
+        pick: "اختر باقة"
+        quantity: "العدد"
+        price_and_total: "السعر × العدد = الإجمالي"
+        badge: "باقة"
+        share_title: "نصيب هذا المنتج من سعر الباقة (لا يُطبع)"
       stages:
         draft: "مسودة"
         pending_payment_confirmation: "بانتظار اعتماد الدفعة"
@@ -3867,6 +3893,7 @@ ar:
       credit_notes: "فواتير المرتجعات"
       price_tiers: "شرائح الأسعار"
       shipping_companies: "شركات الشحن"
+      bundles: "الباقات"
       payment_methods: "طرق الدفع الإلكتروني"
       payment_approvals: "اعتماد المدفوعات"
       stage_accesses: "مراحل الفواتير حسب الدور"
@@ -4025,6 +4052,9 @@ ar:
         brand_logos:
           name: "شعارات العلامات"
           hint: "شريط من الشعارات — خطوط منتجاتكم أو شركاؤكم."
+        bundles:
+          name: "الباقات"
+          hint: "الباقات المعروضة على الموقع مع قيمة التوفير. تختفي عند إخفاء الأسعار."
         about:
           name: "مقتطف من نحن"
           hint: "أول سطور صفحة «من نحن» مع رابط «اقرأ المزيد». يختفي حتى تُنشر تلك الصفحة."
@@ -4224,6 +4254,99 @@ ar:
         rep: "المندوب"
         assigned: "المُسنَد إليه"
         converted: "محوَّل"
+    bundles:
+      title: "الباقات"
+      description: "مجموعات منتجات بسعر ثابت، تُباع كمجموعة كاملة فقط في الفواتير."
+      new_title: "باقة جديدة"
+      edit_title: "تعديل %{name}"
+      new_button: "باقة جديدة"
+      empty_title: "لا توجد باقات بعد"
+      empty_hint: "الباقة تبيع عدة منتجات معاً بسعر واحد مخفّض. يحصل العميل على السعر فقط عند شراء المجموعة كاملة."
+      delete_confirm: "حذف هذه الباقة؟"
+      flash:
+        image_removed: "تم حذف الصورة."
+        created: "تم إنشاء الباقة."
+        updated: "تم حفظ الباقة. الفواتير التي تحتويها تحتفظ بسعرها ومنتجاتها."
+        deleted: "تم حذف الباقة."
+        cannot_delete: "هذه الباقة موجودة في فواتير، لذا لا يمكن حذفها. ألغِ تفعيلها لإيقاف بيعها."
+      availability:
+        all: "الكل"
+        available: "متاحة"
+        scheduled: "لم تبدأ"
+        expired: "انتهت"
+        inactive: "غير مفعّلة"
+      search:
+        label: "بحث"
+        placeholder: "اسم الباقة"
+        apply: "بحث"
+        showing:
+          zero: "لا توجد باقات"
+          one: "باقة واحدة"
+          two: "باقتان"
+          few: "%{count} باقات"
+          many: "%{count} باقة"
+          other: "%{count} باقة"
+      table:
+        name: "الباقة"
+        products: "المنتجات"
+        list_price: "السعر الأصلي"
+        price: "سعر الباقة"
+        saving: "التوفير"
+        starts_on: "تبدأ"
+        ends_on: "تنتهي"
+        status: "الحالة"
+      fields:
+        description_ar: "الوصف بالعربية"
+        name: "الاسم"
+        name_ar: "الاسم بالعربية"
+        description: "الوصف"
+        price: "سعر الباقة"
+        active: "مفعّلة"
+        starts_on: "تبدأ في"
+        ends_on: "تنتهي في"
+      form:
+        website: "الموقع"
+        website_hint: "اعرض هذه الباقة على موقعكم. تظهر فقط وهي متاحة ولها سعر."
+        storefront_published: "اعرض على الموقع"
+        storefront_published_hint: "يستطيع العملاء إضافة الباقة كاملة إلى السلة."
+        photos: "الصور"
+        details: "بيانات الباقة"
+        details_hint: "الاسم والسعر اللذان يراهما العميل في الفاتورة."
+        price_hint: "سعر باقة واحدة كاملة. لا يمكن لأحد تغييره في الفاتورة."
+        active_hint: "ألغِ التحديد لإيقاف بيعها. الفواتير التي تحتويها لا تتغير."
+        dates_hint: "اختياري. اتركه فارغاً لبيعها بلا تاريخ بداية أو نهاية."
+        products: "منتجات الباقة"
+        products_hint: "كل منتج بوحدته الأساسية. قطعتان على الأقل في المجموع."
+        add_product: "إضافة منتج"
+        product: "المنتج"
+        search_product: "ابحث عن منتج…"
+        quantity: "الكمية"
+        list_price: "السعر الأصلي"
+        list_total: "إجمالي السعر الأصلي"
+        saving: "يوفّر العميل"
+        create: "إنشاء الباقة"
+        edit_note: "التعديلات تسري على الفواتير الجديدة فقط. الفواتير التي تحتوي هذه الباقة تحتفظ بسعرها ومنتجاتها."
+      show:
+        website:
+          live: "معروضة على الموقع"
+          hidden: "منشورة لكن لا تظهر الآن"
+          not_listed: "غير معروضة على الموقع"
+          off_hint: "عدّل الباقة وفعّل «اعرض على الموقع» لبيعها أونلاين."
+          no_photos: "لا توجد صور بعد. يظهر الموقع بطاقة بدون صورة."
+          reasons:
+            site_off: "الموقع متوقف."
+            prices_hidden: "الموقع يخفي الأسعار، لذلك لا تظهر الباقات."
+            not_available: "الباقة حالتها «%{availability}»، لذلك يخفيها الموقع."
+            no_price: "الباقة بدون سعر، لذلك يخفيها الموقع."
+        dates: "من %{from} إلى %{to}"
+        selling_price: "سعر البيع"
+        sold_on:
+          zero: "ليست في أي فاتورة"
+          one: "في فاتورة واحدة"
+          two: "في فاتورتين"
+          few: "في %{count} فواتير"
+          many: "في %{count} فاتورة"
+          other: "في %{count} فاتورة"
     price_tiers:
       title: "شرائح الأسعار"
       description: "مستويات الخصم المطبّقة على العملاء التجاريين."
@@ -9115,6 +9238,22 @@ ar:
           attributes:
             code:
               alphanumeric_only: "يجب أن يحتوي على أحرف وأرقام فقط"
+        bundle:
+          attributes:
+            images:
+              too_many: "لا يمكن إرفاق أكثر من %{count} صور"
+              invalid_image_type: "الصور يجب أن تكون JPEG أو PNG أو WebP أو HEIC"
+              image_too_large: "يجب ألا تتجاوز كل صورة 10 ميجابايت"
+            bundle_items:
+              too_few: "المنتجات يجب أن تكون قطعتين على الأقل (منتجان، أو منتج واحد بكمية 2)"
+              repeated_product: "لا يمكن تكرار نفس المنتج؛ زِد كميته بدلاً من ذلك"
+            ends_on:
+              must_be_after_starts: "تاريخ النهاية يجب أن يكون في يوم البداية أو بعده"
+        customer_invoice_bundle:
+          attributes:
+            bundle:
+              not_available: "لا يمكن بيع %{name} في تاريخ هذه الفاتورة (غير مفعّلة أو خارج تواريخها)"
+              empty: "%{name} لا تحتوي على منتجات"
         menu_promo:
           attributes:
             ends_at:
@@ -9241,6 +9380,12 @@ ar:
             email:
               taken: "مستخدم بالفعل لعميل آخر"
     models:
+      bundle:
+        one: "باقة"
+        other: "باقات"
+      customer_invoice_bundle:
+        one: "باقة"
+        other: "باقات"
       accounting_integration:
         one: "تكامل محاسبي"
         other: "تكاملات محاسبية"
@@ -9407,6 +9552,21 @@ ar:
         one: "موظف"
         other: "موظفون"
     attributes:
+      bundle:
+        name: "الاسم"
+        name_ar: "الاسم بالعربية"
+        description: "الوصف"
+        price_cents: "سعر الباقة"
+        active: "مفعّلة"
+        starts_on: "تبدأ في"
+        ends_on: "تنتهي في"
+        bundle_items: "المنتجات"
+      bundle_item:
+        ingredient: "المنتج"
+        quantity: "الكمية"
+      customer_invoice_bundle:
+        bundle: "الباقة"
+        quantity: "عدد الباقات"
       ingredient:
         expense_category_id: "حساب المصروف"
         item_type: "نوع الصنف"

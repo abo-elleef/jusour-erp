@@ -1,0 +1,32 @@
+<%# locals: f (bundle_items fields builder) %>
+<% input_class = pos_input_class %>
+<% item = f.object %>
+<div class="px-5 py-4 lg:grid lg:grid-cols-12 lg:gap-3 lg:items-center space-y-3 lg:space-y-0" data-bundle-items-target="row">
+  <%= f.hidden_field :_destroy, value: false, data: { role: "destroy" } %>
+  <%= f.hidden_field :id %>
+  <div class="lg:col-span-7">
+    <label class="block text-xs font-semibold text-gray-600 mb-1.5 lg:hidden"><%= t("sales.bundles.form.product") %></label>
+    <%= render "shared/searchable_select",
+          form: f,
+          field: :ingredient_id,
+          selected: item.ingredient_id,
+          placeholder: t("sales.bundles.form.search_product"),
+          input_class: input_class,
+          html: { data: { action: "searchable-select:change->bundle-items#recalc" } } %>
+  </div>
+  <div class="lg:col-span-2">
+    <label class="block text-xs font-semibold text-gray-600 mb-1.5 lg:hidden"><%= t("sales.bundles.form.quantity") %></label>
+    <%= f.text_field :quantity, value: item.quantity.presence || 1, class: input_class, autocomplete: "off", inputmode: "numeric",
+          data: { role: "qty", controller: "arabic-numerals", arabic_numerals_whole_value: true,
+                  action: "input->arabic-numerals#normalize input->bundle-items#recalc" } %>
+  </div>
+  <div class="lg:col-span-2 text-sm tabular-nums text-gray-700 lg:text-end">
+    <span class="lg:hidden text-xs text-gray-500"><%= t("sales.bundles.form.list_price") %>:</span>
+    <span data-role="line-list">0.00</span>
+  </div>
+  <div class="lg:col-span-1 flex justify-end">
+    <button type="button"
+            class="inline-flex items-center justify-center px-3 h-9 text-xs font-semibold text-red-700 hover:bg-red-50 rounded-xl border border-red-200 transition-colors"
+            data-action="bundle-items#remove"><%= t("actions.remove") %></button>
+  </div>
+</div>

@@ -52,6 +52,7 @@ export default class extends Controller {
       <li class="flex items-center gap-3 py-3" data-listing-id="${esc(line.listing_id)}">
         <div class="min-w-0 flex-1">
           <p class="font-medium text-stone-900 leading-snug" dir="auto">${esc(line.name)}</p>
+          ${bundleItems(line)}
           <p class="text-xs text-stone-500 tabular-nums">${esc(line.unit_price)}${line.unit_label ? " / " + esc(line.unit_label) : ""}</p>
         </div>
         <div class="flex items-center rounded-full border border-stone-300">
@@ -236,4 +237,13 @@ export default class extends Controller {
 
 function esc(value) {
   return String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c])
+}
+
+// A bundle line's products, one per line (older quotes only have "contents").
+function bundleItems(line) {
+  const items = line.items
+    ? line.items.map((item) => `${item.quantity} × ${item.name}`)
+    : (line.contents ? line.contents.split(" + ") : [])
+  if (items.length === 0) return ""
+  return `<ul class="text-xs text-stone-500">${items.map((text) => `<li><bdi>${esc(text)}</bdi></li>`).join("")}</ul>`
 }

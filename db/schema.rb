@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_10_100600) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_11_100200) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pgcrypto"
   enable_extension "plpgsql"
@@ -150,6 +150,36 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_10_100600) do
     t.index ["company_id"], name: "index_budgets_on_company_id"
     t.index ["expense_category_id", "year", "month"], name: "index_budgets_on_expense_category_id_and_year_and_month", unique: true
     t.index ["expense_category_id"], name: "index_budgets_on_expense_category_id"
+  end
+
+  create_table "bundle_items", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "bundle_id", null: false
+    t.uuid "ingredient_id", null: false
+    t.integer "quantity", default: 1, null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["bundle_id"], name: "index_bundle_items_on_bundle_id"
+    t.index ["ingredient_id"], name: "index_bundle_items_on_ingredient_id"
+  end
+
+  create_table "bundles", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "company_id", null: false
+    t.string "name", null: false
+    t.string "name_ar", default: "", null: false
+    t.text "description", default: "", null: false
+    t.bigint "price_cents", default: 0, null: false
+    t.boolean "active", default: true, null: false
+    t.date "starts_on"
+    t.date "ends_on"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.boolean "storefront_published", default: false, null: false
+    t.string "slug"
+    t.text "description_ar", default: "", null: false
+    t.index ["company_id", "name"], name: "index_bundles_on_company_id_and_name", unique: true
+    t.index ["company_id", "slug"], name: "index_bundles_on_company_id_and_slug", unique: true, where: "(slug IS NOT NULL)"
+    t.index ["company_id"], name: "index_bundles_on_company_id"
   end
 
   create_table "cash_drawer_sessions", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -366,6 +396,19 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_10_100600) do
     t.index ["customer_id"], name: "index_customer_addresses_on_customer_id"
   end
 
+  create_table "customer_invoice_bundles", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "customer_invoice_id", null: false
+    t.uuid "bundle_id", null: false
+    t.integer "quantity", default: 1, null: false
+    t.string "name", null: false
+    t.bigint "unit_price_cents", default: 0, null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["bundle_id"], name: "index_customer_invoice_bundles_on_bundle_id"
+    t.index ["customer_invoice_id"], name: "index_customer_invoice_bundles_on_customer_invoice_id"
+  end
+
   create_table "customer_invoice_lines", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "customer_invoice_id", null: false
     t.uuid "ingredient_id", null: false
@@ -378,6 +421,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_10_100600) do
     t.datetime "updated_at", null: false
     t.bigint "list_price_cents"
     t.boolean "price_overridden", default: false, null: false
+    t.uuid "customer_invoice_bundle_id"
+    t.index ["customer_invoice_bundle_id"], name: "index_customer_invoice_lines_on_customer_invoice_bundle_id"
     t.index ["customer_invoice_id"], name: "index_customer_invoice_lines_on_customer_invoice_id"
     t.index ["ingredient_id"], name: "index_customer_invoice_lines_on_ingredient_id"
   end
@@ -2527,6 +2572,9 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_10_100600) do
   add_foreign_key "audit_log_entries", "users"
   add_foreign_key "budgets", "companies"
   add_foreign_key "budgets", "expense_categories"
+  add_foreign_key "bundle_items", "bundles"
+  add_foreign_key "bundle_items", "ingredients"
+  add_foreign_key "bundles", "companies"
   add_foreign_key "cash_drawer_sessions", "companies"
   add_foreign_key "cash_drawer_sessions", "locations"
   add_foreign_key "cash_drawer_sessions", "treasuries"
@@ -2552,6 +2600,9 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_10_100600) do
   add_foreign_key "customer_activities", "tickets", on_delete: :nullify
   add_foreign_key "customer_activities", "users"
   add_foreign_key "customer_addresses", "customers"
+  add_foreign_key "customer_invoice_bundles", "bundles"
+  add_foreign_key "customer_invoice_bundles", "customer_invoices"
+  add_foreign_key "customer_invoice_lines", "customer_invoice_bundles"
   add_foreign_key "customer_invoices", "treasuries"
   add_foreign_key "customer_invoices", "users", column: "shipping_completed_by_id"
   add_foreign_key "customer_invoices", "users", column: "voided_by_id"

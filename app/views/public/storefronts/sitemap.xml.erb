@@ -15,4 +15,10 @@
     <lastmod><%= listing.updated_at.to_date.iso8601 %></lastmod>
   </url>
 <% end %>
+<% @bundles.each do |bundle| %>
+  <url>
+    <loc><%= storefront_bundle_url(bundle) %></loc>
+    <lastmod><%= bundle.updated_at.to_date.iso8601 %></lastmod>
+  </url>
+<% end %>
 </urlset>

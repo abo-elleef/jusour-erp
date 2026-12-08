@@ -16,7 +16,7 @@ module Public
     layout "storefront"
 
     helper_method :storefront_home_path, :storefront_product_path, :storefront_product_url, :storefront_page_path,
-      :storefront_page_url, :via_host?, :storefront_route
+      :storefront_page_url, :via_host?, :storefront_route, :storefront_bundle_path, :storefront_bundle_url
 
     private
 
@@ -81,6 +81,22 @@ module Public
       end
     end
 
+    def storefront_bundle_path(bundle)
+      if via_host?
+        storefront_host_bundle_path(bundle_slug: bundle.slug)
+      else
+        public_storefront_bundle_path(company_slug: @company.slug, bundle_slug: bundle.slug)
+      end
+    end
+
+    def storefront_bundle_url(bundle)
+      if via_host?
+        storefront_host_bundle_url(bundle_slug: bundle.slug)
+      else
+        public_storefront_bundle_url(company_slug: @company.slug, bundle_slug: bundle.slug)
+      end
+    end
+
     def storefront_page_path(page)
       if via_host?
         storefront_host_page_path(page_slot: page.to_param_slot)
@@ -116,6 +132,14 @@ module Public
 
     def visible_listings
       StorefrontListing.visible.includes(ingredient: %i[ingredient_category unit_ref], images_attachments: :blob)
+    end
+
+    # Bundles the site shows and sells (published, sellable today, priced).
+    # A bundle is its price, so a site that hides prices shows none.
+    def visible_bundles
+      return Bundle.none unless @storefront.show_prices?
+
+      Bundle.storefront_visible.includes({ bundle_items: :ingredient }, images_attachments: :blob).ordered
     end
   end
 end

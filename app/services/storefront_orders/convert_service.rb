@@ -91,10 +91,18 @@ module StorefrontOrders
         notes: notes
       )
       @request.lines.each_with_index do |line, index|
-        invoice.customer_invoice_lines.build(
-          ingredient_id: line["ingredient_id"], unit: line["unit"], quantity: line["quantity"],
-          unit_price_cents: line["unit_price_cents"], position: index
-        )
+        if line["bundle_id"].present?
+          # At the price the visitor was shown; it was sellable when they sent it.
+          invoice.customer_invoice_bundles.build(
+            bundle_id: line["bundle_id"], quantity: line["quantity"],
+            quoted_price_cents: line["unit_price_cents"], position: index
+          )
+        else
+          invoice.customer_invoice_lines.build(
+            ingredient_id: line["ingredient_id"], unit: line["unit"], quantity: line["quantity"],
+            unit_price_cents: line["unit_price_cents"], position: index
+          )
+        end
       end
       invoice
     end

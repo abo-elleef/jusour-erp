@@ -1,0 +1,7 @@
+<% content_for :title, t("sales.bundles.edit_title", name: @bundle.name_in_database) %>
+
+<div class="max-w-full">
+  <h1 class="text-2xl font-bold tracking-tight text-gray-900 mb-2"><%= render "admin/title_crumbs", crumbs: [[t("sales.bundles.title"), admin_sales_bundles_path], [@bundle.name_in_database, admin_sales_bundle_path(@bundle)]] %><%= t("actions.edit") %></h1>
+  <p class="text-sm text-gray-500 mb-6"><%= t("sales.bundles.form.edit_note") %></p>
+  <%= render "form", bundle: @bundle %>
+</div>

@@ -413,6 +413,11 @@ module Admin
         @customers = customers.order(:name)
         @locations = Location.active.ordered
         @ingredients = Ingredient.active.stocked.order(:name)
+        # Bundles sellable today, plus any already on this draft (it keeps
+        # them even if they have since ended or been switched off).
+        on_invoice = @invoice ? @invoice.customer_invoice_bundles.map(&:bundle_id).compact : []
+        @bundles = Bundle.available_on(Date.current).or(Bundle.where(id: on_invoice))
+          .includes(bundle_items: :ingredient).ordered
         @shipping_companies = ShippingCompany.active.ordered
         @sales_payment_methods = ::Sales::PaymentMethod.active.manual.ordered
         # Teammates the sale can be credited to (drives their bonus).
@@ -429,7 +434,9 @@ module Admin
           :fulfillment_method, :shipping_company_id, :sales_payment_method_id,
           :delivery_fee_pounds, :standard_delivery_fee_pounds, :payment_proof_image,
           :delivery_address, :save_address_to_customer,
-          customer_invoice_lines_attributes: %i[id ingredient_id quantity unit unit_price_pounds _destroy]
+          customer_invoice_lines_attributes: %i[id ingredient_id quantity unit unit_price_pounds _destroy],
+          # No price here: a bundle's price is copied from the bundle, never typed.
+          customer_invoice_bundles_attributes: %i[id bundle_id quantity _destroy]
         )
       end
     end
