@@ -1,0 +1,33 @@
+<%# locals: f (credit_note_bundles fields builder), options ([[label, invoice_bundle_id]] on the chosen invoice) %>
+<% input_class = pos_input_class %>
+<% note_bundle = f.object %>
+<div class="px-5 py-4" data-customer-invoice-lines-target="bundleRow">
+  <%= f.hidden_field :_destroy, value: false, data: { role: "destroy" } %>
+  <%= f.hidden_field :id %>
+  <div class="lg:grid lg:grid-cols-12 lg:gap-3 lg:items-start space-y-3 lg:space-y-0">
+    <div class="lg:col-span-5">
+      <label class="block text-xs font-semibold text-gray-600 mb-1.5 lg:hidden"><%= t("sales.customer_invoices.bundles.bundle") %></label>
+      <%# Options follow the invoice picked above (customer-invoice-lines#invoiceChanged). %>
+      <%= f.select :customer_invoice_bundle_id, options_for_select(options, note_bundle.customer_invoice_bundle_id),
+            { prompt: t("sales.credit_notes.form.pick_bundle") },
+            class: "#{input_class} appearance-none", data: { role: "bundle", action: "change->customer-invoice-lines#bundleChanged" } %>
+      <ul class="text-xs text-gray-500 mt-1.5 space-y-0.5" data-role="bundle-contents"></ul>
+    </div>
+    <div class="lg:col-span-2">
+      <label class="block text-xs font-semibold text-gray-600 mb-1.5 lg:hidden"><%= t("sales.customer_invoices.bundles.quantity") %></label>
+      <%= f.text_field :quantity, value: note_bundle.quantity.presence || 1, class: input_class, autocomplete: "off",
+            inputmode: "numeric",
+            data: { role: "bundle-qty", controller: "arabic-numerals", arabic_numerals_whole_value: true,
+                    action: "input->arabic-numerals#normalize input->customer-invoice-lines#recalc" } %>
+    </div>
+    <div class="lg:col-span-4 text-sm tabular-nums text-gray-700 lg:text-end lg:pt-2.5">
+      <span class="text-gray-500" data-role="bundle-price"></span>
+      <span class="font-semibold text-gray-900 ms-2" data-role="bundle-total">0.00</span>
+    </div>
+    <div class="lg:col-span-1 flex justify-end lg:pt-0.5">
+      <button type="button"
+              class="inline-flex items-center justify-center px-3 h-9 text-xs font-semibold text-red-700 hover:bg-red-50 rounded-xl border border-red-200 transition-colors"
+              data-action="customer-invoice-lines#removeBundle"><%= t("actions.remove") %></button>
+    </div>
+  </div>
+</div>

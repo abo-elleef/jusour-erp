@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_11_100200) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_12_100100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pgcrypto"
   enable_extension "plpgsql"
@@ -331,6 +331,18 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_11_100200) do
     t.index ["company_id"], name: "index_company_settings_on_company_id", unique: true
   end
 
+  create_table "credit_note_bundles", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "credit_note_id", null: false
+    t.uuid "customer_invoice_bundle_id", null: false
+    t.integer "quantity", default: 1, null: false
+    t.string "name", null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["credit_note_id"], name: "index_credit_note_bundles_on_credit_note_id"
+    t.index ["customer_invoice_bundle_id"], name: "index_credit_note_bundles_on_customer_invoice_bundle_id"
+  end
+
   create_table "credit_note_lines", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "credit_note_id", null: false
     t.uuid "ingredient_id", null: false
@@ -341,6 +353,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_11_100200) do
     t.integer "position", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.uuid "credit_note_bundle_id"
+    t.index ["credit_note_bundle_id"], name: "index_credit_note_lines_on_credit_note_bundle_id"
     t.index ["credit_note_id"], name: "index_credit_note_lines_on_credit_note_id"
     t.index ["ingredient_id"], name: "index_credit_note_lines_on_ingredient_id"
   end
@@ -422,6 +436,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_11_100200) do
     t.bigint "list_price_cents"
     t.boolean "price_overridden", default: false, null: false
     t.uuid "customer_invoice_bundle_id"
+    t.bigint "discount_share_cents", default: 0, null: false
     t.index ["customer_invoice_bundle_id"], name: "index_customer_invoice_lines_on_customer_invoice_bundle_id"
     t.index ["customer_invoice_id"], name: "index_customer_invoice_lines_on_customer_invoice_id"
     t.index ["ingredient_id"], name: "index_customer_invoice_lines_on_ingredient_id"
@@ -460,6 +475,11 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_11_100200) do
     t.uuid "voided_by_id"
     t.text "void_reason"
     t.text "delivery_address"
+    t.string "discount_type"
+    t.decimal "discount_percent", precision: 5, scale: 2
+    t.bigint "discount_amount_cents", default: 0, null: false
+    t.bigint "discount_cents", default: 0, null: false
+    t.text "discount_notes"
     t.index ["company_id", "fulfillment_method"], name: "index_customer_invoices_on_company_id_and_fulfillment_method"
     t.index ["company_id", "invoice_number"], name: "index_customer_invoices_on_company_id_and_invoice_number", unique: true
     t.index ["company_id", "legacy_number"], name: "index_customer_invoices_on_company_id_and_legacy_number", unique: true, where: "(legacy_number IS NOT NULL)"
@@ -2596,6 +2616,9 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_11_100200) do
   add_foreign_key "combo_items", "menu_items"
   add_foreign_key "combos", "companies"
   add_foreign_key "company_settings", "companies"
+  add_foreign_key "credit_note_bundles", "credit_notes"
+  add_foreign_key "credit_note_bundles", "customer_invoice_bundles"
+  add_foreign_key "credit_note_lines", "credit_note_bundles"
   add_foreign_key "customer_activities", "customers"
   add_foreign_key "customer_activities", "tickets", on_delete: :nullify
   add_foreign_key "customer_activities", "users"

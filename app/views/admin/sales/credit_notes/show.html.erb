@@ -4,7 +4,7 @@
   <div class="flex flex-wrap justify-between items-start gap-4 mb-6">
     <div>
       <div class="flex items-center gap-3">
-        <h1 class="text-2xl font-bold tracking-tight text-gray-900 tabular-nums"><%= @credit_note.credit_note_number %></h1>
+        <h1 class="text-2xl font-bold tracking-tight text-gray-900"><%= render "admin/title_crumbs", crumbs: [[t("sales.credit_notes.title"), admin_sales_credit_notes_path]] %><span class="tabular-nums"><%= @credit_note.credit_note_number %></span></h1>
         <% if @credit_note.historical? %>
           <span class="text-xs font-semibold uppercase px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-300"><%= t("sales.customer_invoices.statuses.historical") %></span>
         <% elsif @credit_note.confirmed? %>
@@ -22,8 +22,6 @@
     </div>
     <div class="flex items-center gap-2">
       <%= edit_button(blocked_reason: customer_credit_note_edit_blocked_message(@credit_note)) %>
-      <%= link_to t("sales.credit_notes.back"), admin_sales_credit_notes_path,
-            class: "text-sm font-semibold text-gray-600 hover:text-gray-900 px-4 py-2" %>
     </div>
   </div>
 
@@ -60,13 +58,38 @@
         </tr>
       </thead>
       <tbody class="divide-y divide-gray-100">
-        <% @credit_note.credit_note_lines.each do |line| %>
+        <% lines = @credit_note.credit_note_lines.includes(:ingredient).to_a %>
+        <% lines.reject(&:bundled?).each do |line| %>
           <tr>
             <td class="p-3 ps-5 text-gray-800"><%= line.ingredient.name %></td>
             <td class="p-3 text-end tabular-nums text-gray-700"><%= sales_quantity_value(line.quantity) %> <%= ingredient_unit_label(line.unit.presence || line.ingredient.unit) %></td>
             <td class="p-3 text-end tabular-nums text-gray-700"><%= format_money(line.unit_price_cents) %></td>
             <td class="p-3 text-end pe-5 tabular-nums font-medium text-gray-900"><%= format_money(line.line_total_cents) %></td>
           </tr>
+        <% end %>
+        <%# A returned bundle: name, count and amount as one row, its products
+            under it (same layout as the invoice page). %>
+        <% bundle_lines = lines.select(&:bundled?).group_by(&:credit_note_bundle_id) %>
+        <% @credit_note.credit_note_bundles.each do |note_bundle| %>
+          <% rows = Array(bundle_lines[note_bundle.id]) %>
+          <% amount = rows.sum(&:line_total_cents) %>
+          <tr class="bg-amber-50/50">
+            <td class="p-3 ps-5 text-gray-800">
+              <span class="text-[10px] font-semibold uppercase tracking-wide text-amber-900 bg-amber-100 border border-amber-300 rounded px-1.5 py-0.5 me-1"><%= t("sales.customer_invoices.bundles.badge") %></span>
+              <span class="font-semibold text-gray-900"><%= note_bundle.name %></span>
+            </td>
+            <td class="p-3 text-end tabular-nums text-gray-700"><%= note_bundle.quantity %></td>
+            <td class="p-3 text-end tabular-nums text-gray-700"><%= format_money((amount.to_d / note_bundle.quantity).round) if note_bundle.quantity.to_i.positive? %></td>
+            <td class="p-3 text-end pe-5 tabular-nums font-medium text-gray-900"><%= format_money(amount) %></td>
+          </tr>
+          <% rows.each do |line| %>
+            <tr class="text-xs">
+              <td class="py-2 px-3 ps-10 text-gray-700"><%= line.ingredient.name %></td>
+              <td class="py-2 px-3 text-end tabular-nums text-gray-600"><%= sales_quantity_value(line.quantity) %> <%= ingredient_unit_label(line.unit.presence || line.ingredient.unit) %></td>
+              <td class="py-2 px-3 text-end tabular-nums text-gray-400" title="<%= t("sales.customer_invoices.bundles.share_title") %>"><%= format_money(line.unit_price_cents) %></td>
+              <td class="py-2 px-3 pe-5 text-end tabular-nums text-gray-400" title="<%= t("sales.customer_invoices.bundles.share_title") %>"><%= format_money(line.line_total_cents) %></td>
+            </tr>
+          <% end %>
         <% end %>
       </tbody>
       <tfoot class="border-t border-gray-100 bg-gray-50/60">

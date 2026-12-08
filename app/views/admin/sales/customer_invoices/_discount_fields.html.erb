@@ -1,0 +1,60 @@
+<%# locals: f, invoice, input_class, label_class
+    Invoice-level discount: a percentage or a fixed amount off the goods
+    (bundles included), never off the delivery fee. %>
+<% type = invoice.discount_type.to_s %>
+<section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
+  <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80">
+    <h2 class="text-sm font-semibold text-gray-900"><%= t("sales.customer_invoices.discount.title") %></h2>
+    <p class="text-xs text-gray-500 mt-0.5"><%= t("sales.customer_invoices.discount.hint") %></p>
+  </div>
+  <div class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-5">
+    <div>
+      <%= f.label :discount_type, t("sales.customer_invoices.discount.type"), class: label_class %>
+      <%= f.select :discount_type,
+            [[t("sales.customer_invoices.discount.none"), ""]] +
+              CustomerInvoice::DISCOUNT_TYPES.map { |key| [t("sales.customer_invoices.discount.types.#{key}"), key] },
+            {}, class: "#{input_class} appearance-none",
+            data: { customer_invoice_lines_target: "discountType", action: "change->customer-invoice-lines#discountTypeChanged" } %>
+    </div>
+    <div data-customer-invoice-lines-target="discountPercentWrap" class="<%= "hidden" unless type == "percentage" %>">
+      <%= f.label :discount_percent, t("sales.customer_invoices.discount.percent"), class: label_class %>
+      <%= f.text_field :discount_percent, inputmode: "decimal", autocomplete: "off",
+            value: (invoice.discount_percent&.to_s("F")&.sub(/\.0\z/, "")),
+            data: { controller: "arabic-numerals", customer_invoice_lines_target: "discountPercent",
+                    action: "input->arabic-numerals#normalize input->customer-invoice-lines#recalc" },
+            class: input_class %>
+    </div>
+    <div data-customer-invoice-lines-target="discountAmountWrap" class="<%= "hidden" unless type == "fixed_amount" %>">
+      <%= f.label :discount_amount_pounds, t("sales.customer_invoices.discount.amount"), class: label_class %>
+      <%= f.text_field :discount_amount_pounds, inputmode: "decimal", autocomplete: "off",
+            value: (invoice.discount_amount_cents.to_i.positive? ? invoice.discount_amount_pounds : nil),
+            data: { controller: "arabic-numerals", customer_invoice_lines_target: "discountAmount",
+                    action: "input->arabic-numerals#normalize input->customer-invoice-lines#recalc" },
+            class: input_class %>
+    </div>
+    <div class="sm:col-span-2 <%= "hidden" if type.blank? %>" data-customer-invoice-lines-target="discountNotesWrap">
+      <%= f.label :discount_notes, t("sales.customer_invoices.discount.notes"), class: label_class %>
+      <%= f.text_field :discount_notes, class: input_class, dir: "auto",
+            placeholder: t("sales.customer_invoices.discount.notes_placeholder") %>
+    </div>
+
+    <dl class="sm:col-span-2 rounded-xl border border-gray-100 bg-gray-50/80 px-4 py-3 text-sm text-gray-700 space-y-1">
+      <div class="flex justify-between gap-4">
+        <dt><%= t("sales.customer_invoices.discount.subtotal") %></dt>
+        <dd class="tabular-nums" data-customer-invoice-lines-target="subtotalDisplay">0.00</dd>
+      </div>
+      <div class="flex justify-between gap-4 text-emerald-700" data-customer-invoice-lines-target="discountRow">
+        <dt><%= t("sales.customer_invoices.discount.title") %></dt>
+        <dd class="tabular-nums" dir="ltr" data-customer-invoice-lines-target="discountDisplay">0.00</dd>
+      </div>
+      <div class="flex justify-between gap-4" data-customer-invoice-lines-target="deliveryRow">
+        <dt><%= t("sales.customer_invoices.form.delivery_fee") %></dt>
+        <dd class="tabular-nums" data-customer-invoice-lines-target="deliveryDisplay">0.00</dd>
+      </div>
+      <div class="flex justify-between gap-4 border-t border-gray-200 pt-1 font-semibold text-gray-900">
+        <dt><%= t("sales.customer_invoices.form.total") %></dt>
+        <dd class="tabular-nums" data-customer-invoice-lines-target="totalDisplay">0.00</dd>
+      </div>
+    </dl>
+  </div>
+</section>

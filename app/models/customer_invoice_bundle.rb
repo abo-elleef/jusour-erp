@@ -19,6 +19,7 @@ class CustomerInvoiceBundle < ApplicationRecord
   # side saving them first, before they have their invoice key.
   has_many :customer_invoice_lines, -> { order(:position, :created_at) },
     inverse_of: :customer_invoice_bundle, autosave: false
+  has_many :credit_note_bundles, dependent: :restrict_with_exception
 
   monetize :unit_price_cents
 
@@ -38,6 +39,26 @@ class CustomerInvoiceBundle < ApplicationRecord
 
   def total_cents
     unit_price_cents.to_i * quantity.to_i
+  end
+
+  # Bundles already returned on credit notes that aren't void (drafts count:
+  # they will credit it once confirmed), leaving out +except+.
+  def returned_quantity(except: nil)
+    scope = credit_note_bundles.joins(:credit_note).where.not(credit_notes: { status: "void" })
+    scope = scope.where.not(credit_note_id: except.id) if except&.persisted?
+    scope.sum(:quantity)
+  end
+
+  def returnable_quantity(except: nil)
+    [quantity.to_i - returned_quantity(except: except), 0].max
+  end
+
+  # What the customer paid for one of these, after its share of the invoice
+  # discount (an average when sold several times; the credit note cuts exact).
+  def paid_per_bundle_cents
+    return 0 if quantity.to_i <= 0
+
+    (customer_invoice_lines.sum { |l| l.line_total_cents.to_i - l.discount_share_cents.to_i }.to_d / quantity.to_i).round
   end
 
   # The bundle was just added, or swapped for another one: take its current

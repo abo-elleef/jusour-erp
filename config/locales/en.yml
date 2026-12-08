@@ -3418,6 +3418,20 @@ en:
       flash:
         updated: "Saved. Invoice visibility and notifications now follow this table."
     customer_invoices:
+      discount:
+        title: "Discount"
+        hint: "Taken off the products and bundles, never the delivery fee."
+        type: "Discount"
+        none: "No discount"
+        types:
+          percentage: "Percentage"
+          fixed_amount: "Fixed amount"
+        percent: "Percent (%)"
+        amount: "Amount"
+        notes: "Reason (optional)"
+        notes_placeholder: "e.g. opening order, loyal customer"
+        subtotal: "Products and bundles"
+        percentage_label: "Discount (%{value}%)"
       bundles:
         title: "Bundles"
         hint: "A bundle is sold whole at its own price. Its products are added for you and can't be changed one by one."
@@ -3657,6 +3671,11 @@ en:
           payment_proof_attached: "Payment proof photo attached"
           waybill_attached: "Waybill photo attached"
         fields:
+          discount_type: "Discount"
+          discount_percent: "Discount %"
+          discount_amount_cents: "Discount amount"
+          discount_cents: "Discount"
+          discount_notes: "Discount reason"
           customer_id: "Customer"
           location_id: "Selling location"
           salesperson_id: "Salesperson"
@@ -4120,6 +4139,9 @@ en:
       average_invoice: "Average invoice"
       forgone_delivery_fee: "Delivery fee waived by promos"
       forgone_delivery_fee_hint: "Still paid to couriers in full — absorbed by Bazzar, not billed to customers."
+      discounts_given: "Discounts given"
+      discounts_given_hint: "Invoice discounts, already taken off sales."
+      bundle_savings: "Bundle savings: %{amount}"
       by_product: "By product"
       by_product_hint: "Returns are netted off, so a product mostly sent back doesn't look like a bestseller."
       by_customer: "By customer"
@@ -4422,6 +4444,12 @@ en:
         restock_hint: "Adds the returned quantities back to inventory."
         line_items: "Returned products"
         save_and_confirm: "Save & confirm"
+        bundles_title: "Returned bundles"
+        bundles_hint: "A bundle comes back whole, at what the customer paid for it on this invoice. Its products can't be returned one by one."
+        add_bundle: "Add bundle"
+        credit_total: "Total credit"
+        pick_bundle: "Choose a bundle"
+        bundle_left: "%{name} (%{count} left to return)"
       show:
         draft_hint: "This is a draft. Confirming reduces the customer's balance."
         historical_hint: "Imported from the previous system. It counts in your sales reports, but it was settled before this system, so it changes no balance here."
@@ -8901,6 +8929,14 @@ en:
         required: "must be chosen"
         whole_number_required: "must be a whole number. To sell in fractions, turn them on in Settings → Sales."
       models:
+        credit_note:
+          attributes:
+            base:
+              bundle_needs_invoice: "Pick the invoice the bundle was sold on."
+              bundle_not_on_invoice: "%{name} was not sold on this invoice."
+              bundle_over_returned: "Only %{count} of %{name} left to return on this invoice."
+              bundled_product_alone: "%{name} was sold inside a bundle on this invoice. Return the whole bundle instead."
+              bundled_product_over_loose: "Only %{count} of %{name} was sold on its own on this invoice; the rest came in a bundle. Return the whole bundle for those."
         menu_item_modifier_group:
           attributes:
             recipe_matrix:

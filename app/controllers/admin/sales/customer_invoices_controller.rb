@@ -433,6 +433,7 @@ module Admin
           :customer_id, :location_id, :invoice_date, :notes, :salesperson_id, :payment_method,
           :fulfillment_method, :shipping_company_id, :sales_payment_method_id,
           :delivery_fee_pounds, :standard_delivery_fee_pounds, :payment_proof_image,
+          :discount_type, :discount_percent, :discount_amount_pounds, :discount_notes,
           :delivery_address, :save_address_to_customer,
           customer_invoice_lines_attributes: %i[id ingredient_id quantity unit unit_price_pounds _destroy],
           # No price here: a bundle's price is copied from the bundle, never typed.

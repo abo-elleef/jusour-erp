@@ -4,10 +4,23 @@ import { Controller } from "@hotwired/stimulus"
 // the unit options when an ingredient is picked, and keep per-line and running
 // totals live from quantity × unit price.
 export default class extends Controller {
-  static targets = ["list", "template", "row", "runningTotal", "deliveryFeeInput",
-                    "bundleList", "bundleTemplate", "bundleRow"]
+  // productsTotal / bundlesTotal: each section's own sum, in its header;
+  // runningTotal: everything (the credit note's total).
+  static targets = ["list", "template", "row", "runningTotal", "productsTotal", "bundlesTotal", "deliveryFeeInput",
+                    "bundleList", "bundleTemplate", "bundleRow",
+                    // Invoice discount (customer invoices only; the credit note form has none).
+                    "discountType", "discountPercentWrap", "discountAmountWrap", "discountNotesWrap",
+                    "discountPercent", "discountAmount", "subtotalDisplay", "discountRow",
+                    "discountDisplay", "deliveryRow", "deliveryDisplay", "totalDisplay",
+                    // Credit notes: the invoice being returned against, and the
+                    // returned-bundles section (shown when that invoice has bundles).
+                    "invoiceSelect", "bundleSection"]
   // bundles: { id: { price, contents } } — the bundles the form can pick.
-  static values = { availableUnits: Object, sellingPrices: Object, bundles: Object }
+  // invoicePrices (credit notes): { invoiceId: { ingredientId: { unit: paidPrice } } }.
+  // invoiceBundles (credit notes): { invoiceId: [[label, invoiceBundleId], ...] } —
+  // there `bundles` is keyed by invoice bundle, priced at what was paid.
+  static values = { availableUnits: Object, sellingPrices: Object, bundles: Object, invoicePrices: Object,
+                    invoiceBundles: Object }
 
   connect() {
     this.bundleRowTargets.forEach((row) => this.showBundle(row))
@@ -19,13 +32,18 @@ export default class extends Controller {
     this._seq = (this._seq || 0) + 1
     const html = this.bundleTemplateTarget.innerHTML.replace(/NEW_RECORD/g, `${Date.now()}${this._seq}`)
     this.bundleListTarget.insertAdjacentHTML("beforeend", html)
+    if (this.hasBundleSectionTarget) this.fillBundleOptions(this.bundleRowTargets[this.bundleRowTargets.length - 1])
     this.recalc()
   }
 
   removeBundle(event) {
     event.preventDefault()
     const row = event.target.closest("[data-customer-invoice-lines-target='bundleRow']")
-    if (!row) return
+    if (row) this.dropBundleRow(row)
+    this.recalc()
+  }
+
+  dropBundleRow(row) {
     const destroy = row.querySelector("input[data-role='destroy']")
     if (destroy && row.querySelector("input[name*='[id]']")?.value) {
       destroy.value = "1"
@@ -33,7 +51,33 @@ export default class extends Controller {
     } else {
       row.remove()
     }
-    this.recalc()
+  }
+
+  // Credit notes: the bundles of the chosen invoice that are left to return.
+  currentInvoiceBundles() {
+    if (!this.hasInvoiceSelectTarget) return []
+    return (this.invoiceBundlesValue || {})[this.invoiceSelectTarget.value] || []
+  }
+
+  fillBundleOptions(row, options = this.currentInvoiceBundles()) {
+    const select = row?.querySelector("[data-role='bundle']")
+    if (!select) return
+    const keep = select.value
+    const prompt = select.querySelector("option[value='']")
+    select.replaceChildren(...[prompt, ...options.map(([label, id]) => new Option(label, id))].filter(Boolean))
+    select.value = options.some(([, id]) => id === keep) ? keep : ""
+    this.showBundle(row)
+  }
+
+  // Another invoice: its bundles in every picker; none, and the section goes.
+  refreshBundles() {
+    if (!this.hasBundleSectionTarget) return
+    const options = this.currentInvoiceBundles()
+    this.bundleSectionTarget.classList.toggle("hidden", options.length === 0)
+    this.bundleRowTargets.forEach((row) => {
+      if (options.length === 0) this.dropBundleRow(row)
+      else this.fillBundleOptions(row, options)
+    })
   }
 
   bundleChanged(event) {
@@ -109,12 +153,42 @@ export default class extends Controller {
     // replaces the old one's price; the user may then type their own (the line
     // is marked "price changed" on save when it differs).
     const priceInput = row.querySelector("[data-role='price']")
-    const suggested = Number((this.sellingPricesValue || {})[hidden?.value])
+    const suggested = this.paidPrice(row) ?? Number((this.sellingPricesValue || {})[hidden?.value])
     if (priceInput && suggested > 0) {
       priceInput.value = suggested.toFixed(2)
     }
 
     this.markDuplicates()
+    this.recalc()
+  }
+
+  // A credit note against an invoice: the price the customer paid for this
+  // product there (bundle share and invoice discount included), in the row's
+  // unit — switching the unit to one the invoice used if needed. null when the
+  // invoice didn't have the product.
+  paidPrice(row) {
+    if (!this.hasInvoiceSelectTarget || !this.invoiceSelectTarget.value) return null
+    const productId = row.querySelector("input[name*='[ingredient_id]']")?.value
+    const prices = ((this.invoicePricesValue || {})[this.invoiceSelectTarget.value] || {})[productId]
+    if (!prices) return null
+    const unitSelect = row.querySelector("select[data-role='unit']")
+    if (unitSelect && prices[unitSelect.value] !== undefined) return Number(prices[unitSelect.value])
+    const [unit, price] = Object.entries(prices)[0]
+    if (unitSelect && [...unitSelect.options].some((o) => o.value === unit)) unitSelect.value = unit
+    return Number(price)
+  }
+
+  // Picking, changing or clearing the invoice reprices the products already
+  // listed: the paid price on that invoice, else the normal selling price.
+  invoiceChanged() {
+    this.refreshBundles()
+    this.rowTargets.forEach((row) => {
+      if (row.style.display === "none") return
+      const productId = row.querySelector("input[name*='[ingredient_id]']")?.value
+      const price = this.paidPrice(row) ?? Number((this.sellingPricesValue || {})[productId])
+      const priceInput = row.querySelector("[data-role='price']")
+      if (priceInput && price > 0) priceInput.value = price.toFixed(2)
+    })
     this.recalc()
   }
 
@@ -149,13 +223,14 @@ export default class extends Controller {
   }
 
   recalc() {
-    let total = 0
+    let products = 0
+    let bundles = 0
     this.rowTargets.forEach((row) => {
       if (row.style.display === "none") return
       const qty = parseFloat(row.querySelector("[data-role='qty']")?.value) || 0
       const price = this.toNumber(row.querySelector("[data-role='price']")?.value)
       const line = qty * price
-      total += line
+      products += line
       // A row has more than one line-total element (mobile + desktop) — update all.
       row.querySelectorAll("[data-role='line-total']").forEach((el) => { el.textContent = this.format(line) })
     })
@@ -164,13 +239,44 @@ export default class extends Controller {
       const qty = this.toNumber(row.querySelector("[data-role='bundle-qty']")?.value)
       const price = this.bundlePrice(row)
       const line = qty * price
-      total += line
+      bundles += line
       const priceEl = row.querySelector("[data-role='bundle-price']")
       if (priceEl) priceEl.textContent = price ? `${this.format(price)} ×` : ""
       row.querySelectorAll("[data-role='bundle-total']").forEach((el) => { el.textContent = this.format(line) })
     })
-    if (this.hasDeliveryFeeInputTarget) total += parseFloat(this.deliveryFeeInputTarget.value) || 0
+    if (this.hasProductsTotalTarget) this.productsTotalTarget.textContent = this.format(products)
+    if (this.hasBundlesTotalTarget) this.bundlesTotalTarget.textContent = this.format(bundles)
+    const subtotal = products + bundles
+    const discount = this.discountAmount(subtotal)
+    const fee = this.hasDeliveryFeeInputTarget ? this.toNumber(this.deliveryFeeInputTarget.value) : 0
+    const total = subtotal - discount + fee
     if (this.hasRunningTotalTarget) this.runningTotalTarget.textContent = this.format(total)
+    if (this.hasTotalDisplayTarget) {
+      this.subtotalDisplayTarget.textContent = this.format(subtotal)
+      this.discountDisplayTarget.textContent = `−${this.format(discount)}`
+      this.discountRowTarget.classList.toggle("hidden", discount <= 0)
+      this.deliveryDisplayTarget.textContent = this.format(fee)
+      this.deliveryRowTarget.classList.toggle("hidden", fee <= 0)
+      this.totalDisplayTarget.textContent = this.format(total)
+    }
+  }
+
+  // Same rule as CustomerInvoice#computed_discount_cents: never more than the goods.
+  discountAmount(subtotal) {
+    if (!this.hasDiscountTypeTarget || subtotal <= 0) return 0
+    const type = this.discountTypeTarget.value
+    let discount = 0
+    if (type === "percentage") discount = Math.round(subtotal * this.toNumber(this.discountPercentTarget.value)) / 100
+    if (type === "fixed_amount") discount = this.toNumber(this.discountAmountTarget.value)
+    return Math.min(Math.max(discount, 0), subtotal)
+  }
+
+  discountTypeChanged() {
+    const type = this.discountTypeTarget.value
+    this.discountPercentWrapTarget.classList.toggle("hidden", type !== "percentage")
+    this.discountAmountWrapTarget.classList.toggle("hidden", type !== "fixed_amount")
+    this.discountNotesWrapTarget.classList.toggle("hidden", type === "")
+    this.recalc()
   }
 
   format(value) {

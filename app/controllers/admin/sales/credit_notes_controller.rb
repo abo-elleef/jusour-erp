@@ -85,12 +85,62 @@ module Admin
         @locations = Location.active.ordered
         @ingredients = Ingredient.active.stocked.order(:name)
         @invoices = ownership.invoices(CustomerInvoice.confirmed).recent.limit(200)
+        @invoice_prices = paid_prices_for(@invoices)
+        load_invoice_bundles
+      end
+
+      # The bundles on each listed invoice that still have some left to return:
+      # @invoice_bundles = { invoice_id => [[label, invoice_bundle_id], ...] } for
+      # the picker, @bundle_data = { invoice_bundle_id => { price, contents } }
+      # for the price and products shown (the customer-invoice-lines controller).
+      def load_invoice_bundles
+        invoice_bundles = CustomerInvoiceBundle.where(customer_invoice_id: @invoices.map(&:id))
+          .includes(customer_invoice_lines: %i[ingredient unit_ref])
+        @invoice_bundles = {}
+        @bundle_data = {}
+        invoice_bundles.each do |invoice_bundle|
+          left = invoice_bundle.returnable_quantity(except: @credit_note)
+          picked = @credit_note.credit_note_bundles.any? { |b| b.customer_invoice_bundle_id == invoice_bundle.id }
+          next if left <= 0 && !picked
+
+          (@invoice_bundles[invoice_bundle.customer_invoice_id] ||= []) <<
+            [t("sales.credit_notes.form.bundle_left", name: invoice_bundle.name, count: left), invoice_bundle.id]
+          per = invoice_bundle.quantity.to_i
+          @bundle_data[invoice_bundle.id] = {
+            price: (invoice_bundle.paid_per_bundle_cents / 100.0).round(2),
+            contents: invoice_bundle.customer_invoice_lines.map do |line|
+              "#{helpers.sales_quantity_value(line.quantity.to_d / per)} #{helpers.ingredient_unit_label(line.unit.presence || line.ingredient.unit)} × #{line.ingredient.name}"
+            end
+          }
+        end
+      end
+
+      # { invoice_id => { ingredient_id => { unit => price in pounds } } }: what the
+      # customer actually paid per unit on each invoice (after the
+      # invoice discount), so a return against an invoice credits that, not the
+      # product's list price. A product on several lines in the same unit
+      # averages them. Only loose lines: a bundle comes back whole, at its own
+      # price (see load_invoice_bundles).
+      def paid_prices_for(invoices)
+        CustomerInvoiceLine.where(customer_invoice_id: invoices.map(&:id), customer_invoice_bundle_id: nil)
+          .left_joins(:unit_ref)
+          .group("customer_invoice_lines.customer_invoice_id", "customer_invoice_lines.ingredient_id", "units.name")
+          .pluck(Arel.sql("customer_invoice_lines.customer_invoice_id"), Arel.sql("customer_invoice_lines.ingredient_id"),
+                 Arel.sql("units.name"), Arel.sql("SUM(customer_invoice_lines.quantity)"),
+                 Arel.sql("SUM(customer_invoice_lines.line_total_cents - customer_invoice_lines.discount_share_cents)"))
+          .each_with_object({}) do |(invoice_id, ingredient_id, unit, qty, cents), out|
+            next unless qty.to_d.positive?
+
+            out[invoice_id] ||= {}
+            (out[invoice_id][ingredient_id] ||= {})[unit] = (cents.to_d / qty.to_d / 100).round(2).to_f
+          end
       end
 
       def credit_note_params
         params.require(:credit_note).permit(
           :customer_id, :location_id, :customer_invoice_id, :credit_note_date, :restock, :notes,
-          credit_note_lines_attributes: %i[id ingredient_id quantity unit unit_price_pounds _destroy]
+          credit_note_lines_attributes: %i[id ingredient_id quantity unit unit_price_pounds _destroy],
+          credit_note_bundles_attributes: %i[id customer_invoice_bundle_id quantity _destroy]
         )
       end
     end

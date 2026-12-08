@@ -6,7 +6,7 @@
 class CustomerInvoice < ApplicationRecord
   include Tenantable
   include MoneyInputs
-  money_input :delivery_fee_cents, :standard_delivery_fee_cents
+  money_input :delivery_fee_cents, :standard_delivery_fee_cents, :discount_amount_cents
 
   # historical = a sale that really happened before this system, imported from the
   # previous one. It counts as a sale in the operational sales reports, but it
@@ -20,6 +20,7 @@ class CustomerInvoice < ApplicationRecord
   STATUSES = %w[draft pending_payment_confirmation confirmed historical void].freeze
   PAYMENT_STATUSES = %w[unpaid partially_paid paid].freeze
   FULFILLMENT_METHODS = %w[pickup delivery].freeze
+  DISCOUNT_TYPES = %w[percentage fixed_amount].freeze
   # A delivery's own track, separate from payment (status) — nil for pickup:
   #   waiting_for_shipping (confirmed) → shipped (handed to the courier, at
   #   dispatch) → shipping_completed (the courier's system shows it delivered;
@@ -113,6 +114,7 @@ class CustomerInvoice < ApplicationRecord
   monetize :total_cents
   monetize :amount_paid_cents
   monetize :delivery_fee_cents
+  monetize :discount_cents
   monetize :standard_delivery_fee_cents
 
   validates :invoice_date, presence: true
@@ -128,6 +130,10 @@ class CustomerInvoice < ApplicationRecord
   validate :shipping_company_required_for_delivery
   validate :sales_payment_method_required_for_online
   validate :delivery_fee_within_standard
+  validates :discount_type, inclusion: { in: DISCOUNT_TYPES }, allow_nil: true
+  validates :discount_percent, numericality: { greater_than: 0, less_than_or_equal_to: 100 }, if: -> { discount_type == "percentage" }
+  validates :discount_amount_cents, numericality: { greater_than: 0 }, if: -> { discount_type == "fixed_amount" }
+  validates :discount_notes, length: { maximum: 1000 }
   validate :waybill_image_acceptable
   validates :shipping_tracking_number, length: { maximum: 100 }
   validates :delivery_address, length: { maximum: 1000 }
@@ -139,6 +145,7 @@ class CustomerInvoice < ApplicationRecord
   before_validation :zero_delivery_fees_for_pickup
   before_validation :resolve_delivery_address
   before_validation :sync_bundle_lines
+  before_validation :normalize_discount
   before_save :recalculate_total
   before_save :start_shipping_track
   after_save :save_delivery_address_to_customer
@@ -261,6 +268,8 @@ class CustomerInvoice < ApplicationRecord
     standard_delivery_fee_cents - delivery_fee_cents
   end
 
+  def discounted? = discount_cents.to_i.positive?
+
   def balance_due_cents
     total_cents - amount_paid_cents
   end
@@ -327,8 +336,41 @@ class CustomerInvoice < ApplicationRecord
     Sales::BundleLines.sync(self)
   end
 
+  # The discount comes off the goods (bundles included), never the delivery
+  # fee, and is shared across the lines by their totals so each line knows
+  # what was actually paid for it (reports, returns).
   def recalculate_total
-    self.total_cents = subtotal_cents + delivery_fee_cents
+    self.discount_cents = computed_discount_cents
+    live = customer_invoice_lines.reject(&:marked_for_destruction?)
+    shares = Sales::BundleLines.split(discount_cents, live.map { |line| line.line_total_cents.to_i })
+    live.zip(shares).each { |line, share| line.discount_share_cents = share }
+    self.total_cents = subtotal_cents - discount_cents + delivery_fee_cents
+  end
+
+  def computed_discount_cents
+    subtotal = subtotal_cents
+    return 0 unless subtotal.positive?
+
+    case discount_type
+    when "percentage" then [(subtotal * discount_percent.to_d / 100).round, subtotal].min
+    when "fixed_amount" then [discount_amount_cents.to_i, subtotal].min
+    else 0
+    end
+  end
+
+  # Keep only the field the chosen type uses; "no discount" clears them all.
+  # A blank amount field arrives as nil (money_input), the column is NOT NULL.
+  def normalize_discount
+    self.discount_type = discount_type.presence
+    case discount_type
+    when "percentage" then self.discount_amount_cents = 0
+    when "fixed_amount" then self.discount_percent = nil
+    else
+      self.discount_percent = nil
+      self.discount_amount_cents = 0
+      self.discount_notes = nil
+    end
+    self.discount_amount_cents ||= 0
   end
 
   def assign_invoice_number

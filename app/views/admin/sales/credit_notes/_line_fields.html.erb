@@ -36,6 +36,7 @@
     <div class="lg:col-span-2">
       <label class="block text-xs font-semibold text-gray-600 mb-1.5 lg:hidden"><%= t("sales.customer_invoices.form.unit_price") %></label>
       <%= f.number_field :unit_price_pounds, step: 0.01, min: 0, placeholder: "0.00", class: input_class,
+            value: (format("%.2f", line.unit_price_cents.to_i / 100.0) if line.unit_price_cents.to_i.positive?),
             data: { role: "price", action: "input->customer-invoice-lines#recalc" } %>
     </div>
     <div class="lg:col-span-1 flex items-end lg:items-center justify-end lg:justify-between gap-2 lg:pt-2">
