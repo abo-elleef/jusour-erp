@@ -1,20 +1,40 @@
 <% content_for :title, t("sales.credit_notes.title") %>
 
 <div class="max-w-full">
-  <div class="flex flex-wrap justify-between items-start gap-4 mb-6">
-    <div>
-      <h1 class="text-2xl font-bold tracking-tight text-gray-900"><%= t("sales.credit_notes.title") %></h1>
-      <p class="text-gray-600 text-sm mt-1"><%= t("sales.credit_notes.description") %></p>
-    </div>
-    <%= link_to new_admin_sales_credit_note_path,
-          class: "inline-flex items-center gap-2 bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm transition-colors shrink-0" do %>
-      <span aria-hidden="true">+</span> <%= t("sales.credit_notes.new_button") %>
+  <%# Title and New on one line even on a phone ("+" only there); the
+      description is the title's tooltip. %>
+  <div class="flex items-center justify-between gap-3 mb-4">
+    <h1 class="text-xl font-bold tracking-tight text-gray-900" title="<%= t("sales.credit_notes.description") %>"><%= t("sales.credit_notes.title") %></h1>
+    <%= link_to new_admin_sales_credit_note_path, aria: { label: t("sales.credit_notes.new_button") }, title: t("sales.credit_notes.new_button"),
+          class: "inline-flex items-center justify-center gap-2 bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold h-10 w-10 sm:w-auto sm:px-5 rounded-xl shadow-sm transition-colors shrink-0" do %>
+      <span aria-hidden="true" class="text-lg leading-none">+</span><span class="hidden sm:inline"><%= t("sales.credit_notes.new_button") %></span>
     <% end %>
   </div>
 
   <% if @credit_notes.any? %>
     <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
-      <table class="w-full text-left text-sm">
+      <%# Phones get one card per credit note instead of a table. %>
+      <ul class="sm:hidden divide-y divide-gray-100" data-testid="credit-notes-cards">
+        <% @credit_notes.each do |cn| %>
+          <li>
+            <%= link_to admin_sales_credit_note_path(cn), class: "block px-4 py-3 hover:bg-gray-50" do %>
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <span class="font-semibold text-amber-700 tabular-nums"><%= cn.credit_note_number %></span>
+                  <span class="block text-gray-900 truncate"><%= cn.customer.display_name %></span>
+                </div>
+                <span class="shrink-0"><%= render "status_badge", credit_note: cn %></span>
+              </div>
+              <div class="mt-1 flex items-center justify-between gap-3 text-xs text-gray-500">
+                <span class="tabular-nums"><%= l(cn.credit_note_date, format: :long) %></span>
+                <span class="tabular-nums font-semibold text-gray-900"><%= format_amount(cn.total_cents) %></span>
+              </div>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+      <div class="hidden sm:block relative overflow-x-auto">
+      <table class="w-full text-start text-sm">
         <thead class="border-b border-gray-100 bg-gray-50/80 text-xs font-semibold text-gray-500 uppercase tracking-wide">
           <tr>
             <th class="p-3 ps-5"><%= t("sales.customer_invoices.table.number") %></th>
@@ -30,22 +50,13 @@
               <td class="p-3 ps-5"><%= link_to cn.credit_note_number, admin_sales_credit_note_path(cn), class: "font-semibold text-amber-700 hover:text-amber-800 tabular-nums" %></td>
               <td class="p-3 text-gray-700"><%= cn.customer.display_name %></td>
               <td class="p-3 text-gray-600 tabular-nums"><%= l(cn.credit_note_date, format: :long) %></td>
-              <td class="p-3">
-                <% if cn.historical? %>
-                  <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-300"><%= t("sales.customer_invoices.statuses.historical") %></span>
-                <% elsif cn.confirmed? %>
-                  <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-green-100 text-green-800 border border-green-200"><%= t("sales.customer_invoices.statuses.confirmed") %></span>
-                <% elsif cn.void? %>
-                  <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-red-50 text-red-700 border border-red-200"><%= t("sales.customer_invoices.statuses.void") %></span>
-                <% else %>
-                  <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200"><%= t("sales.customer_invoices.statuses.draft") %></span>
-                <% end %>
-              </td>
+              <td class="p-3"><%= render "status_badge", credit_note: cn %></td>
               <td class="p-3 text-end pe-5 tabular-nums font-semibold text-gray-900"><%= format_money(cn.total_cents) %></td>
             </tr>
           <% end %>
         </tbody>
       </table>
+      </div>
       <%= render "admin/accounting/pagination", pagy: @pagy %>
     </section>
   <% else %>
