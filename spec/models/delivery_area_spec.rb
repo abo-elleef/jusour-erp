@@ -45,6 +45,11 @@ RSpec.describe DeliveryArea do
     expect(area.errors[:location]).to be_present
   end
 
+  it "may belong to a warehouse that takes website orders" do
+    warehouse = create(:location, :central_kitchen, company: company, storefront_orders_enabled: true)
+    expect(described_class.new(location: warehouse, name: "Giza")).to be_valid
+  end
+
   it "shows the Arabic name in Arabic when there is one" do
     area = described_class.new(name: "Maadi", name_ar: "المعادي")
     expect(area.display_name(:ar)).to eq("المعادي")

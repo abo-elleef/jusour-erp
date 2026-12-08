@@ -34,7 +34,7 @@
             class: "inline-flex items-center gap-2 bg-white border border-gray-200 text-gray-700 text-sm font-semibold px-4 py-2 rounded-xl hover:bg-gray-50 transition-colors" %>
       <%= link_to t("inventory.stock_transfers.title"), admin_inventory_stock_transfers_path(location_id: @location.id),
             class: "inline-flex items-center gap-2 bg-white border border-gray-200 text-gray-700 text-sm font-semibold px-4 py-2 rounded-xl hover:bg-gray-50 transition-colors" %>
-      <% if @location.branch? %>
+      <% if @location.branch? || @location.storefront_orders_enabled? %>
         <%= link_to t("admin.delivery_areas.title"), admin_location_delivery_areas_path(@location),
               class: "inline-flex items-center gap-2 bg-white border border-gray-200 text-gray-700 text-sm font-semibold px-4 py-2 rounded-xl hover:bg-gray-50 transition-colors" %>
       <% end %>

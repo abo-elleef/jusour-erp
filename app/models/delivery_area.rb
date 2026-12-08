@@ -36,8 +36,10 @@ class DeliveryArea < ApplicationRecord
 
   private
 
+  # Restaurant delivery runs from branches; a distribution warehouse that
+  # takes website orders delivers too.
   def location_is_a_branch
-    return if location.nil? || location.branch?
+    return if location.nil? || location.branch? || location.storefront_orders_enabled?
 
     errors.add(:location, I18n.t("admin.delivery_areas.errors.must_be_branch"))
   end

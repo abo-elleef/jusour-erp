@@ -70,7 +70,7 @@
         <% end %>
 
         <div class="flex items-center gap-2 text-xs font-semibold">
-          <% if @storefront.taking_orders? %>
+          <% if storefront_taking_orders? %>
             <%= link_to storefront_route(:basket),
                   class: "relative inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 #{dark ? 'bg-(--sf-on-accent) text-(--sf-accent)' : 'bg-(--sf-primary) text-(--sf-on-primary)'}" do %>
               <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6h15l-1.5 9h-12z"/><path d="M6 6 5 3H2"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/></svg>
