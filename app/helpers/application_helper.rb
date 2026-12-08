@@ -583,13 +583,13 @@ module ApplicationHelper
 
   AUDIT_HISTORY_HIDDEN_FIELDS = %w[
     company_id source_record_id source_record_type ingredient_id
-    combination_recipe_id modifier_ids
+    combination_recipe_id modifier_ids bundle_id
   ].freeze
 
   # Recipe-style lines: the history names the line by its ingredient (see
   # audit_subject), since ingredient_id is hidden from the change list.
   AUDIT_INGREDIENT_LINE_TYPES = %w[
-    Recipe ModifierRecipe CombinationRecipeLine ManufacturingTemplateLine
+    Recipe ModifierRecipe CombinationRecipeLine ManufacturingTemplateLine BundleItem
   ].freeze
 
   AUDIT_HISTORY_ASSOCIATIONS = {
@@ -1876,6 +1876,10 @@ module ApplicationHelper
     if credit_sales && manages_customers
       items << { controller: "credit_notes", label: "sales.nav.credit_notes", path: :admin_sales_credit_notes_path }
       items << { controller: "shipping_companies", label: "sales.nav.shipping_companies", path: :admin_sales_shipping_companies_path }
+    end
+
+    if credit_sales && manages_customers && current_user.can?("sales:manage_bundles")
+      items << { controller: "bundles", label: "sales.nav.bundles", path: :admin_sales_bundles_path }
     end
 
     items

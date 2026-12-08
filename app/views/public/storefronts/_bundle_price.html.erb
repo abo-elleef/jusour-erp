@@ -1,0 +1,10 @@
+<%# locals: bundle:, css: %>
+<%# The bundle price, what the products cost one by one (struck out) and the saving. %>
+<% list = bundle.list_price_cents %>
+<p class="<%= css %> tabular-nums">
+  <span class="font-bold text-(--sf-primary)"><%= format_money(bundle.price_cents) %></span>
+  <% if list > bundle.price_cents %>
+    <span class="ms-1 text-stone-400 line-through"><%= format_money(list) %></span>
+    <span class="ms-1 block text-xs font-semibold text-green-700"><%= t("public.storefront.bundles.you_save", amount: format_money(list - bundle.price_cents)) %></span>
+  <% end %>
+</p>

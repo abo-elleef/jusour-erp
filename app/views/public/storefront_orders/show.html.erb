@@ -42,8 +42,11 @@
 
     <ul class="mt-4 divide-y divide-stone-100 border-t border-stone-200">
       <% req.lines.each do |line| %>
-        <li class="flex items-center justify-between gap-3 py-2 text-sm">
-          <span class="min-w-0" dir="auto"><%= line["name"] %> × <span class="tabular-nums"><%= line["quantity"] %></span></span>
+        <li class="flex items-start justify-between gap-3 py-2 text-sm">
+          <span class="min-w-0">
+            <span dir="auto"><%= line["name"] %> × <span class="tabular-nums"><%= line["quantity"] %></span></span>
+            <%= render "shared/bundle_line_items", line: line, css: "mt-0.5 text-xs text-stone-500" %>
+          </span>
           <span class="tabular-nums"><%= format_money(line["line_total_cents"]) %></span>
         </li>
       <% end %>

@@ -4,8 +4,71 @@ import { Controller } from "@hotwired/stimulus"
 // the unit options when an ingredient is picked, and keep per-line and running
 // totals live from quantity × unit price.
 export default class extends Controller {
-  static targets = ["list", "template", "row", "runningTotal", "deliveryFeeInput"]
-  static values = { availableUnits: Object, sellingPrices: Object }
+  static targets = ["list", "template", "row", "runningTotal", "deliveryFeeInput",
+                    "bundleList", "bundleTemplate", "bundleRow"]
+  // bundles: { id: { price, contents } } — the bundles the form can pick.
+  static values = { availableUnits: Object, sellingPrices: Object, bundles: Object }
+
+  connect() {
+    this.bundleRowTargets.forEach((row) => this.showBundle(row))
+    this.recalc()
+  }
+
+  addBundle(event) {
+    event.preventDefault()
+    this._seq = (this._seq || 0) + 1
+    const html = this.bundleTemplateTarget.innerHTML.replace(/NEW_RECORD/g, `${Date.now()}${this._seq}`)
+    this.bundleListTarget.insertAdjacentHTML("beforeend", html)
+    this.recalc()
+  }
+
+  removeBundle(event) {
+    event.preventDefault()
+    const row = event.target.closest("[data-customer-invoice-lines-target='bundleRow']")
+    if (!row) return
+    const destroy = row.querySelector("input[data-role='destroy']")
+    if (destroy && row.querySelector("input[name*='[id]']")?.value) {
+      destroy.value = "1"
+      row.style.display = "none"
+    } else {
+      row.remove()
+    }
+    this.recalc()
+  }
+
+  bundleChanged(event) {
+    const row = event.target.closest("[data-customer-invoice-lines-target='bundleRow']")
+    if (row) this.showBundle(row)
+    this.recalc()
+  }
+
+  // A saved row keeps the price copied onto the invoice; a new pick (or a
+  // swapped bundle) shows the bundle's current price, as the server will.
+  bundlePrice(row) {
+    const id = row.querySelector("[data-role='bundle']")?.value
+    const priceEl = row.querySelector("[data-role='bundle-price']")
+    if (id && priceEl?.dataset.savedBundleId === id && priceEl.dataset.savedPrice !== undefined) {
+      return Number(priceEl.dataset.savedPrice) || 0
+    }
+    return Number(((this.bundlesValue || {})[id] || {}).price) || 0
+  }
+
+  showBundle(row) {
+    const id = row.querySelector("[data-role='bundle']")?.value
+    const contents = row.querySelector("[data-role='bundle-contents']")
+    if (contents) {
+      // One product per line.
+      const items = ((this.bundlesValue || {})[id] || {}).contents || []
+      contents.replaceChildren(...items.map((text) => {
+        // <bdi> keeps a Latin name readable while the line follows the page direction.
+        const li = document.createElement("li")
+        const bdi = document.createElement("bdi")
+        bdi.textContent = text
+        li.append(bdi)
+        return li
+      }))
+    }
+  }
 
   add(event) {
     event.preventDefault()
@@ -95,6 +158,16 @@ export default class extends Controller {
       total += line
       // A row has more than one line-total element (mobile + desktop) — update all.
       row.querySelectorAll("[data-role='line-total']").forEach((el) => { el.textContent = this.format(line) })
+    })
+    this.bundleRowTargets.forEach((row) => {
+      if (row.style.display === "none") return
+      const qty = this.toNumber(row.querySelector("[data-role='bundle-qty']")?.value)
+      const price = this.bundlePrice(row)
+      const line = qty * price
+      total += line
+      const priceEl = row.querySelector("[data-role='bundle-price']")
+      if (priceEl) priceEl.textContent = price ? `${this.format(price)} ×` : ""
+      row.querySelectorAll("[data-role='bundle-total']").forEach((el) => { el.textContent = this.format(line) })
     })
     if (this.hasDeliveryFeeInputTarget) total += parseFloat(this.deliveryFeeInputTarget.value) || 0
     if (this.hasRunningTotalTarget) this.runningTotalTarget.textContent = this.format(total)

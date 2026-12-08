@@ -85,6 +85,17 @@
     </div>
   </div>
 
+  <% if @bundles.any? && @storefront.show_prices %>
+    <section class="mt-12">
+      <h2 class="mb-4 text-lg font-semibold text-stone-900"><%= t("public.storefront.bundles.save_with") %></h2>
+      <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <% @bundles.each do |bundle| %>
+          <%= render "public/storefronts/bundle_card", bundle: bundle %>
+        <% end %>
+      </div>
+    </section>
+  <% end %>
+
   <% if @related.any? %>
     <section class="mt-12">
       <h2 class="mb-4 text-lg font-semibold text-stone-900"><%= t("public.storefront.related") %></h2>

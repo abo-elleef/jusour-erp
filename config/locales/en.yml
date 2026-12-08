@@ -180,6 +180,17 @@ en:
         one: "1 item"
         other: "%{count} items"
     storefront:
+      bundles:
+        badge: "Bundle"
+        title: "Bundles"
+        items_count:
+          one: "1 piece"
+          other: "%{count} pieces"
+        you_save: "You save %{amount}"
+        meta_description: "%{bundle} — a bundle price from %{company}."
+        whole_only: "The bundle price applies to the whole set only."
+        inside: "What's inside"
+        save_with: "Save with a bundle"
       read_more: "Read more"
       home: "Home"
       pages_nav: "Information"
@@ -1270,6 +1281,7 @@ en:
         complete_shipping: "Confirm deliveries are completed"
         see_all: "See every salesperson's leads, customers and invoices"
         coach: "Give feedback on any lead or customer activity"
+        manage_bundles: "Set up bundles (fixed-price product sets)"
       storefront:
         manage: "Manage the storefront website"
       tickets:
@@ -3406,6 +3418,16 @@ en:
       flash:
         updated: "Saved. Invoice visibility and notifications now follow this table."
     customer_invoices:
+      bundles:
+        title: "Bundles"
+        hint: "A bundle is sold whole at its own price. Its products are added for you and can't be changed one by one."
+        add: "Add bundle"
+        bundle: "Bundle"
+        pick: "Choose a bundle"
+        quantity: "How many"
+        price_and_total: "Price × count = total"
+        badge: "Bundle"
+        share_title: "This product's share of the bundle price (not printed)"
       stages:
         draft: "Draft"
         pending_payment_confirmation: "Awaiting payment approval"
@@ -3792,6 +3814,7 @@ en:
       credit_notes: "Credit notes"
       price_tiers: "Price tiers"
       shipping_companies: "Shipping companies"
+      bundles: "Bundles"
       payment_methods: "Online payment methods"
       payment_approvals: "Payment approvals"
       stage_accesses: "Invoice stages by role"
@@ -3942,6 +3965,9 @@ en:
         brand_logos:
           name: "Brand logos"
           hint: "A strip of logos — your product lines or partners."
+        bundles:
+          name: "Bundles"
+          hint: "Bundles shown on the website, with their saving. Hidden when prices are hidden."
         about:
           name: "About teaser"
           hint: "The first lines of your About us page, with a “Read more” link. Hidden until that page is published."
@@ -4135,6 +4161,91 @@ en:
         rep: "Rep"
         assigned: "Assigned"
         converted: "Converted"
+    bundles:
+      title: "Bundles"
+      description: "Fixed-price sets of products, sold only as a whole set on invoices."
+      new_title: "New bundle"
+      edit_title: "Edit %{name}"
+      new_button: "New bundle"
+      empty_title: "No bundles yet"
+      empty_hint: "A bundle sells several products together at one discounted price. The customer gets the price only when buying the whole set."
+      delete_confirm: "Delete this bundle?"
+      flash:
+        image_removed: "Photo removed."
+        created: "Bundle created."
+        updated: "Bundle saved. Invoices that already have it keep their own price and products."
+        deleted: "Bundle deleted."
+        cannot_delete: "This bundle is on invoices, so it can't be deleted. Untick Active to stop selling it."
+      availability:
+        all: "All"
+        available: "Available"
+        scheduled: "Not started"
+        expired: "Ended"
+        inactive: "Inactive"
+      search:
+        label: "Search"
+        placeholder: "Bundle name"
+        apply: "Search"
+        showing:
+          one: "1 bundle"
+          other: "%{count} bundles"
+      table:
+        name: "Bundle"
+        products: "Products"
+        list_price: "List price"
+        price: "Bundle price"
+        saving: "Saving"
+        starts_on: "Starts"
+        ends_on: "Ends"
+        status: "Status"
+      fields:
+        description_ar: "Arabic description"
+        name: "Name"
+        name_ar: "Arabic name"
+        description: "Description"
+        price: "Bundle price"
+        active: "Active"
+        starts_on: "Starts on"
+        ends_on: "Ends on"
+      form:
+        website: "Website"
+        website_hint: "Show this bundle on your website. It shows only while it is available and has a price."
+        storefront_published: "Show on website"
+        storefront_published_hint: "Customers can add the whole bundle to their basket."
+        photos: "Photos"
+        details: "Bundle details"
+        details_hint: "The name and price the customer sees on the invoice."
+        price_hint: "The price of one whole bundle. Nobody can change it on an invoice."
+        active_hint: "Untick to stop selling it. Invoices that already have it are not changed."
+        dates_hint: "Optional. Leave blank to sell it with no start or end date."
+        products: "Products in the bundle"
+        products_hint: "Each product in its main unit. At least two pieces in all."
+        add_product: "Add product"
+        product: "Product"
+        search_product: "Search products…"
+        quantity: "Quantity"
+        list_price: "List price"
+        list_total: "List price total"
+        saving: "Customer saves"
+        create: "Create bundle"
+        edit_note: "Changes apply to new invoices only. Invoices that already have this bundle keep their own price and products."
+      show:
+        website:
+          live: "On the website"
+          hidden: "Published, not showing now"
+          not_listed: "Not on the website"
+          off_hint: "Edit the bundle and tick “Show on website” to sell it online."
+          no_photos: "No photos yet. The website shows a plain card."
+          reasons:
+            site_off: "The website is turned off."
+            prices_hidden: "The website hides prices, so bundles don't show."
+            not_available: "The bundle's status is “%{availability}”, so the website hides it."
+            no_price: "The bundle has no price, so the website hides it."
+        dates: "%{from} to %{to}"
+        selling_price: "Selling price"
+        sold_on:
+          one: "On 1 invoice"
+          other: "On %{count} invoices"
     price_tiers:
       title: "Price tiers"
       description: "Discount levels applied to commercial customers."
@@ -8894,6 +9005,22 @@ en:
           attributes:
             ends_at:
               must_be_after_starts: "must be after the start time"
+        bundle:
+          attributes:
+            images:
+              too_many: "can't be more than %{count} photos"
+              invalid_image_type: "must be JPEG, PNG, WebP or HEIC"
+              image_too_large: "must each be 10 MB or less"
+            bundle_items:
+              too_few: "need at least two pieces (two products, or one product with quantity 2)"
+              repeated_product: "list the same product twice; raise its quantity instead"
+            ends_on:
+              must_be_after_starts: "must be on or after the start date"
+        customer_invoice_bundle:
+          attributes:
+            bundle:
+              not_available: "%{name} can't be sold on this invoice's date (inactive or outside its dates)"
+              empty: "%{name} has no products"
         ingredient:
           attributes:
             unit:
@@ -9012,6 +9139,12 @@ en:
             email:
               taken: "is already used by another customer"
     models:
+      bundle:
+        one: "Bundle"
+        other: "Bundles"
+      customer_invoice_bundle:
+        one: "Bundle"
+        other: "Bundles"
       accounting_integration:
         one: "Accounting integration"
         other: "Accounting integrations"
@@ -9178,6 +9311,21 @@ en:
         one: "Staff member"
         other: "Staff members"
     attributes:
+      bundle:
+        name: "Name"
+        name_ar: "Arabic name"
+        description: "Description"
+        price_cents: "Bundle price"
+        active: "Active"
+        starts_on: "Starts on"
+        ends_on: "Ends on"
+        bundle_items: "Products"
+      bundle_item:
+        ingredient: "Product"
+        quantity: "Quantity"
+      customer_invoice_bundle:
+        bundle: "Bundle"
+        quantity: "Bundle quantity"
       ingredient:
         expense_category_id: "Expense account"
         item_type: "Item type"

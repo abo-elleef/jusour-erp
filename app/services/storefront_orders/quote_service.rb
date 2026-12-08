@@ -32,7 +32,9 @@ module StorefrontOrders
     def call
       errors = []
       wanted = merged_items
-      listings = StorefrontListing.visible.includes(:ingredient).where(id: wanted.keys).index_by(&:id)
+      # Bundles ride in the same basket, keyed "bundle:<id>" (Bundle#basket_key).
+      wanted_bundles, wanted = wanted.partition { |key, _| key.start_with?(Bundle::BASKET_PREFIX) }.map(&:to_h)
+      listings = StorefrontListing.visible.includes(:ingredient).where(id: wanted.keys.grep(UUID)).index_by(&:id)
 
       lines = wanted.filter_map do |listing_id, quantity|
         listing = listings[listing_id]
@@ -54,11 +56,44 @@ module StorefrontOrders
         }
       end
 
+      lines += bundle_lines(wanted_bundles, errors)
+
       Result.new(lines: lines, errors: errors, subtotal_cents: lines.sum { |l| l["line_total_cents"] },
                  delivery_fee_cents: lines.any? ? @delivery_fee_cents : 0)
     end
 
     private
+
+    UUID = /\A\h{8}-\h{4}-\h{4}-\h{4}-\h{12}\z/
+
+    # A bundle line carries bundle_id instead of ingredient_id; ConvertService
+    # turns it into a CustomerInvoiceBundle at the price quoted here.
+    def bundle_lines(wanted, errors)
+      ids = wanted.keys.map { |key| key.delete_prefix(Bundle::BASKET_PREFIX) }.grep(UUID)
+      bundles = @storefront.show_prices? ? Bundle.storefront_visible.includes(bundle_items: :ingredient).where(id: ids).index_by(&:id) : {}
+
+      wanted.filter_map do |key, quantity|
+        bundle = bundles[key.delete_prefix(Bundle::BASKET_PREFIX)]
+        if bundle.nil?
+          errors << { "listing_id" => key, "error" => "unavailable" }
+          next
+        end
+        if quantity <= 0 || quantity > MAX_QUANTITY
+          errors << { "listing_id" => key, "error" => "bad_quantity" }
+          next
+        end
+
+        {
+          "listing_id" => key, "bundle_id" => bundle.id, "name" => bundle.display_name,
+          "contents" => bundle.bundle_items.map { |item| "#{item.quantity} × #{item.ingredient.name}" }.join(" + "),
+          # One entry per product, shown one per line under the bundle.
+          "items" => bundle.bundle_items.map { |item| { "name" => item.ingredient.name, "quantity" => item.quantity } },
+          "unit" => nil, "unit_label" => nil,
+          "quantity" => quantity, "unit_price_cents" => bundle.price_cents,
+          "line_total_cents" => bundle.price_cents * quantity
+        }
+      end
+    end
 
     # Whole quantities only (a distributor sells by the piece), and the same
     # product sent twice counts once.

@@ -81,6 +81,11 @@ class CustomerInvoice < ApplicationRecord
   before_validation :default_salesperson
   has_many :customer_invoice_lines, -> { order(:position, :created_at) },
     dependent: :destroy, inverse_of: :customer_invoice
+  # Bundles sold on this invoice; their products are lines above, pointing back
+  # (see Sales::BundleLines). Declared after the lines on purpose: autosave runs
+  # in declaration order, so a removed bundle's lines are deleted before it.
+  has_many :customer_invoice_bundles, -> { order(:position, :created_at) },
+    dependent: :destroy, inverse_of: :customer_invoice
 
   has_many :payment_allocations, as: :settles, dependent: :destroy
   has_many :tickets, dependent: :nullify
@@ -90,6 +95,20 @@ class CustomerInvoice < ApplicationRecord
 
   accepts_nested_attributes_for :customer_invoice_lines, allow_destroy: true,
     reject_if: proc { |attrs| attrs["ingredient_id"].blank? }
+  accepts_nested_attributes_for :customer_invoice_bundles, allow_destroy: true,
+    reject_if: proc { |attrs| attrs["bundle_id"].blank? && attrs["id"].blank? }
+
+  # A bundle's lines are changed only through the bundle. Anything a form sends
+  # for one of them (price, quantity, removal) is dropped here, before nested
+  # attributes apply it.
+  def customer_invoice_lines_attributes=(attributes)
+    bundled_ids = customer_invoice_lines.select(&:bundled?).map { |line| line.id.to_s }
+    if bundled_ids.any?
+      list = attributes.respond_to?(:to_h) && !attributes.is_a?(Array) ? attributes.to_h.values : Array(attributes)
+      attributes = list.reject { |attrs| bundled_ids.include?((attrs["id"] || attrs[:id]).to_s) }
+    end
+    super(attributes)
+  end
 
   monetize :total_cents
   monetize :amount_paid_cents
@@ -119,6 +138,7 @@ class CustomerInvoice < ApplicationRecord
   before_validation :default_blank_delivery_fees
   before_validation :zero_delivery_fees_for_pickup
   before_validation :resolve_delivery_address
+  before_validation :sync_bundle_lines
   before_save :recalculate_total
   before_save :start_shipping_track
   after_save :save_delivery_address_to_customer
@@ -298,6 +318,13 @@ class CustomerInvoice < ApplicationRecord
 
   def default_salesperson
     self.salesperson ||= user
+  end
+
+  # Only a draft is edited; a bundle's lines follow the bundle (Sales::BundleLines).
+  def sync_bundle_lines
+    return unless new_record? || status_in_database == "draft"
+
+    Sales::BundleLines.sync(self)
   end
 
   def recalculate_total

@@ -1,0 +1,31 @@
+<%# locals: bundle: %>
+<div class="relative flex" data-basket-item>
+<%= link_to storefront_bundle_path(bundle),
+      class: "group flex w-full flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm transition hover:border-(--sf-primary)/50 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--sf-primary)/40" do %>
+  <div class="relative aspect-square bg-stone-100">
+    <% if (image = bundle.cover_image) %>
+      <%= image_tag image.variant(:card), alt: bundle.display_name, loading: "lazy", decoding: "async",
+            class: "h-full w-full object-cover transition group-hover:scale-[1.02]" %>
+    <% else %>
+      <ul class="flex h-full w-full flex-col items-center justify-center gap-1 px-3 text-center text-xs font-medium text-stone-500">
+        <% bundle.bundle_items.each do |item| %>
+          <li dir="auto"><span class="tabular-nums"><%= item.quantity %></span> × <%= item.ingredient.name %></li>
+        <% end %>
+      </ul>
+    <% end %>
+    <span class="absolute start-2 top-2 rounded-full bg-(--sf-primary) px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-(--sf-on-primary)"><%= t("public.storefront.bundles.badge") %></span>
+  </div>
+  <div class="flex flex-1 flex-col gap-1 p-3">
+    <h3 class="font-semibold leading-snug text-stone-900 line-clamp-2" dir="auto"><%= bundle.display_name %></h3>
+    <p class="text-xs text-stone-500"><%= t("public.storefront.bundles.items_count", count: bundle.bundle_items.sum(&:quantity)) %></p>
+    <%= render "public/storefronts/bundle_price", bundle: bundle, css: "mt-auto pt-1 text-sm" %>
+  </div>
+<% end %>
+<% if storefront_taking_orders? %>
+  <button type="button" data-listing-id="<%= bundle.basket_key %>" data-action="storefront-basket#add"
+          aria-label="<%= t("public.storefront.checkout.add_named", product: bundle.display_name) %>"
+          class="absolute end-2 top-2 inline-flex h-9 min-w-9 items-center justify-center rounded-full bg-(--sf-primary) px-2 text-sm font-bold text-(--sf-on-primary) shadow-md hover:opacity-90 disabled:opacity-80">
+    <span data-label>+</span>
+  </button>
+<% end %>
+</div>

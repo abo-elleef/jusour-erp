@@ -11,6 +11,7 @@ Rails.application.routes.draw do
     scope module: :public, as: :storefront_host do
       get "/", to: "storefronts#show", as: :home
       get "p/:listing_slug", to: "storefront_products#show", as: :product
+      get "bundles/:bundle_slug", to: "storefront_bundles#show", as: :bundle
       get "pages/:page_slot", to: "storefront_pages#show", as: :page
       get "sitemap.xml", to: "storefronts#sitemap", as: :sitemap, defaults: { format: :xml }
       get "basket", to: "storefront_orders#new", as: :basket
@@ -195,6 +196,7 @@ Rails.application.routes.draw do
   scope module: :public, path: "s/:company_slug", as: :public_storefront do
     get "/", to: "storefronts#show", as: :home
     get "p/:listing_slug", to: "storefront_products#show", as: :product
+    get "bundles/:bundle_slug", to: "storefront_bundles#show", as: :bundle
     get "pages/:page_slot", to: "storefront_pages#show", as: :page
     get "sitemap.xml", to: "storefronts#sitemap", as: :sitemap, defaults: { format: :xml }
     get "basket", to: "storefront_orders#new", as: :basket
@@ -239,6 +241,10 @@ Rails.application.routes.draw do
         end
       end
       resources :price_tiers, except: %i[show]
+      # Fixed-price product sets sold only whole on invoices (Bazzar).
+      resources :bundles do
+        member { delete :remove_image }
+      end
       resources :shipping_companies
       resources :customer_statements, only: %i[index show]
       resources :leads do

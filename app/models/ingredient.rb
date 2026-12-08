@@ -69,6 +69,8 @@ class Ingredient < ApplicationRecord
   has_many :stock_take_items, dependent: :nullify
   has_one :storefront_listing, dependent: :destroy
   has_many :manufacturing_template_lines, dependent: :restrict_with_error
+  # A product inside a bundle can't be deleted out from under it.
+  has_many :bundle_items, dependent: :restrict_with_error
   has_many :output_manufacturing_templates, class_name: "ManufacturingTemplate",
     foreign_key: :output_ingredient_id, dependent: :restrict_with_error, inverse_of: :output_ingredient
 

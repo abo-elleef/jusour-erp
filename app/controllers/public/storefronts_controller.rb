@@ -29,6 +29,7 @@ module Public
 
     def sitemap
       @listings = StorefrontListing.visible.ordered.select(:id, :slug, :updated_at)
+      @bundles = @storefront.show_prices? ? Bundle.storefront_visible.ordered.select(:id, :slug, :updated_at) : []
       @pages = @storefront.live_pages
       render layout: false
     end
@@ -47,6 +48,10 @@ module Public
       if featured.any?
         limit = featured.map { |s| s.setting(:limit).to_i }.max
         @featured = visible_listings.where(featured: true).ordered.limit(limit).to_a
+      end
+      bundle_blocks = @sections.select { |s| s.section_type == "bundles" }
+      if bundle_blocks.any?
+        @bundles = visible_bundles.limit(bundle_blocks.map { |s| s.setting(:limit).to_i }.max).to_a
       end
       @section_products = @sections.select { |s| s.section_type == "category_products" }.to_h do |section|
         listings = visible_listings.where(ingredients: { ingredient_category_id: section.setting(:category_id) })

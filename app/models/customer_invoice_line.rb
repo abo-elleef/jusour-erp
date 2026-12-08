@@ -10,6 +10,9 @@ class CustomerInvoiceLine < ApplicationRecord
   audited associated_with: :customer_invoice, except: %i[position]
 
   belongs_to :customer_invoice
+  # Set on the product lines of a bundle; Sales::BundleLines owns their
+  # quantity and price, so the price callbacks below leave them alone.
+  belongs_to :customer_invoice_bundle, optional: true, inverse_of: :customer_invoice_lines
   belongs_to :ingredient
   references_unit :unit, column: :unit_id
 
@@ -26,6 +29,11 @@ class CustomerInvoiceLine < ApplicationRecord
   before_validation :derive_line_total
 
   scope :ordered, -> { order(:position, :created_at) }
+  scope :unbundled, -> { where(customer_invoice_bundle_id: nil) }
+
+  def bundled?
+    customer_invoice_bundle_id.present? || association(:customer_invoice_bundle).target.present?
+  end
 
   # Quantity sold, converted to the ingredient's base stock unit (the unit stock
   # and costing are kept in). Falls back to the raw quantity for legacy units.
@@ -47,7 +55,7 @@ class CustomerInvoiceLine < ApplicationRecord
   # without a price. A 0 someone typed is a real price (a free item) and is
   # kept; record_list_price marks it as changed.
   def apply_product_selling_price
-    return if ingredient.blank?
+    return if ingredient.blank? || bundled?
     return unless price_unset?
 
     self.unit_price_cents = ingredient.selling_price_cents.to_i
@@ -63,7 +71,7 @@ class CustomerInvoiceLine < ApplicationRecord
   # changes. Lines from before this existed keep a NULL list price and are
   # never flagged, so old and imported invoices don't suddenly read as edited.
   def record_list_price
-    return if ingredient.blank?
+    return if ingredient.blank? || bundled?
     # Imported history carries the old system's prices; nothing was overridden here.
     return if customer_invoice&.historical?
 
@@ -74,6 +82,8 @@ class CustomerInvoiceLine < ApplicationRecord
   # Unit price (firm, after any tier/override discount the seller applied) is the
   # source of truth; the line total follows from it.
   def derive_line_total
+    return if bundled? # Sales::BundleLines set the exact share
+
     self.line_total_cents = (quantity.to_d * unit_price_cents.to_i).round
   end
 
