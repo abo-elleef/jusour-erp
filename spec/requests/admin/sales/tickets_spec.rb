@@ -209,6 +209,23 @@ RSpec.describe "Customer tickets", type: :request do
         get admin_sales_tickets_path(sort: sort, dir: "asc")
         expect(response).to have_http_status(:ok)
       end
+
+      # One filter row: status is a select with counts; "My tickets" is a
+      # switch beside the title; phones get cards, wider screens the table.
+      get admin_sales_tickets_path
+      page = Nokogiri::HTML(response.body)
+      status = page.at_css('[data-testid="ticket-status-select"]')
+      expect(status.css("option").map { |o| o["value"] }).to eq(["", "active"] + Ticket::STATUSES)
+      expect(status.at_css('option[value=""]').text).to include("(2)")
+      expect(page.at_css('[data-testid="my-tickets"][role="switch"]')["aria-checked"]).to eq("false")
+      expect(page.css('[data-testid="tickets-cards"] li').size).to eq(2)
+      expect(page.at_css('[data-testid="tickets-table"]')).to be_present
+
+      get admin_sales_tickets_path(mine: "1", status: "active")
+      page = Nokogiri::HTML(response.body)
+      expect(page.at_css('[data-testid="my-tickets"]')["aria-checked"]).to eq("true")
+      expect(page.at_css('[data-testid="my-tickets"]')["href"]).not_to include("mine")
+      expect(page.at_css('[data-testid="ticket-status-select"] option[selected]')["value"]).to eq("active")
     end
   end
 

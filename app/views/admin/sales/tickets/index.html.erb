@@ -1,66 +1,80 @@
 <% content_for :title, t("tickets.title") %>
-<% filter_params = request.query_parameters.except("status", "page") %>
-<% input_class = "text-sm border border-gray-200 rounded-lg px-3 py-1.5" %>
+<% select_class = "w-full sm:w-auto h-10 rounded-xl border border-gray-200 bg-white px-3 text-sm" %>
+<% date_class = "w-full h-10 rounded-xl border border-gray-200 bg-white px-3 text-sm" %>
 
 <div class="max-w-full">
-  <div class="flex flex-wrap justify-between items-center gap-4 mb-4">
-    <div>
-      <h1 class="text-xl font-bold tracking-tight text-gray-900"><%= t("tickets.title") %></h1>
-      <p class="text-sm text-gray-500 mt-0.5"><%= t("tickets.index.hint") %></p>
-    </div>
-    <%= link_to admin_sales_tickets_path(filter_params.merge("mine" => (@mine ? nil : "1")).compact),
-          class: "inline-flex items-center gap-2 text-sm font-semibold px-4 py-2 rounded-xl border transition-colors #{@mine ? 'bg-amber-600 border-amber-600 text-white hover:bg-amber-700' : 'border-gray-200 text-gray-700 hover:bg-gray-50'}",
-          data: { testid: "my-tickets" } do %>
-      <%= t("tickets.index.mine") %>
-    <% end %>
+  <%# Title with the "My tickets" switch beside it (under it on a phone), as
+      on customers and leads. Tickets are opened from a customer or an
+      invoice, so there is no New button here. %>
+  <div class="flex flex-wrap items-center gap-x-3 gap-y-2 mb-4">
+    <h1 class="text-xl font-bold tracking-tight text-gray-900" title="<%= t("tickets.index.hint") %>"><%= t("tickets.title") %></h1>
+    <%= render "admin/follow_up_toggle", active: @mine, param: "mine", label: t("tickets.index.mine"), testid: "my-tickets",
+          path_for: ->(query) { admin_sales_tickets_path(query) } %>
   </div>
 
-  <div class="flex flex-wrap gap-1 mb-3 border-b border-gray-200" data-testid="ticket-status-chips">
-    <%= link_to admin_sales_tickets_path(filter_params), class: admin_section_tab_class(@status.nil?) do %>
-      <%= t("actions.all") %><%= admin_tab_count(@all_count, active: @status.nil?) %>
-    <% end %>
-    <%= link_to admin_sales_tickets_path(filter_params.merge("status" => "active")), class: admin_section_tab_class(@status == "active") do %>
-      <%= t("tickets.index.active") %><%= admin_tab_count(@active_count, active: @status == "active") %>
-    <% end %>
-    <% Ticket::STATUSES.each do |status| %>
-      <%= link_to admin_sales_tickets_path(filter_params.merge("status" => status)), class: admin_section_tab_class(@status == status) do %>
-        <%= t("tickets.statuses.#{status}") %><%= admin_tab_count(@status_counts[status].to_i, active: @status == status) %>
-      <% end %>
-    <% end %>
-  </div>
-
-  <%= form_with url: admin_sales_tickets_path, method: :get, class: "flex flex-wrap items-end gap-3 mb-4" do %>
-    <%= hidden_field_tag :status, @status if @status %>
+  <%# One filter row: search, status (with counts), assignee, category and
+      priority. Selects apply on change; the search on Enter or the button.
+      The dates sit behind "More filters" on a phone. %>
+  <%= form_with url: admin_sales_tickets_path, method: :get,
+        class: "grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-3 mb-4", data: { testid: "tickets-filters" } do %>
     <%= hidden_field_tag :mine, "1" if @mine %>
     <%= hidden_field_tag :customer_id, @customer_id if @customer_id %>
-    <label class="text-xs text-gray-500"><%= t("tickets.index.search") %>
-      <%= search_field_tag :q, @query, placeholder: t("tickets.index.search_placeholder"), class: "block mt-1 #{input_class} min-w-[14rem]" %>
-    </label>
-    <label class="text-xs text-gray-500"><%= t("tickets.table.assignee") %>
+    <%= hidden_field_tag :sort, @sort %>
+    <%= hidden_field_tag :dir, @direction %>
+    <div class="relative col-span-2 sm:flex-1 sm:min-w-[14rem]">
+      <%= label_tag :q, t("tickets.index.search"), class: "sr-only" %>
+      <svg class="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z"/></svg>
+      <%= search_field_tag :q, @query, placeholder: t("tickets.index.search_placeholder"), enterkeyhint: "search",
+            class: "w-full h-10 rounded-xl border border-gray-200 bg-white ps-9 pe-3 text-sm focus:border-gray-400 focus:ring-gray-300",
+            data: { controller: "arabic-numerals", action: "input->arabic-numerals#normalize" } %>
+    </div>
+    <div class="min-w-0">
+      <%= label_tag :status, t("tickets.table.status"), class: "sr-only" %>
+      <%= select_tag :status,
+            options_for_select([["#{t("tickets.index.all_statuses")} (#{@all_count})", ""],
+                                ["#{t("tickets.index.active")} (#{@active_count})", "active"]] +
+              Ticket::STATUSES.map { |s| ["#{t("tickets.statuses.#{s}")} (#{@status_counts[s].to_i})", s] }, @status),
+            onchange: "this.form.requestSubmit()", class: select_class, data: { testid: "ticket-status-select" } %>
+    </div>
+    <div class="min-w-0">
+      <%= label_tag :assigned_user_id, t("tickets.table.assignee"), class: "sr-only" %>
       <%= select_tag :assigned_user_id,
             options_for_select([[t("tickets.index.anyone"), ""], [t("tickets.unassigned"), "none"]] + @assignees.map { |u| [u.name, u.id] }, @assigned_user_id),
-            class: "block mt-1 #{input_class}" %>
-    </label>
-    <label class="text-xs text-gray-500"><%= t("tickets.table.category") %>
+            onchange: "this.form.requestSubmit()", class: select_class %>
+    </div>
+    <div class="min-w-0">
+      <%= label_tag :category_id, t("tickets.table.category"), class: "sr-only" %>
       <%= select_tag :category_id,
             options_for_select([[t("tickets.index.any_category"), ""]] + @categories.map { |c| [c.display_name, c.id] }, @category_id),
-            class: "block mt-1 #{input_class}" %>
-    </label>
-    <label class="text-xs text-gray-500"><%= t("tickets.table.priority") %>
+            onchange: "this.form.requestSubmit()", class: select_class %>
+    </div>
+    <div class="min-w-0">
+      <%= label_tag :priority, t("tickets.table.priority"), class: "sr-only" %>
       <%= select_tag :priority,
             options_for_select([[t("tickets.index.any_priority"), ""]] + Ticket::PRIORITIES.map { |p| [t("tickets.priorities.#{p}"), p] }, @priority),
-            class: "block mt-1 #{input_class}" %>
+            onchange: "this.form.requestSubmit()", class: select_class %>
+    </div>
+    <input type="checkbox" id="tickets-more-filters" class="peer hidden" <%= "checked" if @from || @to %>>
+    <label for="tickets-more-filters"
+           class="sm:hidden col-span-2 flex h-10 items-center justify-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 text-sm font-medium text-gray-700 cursor-pointer select-none hover:bg-gray-50">
+      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5h18M6 12h12M10 19h4"/></svg>
+      <%= t("customers.search.more_filters") %>
     </label>
-    <label class="text-xs text-gray-500"><%= t("tickets.index.from") %>
-      <%= date_field_tag :from, @from, class: "block mt-1 #{input_class}" %>
-    </label>
-    <label class="text-xs text-gray-500"><%= t("tickets.index.to") %>
-      <%= date_field_tag :to, @to, class: "block mt-1 #{input_class}" %>
-    </label>
+    <div class="max-sm:hidden max-sm:peer-checked:grid max-sm:col-span-2 max-sm:grid-cols-2 max-sm:gap-2 sm:flex sm:items-center sm:gap-2">
+      <%# Labelled on a phone, where the two boxes look alike; a tooltip is enough on wider screens. %>
+      <% { from: @from, to: @to }.each do |key, value| %>
+        <div class="min-w-0">
+          <%= label_tag key, t("tickets.index.#{key}"), class: "block mb-1 text-xs font-medium text-gray-500 sm:sr-only" %>
+          <%= date_field_tag key, value, title: t("tickets.index.#{key}"), class: "#{date_class} sm:w-auto", onchange: "this.form.requestSubmit()" %>
+        </div>
+      <% end %>
+    </div>
+    <%# A phone keyboard's Search key submits; the button is for wider screens. %>
     <%= submit_tag t("tickets.index.filter"), name: nil,
-          class: "text-sm font-semibold px-4 py-1.5 rounded-lg bg-gray-900 text-white hover:bg-gray-800 cursor-pointer" %>
-    <% if @filtered %>
-      <%= link_to t("actions.clear"), admin_sales_tickets_path(status: @status), class: "text-sm text-gray-500 hover:text-gray-900 py-1.5" %>
+          class: "hidden sm:inline-flex h-10 items-center bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold px-4 rounded-xl transition-colors cursor-pointer" %>
+    <% if @filtered || @status %>
+      <%= link_to t("actions.clear"), admin_sales_tickets_path(mine: ("1" if @mine)),
+            class: "col-span-2 text-center text-sm font-medium text-gray-700 hover:bg-gray-100 px-3 py-2 rounded-xl transition-colors" %>
     <% end %>
   <% end %>
 
@@ -74,7 +88,35 @@
 
   <% if @tickets.any? %>
     <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
-      <%= render "table", tickets: @tickets, sortable: true %>
+      <%# Phones get one card per ticket instead of a table that scrolls sideways. %>
+      <ul class="sm:hidden divide-y divide-gray-100" data-testid="tickets-cards">
+        <% @tickets.each do |ticket| %>
+          <li>
+            <%= link_to admin_sales_ticket_path(ticket), class: "block px-4 py-3 hover:bg-gray-50" do %>
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <span class="font-semibold text-amber-700 tabular-nums"><%= ticket.display_number %></span>
+                  <span class="block text-gray-900 truncate"><%= ticket.subject %></span>
+                </div>
+                <span class="shrink-0 flex flex-col items-end gap-1">
+                  <%= render "status_badge", ticket: ticket %>
+                  <%= render "priority_badge", ticket: ticket %>
+                </span>
+              </div>
+              <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-500">
+                <span class="truncate"><%= ticket.customer.display_name %></span>
+                <span aria-hidden="true">·</span>
+                <span><%= ticket.assigned_user&.name || t("tickets.unassigned") %></span>
+                <span aria-hidden="true">·</span>
+                <span class="tabular-nums"><%= l(ticket.created_at.to_date, format: :long) %></span>
+              </div>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+      <div class="hidden sm:block">
+        <%= render "table", tickets: @tickets, sortable: true %>
+      </div>
       <%= render "admin/accounting/pagination", pagy: @pagy %>
     </section>
   <% else %>
