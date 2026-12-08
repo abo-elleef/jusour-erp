@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_12_100100) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_13_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pgcrypto"
   enable_extension "plpgsql"
@@ -328,6 +328,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_12_100100) do
     t.integer "max_off_days_per_month", default: 0, null: false
     t.boolean "ingredient_cost_from_average", default: false, null: false
     t.datetime "ingredient_cost_from_average_at"
+    t.integer "customer_follow_up_every_days", default: 30
     t.index ["company_id"], name: "index_company_settings_on_company_id", unique: true
   end
 
@@ -524,8 +525,10 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_12_100100) do
     t.text "blocked_reason"
     t.uuid "blocked_by_id"
     t.uuid "assigned_user_id"
+    t.date "next_follow_up_at"
     t.index ["assigned_user_id"], name: "index_customers_on_assigned_user_id"
     t.index ["blocked_by_id"], name: "index_customers_on_blocked_by_id"
+    t.index ["company_id", "assigned_user_id", "next_follow_up_at"], name: "index_customers_on_company_rep_follow_up"
     t.index ["company_id", "email"], name: "index_customers_on_company_id_and_email", unique: true, where: "((email IS NOT NULL) AND ((email)::text <> ''::text))"
     t.index ["company_id", "legacy_code"], name: "index_customers_on_company_id_and_legacy_code", where: "((legacy_code IS NOT NULL) AND ((legacy_code)::text <> ''::text))"
     t.index ["company_id", "phone"], name: "index_customers_on_company_id_and_phone", unique: true, where: "((phone IS NOT NULL) AND ((phone)::text <> ''::text))"

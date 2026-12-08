@@ -10,14 +10,14 @@ class Setting
     receipt_footer_text business_day_start_hour
     restrict_stock_transfers_to_source allow_fractional_sales_quantities
     drawer_close_mode require_eleven_digit_phones
-    lead_first_follow_up_days lead_follow_up_every_days
+    lead_first_follow_up_days lead_follow_up_every_days customer_follow_up_every_days
     payroll_days_base max_off_days_per_month
   ].freeze
 
   INTEGER_COLUMNS = %w[
     loyalty_earn_rate loyalty_redeem_threshold loyalty_redeem_value_cents
     print_agent_port print_code_page business_day_start_hour
-    lead_first_follow_up_days lead_follow_up_every_days
+    lead_first_follow_up_days lead_follow_up_every_days customer_follow_up_every_days
     payroll_days_base max_off_days_per_month
   ].freeze
 
@@ -93,6 +93,13 @@ class Setting
 
   def self.lead_follow_up_every_days
     days_setting("lead_follow_up_every_days")
+  end
+
+  # Customer follow-up cadence (see Customer.next_follow_up_date_after): a
+  # logged contact or a confirmed sale moves the customer's next follow-up
+  # this many days ahead. 0 (or blank) turns it off. Column default is 30.
+  def self.customer_follow_up_every_days
+    days_setting("customer_follow_up_every_days")
   end
 
   # Either part on means the company runs the cadence, and the morning

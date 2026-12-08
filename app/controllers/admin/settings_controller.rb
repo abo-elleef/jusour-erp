@@ -19,6 +19,7 @@ module Admin
       @max_off_days_per_month = Current.company.max_off_days_per_month
       @lead_first_follow_up_days = Setting.lead_first_follow_up_days
       @lead_follow_up_every_days = Setting.lead_follow_up_every_days
+      @customer_follow_up_every_days = Setting.customer_follow_up_every_days
       @notification_levels = ::Notifications::Levels.all
       @tax_rates = TaxRate.ordered
     end
@@ -43,7 +44,7 @@ module Admin
       if params.key?(:require_eleven_digit_phones)
         Setting.set("require_eleven_digit_phones", params[:require_eleven_digit_phones])
       end
-      %w[lead_first_follow_up_days lead_follow_up_every_days].each do |key|
+      %w[lead_first_follow_up_days lead_follow_up_every_days customer_follow_up_every_days].each do |key|
         next unless params.key?(key)
 
         # Blank means off. The arabic-numerals controller converts digits as

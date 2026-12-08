@@ -70,4 +70,17 @@ RSpec.describe "Lead follow-up cadence (admin)", type: :request do
     expect(response.body).not_to include("Lost Pharmacy")
     expect(response.body).not_to include("Later Pharmacy")
   end
+
+  it "has a due toggle beside the title that keeps the stage and rep filters" do
+    get admin_sales_leads_path(stage: "new", assigned_user_id: owner.id)
+
+    toggle = Nokogiri::HTML(response.body).at_css('[data-testid="leads-due-only"]')
+    expect(toggle["aria-checked"]).to eq("false")
+    expect(toggle["href"]).to include("due_only=1").and include("stage=new").and include(owner.id)
+
+    get toggle["href"]
+    toggle = Nokogiri::HTML(response.body).at_css('[data-testid="leads-due-only"]')
+    expect(toggle["aria-checked"]).to eq("true")
+    expect(toggle["href"]).not_to include("due_only")
+  end
 end

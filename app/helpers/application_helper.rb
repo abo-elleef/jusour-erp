@@ -2398,6 +2398,10 @@ module ApplicationHelper
     if key == "lead_follow_up_due"
       key = ActiveModel::Type::Boolean.new.cast(raw[:overdue]) ? "lead_follow_up_overdue" : "lead_follow_up_due"
     end
+    if key == "customer_follow_ups_due"
+      raw[:count] = raw[:count].to_i
+      key = "customer_follow_ups_due_with_overdue" if raw[:overdue_count].to_i.positive?
+    end
 
     msg = t("notifications.messages.#{key}", **raw.symbolize_keys, default: legacy)
     has_links ? msg.html_safe : msg

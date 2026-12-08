@@ -1314,8 +1314,10 @@ en:
       restrict_transfers: "Restrict transfers to source stock"
       restrict_transfers_hint: "When on, you cannot send more than the source location has on hand. Turn off to allow sending anyway — source balance can go negative until stock is corrected."
     lead_follow_ups:
-      title: "Lead follow-ups"
-      hint: "Automatic follow-up dates, and a morning alert to the assigned rep for each lead that is due."
+      title: "Follow-ups"
+      hint: "Automatic follow-up dates for leads and customers, and a morning alert to the assigned rep when they are due."
+      customer_every: "Follow up with customers every"
+      customer_every_hint: "Logging a contact with a customer, or confirming a sale to them, moves their next follow-up to that day plus this many days (never onto a Friday). Leave blank to turn off."
       days: "days"
       first: "First follow-up after"
       first_hint: "A new lead's follow-up date is filled with its created date plus this many days. Leave blank to turn off."
@@ -3718,8 +3720,12 @@ en:
       edit_title: "Edit %{name}"
       back: "Back to leads"
       filter: "Stage"
-      due_only_label: "Due for follow-up only"
       all_reps: "All reps"
+      filters:
+        search: "Search leads"
+        search_placeholder: "Name, phone or email…"
+        all_stages: "All stages"
+        apply: "Search"
       no_follow_up: "—"
       follow_up_overdue: "Overdue"
       follow_up_today: "Today"
@@ -4495,6 +4501,7 @@ en:
       vendor_balance_negative: "Vendor balance negative"
       customer_invoice_payment_pending: "Payment awaiting confirmation"
       lead_follow_up_due: "Lead follow-up"
+      customer_follow_ups_due: "Customer follow-ups"
       ticket_assigned: "Ticket assigned to you"
       ticket_resolved: "Ticket resolved"
       ticket_commented: "Ticket comment"
@@ -4562,6 +4569,12 @@ en:
       vendor_balance_negative: "%{supplier}'s balance has gone negative (%{balance}) after editing invoice %{invoice_number} — they now owe you money back."
       customer_invoice_payment_pending: "Invoice %{invoice_number} is awaiting payment confirmation."
       lead_follow_up_due: "Follow up with lead %{lead_name} today."
+      customer_follow_ups_due:
+        one: "You have 1 customer to follow up with today."
+        other: "You have %{count} customers to follow up with today."
+      customer_follow_ups_due_with_overdue:
+        one: "You have 1 customer to follow up with — it is overdue."
+        other: "You have %{count} customers to follow up with today, %{overdue_count} of them overdue."
       ticket_assigned: "Ticket %{ticket_number} was assigned to you: %{subject}"
       ticket_resolved: "%{by} resolved ticket %{ticket_number}: %{subject}"
       ticket_commented: "%{by} commented on ticket %{ticket_number}: %{subject}"
@@ -5927,6 +5940,17 @@ en:
     errors:
       eleven_digits: "must be exactly 11 digits" # errors.format adds the field name in English
   customers:
+    cards:
+      orders:
+        one: "1 order"
+        other: "%{count} orders"
+    follow_up:
+      label: "Next follow-up"
+      overdue: "Overdue"
+      today: "Today"
+      due_only: "Follow-ups due"
+      next_on: "Next follow-up"
+      form_hint: "When the assigned rep should next contact this customer. Logging a contact or a sale moves it automatically."
     salesperson:
       label: "Salesperson"
       none: "Unassigned"
@@ -5964,6 +5988,7 @@ en:
     search:
       title: "Search"
       hint: "Find by name, email, phone, or old-system code; filter by joined date or by orders date"
+      more_filters: "More filters"
       label: "Search"
       placeholder: "Name, email, phone, or old code…"
       joined_from: "Joined from"
@@ -5971,9 +5996,6 @@ en:
       orders_from: "Orders from"
       orders_to: "Orders to"
       apply: "Apply search"
-      showing:
-        one: "Showing %{count} customer"
-        other: "Showing %{count} customers"
     table:
       customer: "Customer"
       contact: "Contact"

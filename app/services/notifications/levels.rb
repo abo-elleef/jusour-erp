@@ -23,6 +23,7 @@ module Notifications
       "storefront_order_paid" => "alert",
       "storefront_order_needs_attention" => "alert",
       "lead_follow_up_due" => "popup",
+      "customer_follow_ups_due" => "popup",
       "ticket_assigned" => "alert",
       "ticket_resolved" => "popup",
       "ticket_commented" => "popup",

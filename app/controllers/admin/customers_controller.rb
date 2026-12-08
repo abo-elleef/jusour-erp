@@ -25,6 +25,14 @@ module Admin
       @show_last_invoice = Current.company&.feature_enabled?(:ar_credit_sales)
       scope = joined_scope(@q.result)
       scope = filter_by_salesperson(scope)
+      @show_follow_up = ::Sales::OwnershipScope.applies_to?(Current.company)
+      if @show_follow_up
+        # Counted before the due filter itself, so ticking it doesn't make the
+        # number look like it changed.
+        @due_only = ActiveModel::Type::Boolean.new.cast(params[:due_only])
+        @due_count = scope.due_for_follow_up.count
+        scope = scope.due_for_follow_up if @due_only
+      end
       scope = with_order_stats(scope)
 
       if request.format.csv?
@@ -34,7 +42,7 @@ module Admin
       end
 
       @date_filtered = @joined_from.present? || @joined_to.present?
-      @filtered = @date_filtered || @orders_filtered || @salesperson_filter.present? ||
+      @filtered = @date_filtered || @orders_filtered || @salesperson_filter.present? || @due_only ||
         (params[:q].present? && params[:q].to_unsafe_h.values.any?(&:present?))
       @show_salesperson = ::Sales::OwnershipScope.applies_to?(Current.company)
       @salespeople = salespeople if ownership.manages_assignment?
@@ -201,7 +209,8 @@ module Admin
 
     # Bazzar slice F: the customer's own timeline since it became a customer.
     def load_activity_tab
-      @activity = ::CustomerActivity.new(customer: @customer)
+      @activity = ::CustomerActivity.new(customer: @customer,
+        next_follow_up_on: ::CustomerActivity.suggested_next_follow_up)
       @can_log_activity = current_user.can?(::Admin::Customers::CustomerActivitiesController::PERMISSION)
       @activities_pagy, @activities = pagy(:offset, @customer.customer_activities.includes(:user, :customer, comments: :user).recent,
         limit: TAB_PAGE_SIZE)
@@ -323,9 +332,11 @@ module Admin
 
     # The computed columns sort by their select alias; real columns as before.
     def sorted(scope)
-      if COMPUTED_SORTS.include?(@sort)
-        # NULLS LAST: customers never invoiced stay at the bottom either way.
-        scope.order(Arel.sql("#{@sort} #{@direction} NULLS LAST"), id: :asc)
+      if COMPUTED_SORTS.include?(@sort) || @sort == "next_follow_up_at"
+        # NULLS LAST: customers never invoiced (or with no follow-up date) stay
+        # at the bottom either way.
+        column = @sort == "next_follow_up_at" ? "customers.next_follow_up_at" : @sort
+        scope.order(Arel.sql("#{column} #{@direction} NULLS LAST"), id: :asc)
       else
         scope.order(@sort => @direction, id: :asc)
       end
@@ -350,6 +361,7 @@ module Admin
           t("customers.table.orders"), t("customers.table.lifetime_spend"), t("customers.table.joined")
         ]
         header << t("customers.table.last_invoice") if @show_last_invoice
+        header << t("customers.follow_up.label") if @show_follow_up
         header += [t("customers.table.period_orders"), t("customers.table.period_spend")] if @orders_filtered
         header += [t("customers.form.customer_type"), t("customers.csv.ar_balance")] if credit
         csv << header
@@ -363,6 +375,7 @@ module Admin
             helpers.format_amount(customer.total_spent_cents), customer.created_at.to_date
           ]
           row << customer.last_invoice_date if @show_last_invoice
+          row << customer.next_follow_up_at if @show_follow_up
           if @orders_filtered
             row += [customer.period_orders_count, helpers.format_amount(customer.period_spent_cents)]
           end
@@ -392,6 +405,7 @@ module Admin
     def customer_params
       permitted = %i[name email phone phone_secondary standing_note]
       permitted << :assigned_user_id if ownership.manages_assignment?
+      permitted << :next_follow_up_at if ::Sales::OwnershipScope.applies_to?(Current.company)
       # Commercial / credit fields only when the company runs credit sales.
       if Current.company&.feature_enabled?(:ar_credit_sales)
         permitted += %i[customer_type price_tier_id discount_override_percent

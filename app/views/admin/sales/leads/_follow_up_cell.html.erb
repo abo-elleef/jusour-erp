@@ -1,0 +1,14 @@
+<%# A lead's next follow-up date, red when overdue and amber when due today. %>
+<% if lead.next_follow_up_at %>
+  <% if lead.follow_up_overdue? %>
+    <span class="text-red-600 font-semibold"><%= l(lead.next_follow_up_at, format: :long) %></span>
+    <span class="ms-1 rounded-full bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-700"><%= t("sales.leads.follow_up_overdue") %></span>
+  <% elsif lead.follow_up_due_today? %>
+    <span class="text-amber-700 font-semibold"><%= l(lead.next_follow_up_at, format: :long) %></span>
+    <span class="ms-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800"><%= t("sales.leads.follow_up_today") %></span>
+  <% else %>
+    <%= l(lead.next_follow_up_at, format: :long) %>
+  <% end %>
+<% else %>
+  <%= t("sales.leads.no_follow_up") %>
+<% end %>

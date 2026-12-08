@@ -92,7 +92,8 @@
       <%= form_with url: admin_settings_path, method: :patch, class: "space-y-4" do %>
         <div class="grid gap-4 sm:grid-cols-2">
           <% [["lead_first_follow_up_days", @lead_first_follow_up_days, "first"],
-              ["lead_follow_up_every_days", @lead_follow_up_every_days, "every"]].each do |key, value, label| %>
+              ["lead_follow_up_every_days", @lead_follow_up_every_days, "every"],
+              ["customer_follow_up_every_days", @customer_follow_up_every_days, "customer_every"]].each do |key, value, label| %>
             <div>
               <%= label_tag key, t("settings.lead_follow_ups.#{label}"), class: "block text-sm font-semibold text-gray-900 mb-1" %>
               <div class="flex items-center gap-2">
