@@ -10,10 +10,15 @@ RSpec.describe Bundle do
 
   before { Current.company = company }
 
-  it "needs at least two pieces" do
-    bundle = described_class.new(name: "One", price_cents: 100, bundle_items_attributes: [{ ingredient_id: a.id, quantity: 1 }])
+  it "needs at least one product" do
+    bundle = described_class.new(name: "Empty", price_cents: 100)
     expect(bundle).not_to be_valid
-    bundle.bundle_items.first.quantity = 2
+    expect(bundle.errors.details[:bundle_items]).to include(error: :too_few)
+  end
+
+  # One product at its own price is how the distribution vertical runs an offer.
+  it "allows a single product as an offer" do
+    bundle = described_class.new(name: "Offer", price_cents: 100, bundle_items_attributes: [{ ingredient_id: a.id, quantity: 1 }])
     expect(bundle).to be_valid
   end
 
