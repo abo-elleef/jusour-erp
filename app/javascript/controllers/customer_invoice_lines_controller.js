@@ -241,7 +241,7 @@ export default class extends Controller {
       const line = qty * price
       bundles += line
       const priceEl = row.querySelector("[data-role='bundle-price']")
-      if (priceEl) priceEl.textContent = price ? `${this.format(price)} ×` : ""
+      if (priceEl) priceEl.textContent = price ? this.format(price) : "—"
       row.querySelectorAll("[data-role='bundle-total']").forEach((el) => { el.textContent = this.format(line) })
     })
     if (this.hasProductsTotalTarget) this.productsTotalTarget.textContent = this.format(products)

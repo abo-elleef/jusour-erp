@@ -11,7 +11,7 @@
 <%= form_with model: invoice,
       url: invoice.persisted? ? admin_sales_customer_invoice_path(invoice) : admin_sales_customer_invoices_path,
       method: invoice.persisted? ? :patch : :post,
-      class: "space-y-6",
+      class: "space-y-6 pb-8",
       data: {
         controller: "customer-invoice-lines sale-fulfillment",
         searchable_select_options: ingredient_search_options(@ingredients),
@@ -25,14 +25,16 @@
     </div>
   <% end %>
 
-  <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
-    <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80">
-      <h2 class="text-sm font-semibold text-gray-900"><%= t("sales.customer_invoices.form.details") %></h2>
-    </div>
-    <div class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-5">
+  <%# Two columns on wide screens: what is being sold on the left; delivery and
+      payment, then a sticky summary (discount, totals, save) on the right, so
+      the total and the buttons stay in view. One column on phones. %>
+  <div class="lg:grid lg:grid-cols-12 lg:gap-6 lg:items-start space-y-6 lg:space-y-0">
+    <div class="lg:col-span-8 space-y-6 min-w-0">
+      <section class="rounded-2xl border border-gray-200 bg-white">
+        <div class="p-5 grid grid-cols-1 sm:grid-cols-4 gap-4">
       <%# Its own options attribute: `closest` wins over the form-level ingredient
           list, so the two searchable pickers on this form stay independent. %>
-      <div data-searchable-select-options="<%= customer_search_options(@customers) %>">
+        <div class="sm:col-span-2" data-searchable-select-options="<%= customer_search_options(@customers) %>">
         <%= f.label :customer_id, t("sales.customer_invoices.form.customer"), class: label_class %>
         <%= render "shared/searchable_select",
               form: f,
@@ -40,6 +42,10 @@
               selected: invoice.customer_id,
               placeholder: t("sales.customer_invoices.form.select_customer"),
               input_class: input_class %>
+        </div>
+      <div>
+        <%= f.label :invoice_date, t("sales.customer_invoices.form.invoice_date"), class: label_class %>
+        <%= f.date_field :invoice_date, class: input_class %>
       </div>
       <div>
         <%= f.label :location_id, t("sales.customer_invoices.form.location"), class: label_class %>
@@ -47,10 +53,15 @@
               { prompt: t("sales.customer_invoices.form.select_location") },
               class: "#{input_class} appearance-none", required: true %>
       </div>
-      <div>
-        <%= f.label :invoice_date, t("sales.customer_invoices.form.invoice_date"), class: label_class %>
-        <%= f.date_field :invoice_date, class: input_class %>
-      </div>
+        </div>
+        <%# Rarely changed: who gets the commission, and a free note. %>
+        <details class="group border-t border-gray-100" <%= "open" if invoice.notes.present? || (invoice.salesperson_id.present? && invoice.salesperson_id != current_user.id) %>>
+          <summary class="flex items-center gap-2 cursor-pointer select-none px-5 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50 rounded-b-2xl">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4 text-gray-400 transition-transform group-open:rotate-180" aria-hidden="true"><path fill-rule="evenodd" d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" /></svg>
+            <%= t("sales.customer_invoices.form.more_details") %>
+            <span class="text-xs text-gray-400 font-normal"><%= t("sales.customer_invoices.form.more_details_hint") %></span>
+          </summary>
+          <div class="px-5 pb-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
       <div>
         <%= f.label :salesperson_id, t("sales.customer_invoices.form.salesperson"), class: label_class %>
         <%= f.collection_select :salesperson_id, @salespeople, :id, :name,
@@ -58,6 +69,95 @@
               class: "#{input_class} appearance-none" %>
         <p class="text-xs text-gray-500 mt-1"><%= t("sales.customer_invoices.form.salesperson_hint") %></p>
       </div>
+      <div>
+        <%= f.label :notes, t("sales.customer_invoices.form.notes"), class: label_class %>
+        <%= f.text_field :notes, class: input_class %>
+      </div>
+          </div>
+        </details>
+      </section>
+
+      <%# Products and bundles together; bundles list under the products. %>
+      <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
+        <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80 flex flex-wrap justify-between items-center gap-2">
+          <div>
+            <h2 class="text-sm font-semibold text-gray-900"><%= t("sales.customer_invoices.form.items") %></h2>
+            <p class="text-xs text-gray-500 mt-0.5"><%= t("sales.customer_invoices.form.items_hint") %></p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" class="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 hover:bg-amber-50 px-3 py-2 rounded-xl border border-amber-200 transition-colors" data-action="customer-invoice-lines#add">
+              <span aria-hidden="true">+</span> <%= t("sales.customer_invoices.form.add_line") %>
+            </button>
+            <% if @bundles.any? || invoice.customer_invoice_bundles.any? %>
+              <button type="button" class="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 hover:bg-amber-50 px-3 py-2 rounded-xl border border-amber-200 transition-colors" data-action="customer-invoice-lines#addBundle">
+                <span aria-hidden="true">+</span> <%= t("sales.customer_invoices.bundles.add") %>
+              </button>
+            <% end %>
+          </div>
+        </div>
+    <div class="hidden lg:grid lg:grid-cols-12 lg:gap-3 px-5 py-3 bg-white text-xs font-semibold text-gray-500 uppercase tracking-wide border-b border-gray-100">
+      <div class="lg:col-span-4"><%= t("sales.customer_invoices.form.product") %></div>
+      <div class="lg:col-span-2"><%= t("sales.customer_invoices.form.unit") %></div>
+      <div class="lg:col-span-2"><%= t("sales.customer_invoices.form.quantity") %></div>
+      <div class="lg:col-span-2"><%= t("sales.customer_invoices.form.unit_price") %></div>
+      <div class="lg:col-span-2 text-end whitespace-nowrap"><%= t("sales.customer_invoices.form.line_total") %></div>
+    </div>
+    <div class="divide-y divide-gray-100" data-customer-invoice-lines-target="list">
+      <%# A bundle's own lines are not edited here — see the Bundles section. %>
+      <%= f.fields_for :customer_invoice_lines, invoice.customer_invoice_lines.reject(&:bundled?) do |line_f| %>
+        <%= render "line_fields", f: line_f %>
+      <% end %>
+    </div>
+    <template data-customer-invoice-lines-target="template">
+      <%= f.fields_for :customer_invoice_lines, CustomerInvoiceLine.new, child_index: "NEW_RECORD" do |line_f| %>
+        <%= render "line_fields", f: line_f %>
+      <% end %>
+    </template>
+
+        <% if @bundles.any? || invoice.customer_invoice_bundles.any? %>
+          <%# Shown once there is a bundle row (has-[.bundle-row]). %>
+          <div class="hidden has-[.bundle-row]:block border-t border-gray-200">
+            <div class="px-5 pt-4 pb-1 flex items-center gap-2">
+              <span class="text-[10px] font-semibold uppercase tracking-wide text-amber-900 bg-amber-100 border border-amber-300 rounded px-1.5 py-0.5"><%= t("sales.customer_invoices.bundles.title") %></span>
+              <span class="text-xs text-gray-500"><%= t("sales.customer_invoices.bundles.hint") %></span>
+            </div>
+      <div class="hidden lg:grid lg:grid-cols-12 lg:gap-3 px-5 py-3 bg-white text-xs font-semibold text-gray-500 uppercase tracking-wide border-b border-gray-100">
+          <div class="lg:col-span-4"><%= t("sales.customer_invoices.bundles.bundle") %></div>
+          <div class="lg:col-span-2"><%= t("sales.customer_invoices.form.unit") %></div>
+          <div class="lg:col-span-2"><%= t("sales.customer_invoices.form.quantity") %></div>
+          <div class="lg:col-span-2"><%= t("sales.customer_invoices.form.unit_price") %></div>
+          <div class="lg:col-span-2 text-end whitespace-nowrap"><%= t("sales.customer_invoices.form.line_total") %></div>
+        </div>
+        <div class="divide-y divide-gray-100" data-customer-invoice-lines-target="bundleList">
+          <%= f.fields_for :customer_invoice_bundles do |bundle_f| %>
+            <%= render "bundle_fields", f: bundle_f %>
+          <% end %>
+        </div>
+        <template data-customer-invoice-lines-target="bundleTemplate">
+          <%= f.fields_for :customer_invoice_bundles, CustomerInvoiceBundle.new(quantity: 1), child_index: "NEW_RECORD" do |bundle_f| %>
+            <%= render "bundle_fields", f: bundle_f %>
+          <% end %>
+        </template>
+          </div>
+        <% end %>
+      </section>
+    </div>
+
+    <%# The column runs the full height so the summary card can stick inside it;
+        the delivery card above scrolls away normally. %>
+    <aside class="lg:col-span-4 lg:self-stretch space-y-4">
+      <%# Open by default; folds to one line (delivery · payment) to give the
+          summary room. The fields stay in the form either way, so they submit. %>
+      <details class="group rounded-2xl border border-gray-200 bg-white"
+               open>
+        <summary class="flex items-center justify-between gap-3 cursor-pointer select-none px-5 py-4 rounded-2xl group-open:rounded-b-none group-open:border-b group-open:border-gray-100 hover:bg-gray-50">
+          <span class="min-w-0">
+            <span class="block text-sm font-semibold text-gray-900"><%= t("sales.customer_invoices.form.delivery_and_payment") %></span>
+            <span class="block text-xs text-gray-500 truncate group-open:hidden" data-sale-fulfillment-target="summary"></span>
+          </span>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4 shrink-0 text-gray-400 transition-transform group-open:rotate-180" aria-hidden="true"><path fill-rule="evenodd" d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" /></svg>
+        </summary>
+        <div class="p-5 grid grid-cols-1 gap-4">
       <div>
         <%= f.label :fulfillment_method, t("sales.customer_invoices.form.fulfillment_method"), class: label_class %>
         <% fulfillment_options = CustomerInvoice::FULFILLMENT_METHODS.map { |m| [t("sales.customer_invoices.fulfillment_methods.#{m}"), m] } %>
@@ -71,7 +171,7 @@
               placeholder: t("sales.customer_invoices.form.select_shipping_company"),
               input_class: input_class %>
       </div>
-      <div data-sale-fulfillment-target="deliveryFeeWrap" class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-5">
+      <div data-sale-fulfillment-target="deliveryFeeWrap" class="grid grid-cols-1 gap-4">
         <div>
           <%= f.label :standard_delivery_fee_pounds, t("sales.customer_invoices.form.standard_delivery_fee"), class: label_class %>
           <%= f.text_field :standard_delivery_fee_pounds, inputmode: "decimal", autocomplete: "off",
@@ -94,7 +194,7 @@
           default address on save. %>
       <% saved_addresses = invoice.customer ? invoice.customer.addresses.ordered.to_a : [] %>
       <% picked_address = saved_addresses.find { |a| a.address == invoice.delivery_address } %>
-      <div class="sm:col-span-2 space-y-2" data-sale-fulfillment-target="deliveryAddressWrap"
+      <div class="space-y-2" data-sale-fulfillment-target="deliveryAddressWrap"
            data-controller="invoice-delivery-address"
            data-invoice-delivery-address-url-value="<%= customer_addresses_admin_sales_customer_invoices_path %>"
            data-invoice-delivery-address-customer-field-value="customer_invoice[customer_id]"
@@ -126,7 +226,6 @@
                             CustomerInvoice::PAID_NOW_METHODS.map { |m| [t("sales.customer_invoices.payment_methods.#{m}"), m] } %>
         <%= f.select :payment_method, method_options, {}, class: "#{input_class} appearance-none",
               data: { sale_fulfillment_target: "paymentSelect", action: "change->sale-fulfillment#applyPaymentMethod" } %>
-        <p class="text-xs text-gray-500 mt-1"><%= t("sales.customer_invoices.form.payment_method_hint") %></p>
       </div>
       <div data-sale-fulfillment-target="onlineMethodWrap">
         <%= f.label :sales_payment_method_id, t("sales.customer_invoices.form.online_payment_method"), class: label_class %>
@@ -138,7 +237,7 @@
       <%# Payment screenshot. Methods with requires_proof_image refuse to confirm
           without it (Sales::ConfirmCustomerInvoiceService); a draft saves either way. %>
       <% proof_required_ids = @sales_payment_methods.select(&:requires_proof_image?).map(&:id) %>
-      <div class="sm:col-span-2" data-sale-fulfillment-target="proofWrap"
+      <div data-sale-fulfillment-target="proofWrap"
            data-proof-required-ids="<%= proof_required_ids.to_json %>">
         <%= f.label :payment_proof_image, t("sales.customer_invoices.form.payment_proof_image"), class: label_class %>
         <% if invoice.payment_proof_image.attached? && invoice.payment_proof_image.persisted? %>
@@ -156,98 +255,58 @@
         <p class="hidden text-xs font-semibold text-red-700 mt-1" data-role="proof-required-hint"><%= t("sales.customer_invoices.form.payment_proof_image_required_hint") %></p>
         <p class="text-xs text-gray-500 mt-1" data-role="proof-optional-hint"><%= t("sales.customer_invoices.form.payment_proof_image_optional_hint") %></p>
       </div>
-      <div class="sm:col-span-2">
-        <%= f.label :notes, t("sales.customer_invoices.form.notes"), class: label_class %>
-        <%= f.text_field :notes, class: input_class %>
-      </div>
-    </div>
-  </section>
-
-  <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
-    <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80 flex flex-wrap justify-between items-center gap-2">
-      <div>
-        <h2 class="text-sm font-semibold text-gray-900"><%= t("sales.customer_invoices.form.line_items") %></h2>
-        <p class="text-xs text-gray-500 mt-0.5"><%= t("sales.customer_invoices.form.line_items_hint") %></p>
-      </div>
-      <div class="flex items-center gap-4">
-        <p class="text-sm text-gray-600">
-          <%= t("sales.customer_invoices.form.total") %>
-          <span class="font-bold text-gray-900 tabular-nums" data-customer-invoice-lines-target="productsTotal">0.00</span>
-        </p>
-        <button type="button"
-                class="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 hover:bg-amber-50 px-3 py-2 rounded-xl border border-amber-200 transition-colors"
-                data-action="customer-invoice-lines#add">
-          <span aria-hidden="true">+</span> <%= t("sales.customer_invoices.form.add_line") %>
-        </button>
-      </div>
-    </div>
-    <div class="hidden lg:grid lg:grid-cols-12 lg:gap-3 px-5 py-3 bg-white text-xs font-semibold text-gray-500 uppercase tracking-wide border-b border-gray-100">
-      <div class="lg:col-span-5"><%= t("sales.customer_invoices.form.product") %></div>
-      <div class="lg:col-span-2"><%= t("sales.customer_invoices.form.unit") %></div>
-      <div class="lg:col-span-2"><%= t("sales.customer_invoices.form.quantity") %></div>
-      <div class="lg:col-span-2"><%= t("sales.customer_invoices.form.unit_price") %></div>
-      <div class="lg:col-span-1 text-end"><%= t("sales.customer_invoices.form.line_total") %></div>
-    </div>
-    <div class="divide-y divide-gray-100" data-customer-invoice-lines-target="list">
-      <%# A bundle's own lines are not edited here — see the Bundles section. %>
-      <%= f.fields_for :customer_invoice_lines, invoice.customer_invoice_lines.reject(&:bundled?) do |line_f| %>
-        <%= render "line_fields", f: line_f %>
-      <% end %>
-    </div>
-    <template data-customer-invoice-lines-target="template">
-      <%= f.fields_for :customer_invoice_lines, CustomerInvoiceLine.new, child_index: "NEW_RECORD" do |line_f| %>
-        <%= render "line_fields", f: line_f %>
-      <% end %>
-    </template>
-  </section>
-
-  <% if @bundles.any? || invoice.customer_invoice_bundles.any? %>
-    <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
-      <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80 flex flex-wrap justify-between items-center gap-2">
-        <div>
-          <h2 class="text-sm font-semibold text-gray-900"><%= t("sales.customer_invoices.bundles.title") %></h2>
-          <p class="text-xs text-gray-500 mt-0.5"><%= t("sales.customer_invoices.bundles.hint") %></p>
         </div>
-        <div class="flex items-center gap-4">
-        <p class="text-sm text-gray-600">
-          <%= t("sales.customer_invoices.form.total") %>
-          <span class="font-bold text-gray-900 tabular-nums" data-customer-invoice-lines-target="bundlesTotal">0.00</span>
-        </p>
-        <button type="button"
-                class="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 hover:bg-amber-50 px-3 py-2 rounded-xl border border-amber-200 transition-colors"
-                data-action="customer-invoice-lines#addBundle">
-          <span aria-hidden="true">+</span> <%= t("sales.customer_invoices.bundles.add") %>
-        </button>
+      </details>
+
+      <section class="rounded-2xl border border-gray-200 bg-white lg:sticky lg:top-6">
+        <div class="px-5 py-4 border-b border-gray-100">
+          <h2 class="text-sm font-semibold text-gray-900"><%= t("sales.customer_invoices.form.summary") %></h2>
         </div>
-      </div>
-      <div class="hidden lg:grid lg:grid-cols-12 lg:gap-3 px-5 py-3 bg-white text-xs font-semibold text-gray-500 uppercase tracking-wide border-b border-gray-100">
-        <div class="lg:col-span-5"><%= t("sales.customer_invoices.bundles.bundle") %></div>
-        <div class="lg:col-span-2"><%= t("sales.customer_invoices.bundles.quantity") %></div>
-        <div class="lg:col-span-4 text-end"><%= t("sales.customer_invoices.bundles.price_and_total") %></div>
-      </div>
-      <div class="divide-y divide-gray-100" data-customer-invoice-lines-target="bundleList">
-        <%= f.fields_for :customer_invoice_bundles do |bundle_f| %>
-          <%= render "bundle_fields", f: bundle_f %>
-        <% end %>
-      </div>
-      <template data-customer-invoice-lines-target="bundleTemplate">
-        <%= f.fields_for :customer_invoice_bundles, CustomerInvoiceBundle.new(quantity: 1), child_index: "NEW_RECORD" do |bundle_f| %>
-          <%= render "bundle_fields", f: bundle_f %>
-        <% end %>
-      </template>
-    </section>
-  <% end %>
+        <div class="p-5 space-y-4">
+          <%= render "discount_fields", f: f, invoice: invoice, input_class: input_class, label_class: label_class %>
 
-  <%= render "discount_fields", f: f, invoice: invoice, input_class: input_class, label_class: label_class %>
+          <dl class="rounded-xl border border-gray-100 bg-gray-50/80 px-4 py-3 text-sm text-gray-700 space-y-1.5">
+            <div class="flex justify-between gap-4">
+              <dt><%= t("sales.customer_invoices.form.line_items") %></dt>
+              <dd class="tabular-nums" data-customer-invoice-lines-target="productsTotal">0.00</dd>
+            </div>
+            <% if @bundles.any? || invoice.customer_invoice_bundles.any? %>
+              <div class="flex justify-between gap-4">
+                <dt><%= t("sales.customer_invoices.bundles.title") %></dt>
+                <dd class="tabular-nums" data-customer-invoice-lines-target="bundlesTotal">0.00</dd>
+              </div>
+            <% end %>
+            <div class="hidden" aria-hidden="true">
+              <span data-customer-invoice-lines-target="subtotalDisplay">0.00</span>
+            </div>
+            <div class="flex justify-between gap-4 text-emerald-700" data-customer-invoice-lines-target="discountRow">
+              <dt><%= t("sales.customer_invoices.discount.title") %></dt>
+              <dd class="tabular-nums" dir="ltr" data-customer-invoice-lines-target="discountDisplay">0.00</dd>
+            </div>
+            <div class="flex justify-between gap-4" data-customer-invoice-lines-target="deliveryRow">
+              <dt><%= t("sales.customer_invoices.form.delivery_fee") %></dt>
+              <dd class="tabular-nums" data-customer-invoice-lines-target="deliveryDisplay">0.00</dd>
+            </div>
+            <div class="flex justify-between items-baseline gap-4 border-t border-gray-200 pt-2 mt-1 text-gray-900">
+              <dt class="font-semibold"><%= t("sales.customer_invoices.form.total") %></dt>
+              <dd class="text-xl font-bold tabular-nums" data-customer-invoice-lines-target="totalDisplay">0.00</dd>
+            </div>
+          </dl>
 
-  <div class="flex flex-wrap items-center gap-3 pb-8">
-    <%= button_tag t("sales.customer_invoices.form.save_draft"), type: "submit", name: "commit_action", value: "draft",
-          formnovalidate: true,
-          class: "bg-white hover:bg-gray-50 text-gray-700 text-sm font-semibold px-6 py-2.5 rounded-xl border border-gray-300 transition-colors" %>
-    <%= button_tag t("sales.customer_invoices.form.save_and_confirm"), type: "submit", name: "commit_action", value: "confirm",
-          class: "bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-6 py-2.5 rounded-xl shadow-sm transition-colors" %>
-    <%= link_to t("actions.cancel"),
-          invoice.persisted? ? admin_sales_customer_invoice_path(invoice) : admin_sales_customer_invoices_path,
-          class: "text-sm font-medium text-gray-700 hover:bg-gray-100 px-4 py-2.5 rounded-xl transition-colors" %>
+          <%# One row from sm up, stacked on phones. Draft shows first (order-first)
+              but stays second in the markup, so Enter in a field still confirms. %>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <%= button_tag t("sales.customer_invoices.form.save_and_confirm"), type: "submit", name: "commit_action", value: "confirm",
+                  class: "w-full bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-4 py-2.5 rounded-xl whitespace-nowrap shadow-sm transition-colors" %>
+            <%= button_tag t("sales.customer_invoices.form.save_draft"), type: "submit", name: "commit_action", value: "draft",
+                  formnovalidate: true,
+                  class: "order-first w-full bg-white hover:bg-gray-50 text-gray-700 text-sm font-semibold px-4 py-2.5 rounded-xl whitespace-nowrap border border-gray-300 transition-colors" %>
+            <%= link_to t("actions.cancel"),
+                  invoice.persisted? ? admin_sales_customer_invoice_path(invoice) : admin_sales_customer_invoices_path,
+                  class: "sm:col-span-2 text-center text-sm font-medium text-gray-600 hover:bg-gray-100 px-4 py-2 rounded-xl transition-colors" %>
+          </div>
+        </div>
+      </section>
+    </aside>
   </div>
 <% end %>

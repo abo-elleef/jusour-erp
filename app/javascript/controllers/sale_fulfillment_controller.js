@@ -7,12 +7,25 @@ export default class extends Controller {
   static targets = [
     "fulfillmentSelect", "paymentSelect", "shippingCompanyWrap", "onlineMethodWrap",
     "deliveryFeeWrap", "deliveryFeeAmountInput", "onlineMethodSelect", "proofWrap",
-    "deliveryAddressWrap"
+    "deliveryAddressWrap",
+    // One line shown while the delivery & payment card is folded.
+    "summary"
   ]
 
   connect() {
     this.applyFulfillment()
     this.applyPaymentMethod()
+  }
+
+  // "Pickup · On account", "Delivery · Online — InstaPay", …
+  refreshSummary() {
+    if (!this.hasSummaryTarget) return
+    const label = (select) => select?.selectedOptions[0]?.textContent.trim() || ""
+    let payment = label(this.paymentSelectTarget)
+    if (this.paymentSelectTarget.value === "online" && this.hasOnlineMethodSelectTarget && this.onlineMethodSelectTarget.value) {
+      payment += ` — ${label(this.onlineMethodSelectTarget)}`
+    }
+    this.summaryTarget.textContent = [label(this.fulfillmentSelectTarget), payment].filter(Boolean).join(" · ")
   }
 
   applyFulfillment() {
@@ -27,6 +40,7 @@ export default class extends Controller {
       this.deliveryFeeAmountInputTarget.value = ""
       this.deliveryFeeAmountInputTarget.dispatchEvent(new Event("input", { bubbles: true }))
     }
+    this.refreshSummary()
   }
 
   applyPaymentMethod() {
@@ -43,5 +57,6 @@ export default class extends Controller {
     const required = this.paymentSelectTarget.value === "online" && requiredIds.includes(methodId)
     this.proofWrapTarget.querySelector("[data-role='proof-required-hint']")?.classList.toggle("hidden", !required)
     this.proofWrapTarget.querySelector("[data-role='proof-optional-hint']")?.classList.toggle("hidden", required)
+    this.refreshSummary()
   }
 }
