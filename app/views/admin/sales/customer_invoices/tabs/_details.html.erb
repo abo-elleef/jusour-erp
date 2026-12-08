@@ -302,7 +302,8 @@
 <% end %>
 
 <%# ── Payment proof — mainly an InstaPay/bank-transfer screenshot ────────── %>
-<% show_payment_proof = !@invoice.void? || @invoice.payment_proof_image.attached? %>
+<%# A card payment through a gateway (Paymob) is proven by the gateway itself, not a screenshot. %>
+<% show_payment_proof = (!@invoice.void? && !@invoice.sales_payment_method&.gateway?) || @invoice.payment_proof_image.attached? %>
 <% if show_payment_proof %>
   <% if @invoice.void? %>
     <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden mt-6 print-hide">

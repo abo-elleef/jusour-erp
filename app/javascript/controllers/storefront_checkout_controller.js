@@ -11,7 +11,8 @@ export default class extends Controller {
   static targets = [
     "lines", "empty", "checkout", "subtotal", "fee", "feeRow", "total",
     "form", "deliveryOption", "deliveryFields", "area", "address",
-    "paymentOption", "methodDetails", "proof", "error", "submit", "recent"
+    "paymentOption", "methodDetails", "proof", "error", "submit", "recent",
+    "emailOptional", "emailRequired"
   ]
   static values = { key: String, recentKey: String, quoteUrl: String, ordersUrl: String, i18n: Object }
 
@@ -127,6 +128,12 @@ export default class extends Controller {
     const needsProof = option?.dataset.requiresProof === "true"
     this.proofTarget.classList.toggle("hidden", !needsProof)
     this.proofTarget.querySelector("input[type=file]").required = needsProof
+    // Paymob needs an email for a card payment.
+    const needsEmail = option?.dataset.requiresEmail === "true"
+    const email = this.formTarget.querySelector("input[name=email]")
+    if (email) email.required = needsEmail
+    if (this.hasEmailOptionalTarget) this.emailOptionalTarget.classList.toggle("hidden", needsEmail)
+    if (this.hasEmailRequiredTarget) this.emailRequiredTarget.classList.toggle("hidden", !needsEmail)
   }
 
   // ---- send ---------------------------------------------------------------
@@ -157,7 +164,7 @@ export default class extends Controller {
       const body = await response.json().catch(() => ({}))
       if (response.ok) {
         writeBasket(this.keyValue, [])
-        this.rememberOrder(body.token, body.url)
+        this.rememberOrder(body.token, body.tracking_url || body.url)
         window.location.href = body.url
         return
       }

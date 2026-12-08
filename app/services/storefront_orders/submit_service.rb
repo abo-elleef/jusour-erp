@@ -29,7 +29,7 @@ module StorefrontOrders
     end
 
     # params: customer_name, phone, email, location_id, fulfillment, delivery_area_id,
-    #         address, note, payment_choice (cash | cash_on_delivery | method),
+    #         address, note, payment_choice (cash | cash_on_delivery | method | card),
     #         sales_payment_method_id, payment_proof_image, accept_terms,
     #         items ([{ listing_id, quantity }]), website (honeypot), started_at
     def initialize(storefront:, params:, ip: nil, user_agent: nil, now: Time.current)
@@ -51,7 +51,7 @@ module StorefrontOrders
 
       customer = OnlineOrders::FindOrCreateCustomer.lookup(@phone)
       return fail(:blocked) if customer&.blocked?
-      return fail(:too_many_pending) if recent.pending_review.where(phone: @phone).count >= MAX_PENDING_PER_PHONE
+      return fail(:too_many_pending) if recent.where(status: %w[pending_review awaiting_payment]).where(phone: @phone).count >= MAX_PENDING_PER_PHONE
       return fail(:too_many_today) if recent.where(phone: @phone, created_at: @now.beginning_of_day..).count >= MAX_PER_PHONE_PER_DAY
       return fail(:too_many_requests) if @ip.present? && recent.where(ip: @ip, created_at: (@now - 1.hour)..).count >= MAX_PER_IP_PER_HOUR
 
@@ -74,6 +74,7 @@ module StorefrontOrders
 
       choice, method = payment_for(fulfillment)
       return fail(:bad_payment) if choice.nil?
+      return fail(:missing_email) if choice == "card" && email.blank?
 
       proof = @params[:payment_proof_image] if method&.requires_proof_image?
       if method&.requires_proof_image?
@@ -87,13 +88,15 @@ module StorefrontOrders
         fulfillment: fulfillment, address: (address if fulfillment == "delivery"),
         customer_name: customer_name, phone: @phone, email: email,
         note: @params[:note].to_s.strip.first(500).presence,
+        status: (choice == "card" ? "awaiting_payment" : "pending_review"),
         payment_choice: choice, sales_payment_method: method, payment_proof_image: proof,
         cart: quote.lines.map { |l| l.slice("listing_id", "quantity") },
         quote: quote.snapshot, subtotal_cents: quote.subtotal_cents,
         delivery_fee_cents: quote.delivery_fee_cents, total_cents: quote.total_cents,
         ip: @ip, user_agent: @user_agent
       )
-      NotifyService.received(request)
+      # A card order reaches staff only once it is paid (AutoConfirm).
+      NotifyService.received(request) unless request.card_payment?
       Result.new(request: request)
     end
 
@@ -116,6 +119,9 @@ module StorefrontOrders
       when "method"
         method = StorefrontOrders.payment_methods.find_by(id: @params[:sales_payment_method_id])
         ["method", method] if method
+      when "card"
+        account = PaymentGatewayAccount.card_ready
+        ["card", account.sales_payment_method] if account
       end
     end
 

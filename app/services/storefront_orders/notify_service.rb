@@ -24,6 +24,19 @@ module StorefrontOrders
       end
     end
 
+    # A card order Paymob paid and the system confirmed: the web rep hears of
+    # it (shipping staff hear through the invoice's waiting-for-shipping stage).
+    def paid(request)
+      notify(request.storefront.web_rep_user, request, "storefront_order_paid",
+             base_params(request).merge("invoice" => request.customer_invoice&.invoice_number))
+    end
+
+    # Money arrived but could not be booked: the web rep and the owners must act.
+    def needs_attention(request)
+      users = [request.storefront.web_rep_user, *User.where(role: "owner", active: true)].compact.uniq
+      users.each { |user| notify(user, request, "storefront_order_needs_attention", base_params(request)) }
+    end
+
     def approvers_for(method)
       assigned = Sales::PaymentApproval.assigned_approvers(method)
       assigned.exists? ? assigned : Sales::NotifyService.recipients_for(Sales::PaymentApproval::PERMISSION)

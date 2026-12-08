@@ -39,6 +39,32 @@ RSpec.shared_context "storefront orders setup" do
     Rack::Test::UploadedFile.new(Rails.root.join("spec/fixtures/files/storefront_product.png"), "image/png")
   end
 
+  HMAC_SECRET = "test-hmac-secret"
+
+  # The company's Paymob account, ready for card payments, with a "Paymob"
+  # treasury behind its card method.
+  def enable_paymob!
+    account = PaymentGatewayAccount.new(provider: "paymob", company: company)
+    Paymob::AccountSetup.call(account: account, params: {
+      enabled: true, mode: "test", card_integration_id: "4097558",
+      secret_key: "egy_sk_test_abc", public_key: "egy_pk_test_abc", api_key: "api-key", hmac_secret: HMAC_SECRET
+    }) || raise(account.errors.full_messages.to_sentence)
+    account
+  end
+
+  # A transaction object as Paymob sends it in a callback or an inquiry.
+  def paymob_transaction(request, success: true, amount_cents: request.total_cents, id: 192_036_465, **extra)
+    {
+      "id" => id, "pending" => false, "amount_cents" => amount_cents, "success" => success,
+      "is_auth" => false, "is_capture" => false, "is_standalone_payment" => true, "is_voided" => false,
+      "is_refunded" => false, "is_3d_secure" => true, "integration_id" => 4_097_558, "has_parent_transaction" => false,
+      "created_at" => "2026-12-08T11:33:44.592345", "currency" => "EGP", "error_occured" => false, "owner" => 302_852,
+      "order" => { "id" => 217_503_754, "merchant_order_id" => request.paymob_reference },
+      "source_data" => { "pan" => "2346", "sub_type" => "MasterCard", "type" => "card" },
+      "data" => { "message" => success ? "Approved" : "Declined" }
+    }.merge(extra)
+  end
+
   def order_params(**overrides)
     {
       customer_name: "Dr. Mona", phone: "01012345678", email: "mona@example.com",

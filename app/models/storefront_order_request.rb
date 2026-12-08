@@ -11,12 +11,28 @@
 #   cash_on_delivery  — delivery, the shipping company collects
 #   method            — a Sales::PaymentMethod (InstaPay, Vodafone Cash, ...),
 #                       with a proof photo when the method asks for one
+#   card              — paid on Paymob's checkout page; skips review
+#
+# Card orders never wait for sales. They start as `awaiting_payment`; Paymob's
+# signed callback (StorefrontOrders::RecordPayment) marks them paid and
+# StorefrontOrders::AutoConfirm turns them into a confirmed, settled invoice
+# (`converted`). A refused card goes to `payment_failed` (the visitor may try
+# again); money that arrives but cannot be booked — a wrong amount, an order
+# already rejected, an invoice that fails to save — parks the order as
+# `needs_attention` and alerts the web rep. The money is safe at Paymob either
+# way. Unpaid card orders expire after a day.
 class StorefrontOrderRequest < ApplicationRecord
   include Tenantable
 
-  STATUSES = %w[pending_review converted rejected].freeze
+  STATUSES = %w[pending_review awaiting_payment payment_failed needs_attention converted rejected expired].freeze
+  # Open card orders: still waiting for Paymob, or refused and retryable.
+  UNPAID_CARD_STATUSES = %w[awaiting_payment payment_failed].freeze
+  ATTENTION_REASONS = %w[amount_mismatch not_open duplicate_payment invoice_failed confirm_failed].freeze
+  # Reasons staff can fix and retry; the rest need a refund in Paymob or a call.
+  RETRYABLE_REASONS = %w[invoice_failed confirm_failed].freeze
+  CARD_EXPIRY = 24.hours
   FULFILLMENTS = %w[pickup delivery].freeze
-  PAYMENT_CHOICES = %w[cash cash_on_delivery method].freeze
+  PAYMENT_CHOICES = %w[cash cash_on_delivery method card].freeze
   REJECT_REASONS = %w[out_of_stock out_of_area unreachable suspicious duplicate other].freeze
   PROOF_CONTENT_TYPES = OnlineOrderRequest::PROOF_CONTENT_TYPES
   PROOF_MAX_SIZE = OnlineOrderRequest::PROOF_MAX_SIZE
@@ -39,7 +55,9 @@ class StorefrontOrderRequest < ApplicationRecord
   validates :customer_name, :phone, :token, presence: true
   validates :address, presence: true, if: :delivery?
   validates :delivery_area, :shipping_company, presence: true, if: :delivery?
-  validates :sales_payment_method, presence: true, if: :method_payment?
+  validates :sales_payment_method, presence: true, if: -> { method_payment? || card_payment? }
+  validates :email, presence: true, if: :card_payment?
+  validates :attention_reason, inclusion: { in: ATTENTION_REASONS }, allow_nil: true
 
   before_validation { self.token ||= SecureRandom.urlsafe_base64(18) }
 
@@ -59,6 +77,18 @@ class StorefrontOrderRequest < ApplicationRecord
   def delivery? = fulfillment == "delivery"
   def pickup? = fulfillment == "pickup"
   def method_payment? = payment_choice == "method"
+  def card_payment? = payment_choice == "card"
+  def paid? = paid_at.present?
+
+  # Sent to Paymob as special_reference, which comes back in callbacks as
+  # merchant_order_id. Each attempt needs a fresh one; "." never appears in a
+  # token, so the token is everything before the last dot.
+  def paymob_reference = "#{token}.#{payment_attempts}"
+  def self.token_from_paymob_reference(reference) = reference.to_s.rpartition(".").first.presence
+
+  def record_payment_event!(event)
+    update!(payment_events: payment_events + [event.merge("at" => Time.current.iso8601)])
+  end
 
   def lines = quote.fetch("lines", [])
 
@@ -73,6 +103,7 @@ class StorefrontOrderRequest < ApplicationRecord
 
   def payment_label(locale: I18n.locale)
     return sales_payment_method&.name if method_payment?
+    return I18n.t("public.storefront.checkout.payment.card", locale: locale) if card_payment?
 
     I18n.t("public.storefront.checkout.payment.#{payment_choice}", locale: locale)
   end

@@ -5,10 +5,16 @@
     <h1 class="text-2xl font-bold tracking-tight text-gray-900" title="<%= t("sales.payment_methods.description") %>">
       <%= t("sales.payment_methods.title") %>
     </h1>
+    <div class="flex flex-wrap items-center gap-2 shrink-0">
+    <% if current_user.owner? %>
+      <%= link_to t("sales.paymob_account.link"), edit_admin_sales_paymob_account_path,
+            class: "inline-flex items-center gap-2 bg-white border border-gray-200 text-gray-700 text-sm font-semibold px-4 py-2.5 rounded-xl hover:bg-gray-50 transition-colors" %>
+    <% end %>
     <%= link_to new_admin_sales_payment_method_path,
           class: "inline-flex items-center gap-2 bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm transition-colors shrink-0" do %>
       <span aria-hidden="true">+</span> <%= t("sales.payment_methods.new_button") %>
     <% end %>
+    </div>
   </div>
 
   <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden mb-6">

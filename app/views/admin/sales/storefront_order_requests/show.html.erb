@@ -81,6 +81,38 @@
     </section>
 
     <div class="space-y-5">
+      <% if req.card_payment? %>
+        <section class="rounded-2xl border <%= req.needs_attention? ? "border-red-200 bg-red-50" : "border-gray-200 bg-white" %> p-4 space-y-2 text-sm">
+          <p class="<%= label %>"><%= t("sales.storefront_orders.card.heading") %></p>
+          <% if req.paid? %>
+            <p><%= t("sales.storefront_orders.card.paid", amount: format_amount(req.paid_amount_cents), at: l(req.paid_at, format: :short)) %></p>
+            <p class="text-gray-600"><%= t("sales.storefront_orders.card.transaction") %> <span class="tabular-nums" dir="ltr"><%= req.paymob_transaction_id %></span></p>
+          <% else %>
+            <p><%= t("sales.storefront_orders.card.unpaid", count: req.payment_attempts) %></p>
+          <% end %>
+          <% if req.needs_attention? %>
+            <p class="font-semibold text-red-800"><%= t("sales.storefront_orders.card.attention.#{req.attention_reason}") %></p>
+            <% if req.attention_detail.present? %><p class="text-red-700 whitespace-pre-line" dir="auto"><%= req.attention_detail %></p><% end %>
+            <% if req.attention_reason.in?(StorefrontOrderRequest::RETRYABLE_REASONS) %>
+              <%= button_to t("sales.storefront_orders.card.retry"), retry_confirm_admin_sales_storefront_order_request_path(req),
+                    class: "w-full rounded-xl bg-amber-600 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-700" %>
+            <% else %>
+              <p class="text-red-700"><%= t("sales.storefront_orders.card.refund_in_paymob") %></p>
+            <% end %>
+          <% end %>
+          <% if req.payment_events.any? %>
+            <details class="pt-1">
+              <summary class="cursor-pointer text-xs font-semibold text-gray-500"><%= t("sales.storefront_orders.card.events") %></summary>
+              <ul class="mt-2 space-y-1 text-xs text-gray-600" dir="ltr">
+                <% req.payment_events.last(20).reverse_each do |event| %>
+                  <li><%= event["at"].to_s.first(19).tr("T", " ") %> · <%= event["kind"] %><%= " · #{event['source']}" if event["source"] %><%= " · ##{event['transaction_id']}" if event["transaction_id"].present? %><%= event["success"] ? " · success" : (event.key?("success") ? " · declined" : "") %><%= " · #{event['error'] || event['message']}" if (event['error'] || event['message']).present? %></li>
+                <% end %>
+              </ul>
+            </details>
+          <% end %>
+        </section>
+      <% end %>
+
       <% if req.payment_proof_image.attached? %>
         <section class="rounded-2xl border border-gray-200 bg-white p-4">
           <p class="<%= label %> mb-2"><%= t("sales.storefront_orders.show.proof") %></p>

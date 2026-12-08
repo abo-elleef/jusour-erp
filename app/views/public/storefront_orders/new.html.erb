@@ -99,7 +99,10 @@
                    data-controller="arabic-numerals" data-action="input->arabic-numerals#normalize">
           </div>
           <div class="sm:col-span-2">
-            <label for="email" class="<%= label %>"><%= t("public.storefront.checkout.email") %></label>
+            <label for="email" class="<%= label %>">
+              <span data-storefront-checkout-target="emailOptional"><%= t("public.storefront.checkout.email") %></span>
+              <span class="hidden" data-storefront-checkout-target="emailRequired"><%= t("public.storefront.checkout.email_required") %></span>
+            </label>
             <input id="email" name="email" type="email" maxlength="120" autocomplete="email" class="<%= input %>" dir="ltr">
           </div>
           <div class="sm:col-span-2">
@@ -132,6 +135,16 @@
                 <span class="hidden mt-1 block whitespace-pre-line text-xs text-stone-600" dir="auto"
                       data-storefront-checkout-target="methodDetails" data-option="<%= option %>"><%= method.instructions %></span>
               <% end %>
+            </span>
+          </label>
+        <% end %>
+        <% if @card_account %>
+          <label class="<%= choice %>" data-storefront-checkout-target="paymentOption" data-requires-email="true">
+            <input type="radio" name="payment_option" value="card" required class="mt-0.5 text-(--sf-primary) focus:ring-(--sf-primary)"
+                   data-action="storefront-checkout#paymentChanged">
+            <span class="min-w-0">
+              <span class="block text-sm font-medium text-stone-900"><%= t("public.storefront.checkout.payment.card") %></span>
+              <span class="hidden mt-1 block text-xs text-stone-600" data-storefront-checkout-target="methodDetails" data-option="card"><%= t("public.storefront.checkout.card_hint") %></span>
             </span>
           </label>
         <% end %>
