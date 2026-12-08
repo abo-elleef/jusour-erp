@@ -8,6 +8,9 @@
 class CombinationRecipe < ApplicationRecord
   include Tenantable
 
+  # Shown on the menu item's History tab.
+  audited associated_with: :menu_item, except: %i[menu_item_id company_id]
+
   belongs_to :menu_item
   has_many :lines, -> { order(:created_at) }, class_name: "CombinationRecipeLine", dependent: :destroy
 

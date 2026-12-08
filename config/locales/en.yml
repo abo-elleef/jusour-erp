@@ -8128,6 +8128,8 @@ en:
       action: "Action"
       changes: "Changes"
       empty: "No changes recorded yet."
+      recipe_title: "Recipe history"
+      combination: "Combination: %{options}"
       actions:
         create: "Created"
         update: "Updated"
@@ -8207,7 +8209,18 @@ en:
         location_id: "Location"
         balance_deduction_cents: "Monthly repayment plan"
         wages_account_code: "Staff account code"
+        quantity_used: "Quantity"
+        quantity: "Quantity"
+        yield_quantity: "Yield per run"
+        yield_unit_id: "Yield unit"
+        output_ingredient_id: "Output"
+        main_ingredient_id: "Main ingredient"
+        control_mode: "Production control"
+        notes: "Notes"
       values:
+        control_mode:
+          runs: "By number of runs"
+          main_ingredient: "By main ingredient amount"
         status:
           open: "Open"
           in_progress: "In progress"

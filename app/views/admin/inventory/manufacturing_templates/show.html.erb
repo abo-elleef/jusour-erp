@@ -148,6 +148,10 @@
     </section>
   </div>
 
+  <div class="mb-6">
+    <%= render "shared/audit_history", audits: @audits %>
+  </div>
+
   <div class="flex justify-end">
     <%= button_to t("inventory.manufacturing.templates.delete"),
           admin_inventory_manufacturing_template_path(@template),

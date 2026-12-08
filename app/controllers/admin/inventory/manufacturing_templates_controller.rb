@@ -26,6 +26,7 @@ module Admin
         authorize_inventory!(:show)
         @lines = @template.manufacturing_template_lines.includes(:ingredient)
         @recent_runs = @template.manufacturing_runs.includes(:user, :location).recent.limit(20)
+        @audits = @template.own_and_associated_audits.includes(:user).reorder(created_at: :desc).limit(50)
         @production_locations = production_locations
         @default_production_location_id = @production_locations.find(&:central_kitchen?)&.id
       end

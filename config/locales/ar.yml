@@ -8336,6 +8336,8 @@ ar:
       action: "الإجراء"
       changes: "التغييرات"
       empty: "لا توجد تغييرات مسجّلة بعد."
+      recipe_title: "سجل تغييرات الوصفة"
+      combination: "تركيبة: %{options}"
       actions:
         create: "إنشاء"
         update: "تحديث"
@@ -8415,7 +8417,18 @@ ar:
         location_id: "الموقع"
         balance_deduction_cents: "الخصم الشهري من المديونية"
         wages_account_code: "رقم حساب الموظف"
+        quantity_used: "الكمية"
+        quantity: "الكمية"
+        yield_quantity: "الناتج لكل تشغيلة"
+        yield_unit_id: "وحدة الناتج"
+        output_ingredient_id: "المنتج"
+        main_ingredient_id: "المكوّن الرئيسي"
+        control_mode: "التحكم في الإنتاج"
+        notes: "ملاحظات"
       values:
+        control_mode:
+          runs: "بعدد التشغيلات"
+          main_ingredient: "بكمية المكوّن الرئيسي"
         status:
           open: "مفتوحة"
           in_progress: "قيد العمل"

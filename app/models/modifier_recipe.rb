@@ -4,6 +4,9 @@ class ModifierRecipe < ApplicationRecord
   include Tenantable
   include UnitReferenced
 
+  # Shown under the modifier's recipe (Modifier#associated_audits).
+  audited associated_with: :modifier, except: %i[modifier_id company_id]
+
   belongs_to :modifier
   belongs_to :ingredient
   # Optional, like an item recipe's: blank means the ingredient's base unit.

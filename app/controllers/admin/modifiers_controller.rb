@@ -25,6 +25,7 @@ module Admin
       @modifier_recipes = @modifier.modifier_recipes.includes(:unit_ref, ingredient: :ingredient_units)
       used_ids = @modifier_recipes.map(&:ingredient_id)
       @recipe_ingredients = Ingredient.active.stocked.includes(:ingredient_units, :ingredient_category).where.not(id: used_ids).order(:name)
+      @recipe_audits = @modifier.associated_audits.includes(:user).reorder(created_at: :desc).limit(50)
     end
 
     def update
