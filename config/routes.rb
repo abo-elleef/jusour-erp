@@ -624,7 +624,6 @@ Rails.application.routes.draw do
         member { post :duplicate }
       end
       resources :manufacturing_templates do
-        member { post :run }
         collection { patch :reorder }
         resources :lines, only: %i[create destroy], controller: "manufacturing_template_lines"
       end

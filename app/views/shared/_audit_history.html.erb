@@ -1,10 +1,14 @@
-<%# locals: audits, title: nil %>
+<%# locals: audits, title: nil, header: true %>
+<%# header: false where a tab already names the list (e.g. a History tab). %>
 <% title ||= t("accounting.audit_history.title") %>
-<section class="rounded-2xl border border-gray-200 bg-white overflow-hidden mt-4">
+<% header = local_assigns.fetch(:header, true) %>
+<section class="rounded-2xl border border-gray-200 bg-white overflow-hidden <%= "mt-4" if header %>">
+  <% if header %>
   <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80">
     <h2 class="text-sm font-semibold text-gray-900"><%= title %></h2>
     <p class="text-xs text-gray-500 mt-0.5"><%= t("accounting.audit_history.hint") %></p>
   </div>
+  <% end %>
   <div class="overflow-x-auto">
     <table class="w-full text-sm min-w-[36rem]">
       <thead class="border-b border-gray-100 bg-gray-50/50 text-xs font-semibold text-gray-500 uppercase tracking-wide">
@@ -40,6 +44,9 @@
                       end %>">
                   <%= t("accounting.audit_history.actions.#{audit.action}", default: audit.action.to_s) %>
                 </span>
+                <% if (subject = audit_subject(audit)) %>
+                  <span class="block text-[11px] text-gray-500 mt-1"><%= subject %></span>
+                <% end %>
               </td>
               <td class="p-3 pe-5 text-sm text-gray-700">
                 <% if rows.empty? %>

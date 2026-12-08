@@ -4,6 +4,10 @@ class ManufacturingTemplate < ApplicationRecord
   include Tenantable
   include UnitReferenced
 
+  audited associated_with: :company, except: %i[company_id]
+  # ManufacturingTemplateLine changes.
+  has_associated_audits
+
   CONTROL_MODES = %w[runs main_ingredient].freeze
 
   belongs_to :output_ingredient, class_name: "Ingredient"

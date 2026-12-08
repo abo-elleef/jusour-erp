@@ -583,6 +583,13 @@ module ApplicationHelper
 
   AUDIT_HISTORY_HIDDEN_FIELDS = %w[
     company_id source_record_id source_record_type ingredient_id
+    combination_recipe_id modifier_ids
+  ].freeze
+
+  # Recipe-style lines: the history names the line by its ingredient (see
+  # audit_subject), since ingredient_id is hidden from the change list.
+  AUDIT_INGREDIENT_LINE_TYPES = %w[
+    Recipe ModifierRecipe CombinationRecipeLine ManufacturingTemplateLine
   ].freeze
 
   AUDIT_HISTORY_ASSOCIATIONS = {
@@ -595,6 +602,9 @@ module ApplicationHelper
     "category_id" => [Category, :name],
     "ingredient_category_id" => [IngredientCategory, :name],
     "unit_id" => [Unit, :name],
+    "yield_unit_id" => [Unit, :name],
+    "output_ingredient_id" => [Ingredient, :name],
+    "main_ingredient_id" => [Ingredient, :name],
     "attendance_status_id" => [AttendanceStatus, :label_with_symbol],
     "location_id" => [Location, :name],
     "assigned_user_id" => [User, :name],
@@ -632,6 +642,45 @@ module ApplicationHelper
         }
       end
     end
+  end
+
+  # What a child row's audit is about, shown under its action: the ingredient
+  # of a recipe line, the options of a combination recipe ("Double · Spicy"),
+  # or both for a combination line. nil for a record's own audits.
+  def audit_subject(audit)
+    return unless audit.respond_to?(:auditable_type)
+
+    type = audit.auditable_type
+    combo = nil
+    if type == "CombinationRecipe"
+      combo = Array(audit_recorded_value(audit, "modifier_ids"))
+    elsif type == "CombinationRecipeLine"
+      recipe_id = audit_recorded_value(audit, "combination_recipe_id")
+      recipe = recipe_id && CombinationRecipe.unscoped.find_by(id: recipe_id)
+      combo = recipe ? recipe.modifier_ids : Array(Audited::Audit.where(auditable_type: "CombinationRecipe", auditable_id: recipe_id)
+        .where(action: %w[create destroy]).pick(:audited_changes)&.dig("modifier_ids"))
+    end
+    combo_label = combo && t("accounting.audit_history.combination", options: Modifier.unscoped.where(id: combo).pluck(:name).sort.join(" · "))
+    return combo_label unless AUDIT_INGREDIENT_LINE_TYPES.include?(type)
+
+    ingredient_id = audit_recorded_value(audit, "ingredient_id")
+    ingredient = ingredient_id && Ingredient.unscoped.find_by(id: ingredient_id)&.name
+    [combo_label, ingredient].compact.join(" — ").presence
+  end
+
+  # A field's value on the audited record: from this audit's changes (a create
+  # or destroy holds every field), else the live record, else the record's
+  # create/destroy audit — for a line already deleted.
+  def audit_recorded_value(audit, field)
+    value = audit.audited_changes&.dig(field)
+    value = value.last if audit.action.to_s == "update" && value.is_a?(Array) && value.size == 2 && field != "modifier_ids"
+    return value if value.present?
+
+    value = audit.auditable.try(field) if audit.auditable_type.safe_constantize
+    return value if value.present?
+
+    Audited::Audit.where(auditable_type: audit.auditable_type, auditable_id: audit.auditable_id)
+      .where(action: %w[create destroy]).pick(:audited_changes)&.dig(field)
   end
 
   def format_audit_history_value(field, value)

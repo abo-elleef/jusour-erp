@@ -207,7 +207,8 @@ module Admin
     end
 
     def load_history_tab
-      @audits = @menu_item.audits.includes(:user).reorder(version: :desc)
+      # The item's own changes plus its recipe lines' and combination recipes'.
+      @audits = @menu_item.own_and_associated_audits.includes(:user).reorder(created_at: :desc, version: :desc)
     end
 
     def parse_date(value)

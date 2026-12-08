@@ -5,7 +5,15 @@ module Admin
     class ManufacturingTemplatesController < BaseController
       before_action { require_feature!(:manufacturing) }
       before_action :authorize_manufacturing_access!
-      before_action :set_template, only: %i[show edit update destroy run]
+      before_action :set_template, only: %i[show edit update destroy]
+
+      # One page per template: a shell plus a Turbo frame that lazy-loads the
+      # active tab from the same URL (?tab=), like the menu item page. The
+      # Details tab is the edit form, so there is no separate edit page.
+      # Production is recorded on the production screen, not here.
+      TAB_FRAME = "manufacturing_template_tab"
+      TABS = %w[details runs history].freeze
+      TAB_PAGE_SIZE = 25
 
       def index
         authorize_inventory_index!(ManufacturingTemplate)
@@ -24,10 +32,14 @@ module Admin
 
       def show
         authorize_inventory!(:show)
-        @lines = @template.manufacturing_template_lines.includes(:ingredient)
-        @recent_runs = @template.manufacturing_runs.includes(:user, :location).recent.limit(20)
-        @production_locations = production_locations
-        @default_production_location_id = @production_locations.find(&:central_kitchen?)&.id
+        @tabs = TABS
+        @tab = TABS.include?(params[:tab]) ? params[:tab] : TABS.first
+        return unless turbo_frame_request_id == TAB_FRAME
+
+        send(:"load_#{@tab}_tab")
+        # The admin layout is set explicitly and would override turbo-rails'
+        # bare frame layout.
+        render "tab", layout: "turbo_rails/frame"
       end
 
       def new
@@ -50,10 +62,10 @@ module Admin
         end
       end
 
+      # Editing happens on the page's Details tab; old links land there.
       def edit
         authorize_inventory!(:update)
-        load_form_data
-        build_line_items
+        redirect_to admin_inventory_manufacturing_template_path(@template)
       end
 
       def update
@@ -62,9 +74,12 @@ module Admin
           redirect_to admin_inventory_manufacturing_template_path(@template),
             notice: t("flash.manufacturing_template.updated")
         else
-          load_form_data
-          build_line_items
-          render :edit, status: :unprocessable_entity
+          # The whole page again, the Details tab drawn in place with the errors.
+          @tabs = TABS
+          @tab = "details"
+          @inline_tab = true
+          load_details_tab
+          render :show, status: :unprocessable_entity
         end
       end
 
@@ -80,40 +95,6 @@ module Admin
         end
       end
 
-      def run
-        authorize @template, :create?, policy_class: ProductionPolicy
-
-        unless @template.active? && @template.manufacturing_template_lines.any?
-          redirect_to admin_inventory_manufacturing_template_path(@template),
-            alert: t("inventory.manufacturing.templates.cannot_run")
-          return
-        end
-
-        location = production_locations.find { |l| l.id == params[:location_id] }
-        if location.blank?
-          redirect_to admin_inventory_manufacturing_template_path(@template),
-            alert: t("production.location_required")
-          return
-        end
-
-        run = ::Inventory::RunManufacturingService.new(
-          template: @template,
-          user: current_user,
-          location: location,
-          runs_count: params[:runs_count],
-          main_input_quantity: params[:main_input_quantity],
-          main_input_unit: params[:main_input_unit],
-          shelf_life_days: params[:shelf_life_days].to_i,
-          occurred_on: production_date(params[:occurred_on]),
-          notes: params[:notes].presence
-        ).call
-
-        redirect_to admin_inventory_manufacturing_template_path(@template),
-          notice: t("production.success", number: run.run_number)
-      rescue ::Inventory::RunManufacturingService::Error => e
-        redirect_to admin_inventory_manufacturing_template_path(@template), alert: e.message
-      end
-
       private
 
       def set_template
@@ -121,16 +102,22 @@ module Admin
         @manufacturing_template = @template
       end
 
-      # Central kitchens first (the usual production site), then branches.
-      def production_locations
-        Location.active.central_kitchens.ordered.to_a + Location.active.branches.ordered.to_a
+      # The template's settings and input lines: the edit form for those who
+      # may edit, read-only otherwise (the form is drawn disabled).
+      def load_details_tab
+        @can_edit = inventory_policy.update?
+        load_form_data
+        build_line_items if @can_edit
       end
 
-      # The production date: defaults to today, never in the future (a run can be
-      # backdated when it was recorded late, but not post-dated).
-      def production_date(raw)
-        date = (Date.parse(raw.to_s) rescue Date.current)
-        [date, Date.current].min
+      # Every production run of this template, newest first.
+      def load_runs_tab
+        @pagy, @runs = pagy(:offset, @template.manufacturing_runs.includes(:user, :location).recent, limit: TAB_PAGE_SIZE)
+      end
+
+      # The template's own changes and its input lines'.
+      def load_history_tab
+        @audits = @template.own_and_associated_audits.includes(:user).reorder(created_at: :desc)
       end
 
       def template_params

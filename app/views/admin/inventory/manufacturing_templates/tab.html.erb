@@ -1,0 +1,13 @@
+<%# Frame responses use turbo-rails' bare frame layout; the frame advances the
+    URL and Turbo takes the document title from this response. %>
+<% content_for :head, tag.title(@template.name) %>
+<%= turbo_frame_tag Admin::Inventory::ManufacturingTemplatesController::TAB_FRAME, data: { turbo_action: "advance" } do %>
+  <%# The bare frame layout drops the flash, so show it with a stream that runs
+      as the frame content lands. %>
+  <% { notice: :notice, alert: :alert }.each do |key, type| %>
+    <% if flash[key].present? %>
+      <%= turbo_stream.append "toast-container", partial: "shared/toast", locals: { message: flash[key], type: type } %>
+    <% end %>
+  <% end %>
+  <%= render "admin/inventory/manufacturing_templates/tab_body" %>
+<% end %>

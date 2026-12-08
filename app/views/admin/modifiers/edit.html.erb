@@ -8,4 +8,7 @@
         modifier: @modifier,
         modifier_recipes: @modifier_recipes,
         recipe_ingredients: @recipe_ingredients %>
+  <% if @recipe_audits %>
+    <%= render "shared/audit_history", audits: @recipe_audits, title: t("accounting.audit_history.recipe_title") %>
+  <% end %>
 </div>

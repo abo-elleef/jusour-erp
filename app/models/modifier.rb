@@ -6,6 +6,9 @@ class Modifier < ApplicationRecord
 
   money_input :price_adjustment_cents
 
+  # ModifierRecipe changes.
+  has_associated_audits
+
   belongs_to :modifier_group
   has_many :order_item_modifiers, dependent: :restrict_with_error
   has_many :modifier_recipes, dependent: :destroy

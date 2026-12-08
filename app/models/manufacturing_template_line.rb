@@ -3,6 +3,9 @@
 class ManufacturingTemplateLine < ApplicationRecord
   include UnitReferenced
 
+  # Shown on the template page (ManufacturingTemplate#own_and_associated_audits).
+  audited associated_with: :manufacturing_template, except: %i[manufacturing_template_id]
+
   belongs_to :manufacturing_template
   belongs_to :ingredient
   references_unit :unit, column: :unit_id

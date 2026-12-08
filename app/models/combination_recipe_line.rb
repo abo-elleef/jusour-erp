@@ -4,6 +4,11 @@ class CombinationRecipeLine < ApplicationRecord
   include Tenantable
   include UnitReferenced
 
+  # Grouped under the menu item, not the combination, so the item's History
+  # tab shows every recipe change in one list. combination_recipe_id stays in
+  # the audit so a deleted line can still name its combination.
+  audited associated_with: :menu_item, except: %i[company_id]
+
   belongs_to :combination_recipe
   belongs_to :ingredient
   # Optional, like an item recipe's: blank means the ingredient's base unit.
@@ -19,6 +24,10 @@ class CombinationRecipeLine < ApplicationRecord
   rescue ArgumentError
     # A unit the ingredient no longer has reads as base, as Recipe does.
     quantity.to_d
+  end
+
+  def menu_item
+    combination_recipe&.menu_item
   end
 
   private

@@ -1,7 +1,12 @@
 <%# Footer pagination bar. Shows a result count plus windowed page links:
-    first · … · current-2 … current+2 · … · last, with Prev/Next arrows. %>
+    first · … · current-2 … current+2 · … · last, with Prev/Next arrows.
+    Optional locals: page_url (lambda page -> URL, default keeps the current
+    query string) and link_data (data attributes for each link, e.g. a
+    turbo_frame so a tab pages in place). %>
 <% if pagy.count.positive? %>
   <%
+    page_url  = local_assigns[:page_url] || ->(n) { url_for(request.query_parameters.merge(page: n)) }
+    link_data = local_assigns[:link_data] || {}
     current = pagy.page
     last    = pagy.pages
     # 1 (first) and last are always shown; the window is current ± 2.
@@ -17,7 +22,7 @@
       <nav class="flex items-center gap-1" aria-label="<%= t("accounting.shared.pagination", page: current, pages: last) %>">
         <%# Previous %>
         <% if pagy.previous %>
-          <%= link_to t("actions.previous"), url_for(request.query_parameters.merge(page: pagy.previous)),
+          <%= link_to t("actions.previous"), page_url.call(pagy.previous), data: link_data,
                 class: "px-2.5 py-1 rounded-lg text-amber-700 hover:bg-amber-50 font-semibold" %>
         <% else %>
           <span class="px-2.5 py-1 rounded-lg text-gray-300 font-semibold"><%= t("actions.previous") %></span>
@@ -32,7 +37,7 @@
           <% if n == current %>
             <span class="px-2.5 py-1 rounded-lg bg-amber-600 text-white font-semibold tabular-nums" aria-current="page"><%= n %></span>
           <% else %>
-            <%= link_to n, url_for(request.query_parameters.merge(page: n)),
+            <%= link_to n, page_url.call(n), data: link_data,
                   class: "px-2.5 py-1 rounded-lg text-gray-600 hover:bg-gray-100 font-medium tabular-nums" %>
           <% end %>
           <% prev_n = n %>
@@ -40,7 +45,7 @@
 
         <%# Next %>
         <% if pagy.next %>
-          <%= link_to t("actions.next"), url_for(request.query_parameters.merge(page: pagy.next)),
+          <%= link_to t("actions.next"), page_url.call(pagy.next), data: link_data,
                 class: "px-2.5 py-1 rounded-lg text-amber-700 hover:bg-amber-50 font-semibold" %>
         <% else %>
           <span class="px-2.5 py-1 rounded-lg text-gray-300 font-semibold"><%= t("actions.next") %></span>

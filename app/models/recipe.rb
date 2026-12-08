@@ -3,6 +3,9 @@
 class Recipe < ApplicationRecord
   include UnitReferenced
 
+  # Shown on the menu item's History tab (MenuItem#own_and_associated_audits).
+  audited associated_with: :menu_item, except: %i[menu_item_id]
+
   belongs_to :menu_item
   belongs_to :ingredient
   references_unit :unit, column: :unit_id

@@ -7,6 +7,8 @@ class MenuItem < ApplicationRecord
   include MoneyInputs
 
   audited associated_with: :company
+  # Recipe, CombinationRecipe and CombinationRecipeLine changes.
+  has_associated_audits
 
   money_input :base_price_cents
 
