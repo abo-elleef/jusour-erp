@@ -3469,6 +3469,8 @@ en:
         to_date: "To"
         apply: "Apply"
         clear: "Clear filters"
+        all_statuses: "All statuses"
+        any_shipping: "All shipping"
       new_button: "New sale"
       new_title: "New sales invoice"
       filter: "Status"
@@ -5956,16 +5958,6 @@ en:
       none: "Unassigned"
       anyone: "Anyone"
       hint: "Sales reps without “see all” see only their own customers. Unassigned customers are visible to managers only."
-    bulk_assign:
-      label: "Assign selected customers to"
-      prompt: "Choose a salesperson"
-      submit: "Assign"
-      hint: "Tick customers on this page, then assign them."
-      select_page: "Select every customer on this page"
-      nothing_selected: "Tick at least one customer and choose a salesperson."
-      done:
-        one: "1 customer assigned to %{name}."
-        other: "%{count} customers assigned to %{name}."
     online_orders:
       summary:
         one: "1 online order"

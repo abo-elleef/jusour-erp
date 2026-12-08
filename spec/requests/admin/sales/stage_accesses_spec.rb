@@ -70,8 +70,10 @@ RSpec.describe "Admin::Sales::StageAccesses", type: :request do
     expect(response).to redirect_to(admin_sales_customer_invoices_path)
   end
 
-  def chip_link(params)
-    CGI.escapeHTML(admin_sales_customer_invoices_path(**params))
+  # The status and shipping filters are selects; one option per stage the
+  # user can see.
+  def filter_options(name)
+    Nokogiri::HTML(response.body).css(%(select[name="#{name}"] option)).map { |o| o["value"] }.reject(&:blank?)
   end
 
   def build_draft(recorded_by)
@@ -90,14 +92,8 @@ RSpec.describe "Admin::Sales::StageAccesses", type: :request do
     sign_in warehouse
     get admin_sales_customer_invoices_path
 
-    body = response.body
-    expect(body).to include(chip_link(status: "confirmed")) # its shipping step is visible
-    expect(body).to include(chip_link(shipping: "waiting_for_shipping"))
-    expect(body).not_to include(chip_link(status: "draft"))
-    expect(body).not_to include(chip_link(status: "void"))
-    expect(body).not_to include(chip_link(status: "historical"))
-    expect(body).not_to include(chip_link(shipping: "shipped"))
-    expect(body).not_to include(chip_link(shipping: "shipping_completed"))
+    expect(filter_options(:status)).to eq(%w[confirmed]) # its shipping step is visible
+    expect(filter_options(:shipping)).to eq(%w[waiting_for_shipping])
   end
 
   it "keeps a chip for a hidden stage the user's own invoices are in" do
@@ -109,21 +105,16 @@ RSpec.describe "Admin::Sales::StageAccesses", type: :request do
     sign_in warehouse
     get admin_sales_customer_invoices_path
 
-    expect(response.body).to include(chip_link(status: "draft"))
-    expect(response.body).not_to include(chip_link(status: "confirmed"))
-    expect(response.body).not_to include("shipping=") # no shipping chips or card
+    expect(filter_options(:status)).to eq(%w[draft])
+    expect(response.body).not_to include(%(name="shipping")) # no shipping filter
   end
 
   it "shows every chip to the owner" do
     sign_in owner
     get admin_sales_customer_invoices_path
 
-    %w[draft pending_payment_confirmation confirmed historical void].each do |status|
-      expect(response.body).to include(chip_link(status: status))
-    end
-    CustomerInvoice::SHIPPING_STATUSES.each do |shipping|
-      expect(response.body).to include(chip_link(shipping: shipping))
-    end
+    expect(filter_options(:status)).to eq(%w[draft pending_payment_confirmation confirmed historical void])
+    expect(filter_options(:shipping)).to eq(CustomerInvoice::SHIPPING_STATUSES)
   end
 
   it "sends an approver back to the approvals queue when the approved invoice leaves their view" do

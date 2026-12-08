@@ -121,28 +121,6 @@ module Admin
       end
     end
 
-    # Managers hand a page of customers to one salesperson (or back to nobody).
-    def bulk_assign
-      authorize Customer, :update?
-      unless ownership.manages_assignment?
-        redirect_to admin_customers_path, alert: t("flash.access_denied")
-        return
-      end
-
-      ids = Array(params[:customer_ids]).compact_blank
-      target = params[:assigned_user_id].to_s
-      user = salespeople.find_by(id: target) unless target == "none"
-      if ids.empty? || (target != "none" && user.nil?)
-        redirect_back fallback_location: admin_customers_path, alert: t("customers.bulk_assign.nothing_selected")
-        return
-      end
-
-      count = 0
-      Customer.where(id: ids).find_each { |customer| count += 1 if customer.update(assigned_user: user) }
-      redirect_back fallback_location: admin_customers_path,
-        notice: t("customers.bulk_assign.done", count: count, name: user&.name || t("customers.salesperson.none"))
-    end
-
     # Blocks the customer from placing self-orders on the public menu.
     def block
       authorize @customer

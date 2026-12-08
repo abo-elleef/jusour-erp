@@ -84,7 +84,7 @@ RSpec.describe "Sales ownership (own content only)", type: :request do
       expect(Customer.find_by(name: "New Clinic").assigned_user).to eq(rep_a)
     end
 
-    it "lets a manager assign on the form and in bulk, filter unassigned, but not a rep" do
+    it "lets a manager assign on the form and filter unassigned, but not a rep" do
       sign_in boss
       patch admin_customer_path(cust_none), params: { customer: { assigned_user_id: rep_a.id } }
       expect(cust_none.reload.assigned_user).to eq(rep_a)
@@ -92,12 +92,10 @@ RSpec.describe "Sales ownership (own content only)", type: :request do
       get admin_customers_path(assigned_user_id: "none")
       expect(response.body).not_to include("Alpha Clinic", "Bravo Clinic")
 
-      patch bulk_assign_admin_customers_path, params: { customer_ids: [cust_a.id, cust_b.id], assigned_user_id: rep_b.id }
-      expect([cust_a.reload, cust_b.reload].map(&:assigned_user)).to eq([rep_b, rep_b])
+      patch admin_customer_path(cust_a), params: { customer: { assigned_user_id: rep_b.id } }
+      expect(cust_a.reload.assigned_user).to eq(rep_b)
 
       sign_in rep_b
-      patch bulk_assign_admin_customers_path, params: { customer_ids: [cust_a.id], assigned_user_id: rep_a.id }
-      expect(cust_a.reload.assigned_user).to eq(rep_b)
       patch admin_customer_path(cust_a), params: { customer: { assigned_user_id: rep_a.id } }
       expect(cust_a.reload.assigned_user).to eq(rep_b)
     end
