@@ -36,8 +36,8 @@ RSpec.describe Customers::FollowUpSpread do
   end
 
   it "keeps customers with their own rep, so a bigger list means more a day" do
-    big = Array.new(12) { customer(senior, sales: [Date.current - 10]) }
-    small = Array.new(6) { customer(junior, sales: [Date.current - 10]) }
+    big = Array.new(12) { customer(senior, sales: [Date.current - 40]) }
+    small = Array.new(6) { customer(junior, sales: [Date.current - 40]) }
     plan = described_class.new(company, window_days: 7)
 
     expect(plan.summary[senior.id]).to include("customers" => 12, "per_day_max" => 2)
@@ -48,7 +48,7 @@ RSpec.describe Customers::FollowUpSpread do
   it "puts the most promising customers first and never-bought last" do
     never = customer(senior)
     lapsed = customer(senior, sales: [Date.current - 400])
-    one_time = customer(senior, sales: [Date.current - 20])
+    one_time = customer(senior, sales: [Date.current - 35])
     repeat = customer(senior, sales: [Date.current - 60, Date.current - 40])
     plan = described_class.new(company, window_days: 7)
 
@@ -69,12 +69,44 @@ RSpec.describe Customers::FollowUpSpread do
     expect(plan.skipped).to include(stale: 1, unassigned: 1, already_dated: 1, inactive_rep: 1)
   end
 
+  it "skips customers with no phone, but keeps one with only a secondary phone" do
+    no_phone = customer(senior, sales: [Date.current - 10], phone: nil, email: "x@example.com")
+    second_only = customer(senior, sales: [Date.current - 10], phone: nil, phone_secondary: "01099999999", email: "y@example.com")
+    plan = described_class.new(company, window_days: 7)
+
+    expect(plan.assignments).not_to have_key(no_phone.id)
+    expect(plan.assignments).to have_key(second_only.id)
+    expect(plan.skipped).to include(no_phone: 1)
+  end
+
   it "writes the dates on apply! and leaves existing ones" do
-    fresh = customer(senior, sales: [Date.current - 10])
-    dated = customer(senior, sales: [Date.current - 10], next_follow_up_at: Date.new(2027, 2, 1))
+    fresh = customer(senior, sales: [Date.current - 40])
+    dated = customer(senior, sales: [Date.current - 40], next_follow_up_at: Date.new(2027, 2, 1))
 
     expect(described_class.new(company, window_days: 7).apply!).to eq(1)
     expect(fresh.reload.next_follow_up_at).to eq(Date.new(2027, 1, 3))
     expect(dated.reload.next_follow_up_at).to eq(Date.new(2027, 2, 1))
+  end
+
+  it "never dates a follow-up sooner than the cadence after the last sale" do
+    recent = customer(senior, sales: [Date.current - 10]) # 2026-12-23 + 30 = 2027-01-22 (Fri) -> Sat 23rd
+    older = customer(senior, sales: [Date.current - 40])
+    plan = described_class.new(company, window_days: 7)
+
+    expect(plan.assignments[recent.id]).to eq(Date.new(2027, 1, 23))
+    expect(plan.days).to include(plan.assignments[older.id])
+  end
+
+  it "moves already-dated follow-ups that are too soon after the last sale" do
+    too_soon = customer(senior, sales: [Date.current - 5], next_follow_up_at: Date.new(2027, 1, 4))
+    fine = customer(senior, sales: [Date.current - 40], next_follow_up_at: Date.new(2027, 1, 4))
+    later = customer(senior, sales: [Date.current - 5], next_follow_up_at: Date.new(2027, 3, 1))
+    plan = described_class.new(company)
+
+    expect(plan.too_soon_after_sale).to eq(too_soon.id => [Date.new(2027, 1, 4), Date.new(2027, 1, 27)])
+    expect(plan.push_too_soon_after_sale!).to eq(1)
+    expect(too_soon.reload.next_follow_up_at).to eq(Date.new(2027, 1, 27))
+    expect(fine.reload.next_follow_up_at).to eq(Date.new(2027, 1, 4))
+    expect(later.reload.next_follow_up_at).to eq(Date.new(2027, 3, 1))
   end
 end

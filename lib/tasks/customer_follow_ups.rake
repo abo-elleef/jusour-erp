@@ -29,4 +29,25 @@ namespace :customers do
       puts "Preview only — run again with APPLY=1 to write."
     end
   end
+
+  # Moves dated follow-ups that are sooner than the cadence after the
+  # customer's last sale to last sale + cadence (next working day). Preview
+  # unless APPLY=1.
+  #
+  #   bin/rails customers:push_follow_ups_after_sale COMPANY_ID=<uuid> APPLY=1
+  desc "Move follow-ups that are too soon after the last sale (preview unless APPLY=1)"
+  task push_follow_ups_after_sale: :environment do
+    company = Company.find(ENV.fetch("COMPANY_ID"))
+    Current.company = company
+    plan = Customers::FollowUpSpread.new(company)
+    moves = plan.too_soon_after_sale
+    puts "#{company.name}: #{moves.size} follow-up(s) sooner than the cadence after the last sale"
+    moves.values.map(&:last).tally.sort.each { |date, n| puts "  -> #{date}: #{n}" }
+
+    if ENV["APPLY"] == "1"
+      puts "Applied: #{plan.push_too_soon_after_sale!} moved."
+    else
+      puts "Preview only — run again with APPLY=1 to write."
+    end
+  end
 end
