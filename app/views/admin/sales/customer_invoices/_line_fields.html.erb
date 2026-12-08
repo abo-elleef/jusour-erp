@@ -8,7 +8,7 @@
   <%= f.hidden_field :_destroy, value: false, data: { role: "destroy" } %>
   <%= f.hidden_field :id %>
   <div class="flex-1 min-w-0 lg:grid lg:grid-cols-12 lg:gap-3 lg:items-start space-y-3 lg:space-y-0">
-    <div class="lg:col-span-5">
+    <div class="lg:col-span-4">
       <label class="block text-xs font-semibold text-gray-600 mb-1.5 lg:hidden"><%= t("sales.customer_invoices.form.product") %></label>
       <%# Shown by the controller when this product already appears on another line. %>
       <%# Only `hidden` controls visibility — pairing it with another display class
@@ -62,7 +62,7 @@
         <span class="font-medium tabular-nums" data-role="line-total">0.00</span>
       </p>
     </div>
-    <div class="lg:col-span-1 flex items-end lg:items-center justify-end lg:justify-between gap-2 lg:pt-2">
+    <div class="lg:col-span-2 flex items-end lg:items-center justify-end lg:justify-between gap-2 lg:pt-2">
       <span class="hidden lg:inline text-sm tabular-nums text-gray-700 font-medium" data-role="line-total">0.00</span>
       <button type="button"
               class="inline-flex items-center justify-center w-9 h-9 text-red-700 hover:bg-red-50 rounded-xl border border-red-200 transition-colors"
