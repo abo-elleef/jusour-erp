@@ -11,7 +11,11 @@ module Customers
   #   - No daily limit: every rep's list is spread across the same window, so
   #     a rep with more customers simply gets more per day.
   #   - Fridays are off.
+  #   - A customer with no phone (main or secondary) gets no date: nobody to call.
   #   - A customer whose last sale is more than two years old gets no date.
+  #   - Never sooner than the follow-up cadence (one month by default) after
+  #     the customer's last sale: a recent buyer moves to last sale + cadence
+  #     even when that falls past the window.
   #   - Customers that already have a date keep it (re-running is safe).
   #   - Most promising first: by how recently they last bought (bands below),
   #     repeat buyers before one-time buyers, then the most recent sale;
@@ -49,7 +53,8 @@ module Customers
         rows.each_with_index do |row, index|
           # Even spread: position i of n lands on working day floor(i * D / n),
           # so the first days get the most promising customers.
-          result[row.customer_id] = days[index * days.size / rows.size]
+          spread_day = days[index * days.size / rows.size]
+          result[row.customer_id] = [spread_day, earliest_after_sale(row.last_sale_on)].compact.max
         end
       end
     end
@@ -62,6 +67,27 @@ module Customers
         { "customers" => dates.size, "first" => dates.min, "last" => dates.max,
           "per_day_min" => per_day.values.min, "per_day_max" => per_day.values.max }
       end
+    end
+
+    # Dated customers whose follow-up is sooner than the cadence after their
+    # last sale, moved to last sale + cadence: { customer_id => [old, new] }.
+    # For dates set before the gap rule existed (2026-12-09).
+    def too_soon_after_sale
+      stats = sale_stats
+      scope.where.not(next_follow_up_at: nil).pluck(:id, :next_follow_up_at).each_with_object({}) do |(id, current), result|
+        earliest = earliest_after_sale(stats.dig(id, 0))
+        result[id] = [current, earliest] if earliest && current < earliest
+      end
+    end
+
+    def push_too_soon_after_sale!
+      moves = too_soon_after_sale
+      ::Customer.transaction do
+        moves.group_by { |_id, (_old, new_date)| new_date }.each do |date, pairs|
+          scope.where(id: pairs.map(&:first)).where(next_follow_up_at: ...date).update_all(next_follow_up_at: date)
+        end
+      end
+      moves.size
     end
 
     # Customers left without a date, and why.
@@ -81,6 +107,18 @@ module Customers
 
     private
 
+    # The company's cadence (Settings, "Follow-ups"); 30 days when unset or off.
+    def gap_days
+      @gap_days ||= begin
+        value = ::CompanySetting.find_by(company_id: company.id)&.customer_follow_up_every_days.to_i
+        value.positive? ? value : ::CompanySetting.column_defaults["customer_follow_up_every_days"].to_i
+      end
+    end
+
+    def earliest_after_sale(last_sale_on)
+      ::Customer.follow_up_working_day(last_sale_on + gap_days) if last_sale_on
+    end
+
     def scope
       ::Customer.unscoped_by_company.where(company_id: company.id)
     end
@@ -94,11 +132,12 @@ module Customers
       stats = sale_stats
       cutoff = Date.current - STALE_AFTER
 
-      scope.pluck(:id, :assigned_user_id, :next_follow_up_at).filter_map do |id, rep_id, current|
+      scope.pluck(:id, :assigned_user_id, :next_follow_up_at, :phone, :phone_secondary).filter_map do |id, rep_id, current, phone, phone_secondary|
         last_sale_on, sales_count = stats[id]
         reason =
           if current.present? then :already_dated
           elsif rep_id.nil? then :unassigned
+          elsif phone.blank? && phone_secondary.blank? then :no_phone
           elsif !active_reps.include?(rep_id) then :inactive_rep
           elsif last_sale_on && last_sale_on < cutoff then :stale
           end
