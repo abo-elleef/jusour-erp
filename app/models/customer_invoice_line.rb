@@ -31,6 +31,15 @@ class CustomerInvoiceLine < ApplicationRecord
   scope :ordered, -> { order(:position, :created_at) }
   scope :unbundled, -> { where(customer_invoice_bundle_id: nil) }
 
+  # What the customer actually paid for this line: its total less its share of
+  # the invoice discount (bundle lines already carry their bundle share).
+  def net_line_total_cents = line_total_cents.to_i - discount_share_cents.to_i
+
+  # Paid price per unit, in the line's own unit.
+  def net_unit_price_cents
+    quantity.to_d.positive? ? (net_line_total_cents / quantity.to_d).round : 0
+  end
+
   def bundled?
     customer_invoice_bundle_id.present? || association(:customer_invoice_bundle).target.present?
   end

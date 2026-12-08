@@ -182,6 +182,7 @@ module Customers
       credit_notes.each do |cn|
         say "delete credit note #{cn.try(:credit_note_number) || cn.id} with #{cn.credit_note_lines.size} line(s)"
         cn.credit_note_lines.each(&:delete)
+        CreditNoteBundle.where(credit_note_id: cn.id).delete_all
         cn.delete
       end
       invoices.each do |inv|

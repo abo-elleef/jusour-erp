@@ -3497,6 +3497,20 @@ ar:
       flash:
         updated: "تم الحفظ. أصبحت رؤية الفواتير والإشعارات تتبع هذا الجدول."
     customer_invoices:
+      discount:
+        title: "الخصم"
+        hint: "يُخصم من المنتجات والباقات، وليس من رسوم التوصيل."
+        type: "الخصم"
+        none: "بدون خصم"
+        types:
+          percentage: "نسبة مئوية"
+          fixed_amount: "مبلغ ثابت"
+        percent: "النسبة (%)"
+        amount: "المبلغ"
+        notes: "السبب (اختياري)"
+        notes_placeholder: "مثلاً: طلب افتتاحي، عميل دائم"
+        subtotal: "المنتجات والباقات"
+        percentage_label: "الخصم (%{value}%)"
       bundles:
         title: "الباقات"
         hint: "الباقة تُباع كاملة بسعرها. تُضاف منتجاتها تلقائياً ولا يمكن تعديلها واحداً واحداً."
@@ -3736,6 +3750,11 @@ ar:
           payment_proof_attached: "أُرفقت صورة إثبات الدفع"
           waybill_attached: "أُرفقت صورة بوليصة الشحن"
         fields:
+          discount_type: "الخصم"
+          discount_percent: "نسبة الخصم"
+          discount_amount_cents: "مبلغ الخصم"
+          discount_cents: "الخصم"
+          discount_notes: "سبب الخصم"
           customer_id: "العميل"
           location_id: "موقع البيع"
           salesperson_id: "البائع"
@@ -4213,6 +4232,9 @@ ar:
       average_invoice: "متوسط الفاتورة"
       forgone_delivery_fee: "رسوم دليفري مُعفاة بعروض"
       forgone_delivery_fee_hint: "ما زالت تُدفع لشركات الشحن بالكامل — تتحملها Bazzar ولا تُحمَّل على العملاء."
+      discounts_given: "الخصومات الممنوحة"
+      discounts_given_hint: "خصومات الفواتير، مخصومة بالفعل من المبيعات."
+      bundle_savings: "توفير الباقات: %{amount}"
       by_product: "حسب المنتج"
       by_product_hint: "تُخصم المرتجعات، فلا يظهر منتج أُعيد معظمه كأنه الأكثر مبيعًا."
       by_customer: "حسب العميل"
@@ -4535,6 +4557,12 @@ ar:
         restock_hint: "يضيف الكميات المرتجعة إلى المخزون."
         line_items: "المنتجات المرتجعة"
         save_and_confirm: "حفظ وتأكيد"
+        bundles_title: "الباقات المرتجعة"
+        bundles_hint: "الباقة ترجع كاملة، بالمبلغ الذي دفعه العميل فيها على هذه الفاتورة. لا يمكن إرجاع منتجاتها واحداً واحداً."
+        add_bundle: "إضافة باقة"
+        credit_total: "إجمالي المرتجع"
+        pick_bundle: "اختر باقة"
+        bundle_left: "%{name} (متبقي للإرجاع %{count})"
       show:
         draft_hint: "هذه مسودة. التأكيد يخفض رصيد العميل."
         historical_hint: "مستورد من النظام السابق. يُحتسب في تقارير المبيعات، لكنه سُوّي قبل هذا النظام فلا يغيّر أي رصيد هنا."
@@ -9142,6 +9170,14 @@ ar:
         required: "%{attribute} مطلوب"
         whole_number_required: "%{attribute} يجب أن تكون رقماً صحيحاً. للبيع بالكسور فعّلها من الإعدادات ← المبيعات."
       models:
+        credit_note:
+          attributes:
+            base:
+              bundle_needs_invoice: "اختر الفاتورة التي بيعت عليها الباقة."
+              bundle_not_on_invoice: "%{name} لم تُبع على هذه الفاتورة."
+              bundle_over_returned: "المتبقي للإرجاع من %{name} على هذه الفاتورة %{count} فقط."
+              bundled_product_alone: "%{name} بيع داخل باقة على هذه الفاتورة. أرجع الباقة كاملة بدلاً منه."
+              bundled_product_over_loose: "بيع %{count} فقط من %{name} منفرداً على هذه الفاتورة، والباقي ضمن باقة. أرجع الباقة كاملة لهذه الكمية."
         menu_item_modifier_group:
           attributes:
             recipe_matrix:

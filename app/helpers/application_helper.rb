@@ -1495,6 +1495,15 @@ module ApplicationHelper
     (invoice.discount_value.to_i / 100.0).round(2)
   end
 
+  # "Discount (10%)" or "Discount" for a fixed amount; the amount is its own column.
+  def customer_invoice_discount_label(invoice)
+    return t("sales.customer_invoices.discount.title") unless invoice.discount_type == "percentage"
+
+    percent = invoice.discount_percent.to_d
+    t("sales.customer_invoices.discount.percentage_label",
+      value: percent == percent.truncate ? percent.to_i : percent.to_s("F"))
+  end
+
   def vendor_invoice_discount_label(invoice)
     return nil unless invoice.discounted?
 

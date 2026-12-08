@@ -19,7 +19,8 @@ module CustomerInvoiceTimelineHelper
     "payment_status" => "payment_statuses",
     "shipping_status" => "shipping_statuses",
     "payment_method" => "payment_methods",
-    "fulfillment_method" => "fulfillment_methods"
+    "fulfillment_method" => "fulfillment_methods",
+    "discount_type" => "discount.types"
   }.freeze
 
   # Status fields a step's own title already states ("Shipped", "Delivered",
@@ -155,6 +156,7 @@ module CustomerInvoiceTimelineHelper
 
     case field
     when /_cents\z/ then format_amount(value.to_i)
+    when "discount_percent" then "#{value.to_d.to_s("F").sub(/\.0\z/, "")}%"
     when "invoice_date"
       date = value.is_a?(String) ? Date.parse(value) : value
       l(date.to_date, format: :long)

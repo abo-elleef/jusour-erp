@@ -48,8 +48,26 @@ module Sales
         net_sales_cents: gross_cents - returns_cents,
         customer_count: invoices.distinct.count(:customer_id),
         average_invoice_cents: count.positive? ? (gross_cents / count) : 0,
-        forgone_delivery_fee_cents: forgone_delivery_fee_cents
+        forgone_delivery_fee_cents: forgone_delivery_fee_cents,
+        discount_cents: discount_cents,
+        bundle_saving_cents: bundle_saving_cents
       }
+    end
+
+    # Invoice discounts the salespeople gave (percentage or fixed). Already
+    # taken off gross sales — this only shows how much.
+    def discount_cents
+      @discount_cents ||= invoices.sum(:discount_cents).to_i
+    end
+
+    # What customers saved by buying bundles: the products' normal prices less
+    # the bundle share they paid. Also already inside gross sales.
+    def bundle_saving_cents
+      @bundle_saving_cents ||=
+        CustomerInvoiceLine.where(customer_invoice_id: invoices.select(:id))
+          .where.not(customer_invoice_bundle_id: nil)
+          .sum("ROUND(customer_invoice_lines.list_price_cents * customer_invoice_lines.quantity) - customer_invoice_lines.line_total_cents")
+          .to_i
     end
 
     # Delivery-fee revenue given up to the free-delivery promo: the courier is
@@ -70,7 +88,8 @@ module Sales
         .group("ingredients.id", "ingredients.name")
         .pluck(Arel.sql("ingredients.id"), Arel.sql("ingredients.name"),
                Arel.sql("SUM(customer_invoice_lines.quantity)"),
-               Arel.sql("SUM(customer_invoice_lines.line_total_cents)"))
+               # What was actually paid: line total less its share of the invoice discount.
+               Arel.sql("SUM(customer_invoice_lines.line_total_cents - customer_invoice_lines.discount_share_cents)"))
 
       returned = CreditNoteLine.where(credit_note_id: credit_notes.select(:id))
         .group(:ingredient_id)
