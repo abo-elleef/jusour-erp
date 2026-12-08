@@ -3438,6 +3438,7 @@ en:
         add: "Add bundle"
         bundle: "Bundle"
         pick: "Choose a bundle"
+        search: "Search bundles…"
         quantity: "How many"
         price_and_total: "Price × count = total"
         badge: "Bundle"
@@ -4189,12 +4190,12 @@ en:
         converted: "Converted"
     bundles:
       title: "Bundles"
-      description: "Fixed-price sets of products, sold only as a whole set on invoices."
+      description: "Fixed-price sets of products, or one product at an offer price, sold only whole on invoices."
       new_title: "New bundle"
       edit_title: "Edit %{name}"
       new_button: "New bundle"
       empty_title: "No bundles yet"
-      empty_hint: "A bundle sells several products together at one discounted price. The customer gets the price only when buying the whole set."
+      empty_hint: "A bundle sells products together at one discounted price, or a single product as an offer. The customer gets the price only when buying the whole bundle."
       delete_confirm: "Delete this bundle?"
       flash:
         image_removed: "Photo removed."
@@ -4245,7 +4246,7 @@ en:
         active_hint: "Untick to stop selling it. Invoices that already have it are not changed."
         dates_hint: "Optional. Leave blank to sell it with no start or end date."
         products: "Products in the bundle"
-        products_hint: "Each product in its main unit. At least two pieces in all."
+        products_hint: "Each product in its main unit. One product on its own makes an offer: set its price and dates."
         add_product: "Add product"
         product: "Product"
         search_product: "Search products…"
@@ -9052,7 +9053,7 @@ en:
               invalid_image_type: "must be JPEG, PNG, WebP or HEIC"
               image_too_large: "must each be 10 MB or less"
             bundle_items:
-              too_few: "need at least two pieces (two products, or one product with quantity 2)"
+              too_few: "need at least one product"
               repeated_product: "list the same product twice; raise its quantity instead"
             ends_on:
               must_be_after_starts: "must be on or after the start date"

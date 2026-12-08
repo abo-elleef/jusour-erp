@@ -1,4 +1,4 @@
-<%# locals: form, field, selected: nil, placeholder:, input_class:, html: {} %>
+<%# locals: form, field, selected: nil, placeholder:, input_class:, html: {}, hidden_data: {} (extra data-* on the submitted hidden field) %>
 <% html = local_assigns.fetch(:html, {}) %>
 <% object_value = form.object.respond_to?(field) ? form.object.public_send(field) : nil %>
 <% selected_value = selected.presence || object_value %>
@@ -9,7 +9,7 @@
      <%= tag.attributes(html_attrs) %>>
   <%= form.hidden_field field,
         value: selected_value,
-        data: { searchable_select_target: "hidden" } %>
+        data: { searchable_select_target: "hidden" }.merge(local_assigns.fetch(:hidden_data, nil) || {}) %>
   <input type="text"
          autocomplete="off"
          spellcheck="false"

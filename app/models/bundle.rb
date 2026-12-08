@@ -36,7 +36,7 @@ class Bundle < ApplicationRecord
   validates :name, presence: true, uniqueness: { scope: :company_id, case_sensitive: false }, length: { maximum: 120 }
   validates :name_ar, length: { maximum: 120 }
   validates :price_cents, presence: true, numericality: { greater_than_or_equal_to: 0 }
-  validate :at_least_two_units
+  validate :at_least_one_unit
   validate :no_repeated_products
   validate :ends_on_after_starts_on
   validates :slug, uniqueness: { scope: :company_id, case_sensitive: false }, allow_nil: true,
@@ -131,9 +131,11 @@ class Bundle < ApplicationRecord
 
   private
 
-  # A bundle is a set: at least two pieces (two products, or one product × 2).
-  def at_least_two_units
-    return if live_items.sum { |item| item.quantity.to_i } >= 2
+  # At least one piece. A single product at its own price is allowed on
+  # purpose: that is how the distribution vertical runs an offer (like a
+  # restaurant promo), with the bundle's dates as the offer period.
+  def at_least_one_unit
+    return if live_items.sum { |item| item.quantity.to_i } >= 1
 
     errors.add(:bundle_items, :too_few)
   end
