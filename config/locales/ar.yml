@@ -1345,8 +1345,10 @@ ar:
       restrict_transfers: "تقييد التحويلات بمخزون المصدر"
       restrict_transfers_hint: "عند التفعيل، لا يمكن إرسال أكثر مما هو متوفر في موقع المصدر. عند الإيقاف يمكن الإرسال بشكل عادي وقد يصبح رصيد المصدر سالباً حتى يُصحَّح المخزون."
     lead_follow_ups:
-      title: "متابعة العملاء المحتملين"
-      hint: "مواعيد المتابعة التلقائية، وتنبيه صباحي للمندوب المسؤول بكل عميل محتمل حان موعد متابعته."
+      title: "المتابعات"
+      hint: "مواعيد المتابعة التلقائية للعملاء المحتملين والعملاء، وتنبيه صباحي للمندوب المسؤول عند حلول موعدها."
+      customer_every: "تابع العملاء كل"
+      customer_every_hint: "عند تسجيل تواصل مع عميل أو تأكيد بيع له يتحرك موعد متابعته التالية إلى ذلك اليوم + هذا العدد (ولا يقع أبدًا يوم جمعة). اتركه فارغًا لإيقافه."
       days: "يوم"
       first: "أول متابعة بعد"
       first_hint: "يُملأ موعد المتابعة لكل عميل محتمل جديد بتاريخ الإضافة + هذا العدد. اتركه فارغًا لإيقافه."
@@ -3797,8 +3799,12 @@ ar:
       edit_title: "تعديل %{name}"
       back: "العودة إلى العملاء المحتملين"
       filter: "المرحلة"
-      due_only_label: "بانتظار المتابعة فقط"
       all_reps: "كل المندوبين"
+      filters:
+        search: "بحث في العملاء المحتملين"
+        search_placeholder: "الاسم أو الهاتف أو البريد…"
+        all_stages: "كل المراحل"
+        apply: "بحث"
       no_follow_up: "—"
       follow_up_overdue: "متأخرة"
       follow_up_today: "اليوم"
@@ -4608,6 +4614,7 @@ ar:
       vendor_balance_negative: "رصيد المورد سالب"
       customer_invoice_payment_pending: "دفعة بانتظار الاعتماد"
       lead_follow_up_due: "متابعة عميل محتمل"
+      customer_follow_ups_due: "متابعة العملاء"
       ticket_assigned: "تذكرة مُسندة إليك"
       ticket_resolved: "تم حل تذكرة"
       ticket_commented: "تعليق على تذكرة"
@@ -4675,6 +4682,20 @@ ar:
       vendor_balance_negative: "أصبح رصيد %{supplier} سالباً (%{balance}) بعد تعديل فاتورة %{invoice_number} — أصبح المورد مديناً لك."
       customer_invoice_payment_pending: "الفاتورة %{invoice_number} بانتظار اعتماد الدفعة."
       lead_follow_up_due: "حان موعد متابعة العميل المحتمل %{lead_name} اليوم."
+      customer_follow_ups_due:
+        zero: "لا يوجد عملاء للمتابعة اليوم."
+        one: "لديك عميل واحد للمتابعة اليوم."
+        two: "لديك عميلان للمتابعة اليوم."
+        few: "لديك %{count} عملاء للمتابعة اليوم."
+        many: "لديك %{count} عميلاً للمتابعة اليوم."
+        other: "لديك %{count} عميل للمتابعة اليوم."
+      customer_follow_ups_due_with_overdue:
+        zero: "لا يوجد عملاء للمتابعة اليوم."
+        one: "لديك عميل واحد للمتابعة — وموعده متأخر."
+        two: "لديك عميلان للمتابعة اليوم، منهم %{overdue_count} متأخر."
+        few: "لديك %{count} عملاء للمتابعة اليوم، منهم %{overdue_count} متأخرون."
+        many: "لديك %{count} عميلاً للمتابعة اليوم، منهم %{overdue_count} متأخرون."
+        other: "لديك %{count} عميل للمتابعة اليوم، منهم %{overdue_count} متأخرون."
       ticket_assigned: "أُسندت إليك التذكرة %{ticket_number}: %{subject}"
       ticket_resolved: "قام %{by} بحل التذكرة %{ticket_number}: %{subject}"
       ticket_commented: "علّق %{by} على التذكرة %{ticket_number}: %{subject}"
@@ -6102,6 +6123,21 @@ ar:
     errors:
       eleven_digits: "%{field} يجب أن يكون ١١ رقمًا بالضبط"
   customers:
+    cards:
+      orders:
+        zero: "لا طلبات"
+        one: "طلب واحد"
+        two: "طلبان"
+        few: "%{count} طلبات"
+        many: "%{count} طلبًا"
+        other: "%{count} طلب"
+    follow_up:
+      label: "المتابعة القادمة"
+      overdue: "متأخرة"
+      today: "اليوم"
+      due_only: "متابعات مستحقة"
+      next_on: "المتابعة القادمة"
+      form_hint: "متى يتواصل المندوب المسؤول مع هذا العميل مرة أخرى. تسجيل تواصل أو بيع يحرّكها تلقائيًا."
     salesperson:
       label: "المندوب"
       none: "غير معيّن"
@@ -6147,6 +6183,7 @@ ar:
     search:
       title: "بحث"
       hint: "ابحث بالاسم أو البريد أو الهاتف أو كود النظام القديم، وصفِّ حسب تاريخ الانضمام أو تاريخ الطلبات"
+      more_filters: "فلاتر أخرى"
       label: "بحث"
       placeholder: "الاسم أو البريد أو الهاتف أو الكود القديم…"
       joined_from: "انضم من"
@@ -6154,13 +6191,6 @@ ar:
       orders_from: "الطلبات من"
       orders_to: "الطلبات حتى"
       apply: "تطبيق البحث"
-      showing:
-        zero: "عرض %{count} عميل"
-        one: "عرض عميل واحد"
-        two: "عرض عميلين"
-        few: "عرض %{count} عملاء"
-        many: "عرض %{count} عميلًا"
-        other: "عرض %{count} عميل"
     table:
       customer: "العميل"
       contact: "الاتصال"

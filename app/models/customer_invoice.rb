@@ -150,6 +150,7 @@ class CustomerInvoice < ApplicationRecord
   before_save :start_shipping_track
   after_save :save_delivery_address_to_customer
   after_commit :notify_stage_entered, on: %i[create update]
+  after_commit :move_customer_follow_up, on: :update, if: -> { saved_change_to_status?(to: "confirmed") }
 
   # Form checkbox: also keep the typed delivery address on the customer, so
   # the next invoice (and the customer page) has it without a separate edit.
@@ -313,6 +314,18 @@ class CustomerInvoice < ApplicationRecord
     return if previous_stage == stage
 
     Sales::StageVisibility.notify_stage_entered(self, stage, actor: Current.user)
+  end
+
+  # A customer who just bought needs no call tomorrow: a confirmed sale moves
+  # their next follow-up to the sale day plus the company cadence
+  # (Customer.next_follow_up_date_after) — never earlier than a date the rep
+  # already set further out.
+  def move_customer_follow_up
+    date = Customer.next_follow_up_date_after(invoice_date || Date.current)
+    return if date.nil? || customer.nil?
+    return if customer.next_follow_up_at.present? && customer.next_follow_up_at >= date
+
+    customer.update_column(:next_follow_up_at, date)
   end
 
   # Every path into "confirmed" (on account, cash, COD, an approved online

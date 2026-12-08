@@ -23,6 +23,8 @@ module Admin
         base = ownership.leads
         base = base.where(location_id: current_user.accessible_location_ids) unless current_user.all_locations?
         base = base.where(assigned_user_id: @assigned_user_id) if @assigned_user_id
+        @search = params[:search].to_s.strip.presence
+        base = search_leads(base, @search) if @search
 
         # Tab/checkbox counts always reflect the location/assignee filter but not
         # the stage/due-only selection itself, so switching them doesn't look like
@@ -157,6 +159,19 @@ module Admin
       def assignable_users
         users = User.where(company_id: Current.company.id).active.order(:name)
         ownership.limited? ? users.where(id: current_user.id) : users
+      end
+
+      # Name, email or either phone; a phone matches with or without spaces
+      # and dashes. Counts on the page follow the search too.
+      def search_leads(scope, term)
+        like = "%#{ActiveRecord::Base.sanitize_sql_like(term)}%"
+        digits = term.gsub(/\D/, "")
+        conditions = ["leads.name ILIKE :like", "leads.email ILIKE :like"]
+        if digits.length >= 3
+          conditions << "regexp_replace(COALESCE(leads.phone, ''), '\\D', '', 'g') LIKE :digits"
+          conditions << "regexp_replace(COALESCE(leads.phone_secondary, ''), '\\D', '', 'g') LIKE :digits"
+        end
+        scope.where(conditions.join(" OR "), like: like, digits: "%#{digits}%")
       end
 
       def apply_sort(scope)

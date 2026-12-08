@@ -55,6 +55,13 @@
             <p class="text-xs text-gray-500 mt-1"><%= t("customers.salesperson.hint") %></p>
           </div>
         <% end %>
+        <% if ::Sales::OwnershipScope.applies_to?(Current.company) %>
+          <div>
+            <%= f.label :next_follow_up_at, t("customers.follow_up.label"), class: label_class %>
+            <%= f.date_field :next_follow_up_at, class: pos_input_class %>
+            <p class="text-xs text-gray-500 mt-1"><%= t("customers.follow_up.form_hint") %></p>
+          </div>
+        <% end %>
         <div>
           <%= f.label :customer_type, t("customers.form.customer_type"), class: label_class %>
           <%= f.select :customer_type,

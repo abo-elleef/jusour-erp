@@ -3,11 +3,17 @@
   <% if @can_log_activity %>
     <div class="p-5 border-b border-gray-100 bg-gray-50/40">
       <%= form_with model: @activity, url: admin_customer_customer_activities_path(@customer),
-            class: "flex flex-wrap items-start gap-2", data: { testid: "customer-activity-form" } do |f| %>
+            class: "flex flex-wrap items-start gap-2",
+            data: { testid: "customer-activity-form", turbo_frame: "_top" } do |f| %>
         <%= f.select :activity_type, CustomerActivity::LOGGABLE_TYPES.map { |t_| [t("sales.leads.activity_types.#{t_}"), t_] },
               {}, class: "rounded-xl border border-gray-200 px-3 py-2 text-sm" %>
         <%= f.text_field :note, placeholder: t("sales.leads.show.log_placeholder"), required: true,
               class: "flex-1 min-w-[12rem] rounded-xl border border-gray-200 px-3.5 py-2 text-sm" %>
+        <label class="flex items-center gap-2 text-xs text-gray-600">
+          <%= t("customers.follow_up.next_on") %>
+          <%= f.date_field :next_follow_up_on, class: "rounded-xl border border-gray-200 px-3 py-2 text-sm",
+                data: { testid: "customer-activity-next-follow-up" } %>
+        </label>
         <%= f.submit t("sales.leads.show.log"),
               class: "px-4 py-2 text-sm font-semibold text-white bg-amber-600 hover:bg-amber-700 rounded-xl transition-colors cursor-pointer" %>
       <% end %>

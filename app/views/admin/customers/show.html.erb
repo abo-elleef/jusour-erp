@@ -24,6 +24,9 @@
               <%= @customer.assigned_user&.name || t("customers.salesperson.none") %>
             <% end %>
           </span>
+          <span class="block text-sm text-gray-500" data-testid="customer-next-follow-up"><%= t("customers.follow_up.label") %>:
+            <%= render "follow_up_date", customer: @customer %>
+          </span>
         <% end %>
         <% if @customer.email.present? %><span class="block"><%= @customer.email %></span><% end %>
         <% @customer.contact_phones.each do |num| %>

@@ -6,7 +6,7 @@ class Customer < ApplicationRecord
   include Accountable
   include ContactPhones
 
-  INDEX_SORTABLE_COLUMNS = %w[name phone loyalty_points total_spent_cents created_at].freeze
+  INDEX_SORTABLE_COLUMNS = %w[name phone loyalty_points total_spent_cents created_at next_follow_up_at].freeze
   INDEX_DEFAULT_SORT = "created_at"
   INDEX_DEFAULT_SORT_DIRECTION = "desc"
 
@@ -113,6 +113,35 @@ class Customer < ApplicationRecord
   private_class_method :stats_subquery
 
   scope :blocked, -> { where.not(blocked_at: nil) }
+
+  # Follow-ups (Bazzar): the assigned rep's next planned contact. Due means
+  # today or already past — the same rule as the "due" filter on the customer
+  # list and the morning reminder (Customers::FollowUpNotifier).
+  scope :due_for_follow_up, -> { where(next_follow_up_at: ..Date.current) }
+
+  # Friday is the team's day off: an automatic follow-up never lands on it.
+  FOLLOW_UP_DAYS_OFF = [5].freeze
+
+  def self.follow_up_working_day?(date)
+    FOLLOW_UP_DAYS_OFF.exclude?(date.wday)
+  end
+
+  # The first working day on or after +date+.
+  def self.follow_up_working_day(date)
+    date = date.to_date
+    date += 1 until follow_up_working_day?(date)
+    date
+  end
+
+  # Where a contact (or a sale) on +contact_on+ moves the next follow-up, by the
+  # company cadence (Setting.customer_follow_up_every_days). nil when it is off.
+  def self.next_follow_up_date_after(contact_on)
+    days = Setting.customer_follow_up_every_days
+    follow_up_working_day(contact_on.to_date + days) if days.positive?
+  end
+
+  def follow_up_overdue?   = next_follow_up_at.present? && next_follow_up_at < Date.current
+  def follow_up_due_today? = next_follow_up_at == Date.current
 
   # A blocked customer cannot place online (self-)orders. Staff can still sell to
   # them at the register: the block is about the public menu, not the person.

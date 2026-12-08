@@ -1,0 +1,14 @@
+<%# A customer's next follow-up date, red when overdue and amber when due today. %>
+<% if customer.next_follow_up_at %>
+  <% if customer.follow_up_overdue? %>
+    <span class="text-red-600 font-semibold"><%= l(customer.next_follow_up_at, format: :long) %></span>
+    <span class="ms-1 rounded-full bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-700"><%= t("customers.follow_up.overdue") %></span>
+  <% elsif customer.follow_up_due_today? %>
+    <span class="text-amber-700 font-semibold"><%= l(customer.next_follow_up_at, format: :long) %></span>
+    <span class="ms-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800"><%= t("customers.follow_up.today") %></span>
+  <% else %>
+    <%= l(customer.next_follow_up_at, format: :long) %>
+  <% end %>
+<% else %>
+  <span class="text-gray-400"><%= t("customers.shared.em_dash") %></span>
+<% end %>
