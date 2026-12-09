@@ -17,7 +17,8 @@
       } do %>
   <%= hidden_field_tag :tab, "movements" %>
   <%= hidden_field_tag :group, "day" if group_by_day %>
-  <div class="flex flex-wrap items-end gap-3">
+  <%= render "admin/inventory/ingredients/phone_filters_toggle", id: "movements-filters", open: filtered %>
+  <div class="hidden peer-checked:flex sm:flex flex-wrap items-end gap-3">
     <div class="w-full sm:w-64">
       <label for="adjustments_ingredient_switch" class="block text-xs font-semibold text-gray-600 mb-1.5">
         <%= t("inventory.ingredients.adjustments.filters.ingredient") %>
@@ -47,7 +48,7 @@
             class="hidden overflow-auto rounded-xl border border-gray-200 bg-white shadow-lg py-1"></ul>
       </div>
     </div>
-    <div class="min-w-[10rem]">
+    <div class="w-full sm:w-auto sm:min-w-[10rem]">
       <%= label_tag :location_id, t("inventory.ingredients.adjustments.filters.location"),
             class: "block text-xs font-semibold text-gray-600 mb-1.5" %>
       <%= select_tag :location_id,
@@ -57,7 +58,7 @@
               @location_id),
             class: pos_input_class %>
     </div>
-    <div class="min-w-[10rem]">
+    <div class="w-full sm:w-auto sm:min-w-[10rem]">
       <%= label_tag :adjustment_type, t("inventory.ingredients.adjustments.filters.type"),
             class: "block text-xs font-semibold text-gray-600 mb-1.5" %>
       <%= select_tag :adjustment_type,
@@ -68,12 +69,12 @@
               @adjustment_type),
             class: pos_input_class %>
     </div>
-    <div>
+    <div class="w-full sm:w-auto">
       <%= label_tag :start_date, t("inventory.ingredients.adjustments.filters.from"),
             class: "block text-xs font-semibold text-gray-600 mb-1.5" %>
       <%= date_field_tag :start_date, @start_date, class: pos_input_class %>
     </div>
-    <div>
+    <div class="w-full sm:w-auto">
       <%= label_tag :end_date, t("inventory.ingredients.adjustments.filters.to"),
             class: "block text-xs font-semibold text-gray-600 mb-1.5" %>
       <%= date_field_tag :end_date, @end_date, class: pos_input_class %>
@@ -118,7 +119,28 @@
     </div>
   </div>
   <% if @adjustments.any? %>
-    <div class="overflow-x-auto">
+    <%# Phones: one card per movement (day headers kept when grouped); the
+        table below is for wider screens. %>
+    <ul class="sm:hidden divide-y divide-gray-100" data-role="movement-cards">
+      <% if group_by_day %>
+        <% @adjustments.group_by { |adj| adj.created_at.to_date }.each do |date, day_adjs| %>
+          <% day_net = day_adjs.sum { |a| a.quantity_delta.to_d } %>
+          <li class="px-4 py-2 bg-gray-50 flex items-center justify-between gap-3 text-sm">
+            <span class="font-semibold text-gray-900">
+              <%= l(date, format: :long) %>
+              <span class="ms-1 text-xs font-normal text-gray-500">(<%= t("inventory.ingredients.adjustments.count", count: day_adjs.size) %>)</span>
+            </span>
+            <span class="text-xs font-semibold <%= day_net >= 0 ? 'text-green-700' : 'text-red-700' %>">
+              <%= stock_parts_chips([[format_stock_number(day_net), ingredient_unit_label(@ingredient.unit)]], signed: day_net.positive?) %>
+            </span>
+          </li>
+          <%= render partial: "admin/inventory/ingredients/adjustment_card", collection: day_adjs, as: :adjustment %>
+        <% end %>
+      <% else %>
+        <%= render partial: "admin/inventory/ingredients/adjustment_card", collection: @adjustments, as: :adjustment %>
+      <% end %>
+    </ul>
+    <div class="hidden sm:block overflow-x-auto">
       <table class="w-full text-sm min-w-[560px]">
         <thead class="border-b border-gray-100 bg-gray-50/80 text-xs font-semibold text-gray-500 uppercase tracking-wide">
           <tr>

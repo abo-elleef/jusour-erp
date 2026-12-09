@@ -1,0 +1,42 @@
+<%# locals: adjustment
+    Phones only: one stock movement as a small card, in place of the
+    seven-column ledger row (admin/inventory/shared/_adjustment_row), which
+    needed sideways scrolling. Same facts: what, how much, when, where, the
+    balance after it, who, and why. %>
+<% ingredient = adjustment.ingredient %>
+<% source_path = stock_adjustment_source_path(adjustment) %>
+<li class="px-4 py-3" data-role="movement-card">
+  <div class="flex items-start justify-between gap-3">
+    <span class="font-semibold text-gray-900"><%= inventory_adjustment_type_label(adjustment.adjustment_type) %></span>
+    <span class="tabular-nums whitespace-nowrap font-semibold <%= adjustment.quantity_delta.positive? ? "text-green-700" : "text-red-700" %>">
+      <%= stock_chips_in_count_unit(ingredient, adjustment.quantity_delta, signed: true) %>
+    </span>
+  </div>
+  <div class="mt-1 flex items-start justify-between gap-3 text-xs">
+    <span class="text-gray-600">
+      <% if source_path %>
+        <%= link_to l(adjustment.created_at, format: :short), source_path,
+              class: "tabular-nums text-amber-700 hover:text-amber-900 hover:underline font-medium" %>
+      <% else %>
+        <span class="tabular-nums"><%= l(adjustment.created_at, format: :short) %></span>
+      <% end %>
+      <% if adjustment.location %>· <%= adjustment.location.name %><% end %>
+    </span>
+    <% if adjustment.balance_after %>
+      <span class="text-gray-500 whitespace-nowrap">
+        <%= t("inventory.ingredients.adjustments.balance_after") %>:
+        <span class="text-gray-800"><%= stock_chips_in_count_unit(ingredient, adjustment.balance_after) %></span>
+      </span>
+    <% end %>
+  </div>
+  <% if adjustment.user || adjustment.reason_notes.present? %>
+    <p class="mt-1.5 text-xs text-gray-500">
+      <% if adjustment.user %>
+        <%= link_to adjustment.user.name, admin_user_path(adjustment.user), class: "text-gray-700 hover:underline" %>
+      <% end %>
+      <% if adjustment.reason_notes.present? %>
+        <%= "·" if adjustment.user %> <%= stock_adjustment_reason(adjustment, source_path) %>
+      <% end %>
+    </p>
+  <% end %>
+</li>

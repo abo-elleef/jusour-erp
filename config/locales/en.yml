@@ -1742,6 +1742,12 @@ en:
         cost_hint_manufactured: "Averaged from this item's own stock batches. Refreshes after production and every night."
         stock_value: "Stock value"
         stock_value_hint: "On hand × cost per unit"
+        selling_price: "Selling price"
+        selling_margin: "Margin %{margin}% of the selling price"
+        filters_toggle: "Filters"
+        reorder_short: "Reorder"
+        max_short: "Max"
+        selling_margin_short: "Margin %{margin}%"
         units:
           title: "Units"
           hint: "Stock, recipes, and costs stay in the base unit. Connected units convert into it."
@@ -1808,7 +1814,6 @@ en:
           on_hand_of_max: "On hand / max"
           levels_tooltip: "Reorder at %{reorder} · max %{max}"
           title: "Stock by location"
-          hint: "On-hand quantity, reorder threshold, and max at each branch and central kitchen"
           location: "Location"
           branch: "Branch"
           on_hand: "On hand"
@@ -1825,7 +1830,6 @@ en:
           quantity: "%{quantity} %{unit} on hand"
         balance_history:
           title: "Balance history"
-          hint: "Track how this ingredient's total on-hand changed over time."
           show: "Show chart"
           hide: "Hide chart"
           range: "Period"

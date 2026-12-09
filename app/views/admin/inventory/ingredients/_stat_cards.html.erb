@@ -1,8 +1,13 @@
-<%# The three key stat cards, shown on the Overview tab only. Reorder point
+<%# The key stat cards, shown on the Overview tab only. A distribution
+    company (sells by invoice) also gets a Selling price card. Reorder point
     and max live inside On hand as a level bar; cost-sync status is one line
     on the Cost card. Needs IngredientsController#load_shell_stats. %>
 <% stat_label = "text-xs font-semibold text-gray-500 uppercase tracking-wide" %>
-<% stat_value = "text-2xl font-bold mt-1 text-gray-900 tabular-nums" %>
+<%# Phones: two cards per row, smaller figures, and the explanation lines
+    hidden — the figures are what matter on a small screen. %>
+<% stat_value = "text-lg sm:text-2xl font-bold mt-1 text-gray-900 tabular-nums" %>
+<% card_pad = "p-3 sm:p-4" %>
+<% phone_hidden = "hidden sm:block" %>
 <% inline_action = "mt-1 text-xs font-semibold underline underline-offset-2 hover:no-underline" %>
 <% status = @ingredient.stock_status %>
 <% on_hand_stat_class = case status
@@ -11,8 +16,10 @@
                         when :near then "border-amber-100 bg-amber-50/30"
                         else "border-gray-200 bg-white"
                         end %>
-  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-    <div class="rounded-2xl border p-4 <%= on_hand_stat_class %>">
+<% show_price = Current.company&.distribution? && !@ingredient.service? %>
+  <div class="grid grid-cols-2 gap-3 sm:gap-4 mb-6 <%= show_price ? "lg:grid-cols-4" : "sm:grid-cols-3" %>">
+    <%# With three cards, On hand takes the full first row on a phone. %>
+    <div class="rounded-2xl border <%= card_pad %> <%= on_hand_stat_class %> <%= "col-span-2 sm:col-span-1" unless show_price %>">
       <p class="<%= stat_label %>"><%= t("inventory.ingredients.show.on_hand") %></p>
       <p class="<%= stat_value %>"><%= stock_chips(@ingredient, @ingredient.quantity_on_hand) %></p>
       <% if @ingredient.split_quantity(@ingredient.quantity_on_hand).first %>
@@ -21,20 +28,20 @@
       <%= render "level_bar", on_hand: @ingredient.quantity_on_hand, reorder: @ingredient.reorder_threshold,
             max: @ingredient.max_quantity, status: status, css: "mt-3" %>
       <%# One row per level: a sentence with chips inside wraps badly in a
-          narrow card. %>
+          narrow card. Phones get short labels so label and value stay on one line. %>
       <dl class="mt-2 space-y-1 text-xs text-gray-500">
-        <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-          <dt><%= t("inventory.ingredients.show.reorder_at") %></dt>
+        <div class="flex sm:flex-wrap items-center justify-between gap-x-2 gap-y-1">
+          <dt class="whitespace-nowrap"><span class="sm:hidden"><%= t("inventory.ingredients.show.reorder_short") %></span><span class="hidden sm:inline"><%= t("inventory.ingredients.show.reorder_at") %></span></dt>
           <dd class="text-gray-700"><%= stock_chips(@ingredient, @ingredient.reorder_threshold) %></dd>
         </div>
-        <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-          <dt><%= t("inventory.ingredients.show.max_quantity") %></dt>
+        <div class="flex sm:flex-wrap items-center justify-between gap-x-2 gap-y-1">
+          <dt class="whitespace-nowrap"><span class="sm:hidden"><%= t("inventory.ingredients.show.max_short") %></span><span class="hidden sm:inline"><%= t("inventory.ingredients.show.max_quantity") %></span></dt>
           <dd class="text-gray-700"><%= stock_chips(@ingredient, @ingredient.max_quantity) %></dd>
         </div>
       </dl>
     </div>
 
-    <div class="rounded-2xl border border-gray-200 bg-white p-4">
+    <div class="rounded-2xl border border-gray-200 bg-white <%= card_pad %>">
       <p class="<%= stat_label %>"><%= t("inventory.ingredients.show.cost_per_unit") %></p>
       <p class="<%= stat_value %>"><%= format_money(@ingredient.cost_per_unit_cents) %></p>
       <% if (pack = @ingredient.display_pack_unit_record) && pack.base_units_per_unit.to_d >= 1 %>
@@ -86,14 +93,41 @@
       <% elsif @ingredient.cost_locked? %>
         <p class="text-xs text-gray-500 mt-2" data-testid="cost-locked-hint"><%= t("inventory.ingredients.show.cost_locked_hint") %></p>
       <% else %>
-        <p class="text-xs text-gray-500 mt-2"><%= t("inventory.ingredients.show.cost_hint") %></p>
+        <p class="text-xs text-gray-500 mt-2 <%= phone_hidden %>"><%= t("inventory.ingredients.show.cost_hint") %></p>
       <% end %>
     </div>
 
-    <div class="rounded-2xl border border-gray-200 bg-white p-4">
+    <div class="rounded-2xl border border-gray-200 bg-white <%= card_pad %>">
       <p class="<%= stat_label %>"><%= t("inventory.ingredients.show.stock_value") %></p>
       <p class="<%= stat_value %>"><%= format_money(@ingredient.stock_value_cents) %></p>
-      <p class="text-xs text-gray-500 mt-2"><%= t("inventory.ingredients.show.stock_value_hint") %></p>
+      <p class="text-xs text-gray-500 mt-2 <%= phone_hidden %>"><%= t("inventory.ingredients.show.stock_value_hint") %></p>
     </div>
+
+    <% if show_price %>
+      <% price = @ingredient.selling_price_cents.to_i %>
+      <div class="rounded-2xl border <%= card_pad %> <%= price.positive? ? "border-gray-200 bg-white" : "border-red-200 bg-red-50/40" %>" data-role="selling-price-card">
+        <p class="<%= stat_label %>"><%= t("inventory.ingredients.show.selling_price") %></p>
+        <% if price.positive? %>
+          <p class="<%= stat_value %>"><%= format_money(price) %></p>
+          <% cost = @ingredient.cost_per_unit_cents.to_d %>
+          <% if cost.positive? %>
+            <% margin = ((price - cost) / price * 100).round(1) %>
+            <p class="text-xs mt-2 font-medium <%= margin.negative? ? "text-red-700" : "text-gray-500" %>">
+              <% margin_text = number_with_precision(margin, precision: 1, strip_insignificant_zeros: true) %>
+              <span class="sm:hidden"><%= t("inventory.ingredients.show.selling_margin_short", margin: margin_text) %></span>
+              <span class="hidden sm:inline"><%= t("inventory.ingredients.show.selling_margin", margin: margin_text) %></span>
+            </p>
+          <% end %>
+        <% else %>
+          <p class="<%= stat_value %> text-red-700">—</p>
+          <% if can_manage_inventory_settings? %>
+            <%= link_to t("inventory.ingredients.index.no_selling_price"), edit_admin_inventory_ingredient_path(@ingredient),
+                  class: "#{inline_action} text-red-700 inline-block" %>
+          <% else %>
+            <p class="text-xs text-red-700 mt-2 font-medium"><%= t("inventory.ingredients.index.no_selling_price") %></p>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
   </div>
 
