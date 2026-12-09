@@ -100,7 +100,7 @@ RSpec.describe "Admin orders table sorting", type: :request do
 
       expect(page.css("tbody tr").size).to eq(50)
       expect(page.text).to include(I18n.t("accounting.shared.pagination_showing", from: 1, to: 50, count: 52))
-      next_link = page.css("nav a").find { |a| a.text.strip == I18n.t("actions.next") }
+      next_link = page.css("nav a").find { |a| a["aria-label"] == I18n.t("actions.next") }
       expect(next_link["href"]).to include("page=2", "sort=total", "dir=asc")
 
       get admin_orders_path(sort: "total", dir: "asc", page: 2)

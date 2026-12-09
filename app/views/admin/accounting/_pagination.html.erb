@@ -1,5 +1,8 @@
 <%# Footer pagination bar. Shows a result count plus windowed page links:
     first · … · current-2 … current+2 · … · last, with Prev/Next arrows.
+    The arrows live in the Previous/Next labels, flipped per language so they
+    point outward in RTL. A phone has room for about 300px of links, so there
+    Previous/Next shrink to their arrow and the window narrows to current ± 1.
     Optional locals: page_url (lambda page -> URL, default keeps the current
     query string) and link_data (data attributes for each link, e.g. a
     turbo_frame so a tab pages in place). %>
@@ -12,6 +15,15 @@
     # 1 (first) and last are always shown; the window is current ± 2.
     window  = ([1, last] + ((current - 2)..(current + 2)).to_a)
                 .uniq.select { |n| n.between?(1, last) }.sort
+    # Pages only in the wide window are hidden on phones; so is a gap marker
+    # that only appears because of them.
+    phone_window = window.select { |n| n == 1 || n == last || (n - current).abs <= 1 }
+    prev_arrow, next_arrow = rtl? ? %w[→ ←] : %w[← →]
+    arrow_label = ->(key, arrow) {
+      safe_join([tag.span(t(key), class: "hidden sm:inline"),
+                 tag.span(arrow, class: "sm:hidden", aria: { hidden: true })])
+    }
+    nav_link_class = "px-2 sm:px-2.5 py-1 rounded-lg font-semibold whitespace-nowrap"
   %>
   <div class="flex flex-wrap items-center justify-between gap-4 px-5 py-3 border-t border-gray-100 bg-gray-50/60 text-sm">
     <span class="text-gray-500 tabular-nums shrink-0">
@@ -19,36 +31,44 @@
     </span>
 
     <% if last > 1 %>
-      <nav class="flex items-center gap-1" aria-label="<%= t("accounting.shared.pagination", page: current, pages: last) %>">
+      <nav class="flex items-center justify-between sm:justify-start gap-1 w-full sm:w-auto" aria-label="<%= t("accounting.shared.pagination", page: current, pages: last) %>">
         <%# Previous %>
         <% if pagy.previous %>
-          <%= link_to t("actions.previous"), page_url.call(pagy.previous), data: link_data,
-                class: "px-2.5 py-1 rounded-lg text-amber-700 hover:bg-amber-50 font-semibold" %>
+          <%= link_to arrow_label.call("actions.previous", prev_arrow), page_url.call(pagy.previous), data: link_data,
+                aria: { label: t("actions.previous") },
+                class: "#{nav_link_class} text-amber-700 hover:bg-amber-50" %>
         <% else %>
-          <span class="px-2.5 py-1 rounded-lg text-gray-300 font-semibold"><%= t("actions.previous") %></span>
+          <span class="<%= nav_link_class %> text-gray-300" aria-hidden="true"><%= arrow_label.call("actions.previous", prev_arrow) %></span>
         <% end %>
 
         <%# Windowed page numbers with gap markers %>
         <% prev_n = nil %>
+        <% prev_phone_n = nil %>
         <% window.each do |n| %>
-          <% if prev_n && n > prev_n + 1 %>
-            <span class="px-1 text-gray-400">…</span>
+          <% on_phone = phone_window.include?(n) %>
+          <% wide_gap  = prev_n && n > prev_n + 1 %>
+          <% phone_gap = on_phone && prev_phone_n && n > prev_phone_n + 1 %>
+          <% if wide_gap || phone_gap %>
+            <span class="<%= wide_gap ? (phone_gap ? "" : "hidden sm:inline ") : "sm:hidden " %>px-1 text-gray-400">…</span>
           <% end %>
+          <% hide_cls = on_phone ? "" : "hidden sm:inline " %>
           <% if n == current %>
-            <span class="px-2.5 py-1 rounded-lg bg-amber-600 text-white font-semibold tabular-nums" aria-current="page"><%= n %></span>
+            <span class="px-2 sm:px-2.5 py-1 rounded-lg bg-amber-600 text-white font-semibold tabular-nums" aria-current="page"><%= n %></span>
           <% else %>
             <%= link_to n, page_url.call(n), data: link_data,
-                  class: "px-2.5 py-1 rounded-lg text-gray-600 hover:bg-gray-100 font-medium tabular-nums" %>
+                  class: "#{hide_cls}px-2 sm:px-2.5 py-1 rounded-lg text-gray-600 hover:bg-gray-100 font-medium tabular-nums" %>
           <% end %>
           <% prev_n = n %>
+          <% prev_phone_n = n if on_phone %>
         <% end %>
 
         <%# Next %>
         <% if pagy.next %>
-          <%= link_to t("actions.next"), page_url.call(pagy.next), data: link_data,
-                class: "px-2.5 py-1 rounded-lg text-amber-700 hover:bg-amber-50 font-semibold" %>
+          <%= link_to arrow_label.call("actions.next", next_arrow), page_url.call(pagy.next), data: link_data,
+                aria: { label: t("actions.next") },
+                class: "#{nav_link_class} text-amber-700 hover:bg-amber-50" %>
         <% else %>
-          <span class="px-2.5 py-1 rounded-lg text-gray-300 font-semibold"><%= t("actions.next") %></span>
+          <span class="<%= nav_link_class %> text-gray-300" aria-hidden="true"><%= arrow_label.call("actions.next", next_arrow) %></span>
         <% end %>
       </nav>
     <% end %>

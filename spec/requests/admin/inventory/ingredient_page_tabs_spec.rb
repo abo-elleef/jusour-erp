@@ -170,7 +170,7 @@ RSpec.describe "Ingredient page tabs", type: :request do
       get admin_inventory_ingredient_path(ingredient, tab: "movements"), headers: frame
 
       links = Nokogiri::HTML(response.body).css("a")
-      next_link = links.find { |a| a.text.strip == I18n.t("actions.next") }
+      next_link = links.find { |a| a["aria-label"] == I18n.t("actions.next") }
       expect(next_link["href"]).to include("tab=movements").and include("page=2")
       expect(next_link["data-turbo-frame"]).to eq("ingredient_tab")
 
