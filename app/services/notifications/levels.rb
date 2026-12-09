@@ -4,7 +4,7 @@ module Notifications
   # How a live notification reaches the user, per kind (message_key):
   #
   #   alert — the card stays until opened or closed, and rings.
-  #   popup — the card shows, fades on its own after a few seconds, no sound.
+  #   popup — the card shows with a soft tone and fades after a few seconds.
   #   quiet — only the bell count goes up.
   #
   # Defaults live here; the owner can override any kind for the company on the

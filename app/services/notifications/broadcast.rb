@@ -24,7 +24,7 @@ module Notifications
       end
     end
 
-    # level: "alert" (stays, rings) or "popup" (fades, silent); see Levels.
+    # level: "alert" (stays, rings) or "popup" (fades, soft tone); see Levels.
     def popup(user, notification, level: "alert")
       each_locale do |locale|
         Turbo::StreamsChannel.broadcast_prepend_to(
