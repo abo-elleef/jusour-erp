@@ -2,4 +2,5 @@
   <%= render "pos/cart", order: order, added_item_id: local_assigns[:added_item_id] %>
   <%= render "pos/cart_actions", order: order %>
   <%= render "pos/offline_handoff", order: order %>
+  <%= render "pos/upsell_cart_state", order: order %>
 <% end %>

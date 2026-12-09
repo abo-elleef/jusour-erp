@@ -126,6 +126,7 @@ function orderPayload(order) {
     tendered_cents: order.tendered_cents,
     payment_method: order.payment_method || "cash",
     staff_meal_user_id: order.staff_meal_user_id || null,
+    upsell: order.upsell || { shown: [], accepted: [] },
     items: order.items.map((line) => ({
       menu_item_id: line.menu_item_id,
       combo_id: line.combo_id,

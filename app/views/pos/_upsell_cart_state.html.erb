@@ -1,0 +1,17 @@
+<%# What the upsell popup (pos_upsell_controller.js) needs to know about this
+    cart. Inside the cart frame, so every cart change refreshes it. Only a draft
+    that hasn't been offered yet can show the popup: placing locks the items. %>
+<% lines = order.persisted? ? order.order_items.includes(:menu_item, combo: { combo_items: :menu_item }).flat_map do |item|
+     if item.combo
+       item.combo.combo_items.map { |ci| { menu_item_id: ci.menu_item_id, category_id: ci.menu_item&.category_id } }
+     else
+       [{ menu_item_id: item.menu_item_id, category_id: item.menu_item&.category_id }]
+     end
+   end : [] %>
+<script type="application/json" id="pos-upsell-cart" data-testid="pos-upsell-cart">
+  <%= raw json_escape({
+        order_id: order.persisted? ? order.id : nil,
+        offerable: order.persisted? && order.draft? && order.upsell_offered_at.nil?,
+        lines: lines
+      }.to_json) %>
+</script>

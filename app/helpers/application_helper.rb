@@ -1837,7 +1837,8 @@ module ApplicationHelper
     { controllers: %w[categories], label: "admin.menu_nav.categories", path: :admin_categories_path },
     { controllers: %w[modifier_groups modifiers], label: "admin.menu_nav.modifier_groups", path: :admin_modifier_groups_path },
     { controllers: %w[combos], label: "admin.menu_nav.combos", path: :admin_combos_path },
-    { controllers: %w[menu_promos], label: "admin.menu_nav.menu_promos", path: :admin_menu_promos_path }
+    { controllers: %w[menu_promos], label: "admin.menu_nav.menu_promos", path: :admin_menu_promos_path },
+    { controllers: %w[upsell_rules], label: "admin.menu_nav.upsell_rules", path: :admin_upsell_rules_path }
   ].freeze
 
   def menu_sidebar_items
@@ -1845,7 +1846,7 @@ module ApplicationHelper
   end
 
   def menu_section_active?
-    admin_nav_active?("admin/menu_items", "admin/categories", "admin/combos", "admin/menu_promos",
+    admin_nav_active?("admin/menu_items", "admin/categories", "admin/combos", "admin/menu_promos", "admin/upsell_rules",
       "admin/modifiers", "admin/modifier_groups", "admin/tax_rates")
   end
 

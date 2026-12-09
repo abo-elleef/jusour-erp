@@ -30,6 +30,8 @@ class MenuItem < ApplicationRecord
   # the recipe" (see CombinationRecipe).
   has_many :combination_recipes, dependent: :destroy
   has_many :menu_promos, dependent: :destroy
+  has_many :upsell_rules, dependent: :destroy
+  has_many :upsell_events, dependent: :delete_all
   has_many :recipe_ingredients, through: :recipes, source: :ingredient
   has_many :printer_menu_items, dependent: :destroy
   has_many :printers, through: :printer_menu_items

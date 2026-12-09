@@ -27,7 +27,12 @@ module PosOfflineHelper
       categories: I18n.t("pos.categories.label"),
       close: I18n.t("actions.close"),
       cancel: I18n.t("actions.cancel"),
-      only_choice: I18n.t("promos.only_choice")
+      only_choice: I18n.t("promos.only_choice"),
+      upsell_title: I18n.t("pos.upsell.title"),
+      upsell_hint: I18n.t("pos.upsell.hint"),
+      upsell_keys_hint: I18n.t("pos.upsell.keys_hint"),
+      upsell_continue: I18n.t("pos.upsell.continue"),
+      upsell_add_to_order: I18n.t("pos.upsell.add_to_order")
     ).to_json
   end
 

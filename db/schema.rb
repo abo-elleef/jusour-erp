@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_14_100000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_15_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pgcrypto"
   enable_extension "plpgsql"
@@ -1387,6 +1387,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_14_100000) do
     t.uuid "delivery_area_id"
     t.string "customer_skip_reason"
     t.jsonb "edit_baseline"
+    t.datetime "upsell_offered_at"
     t.index "company_id, COALESCE(location_id, '00000000-0000-0000-0000-000000000000'::uuid), business_date, order_number", name: "index_orders_on_branch_day_order_number", unique: true, where: "(business_date IS NOT NULL)"
     t.index ["company_id", "business_date"], name: "index_orders_on_company_id_and_business_date"
     t.index ["company_id", "client_uuid"], name: "index_orders_on_company_id_and_client_uuid", unique: true, where: "(client_uuid IS NOT NULL)"
@@ -2380,6 +2381,41 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_14_100000) do
     t.index ["company_id"], name: "index_units_on_company_id"
   end
 
+  create_table "upsell_events", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "company_id", null: false
+    t.uuid "order_id", null: false
+    t.uuid "upsell_rule_id"
+    t.uuid "menu_item_id", null: false
+    t.uuid "modifier_id"
+    t.uuid "user_id"
+    t.uuid "location_id"
+    t.datetime "accepted_at"
+    t.integer "price_cents", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["company_id", "created_at"], name: "index_upsell_events_on_company_id_and_created_at"
+    t.index ["company_id"], name: "index_upsell_events_on_company_id"
+    t.index ["order_id", "upsell_rule_id"], name: "index_upsell_events_on_order_id_and_upsell_rule_id", unique: true
+    t.index ["upsell_rule_id"], name: "index_upsell_events_on_upsell_rule_id"
+    t.index ["user_id"], name: "index_upsell_events_on_user_id"
+  end
+
+  create_table "upsell_rules", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "company_id", null: false
+    t.uuid "menu_item_id", null: false
+    t.uuid "modifier_id"
+    t.uuid "trigger_category_ids", default: [], null: false, array: true
+    t.uuid "trigger_menu_item_ids", default: [], null: false, array: true
+    t.uuid "skip_category_ids", default: [], null: false, array: true
+    t.integer "position", default: 0, null: false
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["company_id"], name: "index_upsell_rules_on_company_id"
+    t.index ["menu_item_id"], name: "index_upsell_rules_on_menu_item_id"
+    t.index ["modifier_id"], name: "index_upsell_rules_on_modifier_id"
+  end
+
   create_table "user_locations", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "user_id", null: false
     t.uuid "location_id", null: false
@@ -2918,6 +2954,16 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_14_100000) do
   add_foreign_key "users", "companies"
   add_foreign_key "users", "roles"
   add_foreign_key "users", "treasuries", column: "assigned_treasury_id", on_delete: :nullify
+  add_foreign_key "upsell_events", "companies"
+  add_foreign_key "upsell_events", "locations"
+  add_foreign_key "upsell_events", "menu_items"
+  add_foreign_key "upsell_events", "modifiers"
+  add_foreign_key "upsell_events", "orders"
+  add_foreign_key "upsell_events", "upsell_rules", on_delete: :nullify
+  add_foreign_key "upsell_events", "users"
+  add_foreign_key "upsell_rules", "companies"
+  add_foreign_key "upsell_rules", "menu_items"
+  add_foreign_key "upsell_rules", "modifiers"
   add_foreign_key "vendor_credit_note_lines", "ingredients"
   add_foreign_key "vendor_credit_note_lines", "units"
   add_foreign_key "vendor_credit_note_lines", "vendor_credit_notes"

@@ -1,0 +1,40 @@
+<%# The upsell popup. Place (F8) or Charge (F9) on a draft opens it first when an
+    upsell rule (Menu > Upsell) matches the cart; nothing matches, nothing opens.
+    Keys 1-4 tick a suggestion on or off. Enter or Esc with nothing ticked carries
+    on with Place or Charge; with something ticked it is added and the cashier is
+    back on the cart (pos_upsell_controller.js). Enter never adds by itself.
+    locals: rules (UpsellRule.pos_payload rows) %>
+<% rules = rules.map { |rule| rule.merge(price_text: "+#{format_amount(rule[:price_cents])}") } %>
+<dialog id="pos-upsell-dialog" data-testid="pos-upsell-dialog"
+        class="m-auto rounded-[28px] shadow-2xl border-0 p-0 w-[26rem] max-w-[92vw] backdrop:bg-black/50 backdrop:backdrop-blur-sm"
+        data-controller="pos-upsell"
+        data-pos-upsell-url-value="<%= pos_upsell_path %>"
+        data-failed-message="<%= t("pos.upsell.failed") %>"
+        data-action="keydown->pos-upsell#keydown cancel->pos-upsell#cancel">
+  <script type="application/json" data-pos-upsell-target="rules"><%= raw json_escape(rules.to_json) %></script>
+  <div class="px-6 pt-6 pb-3">
+    <h3 class="text-base font-semibold text-stone-900"><%= t("pos.upsell.title") %></h3>
+    <p class="text-sm text-stone-500 mt-0.5"><%= t("pos.upsell.hint") %></p>
+  </div>
+  <ul class="px-4 space-y-1.5" data-pos-upsell-target="list" role="list"></ul>
+  <template data-pos-upsell-target="row">
+    <li>
+      <button type="button" data-action="pos-upsell#toggle"
+              class="w-full flex items-center gap-3 rounded-2xl border border-stone-200 px-3 py-2.5 text-start transition-colors hover:bg-stone-50">
+        <kbd class="pos-key-hint shrink-0" data-slot="key"></kbd>
+        <span class="flex-1 min-w-0 text-sm font-medium text-stone-900" data-slot="label"></span>
+        <span class="text-sm tabular-nums text-stone-600" dir="ltr" data-slot="price"></span>
+        <span class="w-5 text-emerald-600 font-bold" data-slot="tick" aria-hidden="true"></span>
+      </button>
+    </li>
+  </template>
+  <div class="flex justify-end items-center gap-2 px-6 py-5">
+    <span class="me-auto text-xs text-stone-500"><%= t("pos.upsell.keys_hint") %></span>
+    <button type="button" data-action="pos-upsell#proceed" data-pos-upsell-target="continue" data-testid="pos-upsell-continue"
+            class="rounded-full px-5 py-2 text-sm font-medium bg-stone-800 text-white hover:bg-stone-700 transition-colors">
+      <span data-pos-upsell-target="continueLabel" data-continue-text="<%= t("pos.upsell.continue") %>"
+            data-add-text="<%= t("pos.upsell.add_to_order") %>"><%= t("pos.upsell.continue") %></span>
+      <kbd class="pos-key-hint pos-key-hint--dark">Enter</kbd>
+    </button>
+  </div>
+</dialog>

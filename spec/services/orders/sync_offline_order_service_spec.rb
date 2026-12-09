@@ -43,6 +43,22 @@ RSpec.describe Orders::SyncOfflineOrderService do
     }.merge(overrides)
   end
 
+  it "records what the offline upsell popup showed and what was taken" do
+    fries = create(:menu_item, company: company, category: category, name: "Fries", base_price_cents: 1500)
+    taken = UpsellRule.create!(company: company, menu_item: burger)
+    skipped = UpsellRule.create!(company: company, menu_item: fries)
+
+    order = described_class.call(user: cashier, payload: payload(
+      upsell: { shown: [taken.id, skipped.id], accepted: [taken.id] }
+    )).order
+
+    expect(order.upsell_offered_at).to be_present
+    events = order.upsell_events.index_by(&:upsell_rule_id)
+    expect(events[taken.id]).to have_attributes(user_id: cashier.id, location_id: branch.id, price_cents: 1000)
+    expect(events[taken.id].accepted_at).to be_present
+    expect(events[skipped.id].accepted_at).to be_nil
+  end
+
   it "creates a paid, submitted order with its lines and modifiers" do
     result = described_class.call(user: cashier, payload: payload)
 

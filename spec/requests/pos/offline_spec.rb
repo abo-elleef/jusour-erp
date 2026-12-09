@@ -43,6 +43,8 @@ RSpec.describe "POS offline mode", type: :request do
       expect(response.headers["Cache-Control"]).to include("no-store")
       expect(response.body).to include('data-controller="offline-pos"')
       expect(response.body).to include("fulfillment")
+      labels = JSON.parse(Nokogiri::HTML(response.body).at("[data-controller='offline-pos']")["data-offline-pos-labels-value"])
+      expect(labels).to include("upsell_title" => I18n.t("pos.upsell.title"), "upsell_continue" => I18n.t("pos.upsell.continue"))
       # No Stripe, no websocket: both need the internet.
       expect(response.body).not_to include("js.stripe.com")
       expect(response.body).not_to include("turbo-cable-stream-source")
@@ -63,6 +65,24 @@ RSpec.describe "POS offline mode", type: :request do
       expect(body["printers"]["receipt"]).to include("host" => "192.168.1.50", "connection" => "network")
       station = body["printers"]["stations"].sole
       expect(station).to include("station" => "Grill", "connection" => "usb", "menu_item_ids" => [burger.id])
+    end
+
+    it "carries the upsell rules, and accepts an order with its upsell record" do
+      rule = UpsellRule.create!(company: company, menu_item: burger)
+
+      get pos_offline_snapshot_path, as: :json
+      expect(response.parsed_body["upsell_rules"].sole).to include("id" => rule.id, "menu_item_id" => burger.id)
+
+      post pos_offline_orders_path, params: { order: {
+        client_uuid: SecureRandom.uuid, offline_number: "OFF-9", user_id: cashier.id, location_id: branch.id,
+        order_type: "pickup", tendered_cents: 2000,
+        items: [{ menu_item_id: burger.id, quantity: 1, unit_price_cents: 1200 }],
+        upsell: { shown: [rule.id], accepted: [rule.id] }
+      } }, as: :json
+
+      expect(response).to have_http_status(:created)
+      Current.company = company
+      expect(UpsellEvent.sole).to have_attributes(upsell_rule_id: rule.id, accepted_at: be_present)
     end
 
     it "accepts an order and answers a repeat with the same order" do
