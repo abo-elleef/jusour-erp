@@ -100,6 +100,22 @@ RSpec.describe Sales::StageVisibility do
       expect(note.params.dig("message_params", "stage")).to eq("waiting_for_shipping")
     end
 
+    it "names the customer in the message, also for notes saved before the name was stored" do
+      configure(warehouse_role, see: %w[waiting_for_shipping], notify: %w[waiting_for_shipping])
+      warehouse
+      inv = invoice
+      confirm(inv)
+      note = Notification.where(recipient: warehouse).last
+      name = inv.customer.display_name
+      helpers = ApplicationController.new.tap { |c| c.request = ActionDispatch::TestRequest.create }.view_context
+
+      expect(helpers.notification_message(note)).to include(name, inv.invoice_number)
+
+      note.params["message_params"].delete("customer_name")
+      expect(helpers.notification_message(note)).to include(name)
+      expect(helpers.notification_message(note, customer_names: { inv.id.to_s => name })).to include(name)
+    end
+
     it "doesn't notify a stage the role can't see" do
       configure(warehouse_role, see: [], notify: %w[waiting_for_shipping])
       warehouse

@@ -4711,6 +4711,7 @@ ar:
       staff_work_moved_to_you: "نقل %{by} عمل %{name} إليك — %{summary}."
       lead_follow_up_overdue: "متابعة العميل المحتمل %{lead_name} متأخرة — كان موعدها %{date}."
       customer_invoice_stage_entered: "الفاتورة %{invoice_number} أصبحت: %{stage}."
+      customer_invoice_stage_entered_with_customer: "فاتورة %{customer_name} (%{invoice_number}) أصبحت: %{stage}."
 
     variance_kinds:
       over: "زيادة"

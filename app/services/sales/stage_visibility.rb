@@ -81,6 +81,7 @@ module Sales
           recipient: user, company: invoice.company, notification_type: "sales",
           params: { message_key: "customer_invoice_stage_entered",
                     message_params: { invoice_number: invoice.invoice_number,
+                                      customer_name: invoice.customer&.display_name,
                                       customer_invoice_id: invoice.id, stage: stage }.deep_stringify_keys,
                     customer_invoice_id: invoice.id }
         )

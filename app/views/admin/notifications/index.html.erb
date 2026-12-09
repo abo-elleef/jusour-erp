@@ -116,7 +116,7 @@
                   <%= notification_message_key_label(notification) %>
                 </td>
                 <td class="p-3 align-top text-gray-600">
-                  <%= notification_message(notification) %>
+                  <%= notification_message(notification, customer_names: @invoice_customer_names) %>
                 </td>
                 <td class="p-3 align-top whitespace-nowrap text-gray-500">
                   <span class="block text-gray-900 tabular-nums"><%= l(notification.created_at, format: :short) %></span>

@@ -2307,7 +2307,9 @@ module ApplicationHelper
     t("notifications.keys.#{key}", default: key.humanize)
   end
 
-  def notification_message(notification)
+  # customer_names: { invoice_id => name }, preloaded by the list page so older
+  # stage notifications (saved before the name was stored) show it without N+1.
+  def notification_message(notification, customer_names: nil)
     key = notification.params["message_key"] || notification.params[:message_key]
     legacy = notification.params["message"] || notification.params[:message]
     return legacy if key.blank?
@@ -2373,6 +2375,15 @@ module ApplicationHelper
       raw[:invoice_number] = link_to(raw[:invoice_number], admin_inventory_vendor_invoice_path(raw[:vendor_invoice_id]),
                                      class: "font-medium text-blue-600 hover:underline").html_safe
       has_links = true
+    end
+    if key == "customer_invoice_stage_entered" && raw[:customer_invoice_id].present?
+      raw[:customer_name] = raw[:customer_name].presence ||
+                            (customer_names ? customer_names[raw[:customer_invoice_id].to_s] : CustomerInvoice.find_by(id: raw[:customer_invoice_id])&.customer&.display_name)
+      if raw[:customer_name].present?
+        key = "customer_invoice_stage_entered_with_customer"
+        # Typed by staff, and the message is marked html_safe below.
+        raw[:customer_name] = ERB::Util.html_escape(raw[:customer_name].to_s)
+      end
     end
     if raw[:customer_invoice_id].present? && raw[:invoice_number].present?
       raw[:invoice_number] = link_to(raw[:invoice_number], admin_sales_customer_invoice_path(raw[:customer_invoice_id]),
