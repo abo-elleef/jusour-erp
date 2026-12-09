@@ -4867,6 +4867,14 @@ en:
       addresses_count:
         one: "%{count} saved address"
         other: "%{count} saved addresses"
+    upsell:
+      title: "Anything else?"
+      hint: "Ask the customer. Press a number to add it."
+      keys_hint: "1–4 add · Enter carry on"
+      continue: "Continue"
+      add_to_order: "Add to order"
+      failed: "The suggestions could not be added. Press Place or Charge again."
+      order_locked: "This order is already placed, so nothing was added."
     pickup_customer:
       title: "Customer phone"
       hint: "For their points and order history."
@@ -5871,6 +5879,39 @@ en:
       modifier_groups: "Modifier groups"
       combos: "Combos"
       menu_promos: "Promos"
+      upsell_rules: "Upsell"
+    upsell_rules:
+      index_hint: "When the cashier places or charges an order, the POS suggests these items if the order has what a rule asks for. Cashiers press 1–4 to add, Enter to carry on."
+      new_button: "New suggestion"
+      create_button: "Create suggestion"
+      delete: "Delete"
+      delete_confirm: "Delete this suggestion?"
+      position: "#"
+      suggest: "Suggest"
+      when_has: "When the order has"
+      unless_has: "Unless it has"
+      every_order: "Every order"
+      status: "Status"
+      active: "Active"
+      inactive: "Off"
+      empty_title: "No upsell suggestions yet"
+      empty_description: "Add the extras that usually go with an order, like a drink with a meal, and the POS will remind the cashier."
+      suggest_heading: "What to suggest"
+      suggest_hint: "The item the cashier adds with one key."
+      select_menu_item: "Search menu items…"
+      choice: "With this choice"
+      no_choice: "No choice"
+      choice_hint: "Pick the size or option it comes with (Cola → Medium). Needed when the item has a required choice."
+      when_heading: "When the order has"
+      when_hint: "Anything from these categories or items. Leave all empty to suggest it on every order."
+      when_categories: "Categories"
+      when_items: "Items"
+      unless_heading: "Unless the order already has"
+      unless_hint: "Skip the suggestion when the order has anything from these categories (a drink is already on it). It is always skipped when the order already has the suggested item."
+      position_label: "Order"
+      position_hint: "Lower shows first. The popup shows at most 4."
+      active_label: "Active"
+      active_hint: "Turn off without deleting the suggestion"
     menu_promos:
       new_button: "New promo"
       create_button: "Create promo"
@@ -5908,6 +5949,10 @@ en:
         title: "Menu items"
         new: "New menu item"
         edit: "Edit menu item"
+      upsell_rules:
+        title: "Upsell"
+        new: "New suggestion"
+        edit: "Edit suggestion"
       menu_promos:
         title: "Promos"
         new: "New promo"
@@ -8733,6 +8778,10 @@ en:
       created: "Combo created."
       updated: "Combo updated."
       removed: "Combo removed."
+    upsell_rule:
+      created: "Suggestion created."
+      updated: "Suggestion updated."
+      removed: "Suggestion deleted."
     menu_promo:
       created: "Promo created."
       updated: "Promo updated."
@@ -9093,6 +9142,11 @@ en:
           attributes:
             code:
               alphanumeric_only: "may only contain letters and numbers"
+        upsell_rule:
+          attributes:
+            modifier_id:
+              not_on_item: "is not one of this item's choices"
+              required_for_item: "is needed: this item has a required choice"
         menu_promo:
           attributes:
             ends_at:

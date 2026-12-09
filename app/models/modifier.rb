@@ -13,6 +13,8 @@ class Modifier < ApplicationRecord
   has_many :order_item_modifiers, dependent: :restrict_with_error
   has_many :modifier_recipes, dependent: :destroy
   has_many :menu_promos, dependent: :destroy
+  has_many :upsell_rules, dependent: :destroy
+  has_many :upsell_events, dependent: :delete_all
   has_many :ingredients, through: :modifier_recipes
 
   monetize :price_adjustment_cents, allow_nil: false

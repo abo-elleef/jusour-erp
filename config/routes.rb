@@ -83,6 +83,7 @@ Rails.application.routes.draw do
   patch "pos/submit", to: "pos#submit"
   patch "pos/attach_customer", to: "pos#attach_customer"
   patch "pos/pickup_customer", to: "pos#pickup_customer"
+  post "pos/upsell", to: "pos/upsells#create", as: :pos_upsell
   patch "pos/fulfillment", to: "pos#update_fulfillment", as: :pos_update_fulfillment
   patch "pos/notes", to: "pos#update_notes", as: :pos_update_notes
   post "pos/split", to: "pos#split"
@@ -314,6 +315,7 @@ Rails.application.routes.draw do
       end
     end
     resources :menu_promos, except: [:show]
+    resources :upsell_rules, except: [:show]
     resources :modifier_groups, except: [] do
       resources :modifiers, except: %i[index show] do
         resources :modifier_recipes, only: %i[create destroy], module: :modifiers

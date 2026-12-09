@@ -55,6 +55,7 @@ class Order < ApplicationRecord
   has_many :order_discounts, dependent: :destroy
   has_many :payments, dependent: :destroy
   has_many :order_events, dependent: :destroy
+  has_many :upsell_events, dependent: :delete_all
   has_many :receipt_logs, dependent: :destroy
   has_many :print_logs, dependent: :destroy
   has_many :loyalty_transactions, dependent: :nullify

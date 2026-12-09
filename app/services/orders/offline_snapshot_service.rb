@@ -39,7 +39,9 @@ module Orders
         menu: menu,
         tax_rates: tax_rates,
         printers: printers,
-        staff_meal: staff_meal
+        staff_meal: staff_meal,
+        # Menu > Upsell, decided in the browser by utils/upsell.js like online.
+        upsell_rules: UpsellRule.pos_payload(@location)
       }
     end
 

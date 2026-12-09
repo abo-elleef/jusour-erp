@@ -59,7 +59,8 @@ module Pos
           :menu_item_id, :combo_id, :quantity, :unit_price_cents, :notes,
           :promo_id, :promo_label, :promo_discount_cents,
           { modifiers: %i[id name price_adjustment_cents] }
-        ]
+        ],
+        upsell: { shown: [], accepted: [] }
       )
     end
 

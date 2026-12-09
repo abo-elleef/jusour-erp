@@ -4,6 +4,7 @@ import { computeTotals, formatMoney, lineTotal, modifierLabels, parseAmountToCen
 import { groupShowsPrices } from "utils/modifier_pricing"
 import { buildProductionTicket, buildReceipt, toBase64, widthCharsFor } from "utils/escpos_canvas"
 import { isReachable, syncQueuedOrders } from "utils/offline_sync"
+import { upsellSuggestions } from "utils/upsell"
 
 // The register that works with no internet.
 //
@@ -58,8 +59,10 @@ export default class extends Controller {
 
     this.onClick = (event) => this.handleClick(event)
     this.onInput = (event) => this.handleInput(event)
+    this.onKeydown = (event) => this.upsellKeydown(event)
     this.element.addEventListener("click", this.onClick)
     this.element.addEventListener("input", this.onInput)
+    document.addEventListener("keydown", this.onKeydown)
 
     this.snapshot = await getMeta("snapshot")
     this.orders = await allOrders()
@@ -77,6 +80,7 @@ export default class extends Controller {
   disconnect() {
     this.element.removeEventListener("click", this.onClick)
     this.element.removeEventListener("input", this.onInput)
+    document.removeEventListener("keydown", this.onKeydown)
     clearInterval(this.heartbeatTimer)
     clearInterval(this.agentTimer)
   }
@@ -398,6 +402,7 @@ export default class extends Controller {
     if (this.modal.kind === "modifiers") return frame(this.modifierModalHtml(this.modal.item))
     if (this.modal.kind === "payment") return frame(this.paymentModalHtml())
     if (this.modal.kind === "orders") return frame(this.ordersModalHtml())
+    if (this.modal.kind === "upsell") return frame(this.upsellModalHtml())
     return ""
   }
 
@@ -636,6 +641,8 @@ export default class extends Controller {
       case "pay-method": this.setPaymentMethod(value); break
       case "confirm-payment": this.confirmPayment(); break
       case "confirm-modifiers": this.confirmModifiers(); break
+      case "upsell-toggle": this.toggleUpsell(parseInt(value, 10)); break
+      case "upsell-continue": this.continueUpsell(); break
       case "close-modal": this.closeModal(); break
       case "open-orders": this.modal = { kind: "orders" }; this.draw("modal"); break
       case "reprint": this.reprint(orderUuid, kind); break
@@ -955,6 +962,108 @@ export default class extends Controller {
     this.draw("modal")
   }
 
+  // ── Upsell ────────────────────────────────────────────────────────────────
+  // The same popup as the online register (pos_upsell_controller.js), in front of
+  // Pay: once per order, only when a rule matches. 1-4 tick, Enter or Esc carry
+  // on: nothing ticked goes to payment; something ticked is added and the
+  // cashier is back on the cart with the new total. Enter never adds by itself.
+  offerUpsell() {
+    if (this.cart.upsell_offered) return false
+    this.cart.upsell_offered = true
+    const suggestions = upsellSuggestions(this.snapshot.upsell_rules || [], this.upsellLines())
+      .filter((rule) => this.snapshot.menu.items.some((item) => item.id === rule.menu_item_id))
+    if (suggestions.length === 0) return false
+
+    this.cart.upsell_shown = suggestions.map((rule) => rule.id)
+    this.modal = { kind: "upsell", suggestions, ticked: [] }
+    this.draw("modal")
+    this.region("modal")?.querySelector("[data-act='upsell-continue']")?.focus()
+    return true
+  }
+
+  upsellLines() {
+    const items = new Map(this.snapshot.menu.items.map((item) => [item.id, item]))
+    return this.cart.lines.flatMap((line) => {
+      const ids = line.combo_id
+        ? this.snapshot.menu.combos.find((combo) => combo.id === line.combo_id)?.menu_item_ids || []
+        : [line.menu_item_id]
+      return ids.map((id) => ({ menu_item_id: id, category_id: items.get(id)?.category_id || null }))
+    })
+  }
+
+  upsellModalHtml() {
+    const { suggestions, ticked } = this.modal
+    const rows = suggestions.map((rule, index) => {
+      const on = ticked.includes(rule.id)
+      return `
+        <li>
+          <button type="button" data-act="upsell-toggle" data-value="${index}" data-testid="offline-upsell-option" aria-pressed="${on}"
+                  class="w-full flex items-center gap-3 rounded-2xl border px-3 py-2.5 text-start transition-colors ${on ? "border-emerald-400 bg-emerald-50" : "border-stone-200 hover:bg-stone-50"}">
+            <kbd class="pos-key-hint shrink-0">${index + 1}</kbd>
+            <span class="flex-1 min-w-0 text-sm font-medium">${esc(rule.label)}</span>
+            <span class="text-sm tabular-nums text-stone-600" dir="ltr">+${esc(formatMoney(rule.price_cents))}</span>
+            <span class="w-5 text-emerald-600 font-bold" aria-hidden="true">${on ? "✓" : ""}</span>
+          </button>
+        </li>`
+    }).join("")
+    return `
+      <h3 class="text-base font-semibold">${esc(this.t("upsell_title"))}</h3>
+      <p class="text-sm text-stone-500 mt-0.5 mb-3">${esc(this.t("upsell_hint"))}</p>
+      <ul class="space-y-1.5" role="list">${rows}</ul>
+      <div class="flex justify-end items-center gap-2 mt-5">
+        <span class="me-auto text-xs text-stone-500">${esc(this.t("upsell_keys_hint"))}</span>
+        <button type="button" data-act="upsell-continue" data-testid="offline-upsell-continue" class="${BTN_DARK}">${esc(this.t(ticked.length ? "upsell_add_to_order" : "upsell_continue"))}</button>
+      </div>`
+  }
+
+  toggleUpsell(index) {
+    const rule = this.modal?.kind === "upsell" && this.modal.suggestions[index]
+    if (!rule) return
+    const { ticked } = this.modal
+    const at = ticked.indexOf(rule.id)
+    at >= 0 ? ticked.splice(at, 1) : ticked.push(rule.id)
+    this.draw("modal")
+    this.region("modal")?.querySelector("[data-act='upsell-continue']")?.focus()
+  }
+
+  continueUpsell() {
+    if (this.modal?.kind !== "upsell") return
+    const { suggestions, ticked } = this.modal
+    const accepted = suggestions.filter((rule) => ticked.includes(rule.id))
+    this.cart.upsell_accepted = []
+    for (const rule of accepted) {
+      const item = this.snapshot.menu.items.find((candidate) => candidate.id === rule.menu_item_id)
+      if (!item) continue
+      const modifier = rule.modifier_id &&
+        item.modifier_groups.flatMap((group) => group.modifiers).find((candidate) => candidate.id === rule.modifier_id)
+      if (rule.modifier_id && !modifier) continue
+      const modifiers = modifier ? [{ id: modifier.id, name: modifier.name, price_adjustment_cents: modifier.price_adjustment_cents }] : []
+      this.addLine(item, modifiers, null)
+      this.cart.upsell_accepted.push(rule.id)
+    }
+    this.modal = null
+    this.draw("modal")
+    this.draw("cart")
+    // Something added: back on the cart for the new total; Charge again goes
+    // straight to payment (offered once). Nothing added: on to payment.
+    if (this.cart.upsell_accepted.length === 0) this.openPayment()
+  }
+
+  upsellKeydown(event) {
+    if (this.modal?.kind !== "upsell" || event.isComposing) return
+    if (event.key === "Enter" || event.key === "Escape") {
+      event.preventDefault()
+      return this.continueUpsell()
+    }
+    const byCode = event.code?.match(/^(?:Digit|Numpad)(\d)$/)
+    let digit = byCode ? Number(byCode[1]) : "0123456789".indexOf(event.key)
+    if (digit < 0) digit = "٠١٢٣٤٥٦٧٨٩".indexOf(event.key)
+    if (digit >= 1 && digit <= this.modal.suggestions.length) {
+      event.preventDefault()
+      this.toggleUpsell(digit - 1)
+    }
+  }
+
   // ── Payment ───────────────────────────────────────────────────────────────
 
   openPayment() {
@@ -971,6 +1080,7 @@ export default class extends Controller {
       this.toast(this.t("delivery_fee_invalid"), "alert")
       return
     }
+    if (this.offerUpsell()) return
     this.modal = { kind: "payment", method: "cash", staffUserId: "" }
     this.draw("modal")
     this.updateChangeDue()
@@ -1067,6 +1177,7 @@ export default class extends Controller {
       // discards that draft when this order arrives so it is not sold twice.
       replaces_order_id: cart.server_order_id || null,
       items: cart.lines.map(({ uid: _uid, ...line }) => line),
+      upsell: { shown: cart.upsell_shown || [], accepted: cart.upsell_accepted || [] },
       totals: this.cartTotals(),
       tendered_cents: tenderedCents,
       payment_method: paymentMethod,
