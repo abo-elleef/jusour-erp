@@ -240,9 +240,9 @@ RSpec.describe "Admin menu item show page", type: :request do
     get admin_menu_item_path(sandwich, tab: "sales", start_date: (today - 2).iso8601, end_date: today.iso8601), headers: frame
     expect(response).to have_http_status(:ok)
     expect(response.body).to include(I18n.t("admin.menu_items.show.sales_chart.title_daily", locale: :ar))
-    expect(controller.instance_variable_get(:@sales_chart_units))
+    expect(controller.instance_variable_get(:@sales_chart).units)
       .to eq((today - 2).iso8601 => 0, (today - 1).iso8601 => 0, today.iso8601 => 2.0)
-    expect(controller.instance_variable_get(:@sales_chart_revenue)[today.iso8601]).to eq(200.0)
+    expect(controller.instance_variable_get(:@sales_chart).revenue[today.iso8601]).to eq(200.0)
 
     get admin_menu_item_path(sandwich, tab: "sales", start_date: (today - 200).iso8601, end_date: today.iso8601), headers: frame
     expect(response.body).to include(I18n.t("admin.menu_items.show.sales_chart.title_monthly", locale: :ar))

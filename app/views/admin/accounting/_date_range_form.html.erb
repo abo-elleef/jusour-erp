@@ -8,19 +8,12 @@
     Frame that swaps them as the user moves around) can join the form. %>
 <% form_id = local_assigns[:form_id] %>
 
+<%# No "Date range" title or spelled-out dates: the inputs already say it
+    (user's call, 2026-12-09). The header strip stays only for pages that put
+    counts or totals in it. %>
 <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden mb-6">
-  <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80 flex items-center justify-between gap-4">
-    <div>
-      <h2 class="text-sm font-semibold text-gray-900"><%= t("accounting.shared.date_range") %></h2>
-      <% if defined?(@start_date) && defined?(@end_date) && @start_date && @end_date %>
-        <p class="text-xs text-gray-500 mt-0.5">
-          <%= t("accounting.shared.date_range_value",
-                start: l(@start_date, format: :long),
-                end: l(@end_date, format: :long)) %>
-        </p>
-      <% end %>
-    </div>
-    <% if defined?(@total_count) && @total_count %>
+  <% if defined?(@total_count) && @total_count %>
+  <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80 flex items-center justify-end gap-4">
       <% labels = defined?(@count_labels) && @count_labels ||
                   { total: t("accounting.records.stats_total") } %>
       <div class="flex flex-col items-stretch sm:items-end gap-2 shrink-0">
@@ -61,8 +54,8 @@
           </div>
         <% end %>
       </div>
-    <% end %>
   </div>
+  <% end %>
   <div class="p-5">
     <%= form_with url: request.path, method: :get, id: form_id, class: "flex flex-wrap items-end gap-4",
                   data: { turbo: false } do %>

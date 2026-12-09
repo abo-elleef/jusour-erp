@@ -12,18 +12,30 @@ module Accounting
   # - every item sold is listed, whether or not it is on sale today
   # - the overall % is over items with a recipe only: an item with no recipe
   #   would count its sales at zero cost and pull the % down
+  # - category_id (optional) keeps only the lines of that menu category
   class FoodCostService
-    def initialize(start_date, end_date)
+    def initialize(start_date, end_date, category_id: nil)
       @start = start_date
       @end = end_date
+      @category_id = category_id
+    end
+
+    # Net revenue of one line: price plus choices, minus its promo.
+    NET_LINE_REVENUE = "#{RevenueCalculator::ORDER_ITEM_LINE_REVENUE} - #{RevenueCalculator::ORDER_ITEM_PROMO_DISCOUNT}"
+
+    # The order lines counted, joined to orders (so a chart can bucket them by
+    # business day).
+    def lines
+      scope = OrderItem.joins(:order).merge(Order.completed.on_business_days(@start, @end))
+        .where.not(menu_item_id: nil)
+      @category_id ? scope.where(menu_item_id: MenuItem.where(category_id: @category_id).select(:id)) : scope
     end
 
     def call
-      lines = OrderItem.where(order_id: Order.completed.on_business_days(@start, @end).select(:id))
-        .where.not(menu_item_id: nil)
+      lines = self.lines
       recipe_cost = ::Inventory::ConsumptionByCombo.new(lines).cost_cents_by_menu_item
-      net = "#{RevenueCalculator::ORDER_ITEM_LINE_REVENUE} - #{RevenueCalculator::ORDER_ITEM_PROMO_DISCOUNT}"
-      sales = lines.group(:menu_item_id).pluck(:menu_item_id, Arel.sql("SUM(order_items.quantity)"), Arel.sql("SUM(#{net})"))
+      sales = lines.group(:menu_item_id)
+        .pluck(:menu_item_id, Arel.sql("SUM(order_items.quantity)"), Arel.sql("SUM(#{NET_LINE_REVENUE})"))
       menu_items = MenuItem.where(id: sales.map(&:first)).index_by(&:id)
 
       items = sales.filter_map do |menu_item_id, units, revenue|

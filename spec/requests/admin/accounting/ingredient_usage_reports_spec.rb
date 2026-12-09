@@ -112,7 +112,7 @@ RSpec.describe "Admin::Accounting ingredient consumption report", type: :request
   end
 
   it "is linked from each ingredient row of Sales & consumption" do
-    get admin_accounting_usage_reports_path(range)
+    get admin_accounting_usage_reports_path(range.merge(tab: "consumption"))
     expect(response.body).to include(admin_accounting_ingredient_usage_reports_path(ingredient_id: rice.id, start_date: Date.new(2026, 11, 21), end_date: Date.new(2026, 11, 21)).gsub("&", "&amp;"))
   end
 end

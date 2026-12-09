@@ -6,22 +6,38 @@ module Inventory
   # orders) against what physically left inventory (actual, from "consumption"
   # stock adjustments). Shared by the Variance report and the Sales & Consumption
   # report so both always agree.
+  #
+  # category_id (optional): theoretical counts only that menu category's lines,
+  # and only ingredients it used are listed. Actual is then nil: stock
+  # movements are booked per order, not per menu category, so there is no
+  # honest "actual" for one category to compare with.
   class IngredientConsumptionService
-    def initialize(start_date, end_date)
+    def initialize(start_date, end_date, category_id: nil)
       @start = start_date
       @end = end_date
+      @category_id = category_id
     end
 
     def call
       range = @start.beginning_of_day..@end.end_of_day
       completed_orders = Order.where(status: "completed").on_business_days(@start, @end)
-      order_ids = completed_orders.select(:id)
+      lines = OrderItem.where(order_id: completed_orders.select(:id))
+      if @category_id
+        lines = lines.where(menu_item_id: MenuItem.where(category_id: @category_id).select(:id))
+        completed_orders = completed_orders.where(id: lines.select(:order_id))
+      end
       # The item recipes plus the recipes of the modifiers chosen on each line —
       # what stock deduction draws down, so neither shows up as unexplained variance.
-      usage = ConsumptionByCombo.new(OrderItem.where(order_id: order_ids)).quantity_by_ingredient
+      usage = ConsumptionByCombo.new(lines).quantity_by_ingredient
 
-      rows = Ingredient.active.stocked.includes(:unit_ref).map do |ingredient|
+      ingredients = Ingredient.active.stocked.includes(:unit_ref)
+      ingredients = ingredients.where(id: usage.keys) if @category_id
+      rows = ingredients.map do |ingredient|
         theoretical = usage.fetch(ingredient.id, 0).to_d
+        if @category_id
+          next { ingredient: ingredient, theoretical: theoretical, actual: nil, variance: nil, variance_pct: nil }
+        end
+
         actual = ingredient.stock_adjustments
           .where(adjustment_type: "consumption", created_at: range)
           # Netted, not ABS: a voided completed order puts its stock back as a
@@ -44,7 +60,7 @@ module Inventory
         rows: rows,
         completed_orders_count: completed_orders.count,
         total_theoretical: rows.sum { |r| r[:theoretical] },
-        total_actual: rows.sum { |r| r[:actual] }
+        total_actual: (rows.sum { |r| r[:actual] } unless @category_id)
       }
     end
   end

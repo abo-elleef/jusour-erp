@@ -1,7 +1,7 @@
 <% content_for :title, t("accounting.usage_reports.title") %>
 <% scope = "accounting.usage_reports" %>
 <% tab_path = ->(tab) {
-     admin_accounting_usage_reports_path(request.query_parameters.slice("start_date", "end_date")
+     admin_accounting_usage_reports_path(request.query_parameters.slice("start_date", "end_date", "category_id")
        .merge(tab == "items" ? {} : { "tab" => tab }))
    } %>
 <%# An item opens on its Sales tab for the same range, so the numbers match. %>
@@ -15,34 +15,20 @@
       <h1 class="text-2xl font-bold tracking-tight text-gray-900"><%= t("#{scope}.title") %></h1>
       <p class="text-gray-600 text-sm mt-1"><%= t("#{scope}.description") %></p>
     </div>
-    <%= link_to admin_accounting_usage_reports_path(start_date: @start_date, end_date: @end_date, format: :csv),
+    <%= link_to admin_accounting_usage_reports_path(start_date: @start_date, end_date: @end_date, category_id: @category&.id, format: :csv),
           class: "inline-flex items-center gap-2 text-sm font-semibold text-gray-700 hover:bg-gray-100 px-4 py-2 rounded-lg border border-gray-200 transition-colors shrink-0" do %>
       <span aria-hidden="true">&darr;</span> <%= t("#{scope}.export_csv") %>
     <% end %>
   </div>
 
-  <%= render "admin/accounting/date_range_form", form_id: "usage-report-filters", extra_keys: %i[tab] %>
+  <%= render "admin/accounting/date_range_form", form_id: "usage-report-filters",
+             extra_fields: "admin/accounting/usage_reports/category_filter", extra_keys: %i[tab category_id] %>
 
+  <%# Units and revenue over the range; the totals sit in the items table's footer. %>
   <% total_units = @food_cost[:items].sum { |i| i[:units_sold] } %>
-  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-    <div class="rounded-2xl border border-gray-200 bg-white p-4">
-      <p class="text-xs font-semibold text-gray-500 uppercase"><%= t("#{scope}.units_sold") %></p>
-      <p class="text-2xl font-bold tabular-nums mt-1"><%= total_units %></p>
-    </div>
-    <div class="rounded-2xl border border-gray-200 bg-white p-4">
-      <p class="text-xs font-semibold text-gray-500 uppercase"><%= t("accounting.sales_reports.revenue") %></p>
-      <p class="text-2xl font-bold tabular-nums mt-1"><%= format_amount(@food_cost[:total_revenue_cents]) %></p>
-    </div>
-    <div class="rounded-2xl border border-gray-200 bg-white p-4">
-      <p class="text-xs font-semibold text-gray-500 uppercase"><%= t("accounting.food_costs.cost") %></p>
-      <p class="text-2xl font-bold tabular-nums mt-1"><%= format_amount(@food_cost[:total_cost_cents]) %></p>
-    </div>
-    <div class="rounded-2xl border border-amber-200 bg-amber-50/40 p-4">
-      <p class="text-xs font-semibold text-gray-500 uppercase"><%= t("accounting.food_costs.food_cost_pct") %></p>
-      <p class="text-2xl font-bold tabular-nums mt-1"><%= @food_cost[:overall_food_cost_pct] %>%</p>
-      <p class="text-xs text-gray-500 mt-0.5"><%= t("accounting.food_costs.recipe_items_only") %></p>
-    </div>
-  </div>
+  <% if total_units.positive? %>
+    <%= render "admin/shared/sales_chart", series: @sales_chart, class: "mb-6" %>
+  <% end %>
 
   <%# One tab at a time, like the food cost report. Tab links swap only the
       frame, so the scroll position stays; the URL follows (?tab=) so a link or
@@ -68,7 +54,9 @@
     <% if @tab == "consumption" %>
       <%# Ingredients consumed: theoretical (sales × recipes) vs actual (stock). %>
       <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden" data-testid="usage-consumption">
-        <p class="px-5 py-3 border-b border-gray-100 bg-gray-50/80 text-xs text-gray-500"><%= t("#{scope}.consumption_hint") %></p>
+        <p class="px-5 py-3 border-b border-gray-100 bg-gray-50/80 text-xs text-gray-500">
+          <%= @category ? t("#{scope}.consumption_category_hint", category: @category.name) : t("#{scope}.consumption_hint") %>
+        </p>
         <% if @consumption_rows.any? %>
           <div class="overflow-x-auto">
             <table class="w-full text-sm min-w-[560px]">
@@ -76,9 +64,11 @@
                 <tr>
                   <th class="p-3 ps-5 text-start"><%= t("accounting.food_costs.item") %></th>
                   <th class="p-3 text-start"><%= t("inventory.ingredients.show.location") %></th>
-                  <th class="p-3 text-end"><%= t("#{scope}.theoretical") %></th>
-                  <th class="p-3 text-end"><%= t("#{scope}.actual") %></th>
-                  <th class="p-3 pe-5 text-end"><%= t("#{scope}.variance") %></th>
+                  <th class="p-3 <%= 'pe-5' if @category %> text-end"><%= t("#{scope}.theoretical") %></th>
+                  <% unless @category %>
+                    <th class="p-3 text-end"><%= t("#{scope}.actual") %></th>
+                    <th class="p-3 pe-5 text-end"><%= t("#{scope}.variance") %></th>
+                  <% end %>
                 </tr>
               </thead>
               <tbody class="divide-y divide-gray-100 table-zebra">
@@ -91,12 +81,14 @@
                             class: "hover:underline text-amber-800", data: { turbo_frame: "_top" } %>
                     </td>
                     <td class="p-3 text-gray-500"><%= row[:ingredient].unit %></td>
-                    <td class="p-3 text-end tabular-nums"><%= number_with_precision(row[:theoretical], precision: 2, strip_insignificant_zeros: true) %></td>
-                    <td class="p-3 text-end tabular-nums"><%= number_with_precision(row[:actual], precision: 2, strip_insignificant_zeros: true) %></td>
-                    <td class="p-3 pe-5 text-end tabular-nums font-semibold <%= row[:variance].negative? ? 'text-red-700' : (row[:variance].positive? ? 'text-amber-700' : 'text-gray-500') %>">
-                      <%= number_with_precision(row[:variance], precision: 2, strip_insignificant_zeros: true) %>
-                      <span class="text-xs font-normal text-gray-400">(<%= row[:variance_pct] %>%)</span>
-                    </td>
+                    <td class="p-3 <%= 'pe-5' if @category %> text-end tabular-nums"><%= number_with_precision(row[:theoretical], precision: 2, strip_insignificant_zeros: true) %></td>
+                    <% unless @category %>
+                      <td class="p-3 text-end tabular-nums"><%= number_with_precision(row[:actual], precision: 2, strip_insignificant_zeros: true) %></td>
+                      <td class="p-3 pe-5 text-end tabular-nums font-semibold <%= row[:variance].negative? ? 'text-red-700' : (row[:variance].positive? ? 'text-amber-700' : 'text-gray-500') %>">
+                        <%= number_with_precision(row[:variance], precision: 2, strip_insignificant_zeros: true) %>
+                        <span class="text-xs font-normal text-gray-400">(<%= row[:variance_pct] %>%)</span>
+                      </td>
+                    <% end %>
                   </tr>
                 <% end %>
               </tbody>
@@ -134,6 +126,20 @@
                   </tr>
                 <% end %>
               </tbody>
+              <%# Food cost % counts items with a recipe only: an item with no
+                  recipe would add sales at zero cost and pull the % down. %>
+              <tfoot class="border-t border-gray-200 bg-gray-50/80 font-semibold" data-testid="usage-items-total">
+                <tr>
+                  <td class="p-3 ps-5 text-gray-900"><%= t("accounting.food_costs.total") %></td>
+                  <td class="p-3 text-end tabular-nums"><%= total_units %></td>
+                  <td class="p-3 text-end tabular-nums"><%= format_amount(@food_cost[:total_revenue_cents]) %></td>
+                  <td class="p-3 text-end tabular-nums"><%= format_amount(@food_cost[:total_cost_cents]) %></td>
+                  <td class="p-3 pe-5 text-end tabular-nums" title="<%= t("accounting.food_costs.recipe_items_only") %>">
+                    <%= @food_cost[:overall_food_cost_pct] %>%
+                    <span class="block text-xs font-normal text-gray-500"><%= t("accounting.food_costs.recipe_items_only") %></span>
+                  </td>
+                </tr>
+              </tfoot>
             </table>
           </div>
         <% else %>
