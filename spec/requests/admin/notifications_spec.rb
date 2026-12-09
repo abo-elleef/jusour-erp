@@ -101,6 +101,103 @@ RSpec.describe "Admin::Notifications", type: :request do
     expect(response.body).to include("Item55")
   end
 
+  describe "unread by default" do
+    it "shows only unread notifications when no status is given" do
+      notify!(type: "inventory", key: "low_stock", name: "StillOpen")
+      notify!(type: "inventory", key: "low_stock", name: "AlreadyRead", read_at: 1.day.ago)
+
+      get admin_notifications_path
+
+      expect(response.body).to include("StillOpen")
+      expect(response.body).not_to include("AlreadyRead")
+    end
+
+    it "shows read ones too when the user picks All (blank status)" do
+      notify!(type: "inventory", key: "low_stock", name: "StillOpen")
+      notify!(type: "inventory", key: "low_stock", name: "AlreadyRead", read_at: 1.day.ago)
+
+      get admin_notifications_path(status: "")
+
+      expect(response.body).to include("StillOpen")
+      expect(response.body).to include("AlreadyRead")
+    end
+
+    it "offers a link to every notification when nothing is unread" do
+      notify!(type: "inventory", key: "low_stock", name: "AlreadyRead", read_at: 1.day.ago)
+
+      get admin_notifications_path
+
+      expect(response.body).to include(admin_notifications_path(status: ""))
+    end
+  end
+
+  it "links an unread row through open, so following it marks it read" do
+    ingredient = create(:ingredient, company: company)
+    notification = Notification.create!(
+      recipient: owner, company: company, notification_type: "inventory",
+      params: { message_key: "low_stock", ingredient_id: ingredient.id,
+                message_params: DEFAULT_PARAMS.merge(name: "Tomatoes", ingredient_id: ingredient.id) }
+    )
+
+    get admin_notifications_path
+    expect(response.body).to include(open_admin_notification_path(notification))
+    # A hover prefetch would hit #open and mark it read unseen.
+    link = Nokogiri::HTML(response.body).at_css(%(a[href="#{open_admin_notification_path(notification)}"]))
+    expect(link["data-turbo-prefetch"]).to eq("false")
+
+    get open_admin_notification_path(notification)
+    expect(response).to redirect_to(admin_inventory_ingredient_path(ingredient))
+    expect(notification.reload).not_to be_unread
+  end
+
+  it "gives other unread rows an Open link through open, e.g. a ticket" do
+    notification = Notification.create!(
+      recipient: owner, company: company, notification_type: "sales",
+      params: { message_key: "ticket_assigned", ticket_id: 55,
+                message_params: { ticket_id: 55, ticket_number: "T-55", subject: "Late delivery" } }
+    )
+
+    get admin_notifications_path
+
+    expect(response.body).to include(open_admin_notification_path(notification))
+  end
+
+  describe "to-do style marking done" do
+    it "ticks the row in place with a turbo stream and updates today's progress" do
+      done = notify!(type: "inventory", key: "low_stock", name: "First")
+      notify!(type: "inventory", key: "low_stock", name: "Second")
+
+      patch mark_read_admin_notification_path(done, view: "unread"),
+            headers: { "Accept" => "text/vnd.turbo-stream.html" }
+
+      expect(response.media_type).to eq("text/vnd.turbo-stream.html")
+      expect(done.reload).not_to be_unread
+      expect(response.body).to include(%(target="notification_#{done.id}"))
+      expect(response.body).to include('data-controller="notification-done"')
+      expect(response.body).to include('data-notification-done-remove-value="true"')
+      expect(response.body).to include(%(target="notifications-progress"))
+      expect(response.body).to include(I18n.t("notifications.index.done_today", count: 1))
+      expect(response.body).to include(I18n.t("notifications.index.left", count: 1))
+    end
+
+    it "keeps the row (ticked) on the All view" do
+      done = notify!(type: "inventory", key: "low_stock", name: "First")
+
+      patch mark_read_admin_notification_path(done, view: ""),
+            headers: { "Accept" => "text/vnd.turbo-stream.html" }
+
+      expect(response.body).to include('data-notification-done-remove-value="false"')
+    end
+
+    it "shows the all-done state when nothing is left" do
+      notify!(type: "inventory", key: "low_stock", name: "Old", read_at: 1.hour.ago)
+
+      get admin_notifications_path
+
+      expect(response.body).to include(I18n.t("notifications.index.all_done_title"))
+    end
+  end
+
   it "denies non-admin users" do
     cashier = create(:user, role: "cashier", company: company)
     sign_in cashier

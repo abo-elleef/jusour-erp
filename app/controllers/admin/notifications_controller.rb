@@ -16,6 +16,7 @@ module Admin
 
       base = current_user.notifications
       @unread_count = base.unread.count
+      @done_today = done_today_count
 
       # Distinct alert keys actually present, for the Alert filter dropdown.
       @alert_keys = base
@@ -25,13 +26,14 @@ module Admin
         .compact.sort
 
       @type   = params[:type].presence_in(%w[inventory accounting sales])
-      @status = params[:status].presence_in(%w[unread read])
+      # Unread is the default view; picking "All" sends status= (blank) on purpose.
+      @status = params.key?(:status) ? params[:status].presence_in(%w[unread read]) : "unread"
       @alert  = params[:alert].presence_in(@alert_keys)
       @from   = parse_date(params[:from])
       @to     = parse_date(params[:to])
       @sort   = params[:sort].presence_in(SORT_COLUMNS.keys) || "time"
       @dir    = params[:dir] == "asc" ? "asc" : "desc"
-      @filtered = @type || @status || @alert || @from || @to
+      @filtered = @type || @status != "unread" || @alert || @from || @to
 
       scope = base
       scope = scope.where(notification_type: @type) if @type
@@ -50,8 +52,23 @@ module Admin
       return redirect_to root_path, alert: t("flash.access_denied") unless current_user.admin_access?
 
       notification = current_user.notifications.find(params[:id])
-      notification.mark_as_read!
-      redirect_to admin_notifications_path
+      notification.mark_as_read! if notification.unread?
+
+      respond_to do |format|
+        # The circle on a row: tick it in place, update today's progress, and on
+        # the Unread view let the row fade out (notification_done_controller.js).
+        format.turbo_stream do
+          view = params[:view].presence_in(%w[unread read])
+          render turbo_stream: [
+            turbo_stream.replace(notification, partial: "admin/notifications/row",
+                                 locals: { notification: notification, view: view, just_done: true,
+                                           customer_names: invoice_customer_names([notification]) }),
+            turbo_stream.replace("notifications-progress", partial: "admin/notifications/progress",
+                                 locals: { done_today: done_today_count, left: current_user.notifications.unread.count })
+          ]
+        end
+        format.html { redirect_back_or_to admin_notifications_path }
+      end
     end
 
     def mark_all_read
@@ -62,8 +79,9 @@ module Admin
       redirect_to admin_notifications_path, notice: t("flash.notification.all_read")
     end
 
-    # "Open" on a live popup: the notification is the user's own, so no admin
-    # check here — the page it leads to does its own authorization.
+    # "Open" on a live popup or a row link on the list: marks it read on the way
+    # to its page. The notification is the user's own, so no admin check here —
+    # the page it leads to does its own authorization.
     def open
       notification = current_user.notifications.find(params[:id])
       notification.mark_as_read! if notification.unread?
@@ -92,6 +110,11 @@ module Admin
 
       CustomerInvoice.where(id: ids).includes(:customer)
                      .to_h { |inv| [inv.id.to_s, inv.customer&.display_name] }
+    end
+
+    # Marked read today (calendar day), for the to-do progress bar.
+    def done_today_count
+      current_user.notifications.where(read_at: Time.current.all_day).count
     end
 
     def parse_date(raw)

@@ -27,10 +27,10 @@
       <p class="text-gray-700 leading-snug"><%= notification_message(notification) %></p>
       <div class="mt-2 flex items-center gap-3">
         <%= link_to t("notifications.popup.open"), open_admin_notification_path(notification),
-              data: { turbo_frame: "_top" },
+              data: { turbo_frame: "_top", turbo_prefetch: false },
               class: "text-xs font-semibold text-white bg-gray-900 hover:bg-gray-800 px-3 py-1.5 rounded-lg transition-colors" %>
         <%= link_to t("notifications.popup.all"), admin_notifications_path,
-              data: { turbo_frame: "_top" },
+              data: { turbo_frame: "_top", turbo_prefetch: false },
               class: "text-xs font-medium text-gray-600 hover:text-gray-900" %>
       </div>
     </div>

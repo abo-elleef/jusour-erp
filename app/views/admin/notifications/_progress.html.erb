@@ -1,0 +1,23 @@
+<%# Today's to-do progress on the notifications list: how many the user marked
+    done today (calendar day) against how many are still open. Replaced in place
+    when a row is marked done. locals: done_today, left %>
+<% total = done_today + left %>
+<div id="notifications-progress" class="min-w-[14rem] flex-1 sm:flex-none sm:w-72">
+  <% if left.zero? %>
+    <p class="flex items-center gap-2 text-sm font-semibold text-emerald-700">
+      <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-emerald-500 text-white">
+        <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+      </span>
+      <%= t("notifications.index.all_done_title") %>
+    </p>
+  <% else %>
+    <div class="flex items-baseline justify-between gap-3 text-xs mb-1.5">
+      <span class="font-semibold text-gray-900"><%= t("notifications.index.left", count: left) %></span>
+      <span class="text-gray-500"><%= t("notifications.index.done_today", count: done_today) %></span>
+    </div>
+    <div class="h-2 rounded-full bg-gray-200 overflow-hidden" role="progressbar"
+         aria-valuemin="0" aria-valuemax="<%= total %>" aria-valuenow="<%= done_today %>">
+      <div class="h-full rounded-full bg-emerald-500 transition-all duration-500" style="width: <%= total.zero? ? 0 : (done_today * 100.0 / total).round %>%"></div>
+    </div>
+  <% end %>
+</div>
