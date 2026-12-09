@@ -4575,6 +4575,7 @@ en:
       cash_variance_detailed: "Cash %{variance_kind} of %{variance} at %{branch} — %{name}'s drawer on %{date}. Counted %{counted}, expected %{expected} (alert limit %{threshold})."
       vendor_balance_negative: "%{supplier}'s balance has gone negative (%{balance}) after editing invoice %{invoice_number} — they now owe you money back."
       customer_invoice_payment_pending: "Invoice %{invoice_number} is awaiting payment confirmation."
+      customer_invoice_payment_pending_with_customer: "%{customer_name}'s invoice (%{invoice_number}) is awaiting payment confirmation."
       lead_follow_up_due: "Follow up with lead %{lead_name} today."
       customer_follow_ups_due:
         one: "You have 1 customer to follow up with today."
