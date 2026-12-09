@@ -236,6 +236,31 @@ RSpec.describe "Admin menu item show page", type: :request do
     expect(response.body).to include(I18n.t("admin.menu_items.show.sales_chart.title_monthly", locale: :ar))
   end
 
+  it "groups the sales table into one row per day" do
+    user = create(:user, company: company, wages_account_code: 2502)
+    today = Date.current
+    yesterday = today - 1
+    [[today, 2], [today, 1], [yesterday, 5]].each do |date, qty|
+      order = create(:order, user: user, company: company, location: location, status: "completed",
+        business_date: date, subtotal_cents: qty * 10_000, total_cents: qty * 10_000)
+      create(:order_item, order: order, menu_item: sandwich, quantity: qty, unit_price_cents: 10_000)
+    end
+
+    get admin_menu_item_path(sandwich, tab: "sales", group: "day", from: yesterday.iso8601, to: today.iso8601,
+      sort: "quantity", dir: "desc"), headers: frame
+    expect(response).to have_http_status(:ok)
+    rows = Nokogiri::HTML(response.body).css("tbody tr").map { |tr| tr.css("td").map { |td| td.text.squish } }
+    expect(rows.map { |r| r[1..] }).to eq([["1", "5", "500.00"], ["2", "3", "300.00"]])
+    expect(controller.instance_variable_get(:@sales_pagy).count).to eq(2)
+    # The date filter keeps the grouping.
+    expect(Nokogiri::HTML(response.body).at_css('input[type=hidden][name=group]')["value"]).to eq("day")
+
+    get admin_menu_item_path(sandwich, tab: "sales", group: "day", from: yesterday.iso8601, to: today.iso8601,
+      sort: "date", dir: "asc"), headers: frame
+    rows = Nokogiri::HTML(response.body).css("tbody tr").map { |tr| tr.css("td").last.text.squish }
+    expect(rows).to eq(["500.00", "300.00"])
+  end
+
   it "draws no chart when nothing sold" do
     get admin_menu_item_path(sandwich, tab: "sales"), headers: frame
     expect(response.body).not_to include(I18n.t("admin.menu_items.show.sales_chart.title_daily", locale: :ar))

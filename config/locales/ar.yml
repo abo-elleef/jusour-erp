@@ -5927,6 +5927,8 @@ ar:
         amount: "المبلغ"
         order_fallback: "طلب"
         no_sales: "لا توجد مبيعات مكتملة في هذه الأيام."
+        group_by_day: "حسب اليوم"
+        orders_count: "الطلبات"
         sales_chart:
           title_daily: "المبيعات يوميًا"
           title_monthly: "المبيعات شهريًا"
