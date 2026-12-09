@@ -137,6 +137,10 @@
                       <%= link_to t("notifications.index.view_activity"),
                             notification.unread? ? open_admin_notification_path(notification) : notification.target_path,
                             class: action_btn_class, data: { turbo_frame: "_top" } %>
+                    <% elsif notification.unread? && notification.target_path != admin_notifications_path %>
+                      <%= link_to t("notifications.popup.open"),
+                            open_admin_notification_path(notification),
+                            class: action_btn_class, data: { turbo_frame: "_top" } %>
                     <% end %>
                     <% if notification.unread? %>
                       <%= button_to t("notifications.index.mark_read"),

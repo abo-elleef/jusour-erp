@@ -147,6 +147,18 @@ RSpec.describe "Admin::Notifications", type: :request do
     expect(notification.reload).not_to be_unread
   end
 
+  it "gives other unread rows an Open link through open, e.g. a ticket" do
+    notification = Notification.create!(
+      recipient: owner, company: company, notification_type: "sales",
+      params: { message_key: "ticket_assigned", ticket_id: 55,
+                message_params: { ticket_id: 55, ticket_number: "T-55", subject: "Late delivery" } }
+    )
+
+    get admin_notifications_path
+
+    expect(response.body).to include(open_admin_notification_path(notification))
+  end
+
   it "denies non-admin users" do
     cashier = create(:user, role: "cashier", company: company)
     sign_in cashier
