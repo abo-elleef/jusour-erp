@@ -183,7 +183,7 @@ RSpec.describe "Ingredient Purchases tab", type: :request do
 
   context "with more than a page of lines" do
     let(:big_invoice) { invoice(farms, Date.new(2026, 9, 1)) }
-    let(:next_link) { doc.css("a").find { |a| a.text.strip == I18n.t("actions.next") } }
+    let(:next_link) { doc.css("a").find { |a| a["aria-label"] == I18n.t("actions.next") } }
 
     before do
       49.times { big_invoice.vendor_invoice_lines.create!(ingredient: tomatoes, quantity: 1, line_total_cents: 100) }
