@@ -4519,8 +4519,18 @@ en:
       unknown: "Alert"
     index:
       description: "Inventory and accounting alerts for owners and managers."
-      mark_all_read: "Mark all read"
-      mark_read: "Mark read"
+      mark_all_read: "Mark all done"
+      mark_read: "Mark done"
+      done: "Done"
+      left:
+        one: "1 left"
+        other: "%{count} left"
+      done_today:
+        zero: "None done today yet"
+        one: "1 done today"
+        other: "%{count} done today"
+      all_done_title: "All done!"
+      all_done_description: "Nothing left to handle. New alerts will show up here."
       view_ingredient: "View ingredient"
       view_invoice: "View invoice"
       view_activity: "View activity"

@@ -16,6 +16,7 @@ module Admin
 
       base = current_user.notifications
       @unread_count = base.unread.count
+      @done_today = done_today_count
 
       # Distinct alert keys actually present, for the Alert filter dropdown.
       @alert_keys = base
@@ -51,8 +52,23 @@ module Admin
       return redirect_to root_path, alert: t("flash.access_denied") unless current_user.admin_access?
 
       notification = current_user.notifications.find(params[:id])
-      notification.mark_as_read!
-      redirect_back_or_to admin_notifications_path
+      notification.mark_as_read! if notification.unread?
+
+      respond_to do |format|
+        # The circle on a row: tick it in place, update today's progress, and on
+        # the Unread view let the row fade out (notification_done_controller.js).
+        format.turbo_stream do
+          view = params[:view].presence_in(%w[unread read])
+          render turbo_stream: [
+            turbo_stream.replace(notification, partial: "admin/notifications/row",
+                                 locals: { notification: notification, view: view, just_done: true,
+                                           customer_names: invoice_customer_names([notification]) }),
+            turbo_stream.replace("notifications-progress", partial: "admin/notifications/progress",
+                                 locals: { done_today: done_today_count, left: current_user.notifications.unread.count })
+          ]
+        end
+        format.html { redirect_back_or_to admin_notifications_path }
+      end
     end
 
     def mark_all_read
@@ -94,6 +110,11 @@ module Admin
 
       CustomerInvoice.where(id: ids).includes(:customer)
                      .to_h { |inv| [inv.id.to_s, inv.customer&.display_name] }
+    end
+
+    # Marked read today (calendar day), for the to-do progress bar.
+    def done_today_count
+      current_user.notifications.where(read_at: Time.current.all_day).count
     end
 
     def parse_date(raw)

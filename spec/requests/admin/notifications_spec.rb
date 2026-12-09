@@ -141,6 +141,9 @@ RSpec.describe "Admin::Notifications", type: :request do
 
     get admin_notifications_path
     expect(response.body).to include(open_admin_notification_path(notification))
+    # A hover prefetch would hit #open and mark it read unseen.
+    link = Nokogiri::HTML(response.body).at_css(%(a[href="#{open_admin_notification_path(notification)}"]))
+    expect(link["data-turbo-prefetch"]).to eq("false")
 
     get open_admin_notification_path(notification)
     expect(response).to redirect_to(admin_inventory_ingredient_path(ingredient))
@@ -157,6 +160,42 @@ RSpec.describe "Admin::Notifications", type: :request do
     get admin_notifications_path
 
     expect(response.body).to include(open_admin_notification_path(notification))
+  end
+
+  describe "to-do style marking done" do
+    it "ticks the row in place with a turbo stream and updates today's progress" do
+      done = notify!(type: "inventory", key: "low_stock", name: "First")
+      notify!(type: "inventory", key: "low_stock", name: "Second")
+
+      patch mark_read_admin_notification_path(done, view: "unread"),
+            headers: { "Accept" => "text/vnd.turbo-stream.html" }
+
+      expect(response.media_type).to eq("text/vnd.turbo-stream.html")
+      expect(done.reload).not_to be_unread
+      expect(response.body).to include(%(target="notification_#{done.id}"))
+      expect(response.body).to include('data-controller="notification-done"')
+      expect(response.body).to include('data-notification-done-remove-value="true"')
+      expect(response.body).to include(%(target="notifications-progress"))
+      expect(response.body).to include(I18n.t("notifications.index.done_today", count: 1))
+      expect(response.body).to include(I18n.t("notifications.index.left", count: 1))
+    end
+
+    it "keeps the row (ticked) on the All view" do
+      done = notify!(type: "inventory", key: "low_stock", name: "First")
+
+      patch mark_read_admin_notification_path(done, view: ""),
+            headers: { "Accept" => "text/vnd.turbo-stream.html" }
+
+      expect(response.body).to include('data-notification-done-remove-value="false"')
+    end
+
+    it "shows the all-done state when nothing is left" do
+      notify!(type: "inventory", key: "low_stock", name: "Old", read_at: 1.hour.ago)
+
+      get admin_notifications_path
+
+      expect(response.body).to include(I18n.t("notifications.index.all_done_title"))
+    end
   end
 
   it "denies non-admin users" do
