@@ -25,7 +25,8 @@ class PosController < ApplicationController
     @open_orders = Order.open_drafts.without_empty_drafts.where(user: current_user).order(created_at: :desc).limit(10)
     @open_cash_session = current_user.open_cash_drawer_session
     @staff_users = User.active.order(:name)
-    @upsell_rules = UpsellRule.pos_payload(@order.location || current_pos_location)
+    @upsell_settings = UpsellSettings.current
+    @upsell_rules = @upsell_settings.enabled?(:pos) ? UpsellRule.pos_payload(@order.location || current_pos_location) : []
   end
 
   def new_order

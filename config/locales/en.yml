@@ -5883,6 +5883,16 @@ en:
       menu_promos: "Promos"
       upsell_rules: "Upsell"
     upsell_rules:
+      settings:
+        channels: "Show on"
+        channel_pos: "POS"
+        channel_call_center: "Call center"
+        channel_online: "Online menu"
+        max_shown: "Suggestions"
+        pos_trigger: "POS popup on"
+        trigger_both: "Place & Charge"
+        trigger_place: "Place"
+        trigger_charge: "Charge"
       all_items: "All"
       new_button: "New suggestion"
       create_button: "Create suggestion"
@@ -8658,6 +8668,9 @@ en:
         mixed_locations: "This batch spans more than one location, so it can't become a single transfer."
 
   flash:
+    upsell_settings:
+      saved: "Upsell settings saved."
+      failed: "Couldn't save the upsell settings."
     customer_updated: "Customer updated."
     delivery_area:
       created: "Delivery area added."

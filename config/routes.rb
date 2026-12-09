@@ -316,6 +316,7 @@ Rails.application.routes.draw do
     end
     resources :menu_promos, except: [:show]
     resources :upsell_rules, except: [:show]
+    resource :upsell_settings, only: [:update]
     resources :modifier_groups, except: [] do
       resources :modifiers, except: %i[index show] do
         resources :modifier_recipes, only: %i[create destroy], module: :modifiers

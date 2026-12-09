@@ -20,7 +20,7 @@ module Pos
       return head(:not_found) unless @order
 
       authorize @order, :show?
-      rules = UpsellRule.where(id: Array(params[:shown]).first(UpsellRule::MAX_SHOWN)).includes(:menu_item).to_a
+      rules = UpsellRule.where(id: Array(params[:shown]).first(UpsellSettings.current.max_shown)).includes(:menu_item).to_a
       accepted_ids = Array(params[:accepted]).map(&:to_s) & rules.map(&:id)
 
       if accepted_ids.any?

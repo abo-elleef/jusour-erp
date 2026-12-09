@@ -66,6 +66,19 @@ RSpec.describe "POS upsell", type: :request do
     expect(JSON.parse(Nokogiri::HTML(response.body).at("#pos-upsell-dialog script[type='application/json']").text)).to eq([])
   end
 
+  it "follows the upsell settings: limit and buttons, or no rules when the POS is off" do
+    UpsellSettings.current.update(upsell_max_shown: "2", upsell_pos_trigger: "charge")
+    get pos_path
+    dialog = Nokogiri::HTML(response.body).at("#pos-upsell-dialog")
+    expect(dialog["data-pos-upsell-max-value"]).to eq("2")
+    expect(JSON.parse(dialog["data-pos-upsell-shortcuts-value"])).to eq(["charge"])
+
+    Current.company = company
+    expect(UpsellSettings.current.update(upsell_pos_enabled: "0")).to be(true)
+    get pos_path
+    expect(JSON.parse(Nokogiri::HTML(response.body).at("#pos-upsell-dialog script[type='application/json']").text)).to eq([])
+  end
+
   it "tells the register a fresh draft can still be offered, with its items" do
     order = start_cart!
     get pos_path

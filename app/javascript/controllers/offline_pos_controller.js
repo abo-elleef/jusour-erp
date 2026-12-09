@@ -970,8 +970,9 @@ export default class extends Controller {
   offerUpsell() {
     if (this.cart.upsell_offered) return false
     this.cart.upsell_offered = true
-    const suggestions = upsellSuggestions(this.snapshot.upsell_rules || [], this.upsellLines())
-      .filter((rule) => this.snapshot.menu.items.some((item) => item.id === rule.menu_item_id))
+    const menuIds = new Set(this.snapshot.menu.items.map((item) => item.id))
+    const onMenu = (this.snapshot.upsell_rules || []).filter((rule) => menuIds.has(rule.menu_item_id))
+    const suggestions = upsellSuggestions(onMenu, this.upsellLines(), this.snapshot.upsell_max_shown || undefined)
     if (suggestions.length === 0) return false
 
     this.cart.upsell_shown = suggestions.map((rule) => rule.id)

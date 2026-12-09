@@ -93,7 +93,8 @@
     key badges show on the call-center screen only); Continue / Enter /
     Esc goes on: with something ticked it is added and the sheet shows the new
     total. Rows are drawn by online_order_controller.js. %>
-<%= tag.script UpsellRule.menu_payload(@location, menu_items: @menu_items, combos: @combos).to_json.html_safe,
+<%= tag.script UpsellRule.menu_payload(@location, menu_items: @menu_items, combos: @combos,
+                                       channel: local_assigns[:staff] ? :call_center : :online).to_json.html_safe,
       type: "application/json", data: { online_order_target: "upsellData" } %>
 <dialog data-online-order-target="upsellDialog" data-testid="online-upsell-dialog"
         data-action="keydown->online-order#upsellKey cancel->online-order#upsellCancel"

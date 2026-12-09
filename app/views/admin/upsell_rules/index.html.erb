@@ -10,6 +10,8 @@
     <% end %>
   </div>
 
+  <%= render "settings", settings: @upsell_settings %>
+
   <% if @counts["all"].positive? %>
     <nav class="inline-flex gap-1 p-1 mb-5 rounded-xl bg-gray-100" data-testid="upsell-status-tabs">
       <% Admin::UpsellRulesController::STATUS_FILTERS.each do |status| %>

@@ -738,12 +738,12 @@ export default class extends Controller {
 
   offerUpsell() {
     if (!this.hasUpsellDialogTarget || this.upsellState().shown) return false
-    const { rules, combos } = this.upsellData()
+    const { rules, combos, max_shown: max } = this.upsellData()
     const lines = this.cart.flatMap((line) => {
       const ids = line.kind === "combo" ? (combos[line.id] || []) : [line.id]
       return ids.map((id) => ({ menu_item_id: id }))
     })
-    this.suggestions = upsellSuggestions(rules || [], lines)
+    this.suggestions = upsellSuggestions(rules || [], lines, max || undefined)
     if (this.suggestions.length === 0) return false
 
     this.ticked = new Set()

@@ -59,10 +59,14 @@ class UpsellRule < ApplicationRecord
   # For the online menu and the call-center screen (online_order_controller.js):
   # the rules whose item is on that menu, plus each combo's items so a combo in
   # the cart can trigger a rule.
-  def self.menu_payload(location, menu_items:, combos:)
+  # channel: :call_center or :online — off in the settings means no rules.
+  def self.menu_payload(location, menu_items:, combos:, channel:)
+    settings = UpsellSettings.current
     on_menu = menu_items.map(&:id).to_set
+    rules = settings.enabled?(channel) ? pos_payload(location).select { |rule| on_menu.include?(rule[:menu_item_id]) } : []
     {
-      rules: pos_payload(location).select { |rule| on_menu.include?(rule[:menu_item_id]) },
+      rules: rules,
+      max_shown: settings.max_shown,
       combos: combos.to_h { |combo| [combo.id, combo.combo_items.map(&:menu_item_id)] }
     }
   end
@@ -71,7 +75,7 @@ class UpsellRule < ApplicationRecord
   # shown, accepted among them, only this company's active rules.
   def self.clean_shown(raw)
     raw = (raw.respond_to?(:to_unsafe_h) ? raw.to_unsafe_h : raw.to_h).with_indifferent_access
-    shown = active.where(id: Array(raw[:shown]).map(&:to_s).first(MAX_SHOWN)).pluck(:id)
+    shown = active.where(id: Array(raw[:shown]).map(&:to_s).first(UpsellSettings.current.max_shown)).pluck(:id)
     return {} if shown.empty?
 
     { "shown" => shown, "accepted" => Array(raw[:accepted]).map(&:to_s) & shown }

@@ -6073,6 +6073,16 @@ ar:
       menu_promos: "العروض"
       upsell_rules: "اقتراحات البيع"
     upsell_rules:
+      settings:
+        channels: "يظهر في"
+        channel_pos: "نقطة البيع"
+        channel_call_center: "الكول سنتر"
+        channel_online: "المنيو أونلاين"
+        max_shown: "عدد الاقتراحات"
+        pos_trigger: "في نقطة البيع عند"
+        trigger_both: "التسجيل والتحصيل"
+        trigger_place: "التسجيل"
+        trigger_charge: "التحصيل"
       all_items: "الكل"
       new_button: "اقتراح جديد"
       create_button: "إنشاء الاقتراح"
@@ -8893,6 +8903,9 @@ ar:
         mixed_locations: "تضم هذه الدفعة أكثر من موقع، لذا لا يمكن تحويلها كتحويل واحد."
 
   flash:
+    upsell_settings:
+      saved: "تم حفظ إعدادات الاقتراحات."
+      failed: "تعذر حفظ إعدادات الاقتراحات."
     customer_updated: "تم تحديث بيانات العميل."
     delivery_area:
       created: "تمت إضافة منطقة التوصيل."

@@ -1,0 +1,52 @@
+<%# Upsell settings (UpsellSettings): which channels show the popup, how many
+    suggestions, and which POS buttons open it. Saves on every change.
+    locals: settings %>
+<% scope = "admin.upsell_rules.settings" %>
+<% switch = "relative w-9 h-5 shrink-0 rounded-full bg-gray-300 transition-colors peer-checked:bg-amber-600 peer-focus-visible:ring-2 peer-focus-visible:ring-amber-300 after:content-[''] after:absolute after:top-0.5 after:start-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:shadow after:transition-all peer-checked:after:translate-x-4 rtl:peer-checked:after:-translate-x-4" %>
+<% segment = "px-3 py-1.5 rounded-lg text-sm font-semibold text-gray-600 cursor-pointer transition-colors peer-checked:bg-white peer-checked:text-gray-900 peer-checked:shadow-sm peer-focus-visible:ring-2 peer-focus-visible:ring-amber-300" %>
+<%= turbo_frame_tag "upsell_settings", class: "block mb-6" do %>
+  <%= form_with url: admin_upsell_settings_path, method: :patch, scope: :upsell_settings,
+        data: { controller: "auto-submit", action: "change->auto-submit#submit", testid: "upsell-settings" },
+        class: "grid gap-5 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm md:grid-cols-[1.4fr_auto_auto]" do %>
+    <fieldset>
+      <legend class="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500"><%= t("#{scope}.channels") %></legend>
+      <div class="flex flex-wrap gap-x-5 gap-y-2">
+        <% UpsellSettings::CHANNELS.each do |channel| %>
+          <label class="inline-flex items-center gap-2 cursor-pointer text-sm font-medium text-gray-800">
+            <%= hidden_field_tag "upsell_settings[upsell_#{channel}_enabled]", "0", id: nil %>
+            <%= check_box_tag "upsell_settings[upsell_#{channel}_enabled]", "1", settings.enabled?(channel),
+                  id: "upsell_#{channel}_enabled", class: "sr-only peer", data: { testid: "upsell-channel-#{channel}" } %>
+            <span class="<%= switch %>"></span>
+            <%= t("#{scope}.channel_#{channel}") %>
+          </label>
+        <% end %>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend class="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500"><%= t("#{scope}.max_shown") %></legend>
+      <div class="inline-flex gap-1 rounded-xl bg-gray-100 p-1">
+        <% UpsellSettings::MAX_RANGE.each do |count| %>
+          <label>
+            <%= radio_button_tag "upsell_settings[upsell_max_shown]", count, settings.max_shown == count,
+                  class: "sr-only peer", data: { testid: "upsell-max-#{count}" } %>
+            <span class="<%= segment %> tabular-nums"><%= count %></span>
+          </label>
+        <% end %>
+      </div>
+    </fieldset>
+
+    <fieldset class="<%= "opacity-50" unless settings.enabled?(:pos) %>">
+      <legend class="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500"><%= t("#{scope}.pos_trigger") %></legend>
+      <div class="inline-flex gap-1 rounded-xl bg-gray-100 p-1">
+        <% UpsellSettings::TRIGGERS.each do |trigger| %>
+          <label>
+            <%= radio_button_tag "upsell_settings[upsell_pos_trigger]", trigger, settings.pos_trigger == trigger,
+                  class: "sr-only peer", data: { testid: "upsell-trigger-#{trigger}" } %>
+            <span class="<%= segment %>"><%= t("#{scope}.trigger_#{trigger}") %></span>
+          </label>
+        <% end %>
+      </div>
+    </fieldset>
+  <% end %>
+<% end %>

@@ -18,12 +18,12 @@ import { showToast } from "utils/toast"
 //     to tell the customer. Place or Charge is pressed again from there, and
 //     the popup doesn't come back for this order.
 // Enter never adds anything by itself.
-const SHORTCUTS = ["place-order", "charge"]
 const TICKED = ["border-emerald-400", "bg-emerald-50"]
 
 export default class extends Controller {
   static targets = ["rules", "list", "row", "continue", "continueLabel"]
-  static values = { url: String }
+  // max and shortcuts come from the upsell settings (UpsellSettings).
+  static values = { url: String, max: { type: Number, default: 4 }, shortcuts: { type: Array, default: ["place-order", "charge"] } }
 
   connect() {
     try {
@@ -45,11 +45,11 @@ export default class extends Controller {
   intercept(event) {
     if (this.passing || this.rules.length === 0) return
     const button = event.target instanceof Element && event.target.closest("[data-pos-shortcut]")
-    if (!button || !SHORTCUTS.includes(button.dataset.posShortcut) || button.disabled) return
+    if (!button || !this.shortcutsValue.includes(button.dataset.posShortcut) || button.disabled) return
 
     const cart = this.cartState()
     if (!cart?.offerable || !cart.order_id || this.offered.has(cart.order_id)) return
-    const suggestions = upsellSuggestions(this.rules, cart.lines)
+    const suggestions = upsellSuggestions(this.rules, cart.lines, this.maxValue)
     if (suggestions.length === 0) return
 
     event.preventDefault()

@@ -19,6 +19,7 @@ module Admin
       @upsell_rules = scope.includes(:modifier, menu_item: :category).ordered
       @upsell_rules = @upsell_rules.where(active: @status == "active") unless @status == "all"
       load_card_data(@upsell_rules)
+      @upsell_settings = UpsellSettings.current
     end
 
     def new

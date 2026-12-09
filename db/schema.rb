@@ -329,6 +329,11 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_14_100000) do
     t.boolean "ingredient_cost_from_average", default: false, null: false
     t.datetime "ingredient_cost_from_average_at"
     t.integer "customer_follow_up_every_days", default: 30
+    t.boolean "upsell_pos_enabled", default: true, null: false
+    t.boolean "upsell_call_center_enabled", default: true, null: false
+    t.boolean "upsell_online_enabled", default: true, null: false
+    t.integer "upsell_max_shown", default: 4, null: false
+    t.string "upsell_pos_trigger", default: "both", null: false
     t.index ["company_id"], name: "index_company_settings_on_company_id", unique: true
   end
 

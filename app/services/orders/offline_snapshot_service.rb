@@ -41,7 +41,8 @@ module Orders
         printers: printers,
         staff_meal: staff_meal,
         # Menu > Upsell, decided in the browser by utils/upsell.js like online.
-        upsell_rules: UpsellRule.pos_payload(@location)
+        upsell_rules: (UpsellSettings.current.enabled?(:pos) ? UpsellRule.pos_payload(@location) : []),
+        upsell_max_shown: UpsellSettings.current.max_shown
       }
     end
 
