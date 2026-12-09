@@ -10,8 +10,9 @@ class CustomerActivity < ApplicationRecord
   LOGGABLE_TYPES = TimelineActivity::LOGGABLE_TYPES
   TICKET_TYPES = %w[ticket_opened ticket_resolved ticket_closed ticket_reopened].freeze
   # assignment_change: the customer was handed to a new salesperson when the
-  # old one retired (Staff::Handovers::Customers).
-  ACTIVITY_TYPES = (LOGGABLE_TYPES + TICKET_TYPES + %w[assignment_change]).freeze
+  # old one retired (Staff::Handovers::Customers). customer_merge: a duplicate
+  # customer was merged into this one (Customers::Merge).
+  ACTIVITY_TYPES = (LOGGABLE_TYPES + TICKET_TYPES + %w[assignment_change customer_merge]).freeze
 
   include TimelineActivity
 

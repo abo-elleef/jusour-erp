@@ -14,6 +14,13 @@ class Customer < ApplicationRecord
   # commercial = a credit client with negotiated pricing and an AR balance.
   CUSTOMER_TYPES = %w[regular commercial].freeze
 
+  # A duplicate merged into another customer (Customers::Merge) is kept but out
+  # of sight everywhere: lists, pickers, searches, follow-ups. Its old links
+  # open the customer it was merged into. Reach it with Customer.including_merged.
+  default_scope { where(merged_into_id: nil) }
+  belongs_to :merged_into, class_name: "Customer", optional: true
+  belongs_to :merged_by, class_name: "User", optional: true
+
   has_many :orders, dependent: :nullify
   has_many :loyalty_transactions, dependent: :destroy
   # SPIKE (AR): the customer's Accounts-Receivable ledger treasury. Its balance is
@@ -138,6 +145,32 @@ class Customer < ApplicationRecord
   def self.next_follow_up_date_after(contact_on)
     days = Setting.customer_follow_up_every_days
     follow_up_working_day(contact_on.to_date + days) if days.positive?
+  end
+
+  # Every customer of the company, merged duplicates included.
+  def self.including_merged
+    unscope(where: :merged_into_id)
+  end
+
+  # The live customer for an old-system code: a merged duplicate's code leads
+  # to the customer it was merged into, so legacy imports never re-create it.
+  def self.find_by_legacy_code(code)
+    return nil if code.blank?
+
+    find_by(legacy_code: code) || including_merged.find_by(legacy_code: code)&.merge_survivor
+  end
+
+  def merged? = merged_into_id.present?
+
+  # The customer that finally holds this one's records (follows chained merges).
+  def merge_survivor
+    customer = self
+    seen = []
+    while customer.merged_into_id && seen.exclude?(customer.id)
+      seen << customer.id
+      customer = Customer.including_merged.find(customer.merged_into_id)
+    end
+    customer
   end
 
   def follow_up_overdue?   = next_follow_up_at.present? && next_follow_up_at < Date.current

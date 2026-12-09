@@ -3815,6 +3815,7 @@ en:
         ticket_resolved: "Ticket resolved"
         ticket_closed: "Ticket closed"
         ticket_reopened: "Ticket reopened"
+        customer_merge: "Customers merged"
       activity:
         stage_changed: "Moved from %{from} to %{to}."
         reassigned: "Reassigned from %{from} to %{to}."
@@ -5946,6 +5947,9 @@ en:
     errors:
       eleven_digits: "must be exactly 11 digits" # errors.format adds the field name in English
   customers:
+    merge:
+      redirected: "%{name} (code %{code}) was merged into this customer."
+      timeline_note: "Merged %{name} (code %{code}) into this customer: %{invoices} invoices, %{credit_notes} credit notes moved."
     cards:
       orders:
         one: "1 order"
