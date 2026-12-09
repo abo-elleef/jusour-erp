@@ -5737,6 +5737,10 @@ en:
         amount: "Amount"
         order_fallback: "Order"
         no_sales: "No completed sales in these days."
+        sales_chart:
+          title_daily: "Sales per day"
+          title_monthly: "Sales per month"
+          revenue_axis: "Revenue (%{currency})"
       new_button: "New item"
       back_to_list: "← Menu items"
       new_subtitle: "Add a product with optional modifier groups for the POS."

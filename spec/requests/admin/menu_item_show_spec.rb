@@ -218,6 +218,29 @@ RSpec.describe "Admin menu item show page", type: :request do
     expect(Nokogiri::HTML(response.body).css("tbody tr").size).to eq(1)
   end
 
+  it "charts units and revenue per day, quiet days as zero" do
+    user = create(:user, company: company, wages_account_code: 2502)
+    today = Date.current
+    done = create(:order, user: user, company: company, location: location, status: "completed",
+      business_date: today, subtotal_cents: 20_000, total_cents: 20_000)
+    create(:order_item, order: done, menu_item: sandwich, quantity: 2, unit_price_cents: 10_000)
+
+    get admin_menu_item_path(sandwich, tab: "sales", from: (today - 2).iso8601, to: today.iso8601), headers: frame
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include(I18n.t("admin.menu_items.show.sales_chart.title_daily", locale: :ar))
+    expect(controller.instance_variable_get(:@sales_chart_units))
+      .to eq((today - 2).iso8601 => 0, (today - 1).iso8601 => 0, today.iso8601 => 2.0)
+    expect(controller.instance_variable_get(:@sales_chart_revenue)[today.iso8601]).to eq(200.0)
+
+    get admin_menu_item_path(sandwich, tab: "sales", from: (today - 200).iso8601, to: today.iso8601), headers: frame
+    expect(response.body).to include(I18n.t("admin.menu_items.show.sales_chart.title_monthly", locale: :ar))
+  end
+
+  it "draws no chart when nothing sold" do
+    get admin_menu_item_path(sandwich, tab: "sales"), headers: frame
+    expect(response.body).not_to include(I18n.t("admin.menu_items.show.sales_chart.title_daily", locale: :ar))
+  end
+
   it "shows the change history" do
     get admin_menu_item_path(sandwich, tab: "history"), headers: frame
     expect(response).to have_http_status(:ok)
