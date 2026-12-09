@@ -32,6 +32,12 @@ module Admin
       # but drops the select that defines the alias.
       "amount" => "(#{::Accounting::RevenueCalculator::ORDER_ITEM_LINE_REVENUE}) %{dir}"
     }.freeze
+    # Same keys when the table is grouped into one row per business day.
+    SALES_DAY_SORTS = {
+      "date" => "orders.business_date %{dir}",
+      "quantity" => "SUM(order_items.quantity) %{dir}, orders.business_date DESC",
+      "amount" => "SUM(#{::Accounting::RevenueCalculator::ORDER_ITEM_LINE_REVENUE}) %{dir}, orders.business_date DESC"
+    }.freeze
 
     def index
       scope = policy_scope(MenuItem).includes(:category, :modifier_groups, image_attachment: :blob)
@@ -200,11 +206,29 @@ module Admin
 
       @sales_sort = SALES_SORTS.key?(params[:sort]) ? params[:sort] : "date"
       @sales_dir = params[:dir] == "asc" ? "asc" : "desc"
-      scope = lines
-        .select("order_items.*", "(#{::Accounting::RevenueCalculator::ORDER_ITEM_LINE_REVENUE}) AS line_revenue_cents")
-        .includes(:order, :order_item_modifiers)
-        .order(Arel.sql(format(SALES_SORTS[@sales_sort], dir: @sales_dir.upcase)))
-      @sales_pagy, @sales_lines = pagy(:offset, scope, limit: TAB_PAGE_SIZE)
+      @sales_by_day = params[:group] == "day"
+      if @sales_by_day
+        load_sales_days(lines)
+      else
+        scope = lines
+          .select("order_items.*", "(#{::Accounting::RevenueCalculator::ORDER_ITEM_LINE_REVENUE}) AS line_revenue_cents")
+          .includes(:order, :order_item_modifiers)
+          .order(Arel.sql(format(SALES_SORTS[@sales_sort], dir: @sales_dir.upcase)))
+        @sales_pagy, @sales_lines = pagy(:offset, scope, limit: TAB_PAGE_SIZE)
+      end
+    end
+
+    # One row per business day: how many orders had the item, units and
+    # revenue. Paged like the lines; the count is the number of days.
+    def load_sales_days(lines)
+      scope = lines.group("orders.business_date")
+        .select("orders.business_date AS business_date",
+                "COUNT(DISTINCT orders.id) AS orders_count",
+                "SUM(order_items.quantity) AS quantity",
+                "SUM(#{::Accounting::RevenueCalculator::ORDER_ITEM_LINE_REVENUE}) AS revenue_cents")
+        .reorder(Arel.sql(format(SALES_DAY_SORTS[@sales_sort], dir: @sales_dir.upcase)))
+      days = lines.distinct.count("orders.business_date")
+      @sales_pagy, @sales_days = pagy(:offset, scope, limit: TAB_PAGE_SIZE, count: days)
     end
 
     # Up to this many days the chart has one point per business day; a longer

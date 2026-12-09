@@ -8,6 +8,7 @@
 <%= form_with url: admin_menu_item_path(@menu_item), method: :get,
       class: "rounded-2xl border border-gray-200 bg-white p-5 flex flex-wrap items-end gap-3" do %>
   <%= hidden_field_tag :tab, "sales", id: nil %>
+  <%= hidden_field_tag :group, "day", id: nil if @sales_by_day %>
   <div>
     <%= label_tag :from, t("admin.menu_items.show.sales_from"), class: label_class %>
     <%= date_field_tag :from, @sales_from, class: "#{pos_input_class} w-44" %>
@@ -67,8 +68,51 @@
   </section>
 <% end %>
 
+<% toggle_params = request.query_parameters.except("page", "commit").merge("group" => (@sales_by_day ? nil : "day")).compact_blank %>
 <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden mt-6">
-  <% if @sales_lines.any? %>
+  <div class="px-5 py-3 border-b border-gray-100 bg-gray-50/80 flex flex-wrap justify-end items-center gap-2">
+    <%= link_to admin_menu_item_path(@menu_item, toggle_params),
+          class: "inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border transition-colors #{@sales_by_day ? 'bg-amber-600 border-amber-600 text-white' : 'border-gray-200 text-gray-600 hover:bg-gray-100'}" do %>
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-3.5 h-3.5 shrink-0" aria-hidden="true">
+        <path fill-rule="evenodd" d="M5.75 2a.75.75 0 0 1 .75.75V4h7V2.75a.75.75 0 0 1 1.5 0V4h.25A2.75 2.75 0 0 1 18 6.75v8.5A2.75 2.75 0 0 1 15.25 18H4.75A2.75 2.75 0 0 1 2 15.25v-8.5A2.75 2.75 0 0 1 4.75 4H5V2.75A.75.75 0 0 1 5.75 2Zm-1 5.5c-.69 0-1.25.56-1.25 1.25v6.5c0 .69.56 1.25 1.25 1.25h10.5c.69 0 1.25-.56 1.25-1.25v-6.5c0-.69-.56-1.25-1.25-1.25H4.75Z" clip-rule="evenodd" />
+      </svg>
+      <%= t("admin.menu_items.show.group_by_day") %>
+    <% end %>
+  </div>
+  <% if @sales_by_day %>
+    <% if @sales_days.any? %>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm min-w-[32rem]">
+          <thead class="border-b border-gray-100 bg-gray-50/80 text-xs font-semibold text-gray-500">
+            <tr>
+              <th class="p-3 ps-5 text-start"><%= sort_header_link(t("admin.menu_items.show.business_date"), "date", **sort_params) %></th>
+              <th class="p-3 text-end"><%= t("admin.menu_items.show.orders_count") %></th>
+              <th class="p-3 text-end"><%= sort_header_link(t("admin.menu_items.show.quantity"), "quantity", **sort_params) %></th>
+              <th class="p-3 pe-5 text-end"><%= sort_header_link(t("admin.menu_items.show.amount"), "amount", **sort_params) %></th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100 table-zebra">
+            <% @sales_days.each do |day| %>
+              <tr class="hover:bg-gray-100 transition-colors">
+                <td class="p-3 ps-5 whitespace-nowrap">
+                  <%# Opens that day's lines (grouping off), still inside the tab. %>
+                  <%= link_to l(day.business_date),
+                        admin_menu_item_path(@menu_item, tab: "sales", from: day.business_date.iso8601, to: day.business_date.iso8601),
+                        class: "font-medium text-amber-700 hover:text-amber-800" %>
+                </td>
+                <td class="p-3 text-end tabular-nums"><%= day.orders_count %></td>
+                <td class="p-3 text-end tabular-nums"><%= number_with_precision(day.quantity, precision: 2, strip_insignificant_zeros: true) %></td>
+                <td class="p-3 pe-5 text-end tabular-nums"><%= format_amount(day.revenue_cents.to_i) %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+      <%= render "admin/accounting/pagination", pagy: @sales_pagy %>
+    <% else %>
+      <p class="px-5 py-8 text-center text-sm text-gray-500"><%= t("admin.menu_items.show.no_sales") %></p>
+    <% end %>
+  <% elsif @sales_lines.any? %>
     <div class="overflow-x-auto">
       <table class="w-full text-sm min-w-[40rem]">
         <thead class="border-b border-gray-100 bg-gray-50/80 text-xs font-semibold text-gray-500">

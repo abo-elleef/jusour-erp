@@ -5737,6 +5737,8 @@ en:
         amount: "Amount"
         order_fallback: "Order"
         no_sales: "No completed sales in these days."
+        group_by_day: "By day"
+        orders_count: "Orders"
         sales_chart:
           title_daily: "Sales per day"
           title_monthly: "Sales per month"
