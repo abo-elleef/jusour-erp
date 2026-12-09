@@ -108,7 +108,7 @@ module Sales
 
     def find_customer(code, name)
       scope = Customer.where(company: @company)
-      (code.present? && scope.find_by(legacy_code: code)) ||
+      (code.present? && scope.find_by_legacy_code(code)) ||
         (name.present? && scope.where("lower(name) = ?", name.downcase).first)
     end
 

@@ -124,7 +124,7 @@ module Sales
       code = doc[:customer_code].presence
       name = doc[:customer_name].presence
       scope = Customer.where(company: @company)
-      customer = (code && scope.find_by(legacy_code: code)) ||
+      customer = (code && scope.find_by_legacy_code(code)) ||
                  (name && scope.where("lower(name) = ?", name.downcase).first)
 
       customer ||= build_customer(code, name)

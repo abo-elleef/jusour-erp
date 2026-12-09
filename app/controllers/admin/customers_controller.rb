@@ -262,7 +262,15 @@ module Admin
 
     # Someone else's customer is a 404 for a limited rep (Sales::OwnershipScope).
     def set_customer
-      @customer = ownership.customers(Customer.includes(:addresses)).find(params[:id])
+      @customer = ownership.customers(Customer.includes(:addresses)).find_by(id: params[:id])
+      return if @customer
+
+      # An old link to a merged duplicate opens the customer it became.
+      merged = Customer.including_merged.where.not(merged_into_id: nil).find_by(id: params[:id])
+      raise ActiveRecord::RecordNotFound unless merged
+
+      redirect_to admin_customer_path(merged.merge_survivor),
+        notice: t("customers.merge.redirected", name: merged.display_name.to_s, code: merged.legacy_code.to_s)
     end
 
     def ownership

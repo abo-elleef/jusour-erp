@@ -3894,6 +3894,7 @@ ar:
         ticket_resolved: "تذكرة محلولة"
         ticket_closed: "تذكرة مغلقة"
         ticket_reopened: "إعادة فتح تذكرة"
+        customer_merge: "دمج عملاء"
       activity:
         stage_changed: "انتقل من %{from} إلى %{to}."
         reassigned: "أُعيد إسناده من %{from} إلى %{to}."
@@ -6129,6 +6130,9 @@ ar:
     errors:
       eleven_digits: "%{field} يجب أن يكون ١١ رقمًا بالضبط"
   customers:
+    merge:
+      redirected: "تم دمج %{name} (كود %{code}) في هذا العميل."
+      timeline_note: "تم دمج %{name} (كود %{code}) في هذا العميل: نُقلت %{invoices} فاتورة و%{credit_notes} إشعار دائن."
     cards:
       orders:
         zero: "لا طلبات"

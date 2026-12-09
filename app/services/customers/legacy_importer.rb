@@ -121,7 +121,7 @@ module Customers
     def find_or_init(legacy, primary_phone)
       scope = Customer.where(company: @company)
       existing =
-        (legacy.present? && scope.find_by(legacy_code: legacy)) ||
+        (legacy.present? && scope.find_by_legacy_code(legacy)) ||
         (primary_phone.present? && scope.find_by(phone: primary_phone))
       existing || Customer.new(company: @company)
     end

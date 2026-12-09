@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_13_100000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_14_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pgcrypto"
   enable_extension "plpgsql"
@@ -526,6 +526,9 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_13_100000) do
     t.uuid "blocked_by_id"
     t.uuid "assigned_user_id"
     t.date "next_follow_up_at"
+    t.uuid "merged_into_id"
+    t.uuid "merged_by_id"
+    t.datetime "merged_at"
     t.index ["assigned_user_id"], name: "index_customers_on_assigned_user_id"
     t.index ["blocked_by_id"], name: "index_customers_on_blocked_by_id"
     t.index ["company_id", "assigned_user_id", "next_follow_up_at"], name: "index_customers_on_company_rep_follow_up"
@@ -534,6 +537,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_13_100000) do
     t.index ["company_id", "phone"], name: "index_customers_on_company_id_and_phone", unique: true, where: "((phone IS NOT NULL) AND ((phone)::text <> ''::text))"
     t.index ["company_id", "phone_secondary"], name: "index_customers_on_company_id_and_phone_secondary", unique: true, where: "(phone_secondary IS NOT NULL)"
     t.index ["company_id"], name: "index_customers_on_company_id"
+    t.index ["merged_into_id"], name: "index_customers_on_merged_into_id"
     t.index ["originating_lead_id"], name: "index_customers_on_originating_lead_id"
     t.index ["price_tier_id"], name: "index_customers_on_price_tier_id"
     t.index ["treasury_id"], name: "index_customers_on_treasury_id"
@@ -2633,8 +2637,10 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_13_100000) do
   add_foreign_key "customer_invoices", "users", column: "shipping_completed_by_id"
   add_foreign_key "customer_invoices", "users", column: "voided_by_id"
   add_foreign_key "customers", "companies"
+  add_foreign_key "customers", "customers", column: "merged_into_id"
   add_foreign_key "customers", "users", column: "assigned_user_id"
   add_foreign_key "customers", "users", column: "blocked_by_id"
+  add_foreign_key "customers", "users", column: "merged_by_id"
   add_foreign_key "delivery_areas", "companies"
   add_foreign_key "delivery_areas", "locations"
   add_foreign_key "delivery_areas", "shipping_companies"
