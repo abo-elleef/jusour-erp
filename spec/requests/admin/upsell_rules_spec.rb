@@ -17,7 +17,7 @@ RSpec.describe "Admin upsell rules", type: :request do
   before do
     Current.company = company
     medium
-    chicken
+    meal
     drinks
     cola.menu_item_modifier_groups.create!(modifier_group: size, position: 1)
     sign_in owner
@@ -28,17 +28,18 @@ RSpec.describe "Admin upsell rules", type: :request do
     expect(response).to have_http_status(:ok)
     doc = Nokogiri::HTML(response.body)
     expect(doc.at("input[type='hidden'][name='upsell_rule[menu_item_id]']")).to be_present
-    expect(doc.at("[data-testid='trigger-categories'] input[value='#{chicken.id}']")).to be_present
+    expect(doc.at("[data-testid='trigger-items'] input[value='#{meal.id}']")).to be_present
+    expect(doc.at("[data-testid='skip-items'] input[value='#{cola.id}']")).to be_present
 
     post admin_upsell_rules_path, params: { upsell_rule: {
       menu_item_id: cola.id, modifier_id: medium.id, position: "1", active: "1",
-      trigger_category_ids: ["", chicken.id], trigger_menu_item_ids: [""], skip_category_ids: ["", drinks.id]
+      trigger_menu_item_ids: ["", meal.id], skip_menu_item_ids: ["", cola.id]
     } }
 
     expect(response).to redirect_to(admin_upsell_rules_path)
     rule = UpsellRule.sole
-    expect(rule).to have_attributes(menu_item: cola, modifier: medium, trigger_category_ids: [chicken.id],
-                                    trigger_menu_item_ids: [], skip_category_ids: [drinks.id])
+    expect(rule).to have_attributes(menu_item: cola, modifier: medium,
+                                    trigger_menu_item_ids: [meal.id], skip_menu_item_ids: [cola.id])
 
     follow_redirect!
     row = Nokogiri::HTML(response.body).at("[data-testid='upsell-rule-row']")
@@ -71,5 +72,33 @@ RSpec.describe "Admin upsell rules", type: :request do
     get admin_upsell_rules_path
 
     expect(Nokogiri::HTML(response.body).css("a[href='#{admin_upsell_rules_path}']")).to be_present
+  end
+
+  it "filters by status and switches a rule off in place" do
+    on = UpsellRule.create!(company: company, menu_item: meal, position: 1)
+    off = UpsellRule.create!(company: company, menu_item: meal, position: 2, active: false)
+
+    get admin_upsell_rules_path(status: "off")
+    rows = Nokogiri::HTML(response.body).css("[data-testid='upsell-rule-row']")
+    expect(rows.size).to eq(1)
+    expect(response.body).to include(ActionView::RecordIdentifier.dom_id(off))
+
+    patch admin_upsell_rule_path(on), params: { upsell_rule: { active: false } },
+                                      headers: { "Turbo-Frame" => ActionView::RecordIdentifier.dom_id(on) }
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include(%(id="#{ActionView::RecordIdentifier.dom_id(on)}"))
+    expect(on.reload.active).to be(false)
+  end
+
+  it "shows a fully picked category as one chip, and single items otherwise" do
+    wings = create(:menu_item, company: company, category: chicken, name: "Wings")
+    UpsellRule.create!(company: company, menu_item: cola, modifier: medium,
+                       trigger_menu_item_ids: [meal.id, wings.id], skip_menu_item_ids: [meal.id])
+    get admin_upsell_rules_path
+
+    row = Nokogiri::HTML(response.body).at("[data-testid='upsell-rule-row']")
+    expect(row.at("a[href='#{edit_admin_category_path(chicken)}']").text).to include("Chicken")
+    expect(row.at("a[href='#{admin_menu_item_path(meal)}']").text).to eq("Chicken meal")
+    expect(row.at("a[href='#{admin_menu_item_path(wings)}']")).to be_nil
   end
 end

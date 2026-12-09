@@ -982,12 +982,11 @@ export default class extends Controller {
   }
 
   upsellLines() {
-    const items = new Map(this.snapshot.menu.items.map((item) => [item.id, item]))
     return this.cart.lines.flatMap((line) => {
       const ids = line.combo_id
         ? this.snapshot.menu.combos.find((combo) => combo.id === line.combo_id)?.menu_item_ids || []
         : [line.menu_item_id]
-      return ids.map((id) => ({ menu_item_id: id, category_id: items.get(id)?.category_id || null }))
+      return ids.map((id) => ({ menu_item_id: id }))
     })
   }
 

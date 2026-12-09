@@ -24,13 +24,7 @@ class UpsellRule < ApplicationRecord
   scope :active, -> { where(active: true) }
   scope :ordered, -> { order(:position, :created_at) }
 
-  def trigger_categories = Category.where(id: trigger_category_ids).ordered
-  def trigger_menu_items = MenuItem.where(id: trigger_menu_item_ids).ordered
-  def skip_categories = Category.where(id: skip_category_ids).ordered
-
-  def every_order?
-    trigger_category_ids.empty? && trigger_menu_item_ids.empty?
-  end
+  def every_order? = trigger_menu_item_ids.empty?
 
   # What the register needs to decide and show the suggestion at this branch, or
   # nil when the item can't be sold there. The price comes from the same
@@ -44,12 +38,10 @@ class UpsellRule < ApplicationRecord
       id: id,
       menu_item_id: menu_item_id,
       modifier_id: modifier_id,
-      category_id: menu_item.category_id,
       label: [menu_item.name, modifier&.name].compact.join(" – "),
       price_cents: line.line_total_cents - line.discount_cents,
-      trigger_category_ids: trigger_category_ids,
       trigger_menu_item_ids: trigger_menu_item_ids,
-      skip_category_ids: skip_category_ids
+      skip_menu_item_ids: skip_menu_item_ids
     }
   rescue Orders::ResolveLine::Invalid
     nil
@@ -65,7 +57,7 @@ class UpsellRule < ApplicationRecord
   private
 
   def clean_id_lists
-    %i[trigger_category_ids trigger_menu_item_ids skip_category_ids].each do |attr|
+    %i[trigger_menu_item_ids skip_menu_item_ids].each do |attr|
       self[attr] = Array(self[attr]).compact_blank.uniq
     end
   end

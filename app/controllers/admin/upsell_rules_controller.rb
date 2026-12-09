@@ -7,11 +7,18 @@ module Admin
   class UpsellRulesController < BaseController
     before_action :set_upsell_rule, only: %i[edit update destroy]
 
+    STATUS_FILTERS = %w[all active off].freeze
+    STATS_DAYS = 30
+
     def index
       authorize UpsellRule
-      @upsell_rules = policy_scope(UpsellRule).includes(:modifier, menu_item: :category).ordered
-      @categories_by_id = Category.all.index_by(&:id)
-      @menu_items_by_id = MenuItem.where(id: @upsell_rules.flat_map(&:trigger_menu_item_ids)).index_by(&:id)
+      scope = policy_scope(UpsellRule)
+      @status = STATUS_FILTERS.include?(params[:status]) ? params[:status] : "all"
+      @counts = { "all" => scope.count, "active" => scope.where(active: true).count }
+      @counts["off"] = @counts["all"] - @counts["active"]
+      @upsell_rules = scope.includes(:modifier, menu_item: :category).ordered
+      @upsell_rules = @upsell_rules.where(active: @status == "active") unless @status == "all"
+      load_card_data(@upsell_rules)
     end
 
     def new
@@ -39,6 +46,11 @@ module Admin
     def update
       authorize @upsell_rule
       if @upsell_rule.update(upsell_rule_params)
+        # The on/off switch on a card: swap just that card, so the page keeps its place.
+        if turbo_frame_request_id == helpers.dom_id(@upsell_rule)
+          load_card_data([@upsell_rule])
+          return render partial: "rule", locals: { rule: @upsell_rule }
+        end
         redirect_to admin_upsell_rules_path, notice: t("flash.upsell_rule.updated")
       else
         load_form_data
@@ -58,6 +70,20 @@ module Admin
       @upsell_rule = UpsellRule.find(params[:id])
     end
 
+    # Lookups for the rule cards: the menu (to show a fully picked category as one
+    # chip), and how often each rule was shown and taken in the last STATS_DAYS
+    # days (cancelled orders left out).
+    def load_card_data(rules)
+      @card_categories = Category.ordered.to_a
+      @card_items_by_category = MenuItem.ordered.select(:id, :name, :category_id).group_by(&:category_id)
+      @stats = UpsellEvent.joins(:order)
+                          .where(upsell_rule_id: rules.map(&:id), created_at: STATS_DAYS.days.ago..)
+                          .where.not(orders: { status: "cancelled" })
+                          .group(:upsell_rule_id)
+                          .pluck(:upsell_rule_id, Arel.sql("COUNT(*)"), Arel.sql("COUNT(upsell_events.accepted_at)"))
+                          .to_h { |id, shown, added| [id, { shown: shown, added: added }] }
+    end
+
     def load_form_data
       @menu_items = MenuItem.ordered.includes(:category, modifier_groups: :modifiers)
       @categories = Category.ordered
@@ -66,7 +92,7 @@ module Admin
     def upsell_rule_params
       params.require(:upsell_rule).permit(
         :menu_item_id, :modifier_id, :position, :active,
-        trigger_category_ids: [], trigger_menu_item_ids: [], skip_category_ids: []
+        trigger_menu_item_ids: [], skip_menu_item_ids: []
       )
     end
   end

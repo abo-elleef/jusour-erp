@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_15_100000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_14_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pgcrypto"
   enable_extension "plpgsql"
@@ -2404,13 +2404,12 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_15_100000) do
     t.uuid "company_id", null: false
     t.uuid "menu_item_id", null: false
     t.uuid "modifier_id"
-    t.uuid "trigger_category_ids", default: [], null: false, array: true
     t.uuid "trigger_menu_item_ids", default: [], null: false, array: true
-    t.uuid "skip_category_ids", default: [], null: false, array: true
     t.integer "position", default: 0, null: false
     t.boolean "active", default: true, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.uuid "skip_menu_item_ids", default: [], null: false, array: true
     t.index ["company_id"], name: "index_upsell_rules_on_company_id"
     t.index ["menu_item_id"], name: "index_upsell_rules_on_menu_item_id"
     t.index ["modifier_id"], name: "index_upsell_rules_on_modifier_id"

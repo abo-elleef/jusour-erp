@@ -21,7 +21,7 @@ RSpec.describe "POS upsell", type: :request do
   let(:rule) do
     cola.menu_item_modifier_groups.create!(modifier_group: size, position: 1)
     UpsellRule.create!(company: company, menu_item: cola.reload, modifier: medium,
-                       trigger_category_ids: [chicken.id], skip_category_ids: [drinks.id])
+                       trigger_menu_item_ids: [meal.id], skip_menu_item_ids: [cola.id])
   end
 
   before do
@@ -55,7 +55,7 @@ RSpec.describe "POS upsell", type: :request do
     rules = JSON.parse(Nokogiri::HTML(response.body).at("#pos-upsell-dialog script[type='application/json']").text)
     expect(rules).to contain_exactly(a_hash_including(
       "id" => rule.id, "menu_item_id" => cola.id, "modifier_id" => medium.id, "label" => "Cola – Medium",
-      "price_cents" => 2_500, "trigger_category_ids" => [chicken.id], "skip_category_ids" => [drinks.id]
+      "price_cents" => 2_500, "trigger_menu_item_ids" => [meal.id], "skip_menu_item_ids" => [cola.id]
     ))
   end
 
@@ -66,12 +66,12 @@ RSpec.describe "POS upsell", type: :request do
     expect(JSON.parse(Nokogiri::HTML(response.body).at("#pos-upsell-dialog script[type='application/json']").text)).to eq([])
   end
 
-  it "tells the register a fresh draft can still be offered, with its items and categories" do
+  it "tells the register a fresh draft can still be offered, with its items" do
     order = start_cart!
     get pos_path
 
     expect(cart_state).to include("order_id" => order.id, "offerable" => true,
-                                  "lines" => [{ "menu_item_id" => meal.id, "category_id" => chicken.id }])
+                                  "lines" => [{ "menu_item_id" => meal.id }])
   end
 
   it "adds the ticked suggestion with its choice, records it, and offers once" do

@@ -1,0 +1,18 @@
+<%# locals: ids, chip, tone
+    A rule's menu items as chips, in menu order. A category whose items are all
+    picked shows as one chip ("Individual meals · All"); the rest one per item. %>
+<% picked = ids.to_set %>
+<% @card_categories.each do |category| %>
+  <% items = @card_items_by_category[category.id] || [] %>
+  <% chosen = items.select { |item| picked.include?(item.id) } %>
+  <% next if chosen.empty? %>
+  <% if chosen.size == items.size %>
+    <%= link_to edit_admin_category_path(category), data: { turbo_frame: "_top" }, class: "#{chip} #{tone} font-semibold" do %>
+      <%= category.name %><span class="font-normal opacity-70">· <%= t("admin.upsell_rules.all_items") %></span>
+    <% end %>
+  <% else %>
+    <% chosen.each do |item| %>
+      <%= link_to item.name, admin_menu_item_path(item), data: { turbo_frame: "_top" }, class: "#{chip} #{tone}" %>
+    <% end %>
+  <% end %>
+<% end %>

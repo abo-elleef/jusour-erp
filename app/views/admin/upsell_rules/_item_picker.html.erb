@@ -1,0 +1,34 @@
+<%# locals: field, selected, tone (:pick or :skip), testid
+    Menu items as chips, one row per category. The category's "All" chip ticks or
+    clears every item in it (check-all controller); the rule stores items only. %>
+<% chip = "inline-flex items-center px-3 py-1.5 rounded-full border text-sm font-medium border-gray-200 bg-white text-gray-700 hover:border-amber-300 transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-amber-300" %>
+<% on = tone == :skip ? "peer-checked:bg-rose-600 peer-checked:border-rose-600 peer-checked:text-white" : "peer-checked:bg-amber-600 peer-checked:border-amber-600 peer-checked:text-white" %>
+<% all_on = tone == :skip ? "peer-checked:bg-rose-50 peer-checked:border-rose-300 peer-checked:text-rose-700" : "peer-checked:bg-amber-50 peer-checked:border-amber-300 peer-checked:text-amber-800" %>
+<% items_by_category = @menu_items.group_by(&:category_id) %>
+<%= hidden_field_tag "upsell_rule[#{field}][]", "" %>
+<div class="divide-y divide-gray-100 rounded-xl border border-gray-200" data-testid="<%= testid %>">
+  <% @categories.each do |category| %>
+    <% items = items_by_category[category.id] || [] %>
+    <% next if items.empty? %>
+    <div class="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-start sm:gap-4" data-controller="check-all">
+      <label class="cursor-pointer shrink-0 sm:w-44">
+        <input type="checkbox" class="peer sr-only" data-check-all-target="all" data-action="change->check-all#toggle"
+               <%= "checked" if items.all? { |item| selected.include?(item.id) } %>>
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-transparent text-sm font-semibold text-gray-800 hover:bg-gray-50 transition-colors <%= all_on %>">
+          <%= category.name %>
+          <span class="text-xs font-normal text-gray-400"><%= t("admin.upsell_rules.all_items") %></span>
+        </span>
+      </label>
+      <div class="flex flex-wrap gap-2">
+        <% items.each do |item| %>
+          <label class="cursor-pointer">
+            <%= check_box_tag "upsell_rule[#{field}][]", item.id, selected.include?(item.id),
+                  id: "#{field}_#{item.id}", class: "peer sr-only",
+                  data: { check_all_target: "item", action: "change->check-all#sync" } %>
+            <span class="<%= chip %> <%= on %>"><%= item.name %></span>
+          </label>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+</div>

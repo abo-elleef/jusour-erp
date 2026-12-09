@@ -1,83 +1,42 @@
 <% content_for :title, admin_page_title %>
 <%# A short, hand-ordered list (the order is the order the POS popup shows the
-    suggestions in), so no sorting, filters or pages. %>
-<div class="max-w-full">
-  <div class="flex flex-wrap justify-between items-start gap-4 mb-6">
-    <div>
-      <h1 class="text-2xl font-bold tracking-tight text-gray-900"><%= admin_page_title %></h1>
-      <p class="text-sm text-gray-500 mt-1 max-w-2xl"><%= t("admin.upsell_rules.index_hint") %></p>
-    </div>
+    suggestions in): status tabs, no sorting or pages. %>
+<div class="max-w-4xl">
+  <div class="flex flex-wrap justify-between items-center gap-4 mb-6">
+    <h1 class="text-2xl font-bold tracking-tight text-gray-900"><%= admin_page_title %></h1>
     <%= link_to new_admin_upsell_rule_path, data: { testid: "new-upsell-rule" },
           class: "inline-flex items-center gap-2 bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm transition-colors shrink-0" do %>
       <span aria-hidden="true">+</span> <%= t("admin.upsell_rules.new_button") %>
     <% end %>
   </div>
 
+  <% if @counts["all"].positive? %>
+    <nav class="inline-flex gap-1 p-1 mb-5 rounded-xl bg-gray-100" data-testid="upsell-status-tabs">
+      <% Admin::UpsellRulesController::STATUS_FILTERS.each do |status| %>
+        <% current = status == @status %>
+        <%= link_to admin_upsell_rules_path(status: (status unless status == "all")),
+              class: "inline-flex items-center gap-2 px-4 py-1.5 rounded-lg text-sm font-semibold transition-colors #{current ? "bg-white text-gray-900 shadow-sm" : "text-gray-600 hover:text-gray-900"}" do %>
+          <%= t("admin.upsell_rules.filter_#{status}") %>
+          <span class="text-xs tabular-nums <%= current ? "text-amber-700" : "text-gray-400" %>"><%= @counts[status] %></span>
+        <% end %>
+      <% end %>
+    </nav>
+  <% end %>
+
   <% if @upsell_rules.any? %>
-    <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
-      <div class="overflow-x-auto">
-        <table class="w-full text-sm min-w-[44rem]">
-          <thead class="border-b border-gray-100 bg-gray-50/80 text-xs font-semibold text-gray-500 uppercase tracking-wide">
-            <tr>
-              <th class="p-3 ps-5 text-start w-12"><%= t("admin.upsell_rules.position") %></th>
-              <th class="p-3 text-start"><%= t("admin.upsell_rules.suggest") %></th>
-              <th class="p-3 text-start"><%= t("admin.upsell_rules.when_has") %></th>
-              <th class="p-3 text-start"><%= t("admin.upsell_rules.unless_has") %></th>
-              <th class="p-3 text-start"><%= t("admin.upsell_rules.status") %></th>
-              <th class="p-3 pe-5 text-end"><%= t("customers.table.actions") %></th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-gray-100 table-zebra">
-            <% @upsell_rules.each do |rule| %>
-              <tr class="hover:bg-gray-50 transition-colors" data-testid="upsell-rule-row">
-                <td class="p-3 ps-5 text-gray-500 tabular-nums"><%= rule.position %></td>
-                <td class="p-3 text-gray-900">
-                  <%= link_to rule.menu_item.name, admin_menu_item_path(rule.menu_item), class: "font-semibold hover:text-amber-700 hover:underline" %>
-                  <% if rule.modifier %>
-                    <span class="block text-xs text-gray-500"><%= rule.modifier.name %><%= inactive_modifier_chip(rule.modifier) %></span>
-                  <% end %>
-                </td>
-                <td class="p-3 text-gray-700">
-                  <% if rule.every_order? %>
-                    <span class="text-gray-500"><%= t("admin.upsell_rules.every_order") %></span>
-                  <% else %>
-                    <% links = rule.trigger_category_ids.filter_map { |id| @categories_by_id[id] }.map { |c| link_to(c.name, edit_admin_category_path(c), class: "hover:text-amber-700 hover:underline") } +
-                               rule.trigger_menu_item_ids.filter_map { |id| @menu_items_by_id[id] }.map { |m| link_to(m.name, admin_menu_item_path(m), class: "hover:text-amber-700 hover:underline") } %>
-                    <%= safe_join(links, ", ") %>
-                  <% end %>
-                </td>
-                <td class="p-3 text-gray-700">
-                  <% skips = rule.skip_category_ids.filter_map { |id| @categories_by_id[id] } %>
-                  <%= skips.any? ? safe_join(skips.map { |c| link_to(c.name, edit_admin_category_path(c), class: "hover:text-amber-700 hover:underline") }, ", ") : "—" %>
-                </td>
-                <td class="p-3">
-                  <% if rule.active? %>
-                    <span class="text-xs font-semibold uppercase tracking-wide px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200"><%= t("admin.upsell_rules.active") %></span>
-                  <% else %>
-                    <span class="text-xs font-semibold uppercase tracking-wide px-2.5 py-1 rounded-full bg-gray-100 text-gray-700 border border-gray-200"><%= t("admin.upsell_rules.inactive") %></span>
-                  <% end %>
-                </td>
-                <td class="p-3 pe-5 text-end whitespace-nowrap">
-                  <%= link_to t("actions.edit"), edit_admin_upsell_rule_path(rule),
-                        class: "inline-flex text-xs font-semibold text-gray-700 hover:bg-gray-100 px-3 py-1.5 rounded-xl border border-gray-200 transition-colors" %>
-                  <% if policy(rule).destroy? %>
-                    <%= button_to t("admin.upsell_rules.delete"), admin_upsell_rule_path(rule), method: :delete,
-                          form: { class: "inline", data: { turbo_confirm: t("admin.upsell_rules.delete_confirm") } },
-                          class: "inline-flex text-xs font-semibold text-red-700 hover:bg-red-50 px-3 py-1.5 rounded-xl border border-red-200 transition-colors" %>
-                  <% end %>
-                </td>
-              </tr>
-            <% end %>
-          </tbody>
-        </table>
-      </div>
-    </section>
+    <div class="space-y-3">
+      <% @upsell_rules.each do |rule| %>
+        <%= render "rule", rule: rule %>
+      <% end %>
+    </div>
+  <% elsif @counts["all"].positive? %>
+    <p class="rounded-2xl border border-dashed border-gray-300 p-10 text-center text-sm text-gray-500"><%= t("admin.upsell_rules.none_in_filter") %></p>
   <% else %>
-    <section class="rounded-2xl border border-gray-200 bg-white p-12 text-center">
-      <p class="text-gray-900 font-semibold mb-1"><%= t("admin.upsell_rules.empty_title") %></p>
-      <p class="text-gray-500 text-sm mb-5"><%= t("admin.upsell_rules.empty_description") %></p>
+    <section class="rounded-2xl border border-dashed border-gray-300 bg-white p-12 text-center">
+      <div class="mx-auto mb-4 grid place-items-center w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 text-xl" aria-hidden="true">+</div>
+      <p class="text-gray-900 font-semibold mb-4"><%= t("admin.upsell_rules.empty_title") %></p>
       <%= link_to t("admin.upsell_rules.new_button"), new_admin_upsell_rule_path,
-            class: "font-semibold text-amber-700 hover:bg-amber-50 px-4 py-2.5 rounded-xl transition-colors" %>
+            class: "inline-flex bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm transition-colors" %>
     </section>
   <% end %>
 </div>
