@@ -199,6 +199,7 @@ module Admin
         # The delta may be entered in an alternate unit; store it in the base unit
         # and keep the entered unit for display.
         delta = @ingredient.to_base(BigDecimal(params[:quantity_delta].to_s), params[:unit])
+        previous_on_hand = ::Inventory::LowStockAlert.on_hand_of(@ingredient)
         StockAdjustment.create!(
           ingredient: @ingredient,
           user: current_user,
@@ -209,7 +210,7 @@ module Admin
           reason_notes: params[:reason_notes],
           maintain_batches: true
         )
-        ::Inventory::CheckLowStockJob.perform_later(@ingredient.id) if @ingredient.reload.low_stock?
+        ::Inventory::LowStockAlert.after_drop(@ingredient.reload, previous_on_hand)
         redirect_to admin_inventory_ingredient_path(@ingredient), notice: t("flash.ingredient.adjusted")
       rescue ActiveRecord::RecordInvalid => e
         redirect_to admin_inventory_ingredient_path(@ingredient), alert: e.record.errors.full_messages.to_sentence

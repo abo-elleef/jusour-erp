@@ -39,7 +39,8 @@ module Notifications
       "batch_expiring" => "popup",
       "overtime_shift" => "popup",
       "overtime_weekly" => "popup",
-      "low_stock" => "quiet"
+      "low_stock" => "quiet",
+      "low_stock_digest" => "popup"
     }.freeze
 
     KEYS = DEFAULTS.keys.freeze

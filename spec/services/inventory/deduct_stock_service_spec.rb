@@ -36,6 +36,25 @@ RSpec.describe Inventory::DeductStockService do
     expect(StockAdjustment.find_by!(ingredient: cheese, adjustment_type: "consumption").source).to eq(order)
   end
 
+  describe "low-stock alert" do
+    before { cheese.update_column(:reorder_threshold, 8) }
+
+    def sell!
+      order = create(:order, user: user, location: branch)
+      create(:order_item, order: order, menu_item: menu_item, quantity: 1)
+      described_class.new(order).call
+    end
+
+    it "is queued by the sale that takes stock to its reorder level" do
+      expect { sell! }.to have_enqueued_job(Inventory::CheckLowStockJob).with(cheese.id) # 10 -> 8
+    end
+
+    it "is not queued again by later sales while stock stays low" do
+      sell!
+      expect { sell! }.not_to have_enqueued_job(Inventory::CheckLowStockJob)           # 8 -> 6
+    end
+  end
+
   it "does not touch another location's stock" do
     other = create(:location, :central_kitchen)
     cheese.ingredient_locations.create!(location: other, quantity_on_hand: 5, reorder_threshold: 0)

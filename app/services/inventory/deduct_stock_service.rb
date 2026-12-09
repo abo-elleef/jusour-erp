@@ -35,6 +35,7 @@ module Inventory
     def deduct_fifo(ingredient, quantity_needed)
       # Read before the draw-down below moves the average it is taken from.
       unit_cost_cents = Inventory::LocationUnitCost.call(ingredient: ingredient, location: @order.location)
+      previous_on_hand = Inventory::LowStockAlert.on_hand_of(ingredient)
 
       # Consume from the selling location's own FIFO batches; the location-scoped
       # adjustment then rolls the location on-hand up into the global total.
@@ -53,7 +54,7 @@ module Inventory
         reason_notes: "Auto-deducted from Order #{@order.order_number}"
       )
 
-      Inventory::CheckLowStockJob.perform_later(ingredient.id) if ingredient.reload.low_stock?
+      Inventory::LowStockAlert.after_drop(ingredient.reload, previous_on_hand)
     end
   end
 end

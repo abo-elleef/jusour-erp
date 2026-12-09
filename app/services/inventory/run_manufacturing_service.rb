@@ -24,6 +24,10 @@ module Inventory
 
       run = nil
       affected_ingredient_ids = []
+      # On-hand before the run, so only an input the run takes below its
+      # reorder level alerts (Inventory::LowStockAlert).
+      input_ids = @template.manufacturing_template_lines.map(&:ingredient_id)
+      previous_on_hand = Ingredient.where(id: input_ids).pluck(:id, :quantity_on_hand).to_h
 
       ActiveRecord::Base.transaction do
         run = ManufacturingRun.create!(
@@ -53,8 +57,7 @@ module Inventory
       end
 
       affected_ingredient_ids.uniq.each do |ingredient_id|
-        ingredient = Ingredient.find(ingredient_id)
-        Inventory::CheckLowStockJob.perform_later(ingredient_id) if ingredient.low_stock?
+        Inventory::LowStockAlert.after_drop(Ingredient.find(ingredient_id), previous_on_hand[ingredient_id])
       end
 
       # The new batch shifts the output's weighted average cost. Only the output

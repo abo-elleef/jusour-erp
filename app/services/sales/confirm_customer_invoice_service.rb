@@ -186,6 +186,7 @@ module Sales
     def deduct_fifo(ingredient, quantity)
       # Read before the draw-down below moves the average it is taken from.
       unit_cost_cents = Inventory::LocationUnitCost.call(ingredient: ingredient, location: @invoice.location)
+      previous_on_hand = Inventory::LowStockAlert.on_hand_of(ingredient)
       Inventory::BatchLedger.draw(Inventory::BatchLedger.batches_at(ingredient, @invoice.location), quantity)
 
       StockAdjustment.create!(
@@ -199,7 +200,7 @@ module Sales
         reason_notes: "Sold via invoice #{@invoice.invoice_number}"
       )
 
-      Inventory::CheckLowStockJob.perform_later(ingredient.id) if ingredient.reload.low_stock?
+      Inventory::LowStockAlert.after_drop(ingredient.reload, previous_on_hand)
     end
   end
 end

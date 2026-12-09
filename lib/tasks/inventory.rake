@@ -252,3 +252,14 @@ namespace :inventory do
     end
   end
 end
+
+namespace :inventory do
+  # Daily, from Heroku Scheduler: one "N items are low" notification per owner
+  # and manager in each company that has something at or below its reorder
+  # level (Inventory::LowStockDigestJob). Run it in the morning before service:
+  # 07:00 UTC is 09:00 Cairo in winter, 10:00 in summer.
+  desc "Send the daily low-stock summary notification"
+  task low_stock_digest: :environment do
+    Inventory::LowStockDigestJob.perform_now
+  end
+end
