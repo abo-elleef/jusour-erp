@@ -7835,6 +7835,7 @@ ar:
       consumption_category_hint: "ما استهلكته مبيعات %{category} (المبيعات × الوصفات). الاستهلاك الفعلي من المخزون لا يُسجَّل لكل فئة، لذا يظهر فقط عند اختيار كل الفئات."
       category: "فئة المنيو"
       all_categories: "كل الفئات"
+      show_choices: "عرض الاختيارات"
       theoretical: "النظري"
       actual: "الفعلي"
       variance: "الفرق"

@@ -22,10 +22,10 @@
   </div>
 
   <%= render "admin/accounting/date_range_form", form_id: "usage-report-filters",
-             extra_fields: "admin/accounting/usage_reports/category_filter", extra_keys: %i[tab category_id] %>
+             extra_fields: "admin/accounting/usage_reports/category_filter", extra_keys: %i[tab category_id group sort dir transient_range] %>
 
-  <%# Units and revenue over the range; the totals sit in the items table's footer. %>
   <% total_units = @food_cost[:items].sum { |i| i[:units_sold] } %>
+  <%# Units and revenue over the range; the totals sit in the items table's footer. %>
   <% if total_units.positive? %>
     <%= render "admin/shared/sales_chart", series: @sales_chart, class: "mb-6" %>
   <% end %>
@@ -37,7 +37,7 @@
     <%# The date form sits outside this frame, so it cannot know which tab the
         user moved to here. This joins it by id and is swapped with the frame:
         Apply keeps you on the same tab. %>
-    <% request.query_parameters.slice("tab").each do |key, value| %>
+    <% request.query_parameters.slice("tab", "group", "sort", "dir").each do |key, value| %>
       <%= hidden_field_tag key, value, id: nil, form: "usage-report-filters" %>
     <% end %>
     <% tab_counts = { "items" => @food_cost[:items].size, "consumption" => @consumption_rows.size } %>
@@ -100,47 +100,132 @@
       </section>
 
     <% else %>
-      <%# Menu items sold: each name opens the item's Sales tab for this range. %>
-      <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden" data-testid="usage-items">
-        <p class="px-5 py-3 border-b border-gray-100 bg-gray-50/80 text-xs text-gray-500"><%= t("#{scope}.orders_count", count: @completed_orders_count) %></p>
+      <%# Menu items sold: per item (a chevron opens its choices, e.g. single vs
+          double, each with its own food cost %), or one row per business day. %>
+      <% day_toggle = request.query_parameters.except("commit", "sort", "dir").merge("group" => (@by_day ? nil : "day")).compact_blank %>
+      <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden" data-testid="usage-items" data-controller="row-groups">
+        <div class="px-5 py-3 border-b border-gray-100 bg-gray-50/80 flex flex-wrap justify-between items-center gap-2">
+          <p class="text-xs text-gray-500"><%= t("#{scope}.orders_count", count: @completed_orders_count) %></p>
+          <div class="flex flex-wrap items-center gap-2">
+            <% if !@by_day && @choices.present? %>
+              <button type="button" class="text-xs font-semibold text-gray-600 hover:text-gray-900 px-2 py-1.5" data-action="row-groups#expandAll"><%= t("accounting.sales_reports.expand_all") %></button>
+              <button type="button" class="text-xs font-semibold text-gray-600 hover:text-gray-900 px-2 py-1.5" data-action="row-groups#collapseAll"><%= t("accounting.sales_reports.collapse_all") %></button>
+            <% end %>
+            <%= link_to admin_accounting_usage_reports_path(day_toggle), data: { testid: "group-by-day" },
+                  class: "inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border transition-colors #{@by_day ? 'bg-amber-600 border-amber-600 text-white' : 'border-gray-200 text-gray-600 hover:bg-gray-100'}" do %>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-3.5 h-3.5 shrink-0" aria-hidden="true">
+                <path fill-rule="evenodd" d="M5.75 2a.75.75 0 0 1 .75.75V4h7V2.75a.75.75 0 0 1 1.5 0V4h.25A2.75 2.75 0 0 1 18 6.75v8.5A2.75 2.75 0 0 1 15.25 18H4.75A2.75 2.75 0 0 1 2 15.25v-8.5A2.75 2.75 0 0 1 4.75 4H5V2.75A.75.75 0 0 1 5.75 2Zm-1 5.5c-.69 0-1.25.56-1.25 1.25v6.5c0 .69.56 1.25 1.25 1.25h10.5c.69 0 1.25-.56 1.25-1.25v-6.5c0-.69-.56-1.25-1.25-1.25H4.75Z" clip-rule="evenodd" />
+              </svg>
+              <%= t("admin.menu_items.show.group_by_day") %>
+            <% end %>
+          </div>
+        </div>
         <% if @food_cost[:items].any? %>
+          <%# The same total under both views: the days add up to the items. %>
+          <% total_row = capture do %>
+            <tfoot class="border-t border-gray-200 bg-gray-50/80 font-semibold" data-testid="usage-items-total">
+              <tr>
+                <td class="p-3 ps-5 text-gray-900" colspan="<%= @by_day ? 2 : 1 %>"><%= t("accounting.food_costs.total") %></td>
+                <td class="p-3 text-end tabular-nums"><%= total_units %></td>
+                <td class="p-3 text-end tabular-nums"><%= format_amount(@food_cost[:total_revenue_cents]) %></td>
+                <td class="p-3 text-end tabular-nums"><%= format_amount(@food_cost[:total_cost_cents]) %></td>
+                <%# Food cost % counts items with a recipe only: an item with no
+                    recipe would add sales at zero cost and pull the % down. %>
+                <td class="p-3 pe-5 text-end tabular-nums">
+                  <%= @food_cost[:overall_food_cost_pct] %>%
+                  <span class="block text-xs font-normal text-gray-500"><%= t("accounting.food_costs.recipe_items_only") %></span>
+                </td>
+              </tr>
+            </tfoot>
+          <% end %>
           <div class="overflow-x-auto">
-            <table class="w-full text-sm min-w-[560px]">
-              <thead class="border-b border-gray-100 text-xs font-semibold text-gray-500 uppercase">
-                <tr>
-                  <th class="p-3 ps-5 text-start"><%= t("accounting.food_costs.item") %></th>
-                  <th class="p-3 text-end"><%= t("accounting.food_costs.units") %></th>
-                  <th class="p-3 text-end"><%= t("accounting.sales_reports.revenue") %></th>
-                  <th class="p-3 text-end"><%= t("accounting.food_costs.cost") %></th>
-                  <th class="p-3 pe-5 text-end"><%= t("accounting.food_costs.food_cost_pct") %></th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-gray-100 table-zebra">
-                <% @food_cost[:items].each do |row| %>
-                  <tr class="hover:bg-gray-100 transition-colors">
-                    <td class="p-3 ps-5 font-medium text-gray-900"><%= item_link.call(row[:item]) %></td>
-                    <td class="p-3 text-end tabular-nums"><%= row[:units_sold] %></td>
-                    <td class="p-3 text-end tabular-nums"><%= format_amount(row[:revenue_cents]) %></td>
-                    <td class="p-3 text-end tabular-nums text-gray-600"><%= format_amount(row[:cost_cents]) %></td>
-                    <td class="p-3 pe-5 text-end tabular-nums font-semibold"><%= row[:food_cost_pct] %>%</td>
+            <% if @by_day %>
+              <% sort_params = { sort: @day_sort, direction: @day_dir, base_params: request.query_parameters.except("sort", "dir", "commit") } %>
+              <table class="w-full text-sm min-w-[640px]" data-testid="usage-days">
+                <thead class="border-b border-gray-100 text-xs font-semibold text-gray-500 uppercase">
+                  <tr>
+                    <th class="p-3 ps-5 text-start"><%= sort_header_link(t("admin.menu_items.show.business_date"), "date", **sort_params) %></th>
+                    <th class="p-3 text-end"><%= t("admin.menu_items.show.orders_count") %></th>
+                    <th class="p-3 text-end"><%= sort_header_link(t("accounting.food_costs.units"), "units", **sort_params) %></th>
+                    <th class="p-3 text-end"><%= sort_header_link(t("accounting.sales_reports.revenue"), "revenue", **sort_params) %></th>
+                    <th class="p-3 text-end"><%= sort_header_link(t("accounting.food_costs.cost"), "cost", **sort_params) %></th>
+                    <th class="p-3 pe-5 text-end"><%= sort_header_link(t("accounting.food_costs.food_cost_pct"), "pct", **sort_params) %></th>
                   </tr>
-                <% end %>
-              </tbody>
-              <%# Food cost % counts items with a recipe only: an item with no
-                  recipe would add sales at zero cost and pull the % down. %>
-              <tfoot class="border-t border-gray-200 bg-gray-50/80 font-semibold" data-testid="usage-items-total">
-                <tr>
-                  <td class="p-3 ps-5 text-gray-900"><%= t("accounting.food_costs.total") %></td>
-                  <td class="p-3 text-end tabular-nums"><%= total_units %></td>
-                  <td class="p-3 text-end tabular-nums"><%= format_amount(@food_cost[:total_revenue_cents]) %></td>
-                  <td class="p-3 text-end tabular-nums"><%= format_amount(@food_cost[:total_cost_cents]) %></td>
-                  <td class="p-3 pe-5 text-end tabular-nums" title="<%= t("accounting.food_costs.recipe_items_only") %>">
-                    <%= @food_cost[:overall_food_cost_pct] %>%
-                    <span class="block text-xs font-normal text-gray-500"><%= t("accounting.food_costs.recipe_items_only") %></span>
-                  </td>
-                </tr>
-              </tfoot>
-            </table>
+                </thead>
+                <tbody class="divide-y divide-gray-100 table-zebra">
+                  <% @days.each do |day| %>
+                    <tr class="hover:bg-gray-100 transition-colors">
+                      <td class="p-3 ps-5 whitespace-nowrap">
+                        <%# Opens that one day per item; a lens, so the saved range stays. %>
+                        <%= link_to l(day[:business_date]),
+                              admin_accounting_usage_reports_path(start_date: day[:business_date].iso8601, end_date: day[:business_date].iso8601,
+                                category_id: @category&.id, transient_range: "1"),
+                              class: "font-medium text-amber-800 hover:underline", data: { turbo_frame: "_top" } %>
+                      </td>
+                      <td class="p-3 text-end tabular-nums"><%= day[:orders_count] %></td>
+                      <td class="p-3 text-end tabular-nums"><%= day[:units_sold] %></td>
+                      <td class="p-3 text-end tabular-nums"><%= format_amount(day[:revenue_cents]) %></td>
+                      <td class="p-3 text-end tabular-nums text-gray-600"><%= format_amount(day[:cost_cents]) %></td>
+                      <td class="p-3 pe-5 text-end tabular-nums font-semibold"><%= day[:food_cost_pct] %>%</td>
+                    </tr>
+                  <% end %>
+                </tbody>
+                <%= total_row %>
+              </table>
+            <% else %>
+              <table class="w-full text-sm min-w-[560px]">
+                <thead class="border-b border-gray-100 text-xs font-semibold text-gray-500 uppercase">
+                  <tr>
+                    <th class="p-3 ps-5 text-start"><%= t("accounting.food_costs.item") %></th>
+                    <th class="p-3 text-end"><%= t("accounting.food_costs.units") %></th>
+                    <th class="p-3 text-end"><%= t("accounting.sales_reports.revenue") %></th>
+                    <th class="p-3 text-end"><%= t("accounting.food_costs.cost") %></th>
+                    <th class="p-3 pe-5 text-end"><%= t("accounting.food_costs.food_cost_pct") %></th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                  <% @food_cost[:items].each_with_index do |row, index| %>
+                    <% groups = @choices[row[:item].id] %>
+                    <% key = "i#{index}" %>
+                    <tr class="hover:bg-gray-100 transition-colors <%= 'cursor-pointer' if groups %>"
+                        <% if groups %>data-row-groups-item="<%= key %>" data-action="click->row-groups#toggleItem"<% end %>>
+                      <td class="p-3 ps-5 font-medium text-gray-900">
+                        <span class="inline-flex items-center gap-2">
+                          <% if groups %>
+                            <button type="button" class="text-gray-400 text-xs" aria-expanded="false" aria-label="<%= t("#{scope}.show_choices") %>" data-row-groups-item-toggle>
+                              <span class="inline-block transition-transform rtl:-scale-x-100" data-row-groups-item-chevron>▸</span>
+                            </button>
+                          <% end %>
+                          <%= item_link.call(row[:item]) %>
+                        </span>
+                      </td>
+                      <td class="p-3 text-end tabular-nums"><%= row[:units_sold] %></td>
+                      <td class="p-3 text-end tabular-nums"><%= format_amount(row[:revenue_cents]) %></td>
+                      <td class="p-3 text-end tabular-nums text-gray-600"><%= format_amount(row[:cost_cents]) %></td>
+                      <td class="p-3 pe-5 text-end tabular-nums font-semibold"><%= row[:food_cost_pct] %>%</td>
+                    </tr>
+                    <% Array(groups).each do |group| %>
+                      <tr class="bg-amber-50/30 text-gray-500" data-row-groups-sub="<%= key %>" hidden>
+                        <td class="pt-2 pb-1 px-3 ps-12 text-xs font-semibold" colspan="5"><%= group[:name] %></td>
+                      </tr>
+                      <% group[:choices].each do |choice| %>
+                        <tr class="bg-amber-50/30 <%= choice[:no_choice] ? 'text-gray-400 italic' : 'text-gray-700' %>" data-row-groups-sub="<%= key %>" data-testid="usage-choice" hidden>
+                          <td class="py-1.5 px-3 ps-16"><%= choice[:name] %></td>
+                          <td class="py-1.5 px-3 text-end tabular-nums">
+                            <%= choice[:units_sold] %>
+                            <span class="text-xs text-gray-400">(<%= row[:units_sold].positive? ? number_with_precision(choice[:units_sold] * 100.0 / row[:units_sold], precision: 0) : 0 %>%)</span>
+                          </td>
+                          <td class="py-1.5 px-3 text-end tabular-nums"><%= format_amount(choice[:revenue_cents]) %></td>
+                          <td class="py-1.5 px-3 text-end tabular-nums text-gray-500"><%= format_amount(choice[:cost_cents]) %></td>
+                          <td class="py-1.5 px-3 pe-5 text-end tabular-nums"><%= choice[:food_cost_pct] %>%</td>
+                        </tr>
+                      <% end %>
+                    <% end %>
+                  <% end %>
+                </tbody>
+                <%= total_row %>
+              </table>
+            <% end %>
           </div>
         <% else %>
           <p class="px-5 py-8 text-center text-sm text-gray-500"><%= t("#{scope}.no_sales") %></p>

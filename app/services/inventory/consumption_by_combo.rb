@@ -7,8 +7,27 @@ module Inventory
   # once per line. Combo lines (no menu_item_id) carry no recipe and are
   # skipped, as stock deduction skips them.
   class ConsumptionByCombo
-    def initialize(order_items)
+    # key_sql (optional): one more SQL expression to split the combinations
+    # by, e.g. "orders.business_date" (the lines must then join orders). Read
+    # the split with #cost_cents_by_key.
+    def initialize(order_items, key_sql: nil)
       @order_items = order_items
+      @key_sql = key_sql
+    end
+
+    # { key => cents } — recipe cost per value of key_sql (e.g. per business day).
+    def cost_cents_by_key
+      combos.each_with_object(Hash.new(0)) do |(menu_item_id, modifier_ids, units, key), totals|
+        totals[key] += (lines_for(menu_item_id, modifier_ids).sum(&:cost_cents) * units).round
+      end
+    end
+
+    # [[menu_item_id, [modifier_id, ...], cents], ...] — the recipe cost of each
+    # combination sold, for splitting an item's cost by the choices on it.
+    def cost_cents_by_combo
+      combos.map do |menu_item_id, modifier_ids, units, _key|
+        [menu_item_id, modifier_ids, (lines_for(menu_item_id, modifier_ids).sum(&:cost_cents) * units).round]
+      end
     end
 
     # { menu_item_id => cents } — what the lines cost in ingredients at standard cost.
@@ -53,8 +72,8 @@ module Inventory
 
     private
 
-    # [[menu_item_id, [modifier_id, ...], units], ...] — one row per distinct
-    # combination. A modifier chosen twice on a line appears twice, so it counts twice.
+    # [[menu_item_id, [modifier_id, ...], units, key], ...] — one row per distinct
+    # combination (and key_sql value; key is nil without one). A modifier chosen twice on a line appears twice, so it counts twice.
     def combos
       @combos ||= begin
         per_line = @order_items.unscope(:order, :select)
@@ -66,12 +85,14 @@ module Inventory
             # OrderItem#consumption_modifiers.
             "ARRAY(SELECT oim.modifier_id FROM order_item_modifiers oim " \
             "CROSS JOIN generate_series(1, oim.quantity) " \
-            "WHERE oim.order_item_id = order_items.id ORDER BY oim.modifier_id) AS modifier_ids"
+            "WHERE oim.order_item_id = order_items.id ORDER BY oim.modifier_id) AS modifier_ids",
+            "#{@key_sql || 'NULL'} AS split_key"
           )
-        sql = "SELECT menu_item_id, modifier_ids, SUM(quantity) FROM (#{per_line.to_sql}) lines " \
-              "GROUP BY menu_item_id, modifier_ids"
-        OrderItem.connection.select_rows(sql).map do |menu_item_id, modifier_ids, units|
-          [menu_item_id, decode_array(modifier_ids), units.to_d]
+        sql = "SELECT menu_item_id, modifier_ids, SUM(quantity), split_key FROM (#{per_line.to_sql}) lines " \
+              "GROUP BY menu_item_id, modifier_ids, split_key"
+        rows = OrderItem.connection.select_all(sql).cast_values
+        rows.map do |menu_item_id, modifier_ids, units, key|
+          [menu_item_id, decode_array(modifier_ids), units.to_d, key]
         end
       end
     end

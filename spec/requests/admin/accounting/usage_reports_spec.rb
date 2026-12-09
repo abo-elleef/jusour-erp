@@ -28,7 +28,7 @@ RSpec.describe "Admin::Accounting sales & consumption report", type: :request do
     expect(response).to have_http_status(:ok)
     expect(doc.at("[data-testid=tab-items]")["aria-current"]).to eq("page")
     expect(doc.at("[data-testid=usage-consumption]")).to be_nil
-    link = doc.at("[data-testid=usage-items] a")
+    link = doc.at("[data-testid=usage-items] tbody td a")
     expect(link.text).to eq("Rice box")
     expect(link["href"]).to eq(admin_menu_item_path(box, tab: "sales", start_date: "2026-11-21", end_date: "2026-11-21"))
     expect(link["data-turbo-frame"]).to eq("_top")
@@ -86,6 +86,50 @@ RSpec.describe "Admin::Accounting sales & consumption report", type: :request do
       expect(response.body).to include("Tea")
       expect(response.body).not_to include("Rice box")
       expect(response.body).to include("Sugar")
+    end
+  end
+
+  context "with a Double choice sold the next day" do
+    let(:two_days) { { start_date: "2026-11-21", end_date: "2026-11-22" } }
+
+    before do
+      size = ModifierGroup.create!(company: company, name: "Size")
+      double = size.modifiers.create!(company: company, name: "Double", price_adjustment_cents: 500)
+      MenuItemModifierGroup.create!(menu_item: box, modifier_group: size, position: 0)
+      ModifierRecipe.create!(modifier: double, ingredient: rice, quantity: 0.25, unit: "kg")
+      at = Time.zone.local(2026, 11, 22, 13, 0)
+      order = create(:order, user: owner, company: company, status: "completed", business_date: Date.new(2026, 11, 22),
+                             subtotal_cents: 1500, total_cents: 1500, created_at: at, placed_at: at)
+      line = create(:order_item, order: order, menu_item: box, quantity: 1, unit_price_cents: 1000)
+      OrderItemModifier.create!(order_item: line, modifier: double, name: "Double", price_adjustment_cents: 500)
+    end
+
+    def cells(rows) = rows.map { |tr| tr.css("td").map { |td| td.text.squish } }
+
+    it "opens each item's choices with their own cost, the rest as no choice" do
+      get admin_accounting_usage_reports_path(two_days)
+      expect(cells(doc.css("[data-testid=usage-choice]"))).to eq([
+        ["Double", "1 (33%)", "15.00", "1.00", "6.7%"],
+        [I18n.t("accounting.sales_reports.no_choice", locale: :ar), "2 (67%)", "20.00", "1.00", "5.0%"]
+      ])
+      expect(doc.at("tr[data-row-groups-sub]").text.squish).to eq("Size")
+    end
+
+    it "groups per business day, adding up to the total" do
+      get admin_accounting_usage_reports_path(two_days.merge(group: "day"))
+      days = cells(doc.css("[data-testid=usage-days] tbody tr"))
+      expect(days.map { |d| d[1..] }).to eq([["1", "1", "15.00", "1.00", "6.7%"], ["1", "2", "20.00", "1.00", "5.0%"]])
+      expect(cells(doc.css("[data-testid=usage-items-total] tr")).first[1..3]).to eq(["3", "35.00", "2.00"])
+      expect(doc.at("input[name=group][form=usage-report-filters]")["value"]).to eq("day")
+
+      get admin_accounting_usage_reports_path(two_days.merge(group: "day", sort: "units", dir: "desc"))
+      expect(cells(doc.css("[data-testid=usage-days] tbody tr")).map { |d| d[2] }).to eq(%w[2 1])
+    end
+
+    it "exports the choices and the days" do
+      get admin_accounting_usage_reports_path(two_days.merge(format: :csv))
+      expect(response.body).to include("    Size: Double,1")
+      expect(response.body).to include("2026-11-22,1,1")
     end
   end
 

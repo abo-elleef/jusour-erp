@@ -18,3 +18,22 @@ if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("/service-worker.js").catch(() => {})
   })
 }
+
+// Charts next to a Turbo Frame that advances the URL (data-turbo-action
+// "advance", e.g. report tabs and view switches) went blank: the frame renders
+// first, then the promoted visit fires turbo:before-render and Chartkick
+// destroys every chart, including the ones just drawn. After each render,
+// redraw a chart that lost its drawing by re-running the script Chartkick put
+// right after its container.
+document.addEventListener("turbo:render", () => {
+  if (!window.Chartkick) return
+  document.querySelectorAll("script").forEach((script) => {
+    const container = script.previousElementSibling
+    if (!container?.id || !script.textContent.includes("Chartkick")) return
+    if (window.Chartkick.charts[container.id]) return
+
+    const fresh = document.createElement("script")
+    fresh.textContent = script.textContent
+    script.replaceWith(fresh)
+  })
+})
