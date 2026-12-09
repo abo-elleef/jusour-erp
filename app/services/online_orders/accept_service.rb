@@ -71,6 +71,9 @@ module OnlineOrders
       order.recalculate_totals!
 
       @request.update!(status: "accepted", order: order, decided_by: @user, decided_at: Time.current)
+      # The popup was seen by the agent (call center) or the customer (online, no user).
+      UpsellEvent.record_shown!(order: order, shown: @request.upsell["shown"], accepted: @request.upsell["accepted"],
+                                user: @request.created_by, location: @request.location, at: @request.created_at)
       AuditLogEntry.record!(action: "online_order.accept", record: order, user: @user,
                             changes_snapshot: { "online_order_request_id" => @request.id })
       Result.new(order: order)

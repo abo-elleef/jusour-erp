@@ -105,6 +105,38 @@ RSpec.describe "Call-center orders" do
     end
   end
 
+  describe "upsell" do
+    let(:fries) { create(:menu_item, company: company, name: "Fries", base_price_cents: 3_000) }
+    let(:cola) { create(:menu_item, company: company, name: "Cola", base_price_cents: 2_000) }
+    let!(:fries_rule) { UpsellRule.create!(company: company, menu_item: fries, position: 1) }
+    let!(:cola_rule) { UpsellRule.create!(company: company, menu_item: cola, position: 2) }
+
+    before { create(:location_menu_item, location: branch, menu_item: fries, available: true) }
+
+    it "keeps what the popup showed and added, and records it for the agent when a cashier accepts" do
+      items = [{ "menu_item_id" => item.id, "quantity" => 1 }, { "menu_item_id" => fries.id, "quantity" => 1 }]
+      req = send_order(items: items, upsell: { shown: [fries_rule.id, cola_rule.id, "junk"], accepted: [fries_rule.id] }).request
+      expect(req.upsell).to eq("shown" => [fries_rule.id, cola_rule.id], "accepted" => [fries_rule.id])
+                        .or eq("shown" => [cola_rule.id, fries_rule.id], "accepted" => [fries_rule.id])
+
+      order = OnlineOrders::AcceptService.call(request: req, user: cashier).order
+      events = order.upsell_events.index_by(&:upsell_rule_id)
+      expect(events.keys).to contain_exactly(fries_rule.id, cola_rule.id)
+      expect(events[fries_rule.id]).to have_attributes(user: agent, price_cents: 3_000)
+      expect(events[fries_rule.id].accepted_at).to be_present
+      expect(events[cola_rule.id].accepted_at).to be_nil
+      expect(order.reload.upsell_offered_at).to be_present
+    end
+
+    it "drops an accepted id that wasn't shown, and records nothing for a rejected request" do
+      req = send_order(upsell: { shown: [cola_rule.id], accepted: [fries_rule.id] }).request
+      expect(req.upsell).to eq("shown" => [cola_rule.id], "accepted" => [])
+
+      OnlineOrders::RejectService.call(request: req, user: cashier, reason: "other")
+      expect(UpsellEvent.count).to eq(0)
+    end
+  end
+
   describe OnlineOrders::EscalateJob do
     it "rings the branch again and schedules the next nudge while it waits" do
       req = send_order.request

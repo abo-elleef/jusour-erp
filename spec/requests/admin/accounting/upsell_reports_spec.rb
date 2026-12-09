@@ -19,8 +19,8 @@ RSpec.describe "Admin::Accounting upsell report", type: :request do
     sign_in owner
   end
 
-  def order(status: "completed", by: owner)
-    create(:order, user: by, company: company, location: branch, status: status, order_type: "pickup",
+  def order(status: "completed", by: owner, source: "pos")
+    create(:order, user: by, company: company, location: branch, status: status, order_type: "pickup", source: source,
                    subtotal_cents: 10_000, total_cents: 10_000, created_at: Time.zone.now.change(hour: 12))
   end
 
@@ -66,5 +66,19 @@ RSpec.describe "Admin::Accounting upsell report", type: :request do
     get admin_accounting_upsell_reports_path(range.merge(group: "cashier", format: :csv))
     expect(response.media_type).to eq("text/csv")
     expect(response.body).to include("Mona")
+  end
+
+  it "filters by channel, and shows the customer for online popups" do
+    shown(order, fries, added_price: 4_500)
+    shown(order(source: "online"), cola, by: nil, added_price: 2_000)
+
+    get admin_accounting_upsell_reports_path(range.merge(channel: "online"))
+    expect(rows.map(&:first)).to eq(["Cola"])
+
+    get admin_accounting_upsell_reports_path(range.merge(channel: "online", group: "cashier"))
+    expect(rows.first.first).to eq(I18n.t("accounting.upsell_reports.customer", locale: :ar))
+
+    get admin_accounting_upsell_reports_path(range.merge(channel: "pos"))
+    expect(rows.map(&:first)).to eq(["Fries"])
   end
 end

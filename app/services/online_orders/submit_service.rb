@@ -32,7 +32,8 @@ module OnlineOrders
     #         payment_method (one the branch offers; blank = cash),
     #         payment_proof_image (an upload; required when that method is prepaid),
     #         items (array of { menu_item_id | combo_id, modifier_ids, quantity, notes }),
-    #         website (honeypot — must stay blank), started_at (signed, see .page_stamp)
+    #         website (honeypot — must stay blank), started_at (signed, see .page_stamp),
+    #         upsell ({ shown, accepted } rule ids from the popup before checkout)
     def initialize(location:, params:, ip: nil, user_agent: nil, now: Time.current, staff: nil)
       @location = location
       @staff = staff
@@ -120,6 +121,7 @@ module OnlineOrders
         user_agent: @user_agent,
         channel: staff? ? "call_center" : "public",
         created_by: @staff,
+        upsell: UpsellRule.clean_shown(@params[:upsell] || {}),
         expires_at: (@now + @location.online_accept_timeout_minutes.minutes unless staff?)
       )
       request.record_check!(:created, now: @now)

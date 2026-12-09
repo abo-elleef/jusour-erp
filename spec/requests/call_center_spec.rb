@@ -43,6 +43,20 @@ RSpec.describe "Call center", type: :request do
       expect(response.body).to include(call_center_orders_path(branch))
     end
 
+    it "gives the checkout the upsell rules whose item is on this menu" do
+      fries = create(:menu_item, company: company, name: "Fries", base_price_cents: 3_000)
+      create(:location_menu_item, location: branch, menu_item: fries, available: true)
+      off_menu = create(:menu_item, company: company, name: "Hidden")
+      rule = UpsellRule.create!(company: company, menu_item: fries)
+      UpsellRule.create!(company: company, menu_item: off_menu)
+      get new_call_center_order_path(branch)
+
+      data = JSON.parse(Nokogiri::HTML(response.body).at("script[data-online-order-target='upsellData']").text)
+      expect(data["rules"].map { |r| r["id"] }).to eq([rule.id])
+      expect(data["rules"].first).to include("item_name" => "Fries", "price_cents" => 3_000)
+      expect(Nokogiri::HTML(response.body).at("[data-testid='online-upsell-dialog']")).to be_present
+    end
+
     it "refuses a branch that doesn't take call-center orders" do
       get new_call_center_order_path(other_branch)
       expect(response).to redirect_to(call_center_path)

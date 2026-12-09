@@ -39,6 +39,8 @@ class UpsellRule < ApplicationRecord
       menu_item_id: menu_item_id,
       modifier_id: modifier_id,
       label: [menu_item.name, modifier&.name].compact.join(" – "),
+      item_name: menu_item.name,
+      modifier_name: modifier&.name,
       price_cents: line.line_total_cents - line.discount_cents,
       trigger_menu_item_ids: trigger_menu_item_ids,
       skip_menu_item_ids: skip_menu_item_ids
@@ -52,6 +54,27 @@ class UpsellRule < ApplicationRecord
 
     active.ordered.includes(:modifier, menu_item: [:category, :location_menu_items])
           .filter_map { |rule| rule.pos_payload(location) }
+  end
+
+  # For the online menu and the call-center screen (online_order_controller.js):
+  # the rules whose item is on that menu, plus each combo's items so a combo in
+  # the cart can trigger a rule.
+  def self.menu_payload(location, menu_items:, combos:)
+    on_menu = menu_items.map(&:id).to_set
+    {
+      rules: pos_payload(location).select { |rule| on_menu.include?(rule[:menu_item_id]) },
+      combos: combos.to_h { |combo| [combo.id, combo.combo_items.map(&:menu_item_id)] }
+    }
+  end
+
+  # What the online menu or call center sends back: rule ids, at most MAX_SHOWN
+  # shown, accepted among them, only this company's active rules.
+  def self.clean_shown(raw)
+    raw = (raw.respond_to?(:to_unsafe_h) ? raw.to_unsafe_h : raw.to_h).with_indifferent_access
+    shown = active.where(id: Array(raw[:shown]).map(&:to_s).first(MAX_SHOWN)).pluck(:id)
+    return {} if shown.empty?
+
+    { "shown" => shown, "accepted" => Array(raw[:accepted]).map(&:to_s) & shown }
   end
 
   private

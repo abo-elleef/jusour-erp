@@ -36,6 +36,13 @@
               class: "px-4 py-1.5 rounded-lg text-sm font-semibold transition-colors #{current ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900'}" %>
       <% end %>
     </nav>
+    <nav class="inline-flex gap-1 p-1 rounded-xl bg-gray-100" data-testid="upsell-report-channels">
+      <% [nil, *::Accounting::UpsellReportService::CHANNELS.keys].each do |channel| %>
+        <% current = channel == @channel %>
+        <%= link_to t("#{scope}.channels.#{channel || "all"}"), admin_accounting_upsell_reports_path(request.query_parameters.except("channel").merge(channel ? { "channel" => channel } : {})),
+              class: "px-3 py-1.5 rounded-lg text-sm font-semibold transition-colors #{current ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900'}" %>
+      <% end %>
+    </nav>
     <% toggle_params = request.query_parameters.except("include_open").merge(@include_open ? {} : { include_open: "1" }) %>
     <%= link_to admin_accounting_upsell_reports_path(toggle_params), role: "switch", "aria-checked": @include_open.to_s,
           class: "inline-flex items-center gap-2 text-sm font-medium text-gray-700", data: { turbo_action: "replace" } do %>
@@ -70,6 +77,8 @@
                     <% if row.modifier %><span class="ms-1 text-xs text-gray-500"><%= row.modifier.name %></span><% end %>
                   <% elsif row.user %>
                     <%= link_to row.user.name, admin_user_path(row.user), class: "font-medium text-gray-900 hover:text-amber-700" %>
+                  <% elsif row.customer? %>
+                    <span class="font-medium text-gray-600"><%= t("#{scope}.customer") %></span>
                   <% else %>
                     <span class="text-gray-500">—</span>
                   <% end %>

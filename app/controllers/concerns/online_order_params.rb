@@ -12,7 +12,7 @@ module OnlineOrderParams
   # group (12 pieces: 4 hot + 8 cold).
   ITEM_FIELDS = [:menu_item_id, :combo_id, :quantity, :notes, { modifier_ids: [], split_quantities: {} }].freeze
   ORDER_FIELDS = [:customer_name, :phone, :fulfillment, :delivery_area_id, :address, :note, :payment_method,
-                  :website, :started_at, { items: ITEM_FIELDS }].freeze
+                  :website, :started_at, { items: ITEM_FIELDS, upsell: { shown: [], accepted: [] } }].freeze
 
   private
 

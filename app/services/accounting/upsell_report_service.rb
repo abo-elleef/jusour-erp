@@ -17,22 +17,28 @@ module Accounting
   # Added sales is the price recorded when the suggestion was added.
   class UpsellReportService
     GROUPS = %w[suggestion cashier].freeze
+    # The order's source: the register (online or offline), the call-center
+    # screen, or the customer on the online menu.
+    CHANNELS = { "pos" => %w[pos offline], "call_center" => %w[call_center], "online" => %w[online] }.freeze
     SORTS = %w[name shown added rate sales].freeze
 
     Row = Struct.new(:key, :menu_item, :modifier, :user, :shown, :added, :sales_cents, :orders, keyword_init: true) do
       def rate = shown.zero? ? 0.0 : (100.0 * added / shown)
       def name = (menu_item ? [menu_item.name, modifier&.name].compact.join(" – ") : user&.name).to_s
+      def customer? = menu_item.nil? && user.nil? # online: the customer saw the popup
     end
 
-    def initialize(start_date, end_date, location_id: nil, include_open: false)
+    def initialize(start_date, end_date, location_id: nil, include_open: false, channel: nil)
       @start_date = start_date
       @end_date = end_date
       @location_id = location_id
       @include_open = include_open
+      @channel = channel if CHANNELS.key?(channel)
     end
 
     def orders
-      SalesReportService.orders_scope(@start_date, @end_date, include_open: @include_open, location_id: @location_id)
+      scope = SalesReportService.orders_scope(@start_date, @end_date, include_open: @include_open, location_id: @location_id)
+      @channel ? scope.where(source: CHANNELS[@channel]) : scope
     end
 
     def events

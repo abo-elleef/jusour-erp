@@ -98,19 +98,8 @@ module Orders
     # The added items are ordinary lines already; this is only the record.
     def record_upsell(order)
       upsell = (@payload[:upsell] || {}).with_indifferent_access
-      shown = Array(upsell[:shown]).map(&:to_s).first(UpsellRule::MAX_SHOWN)
-      return if shown.empty?
-
-      accepted = Array(upsell[:accepted]).map(&:to_s)
-      UpsellRule.where(id: shown).find_each do |rule|
-        taken = accepted.include?(rule.id)
-        price = taken ? order.order_items.where(menu_item_id: rule.menu_item_id).first&.unit_price_cents.to_i : 0
-        price += rule.modifier&.price_adjustment_cents.to_i if taken
-        order.upsell_events.create!(upsell_rule: rule, menu_item_id: rule.menu_item_id, modifier_id: rule.modifier_id,
-                                    user: cashier, location: location, price_cents: price,
-                                    accepted_at: (created_at if taken))
-      end
-      order.update_columns(upsell_offered_at: created_at)
+      UpsellEvent.record_shown!(order: order, shown: upsell[:shown], accepted: upsell[:accepted],
+                                user: cashier, location: location, at: created_at)
     end
 
     def add_line(order, line)

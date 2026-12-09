@@ -1,6 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 import { applySelectionCaps, groupShowsPrices, priceFor, priceWithOption } from "utils/modifier_pricing"
 import { formatMoney, modifierLabels } from "utils/offline_totals"
+import { upsellSuggestions } from "utils/upsell"
 
 // Customer self-ordering on the public menu.
 //
@@ -14,7 +15,8 @@ export default class extends Controller {
     "cartBar", "cartCount",
     "checkoutDialog", "checkoutForm", "lines", "deliveryFields", "feeRow",
     "subtotal", "fee", "total", "checkoutError", "sendButton", "limitWarning", "prepayNote",
-    "proofFields", "payToLabel", "payTo", "proofInput", "proofPreview"
+    "proofFields", "payToLabel", "payTo", "proofInput", "proofPreview",
+    "upsellData", "upsellDialog", "upsellList", "upsellContinue"
   ]
 
   static values = {
@@ -378,8 +380,10 @@ export default class extends Controller {
     this.save()
     this.renderBar()
     this.renderLines()
-    if (this.cart.length === 0) this.checkoutDialogTarget.close()
-    else this.refreshQuote()
+    if (this.cart.length === 0) {
+      this.clearUpsell() // a new cart may be offered again
+      this.checkoutDialogTarget.close()
+    } else this.refreshQuote()
   }
 
   renderLines(quoteLines = null, errors = {}) {
@@ -441,6 +445,11 @@ export default class extends Controller {
   // ---- checkout ---------------------------------------------------------
 
   openCheckout() {
+    if (this.offerUpsell()) return
+    this.showCheckout()
+  }
+
+  showCheckout() {
     this.hideError(this.checkoutErrorTarget)
     this.renderLines()
     this.checkoutDialogTarget.showModal()
@@ -668,6 +677,7 @@ export default class extends Controller {
       address: form.elements.address?.value,
       note: form.elements.note.value,
       payment_method: this.selectedPayment()?.value || "cash",
+      upsell: this.upsellState(),
       website: form.elements.website.value,
       started_at: this.startedAtValue
     }
@@ -682,6 +692,7 @@ export default class extends Controller {
       if (response.ok) {
         this.cart = []
         this.save()
+        this.clearUpsell()
         window.Turbo.visit(data.url)
         return
       }
@@ -694,6 +705,139 @@ export default class extends Controller {
     }
     button.disabled = Boolean(this.overLimit)
     button.textContent = label
+  }
+
+  // ---- upsell ----------------------------------------------------------
+  // The same rules and matching as the POS popup (utils/upsell.js). Offered once
+  // per cart: what was shown and added is kept next to the cart in localStorage
+  // and sent with the order; the server records it when a cashier accepts.
+
+  upsellData() {
+    if (!this.hasUpsellDataTarget) return { rules: [], combos: {} }
+    this._upsellData ||= JSON.parse(this.upsellDataTarget.textContent || "{}")
+    return this._upsellData
+  }
+
+  upsellStorageKey() { return `${this.storageKeyValue}:upsell` }
+
+  upsellState() {
+    try {
+      return JSON.parse(window.localStorage.getItem(this.upsellStorageKey()) || "null") || {}
+    } catch (_e) {
+      return {}
+    }
+  }
+
+  saveUpsell(state) {
+    try { window.localStorage.setItem(this.upsellStorageKey(), JSON.stringify(state)) } catch (_e) { /* see save() */ }
+  }
+
+  clearUpsell() {
+    try { window.localStorage.removeItem(this.upsellStorageKey()) } catch (_e) { /* see save() */ }
+  }
+
+  offerUpsell() {
+    if (!this.hasUpsellDialogTarget || this.upsellState().shown) return false
+    const { rules, combos } = this.upsellData()
+    const lines = this.cart.flatMap((line) => {
+      const ids = line.kind === "combo" ? (combos[line.id] || []) : [line.id]
+      return ids.map((id) => ({ menu_item_id: id }))
+    })
+    this.suggestions = upsellSuggestions(rules || [], lines)
+    if (this.suggestions.length === 0) return false
+
+    this.ticked = new Set()
+    this.saveUpsell({ shown: this.suggestions.map((rule) => rule.id), accepted: [] })
+    this.renderUpsell()
+    this.upsellDialogTarget.showModal()
+    this.upsellContinueTarget.focus()
+    return true
+  }
+
+  renderUpsell() {
+    const rows = this.suggestions.map((rule, index) => {
+      const on = this.ticked.has(rule.id)
+      const li = document.createElement("li")
+      const button = document.createElement("button")
+      button.type = "button"
+      button.dataset.action = "online-order#upsellToggle"
+      button.dataset.index = String(index)
+      button.dataset.testid = "online-upsell-row"
+      button.setAttribute("aria-pressed", String(on))
+      button.className = `flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-start transition-colors ${
+        on ? "border-emerald-400 bg-emerald-50" : "border-stone-200 bg-white hover:border-stone-300"}`
+      const key = document.createElement("span")
+      key.className = "grid h-6 w-6 shrink-0 place-items-center rounded-md bg-stone-100 text-xs font-semibold text-stone-600"
+      key.textContent = String(index + 1)
+      const label = document.createElement("span")
+      label.className = "flex-1 text-sm font-medium text-stone-900"
+      label.textContent = rule.label
+      const price = document.createElement("span")
+      price.className = "text-sm tabular-nums text-stone-600"
+      price.dir = "ltr"
+      price.textContent = `+${formatMoney(rule.price_cents)}`
+      const tick = document.createElement("span")
+      tick.className = "w-4 text-emerald-600"
+      tick.textContent = on ? "✓" : ""
+      if (this.upsellDialogTarget.dataset.keys === "true") button.append(key)
+      button.append(label, price, tick)
+      li.append(button)
+      return li
+    })
+    this.upsellListTarget.replaceChildren(...rows)
+    const { continueText, addText } = this.upsellDialogTarget.dataset
+    this.upsellContinueTarget.textContent = this.ticked.size > 0 ? addText : continueText
+  }
+
+  upsellToggle(event) {
+    this.flipUpsell(Number(event.currentTarget.dataset.index))
+  }
+
+  flipUpsell(index) {
+    const rule = this.suggestions?.[index]
+    if (!rule) return
+    if (this.ticked.has(rule.id)) this.ticked.delete(rule.id)
+    else this.ticked.add(rule.id)
+    this.renderUpsell()
+    this.upsellContinueTarget.focus()
+  }
+
+  // 1-4 (Latin or Arabic digits) tick; Enter goes on. The call-center agent
+  // keeps both hands on the keyboard, like the POS.
+  upsellKey(event) {
+    const digit = event.key.length === 1 ? ("١٢٣٤".indexOf(event.key) + 1 || Number.parseInt(event.key, 10)) : 0
+    if (digit >= 1 && digit <= 4) {
+      event.preventDefault()
+      this.flipUpsell(digit - 1)
+    } else if (event.key === "Enter") {
+      event.preventDefault()
+      this.upsellContinue()
+    }
+  }
+
+  upsellCancel(event) {
+    event.preventDefault()
+    this.upsellContinue()
+  }
+
+  // Ticked items go in the cart (one each, merged with the same line), then the
+  // checkout sheet opens with the new total either way.
+  upsellContinue() {
+    if (!this.upsellDialogTarget.open) return
+    const accepted = []
+    for (const rule of this.suggestions.filter((r) => this.ticked.has(r.id))) {
+      const modifiers = rule.modifier_id ? [{ id: rule.modifier_id, name: rule.modifier_name }] : []
+      const key = `menu_item:${rule.menu_item_id}:${modifiers.map((m) => m.id).join(",")}`
+      const same = this.cart.find((line) => line.key === key && !line.notes)
+      if (same) same.quantity = Math.min(same.quantity + 1, 99)
+      else this.cart.push({ key, kind: "menu_item", id: rule.menu_item_id, name: rule.item_name, modifiers, quantity: 1, notes: "" })
+      accepted.push(rule.id)
+    }
+    this.saveUpsell({ ...this.upsellState(), accepted })
+    this.save()
+    this.renderBar()
+    this.upsellDialogTarget.close()
+    this.showCheckout()
   }
 
   post(url, body) {

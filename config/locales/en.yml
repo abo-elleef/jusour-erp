@@ -7128,6 +7128,12 @@ en:
       daily_sales_chart: "Daily net sales (30 days)"
       sales_by_category_chart: "Sales by category (MTD)"
     upsell_reports:
+      customer: "Customer (online)"
+      channels:
+        all: "All channels"
+        pos: "POS"
+        call_center: "Call center"
+        online: "Online"
       title: "Upsell"
       description: "What the POS suggested at checkout, how often cashiers added it, and the sales it brought."
       by_suggestion: "By suggestion"

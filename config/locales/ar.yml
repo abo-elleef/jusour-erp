@@ -7328,6 +7328,12 @@ ar:
       daily_sales_chart: "صافي المبيعات اليومية (30 يومًا)"
       sales_by_category_chart: "المبيعات حسب التصنيف (الشهر)"
     upsell_reports:
+      customer: "العميل (أونلاين)"
+      channels:
+        all: "كل القنوات"
+        pos: "نقطة البيع"
+        call_center: "الكول سنتر"
+        online: "أونلاين"
       title: "اقتراحات البيع"
       description: "ما اقترحه الكاشير عند إنهاء الطلب، وكم مرة أُضيف، والمبيعات التي أضافها."
       by_suggestion: "حسب الاقتراح"

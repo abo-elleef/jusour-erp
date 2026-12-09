@@ -1272,6 +1272,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_14_100000) do
     t.boolean "prepaid", default: false, null: false
     t.string "channel", default: "public", null: false
     t.uuid "created_by_id"
+    t.jsonb "upsell", default: {}, null: false
     t.index ["company_id", "created_by_id", "created_at"], name: "idx_on_company_id_created_by_id_created_at_f5142bc2c2"
     t.index ["company_id", "ip", "created_at"], name: "idx_on_company_id_ip_created_at_5cc7233531"
     t.index ["company_id", "phone", "created_at"], name: "idx_on_company_id_phone_created_at_09f9c425ff"

@@ -20,9 +20,10 @@ module Admin
         @group = ::Accounting::UpsellReportService::GROUPS.include?(params[:group]) ? params[:group] : "suggestion"
         @sort = ::Accounting::UpsellReportService::SORTS.include?(params[:sort]) ? params[:sort] : "sales"
         @direction = params[:dir] == "asc" ? "asc" : "desc"
+        @channel = params[:channel] if ::Accounting::UpsellReportService::CHANNELS.key?(params[:channel])
 
         service = ::Accounting::UpsellReportService.new(@start_date, @end_date, location_id: @location&.id,
-                                                                              include_open: @include_open)
+                                                                              include_open: @include_open, channel: @channel)
         @rows, @totals = service.rows(group: @group, sort: @sort, direction: @direction)
         @total_orders = service.total_orders
 
@@ -39,7 +40,7 @@ module Admin
         CSV.generate(headers: true) do |csv|
           csv << [t("#{scope}.#{@group}"), t("#{scope}.shown"), t("#{scope}.added"), t("#{scope}.rate"), t("#{scope}.sales")]
           @rows.each do |r|
-            csv << [r.name, r.shown, r.added, r.rate.round(1), format("%.2f", r.sales_cents / 100.0)]
+            csv << [r.customer? ? t("accounting.upsell_reports.customer") : r.name, r.shown, r.added, r.rate.round(1), format("%.2f", r.sales_cents / 100.0)]
           end
         end
       end
