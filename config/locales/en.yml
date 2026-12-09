@@ -4488,7 +4488,7 @@ en:
       alert: "Alert"
       alert_hint: "A card that stays until opened or closed, with a sound."
       popup: "Pop up"
-      popup_hint: "A card that disappears on its own after a few seconds, no sound."
+      popup_hint: "A card that disappears on its own after a few seconds, with a soft sound."
       quiet: "Quiet"
       quiet_hint: "Only the bell count goes up."
     types:

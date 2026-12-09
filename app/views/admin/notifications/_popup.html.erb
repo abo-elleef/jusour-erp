@@ -1,10 +1,14 @@
 <%# One live notification card, prepended into #notification-popups by
     Notifications::Broadcast.popup. An "alert" card stays until the user opens or
-    closes it and rings; a "popup" card fades on its own, silently.
+    closes it and rings; a "popup" card fades on its own with a soft tone. The
+    data-title/body/url feed the desktop notification shown when the tab is hidden.
     locals: notification, level %>
 <div data-notification-popups-target="item"
      data-notification-id="<%= notification.id %>"
      data-level="<%= local_assigns.fetch(:level, "alert") %>"
+     data-title="<%= notification_message_key_label(notification) %>"
+     data-body="<%= strip_tags(notification_message(notification).to_s) %>"
+     data-url="<%= open_admin_notification_path(notification) %>"
      role="alert"
      class="pointer-events-auto rounded-2xl border bg-white shadow-xl px-4 py-3 text-sm <%= notification_type_border_class(notification.notification_type) %>">
   <div class="flex items-start gap-3">
