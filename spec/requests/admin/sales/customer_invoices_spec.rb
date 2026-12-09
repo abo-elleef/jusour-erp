@@ -42,6 +42,58 @@ RSpec.describe "Admin::Sales::CustomerInvoices", type: :request do
     expect(response.body).to include("customer-invoice-lines")
   end
 
+  describe "salesperson on the index" do
+    let(:rep) { create(:user, company: company, name: "Rana Rep") }
+
+    def invoice_for(salesperson:, recorded_by: owner)
+      inv = CustomerInvoice.new(company: company, customer: customer, user: recorded_by,
+        salesperson: salesperson, location: location, invoice_date: Date.current)
+      inv.customer_invoice_lines.build(ingredient: ingredient, quantity: 1,
+        unit: ingredient.unit, unit_price_cents: 100)
+      inv.save!
+      inv
+    end
+
+    it "shows, sorts and filters by who sold each invoice" do
+      owner.update!(name: "Omar Owner")
+      by_rep = invoice_for(salesperson: rep)
+      by_owner = invoice_for(salesperson: nil)
+      # An older row with no salesperson counts as sold by whoever recorded it.
+      CustomerInvoice.where(id: by_owner.id).update_all(salesperson_id: nil)
+
+      get admin_sales_customer_invoices_path(locale: "en")
+      expect(response.body).to include("Salesperson", "Rana Rep", "Omar Owner")
+      expect(response.body).to include(%(href="#{admin_user_path(rep, locale: "en")}"))
+                                .or include(%(href="#{admin_user_path(rep)}"))
+      expect(response.body).to include('data-testid="invoice-salesperson-select"')
+
+      get admin_sales_customer_invoices_path(sort: "salesperson", dir: "asc", locale: "en")
+      expect(response.body.index(by_owner.invoice_number)).to be < response.body.index(by_rep.invoice_number)
+      get admin_sales_customer_invoices_path(sort: "salesperson", dir: "desc", locale: "en")
+      expect(response.body.index(by_rep.invoice_number)).to be < response.body.index(by_owner.invoice_number)
+
+      get admin_sales_customer_invoices_path(salesperson_id: rep.id, locale: "en")
+      expect(response.body).to include(by_rep.invoice_number)
+      expect(response.body).not_to include(by_owner.invoice_number)
+
+      get admin_sales_customer_invoices_path(salesperson_id: owner.id, locale: "en")
+      expect(response.body).to include(by_owner.invoice_number)
+      expect(response.body).not_to include(by_rep.invoice_number)
+    end
+
+    it "gives a rep who only sees their own invoices no salesperson filter" do
+      invoice_for(salesperson: rep, recorded_by: rep)
+      sign_out owner
+      sign_in rep
+      expect(::Sales::OwnershipScope.for(rep)).to be_limited
+
+      get admin_sales_customer_invoices_path(locale: "en")
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("Rana Rep")
+      expect(response.body).not_to include('data-testid="invoice-salesperson-select"')
+    end
+  end
+
   describe "settling at the counter" do
     it "creates and confirms a cash sale in one go, with no receivable" do
       post admin_sales_customer_invoices_path, params: {

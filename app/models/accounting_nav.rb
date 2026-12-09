@@ -40,6 +40,8 @@ module AccountingNav
           description: "accounting.sales_performance.description" },
         { controller: "delivery_area_reports", label: "accounting.nav.delivery_areas", path: :admin_accounting_delivery_area_reports_path, permission: "accounting:reports", feature: :menu,
           description: "accounting.delivery_area_reports.description" },
+        { controller: "upsell_reports", label: "accounting.nav.upsell", path: :admin_accounting_upsell_reports_path, permission: "accounting:reports", feature: :menu,
+          description: "accounting.upsell_reports.description" },
         { controller: "food_costs",           label: "accounting.nav.food_cost",     path: :admin_accounting_food_costs_path,                          permission: "accounting:reports", feature: :menu,
           description: "accounting.food_costs.description" },
         { controller: "menu_engineering",     label: "accounting.nav.menu_engineering", path: :admin_accounting_menu_engineering_index_path,          permission: "accounting:reports", feature: :menu,

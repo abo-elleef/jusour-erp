@@ -21,6 +21,7 @@ module Admin
       INDEX_SORTS = {
         "number" => "customer_invoices.invoice_number",
         "customer" => "COALESCE(NULLIF(customers.name, ''), customers.phone)",
+        "salesperson" => "sellers.name",
         "date" => "customer_invoices.invoice_date",
         "status" => "customer_invoices.status",
         "shipping" => "customer_invoices.shipping_status",
@@ -31,6 +32,8 @@ module Admin
                      "ELSE customer_invoices.total_cents - customer_invoices.amount_paid_cents END)"
       }.freeze
 
+      SELLER_ID_SQL = "COALESCE(customer_invoices.salesperson_id, customer_invoices.user_id)"
+
       def index
         @sort = INDEX_SORTS.key?(params[:sort]) ? params[:sort] : "date"
         @sort_direction = if params[:dir].in?(%w[asc desc]) then params[:dir]
@@ -39,11 +42,20 @@ module Admin
         @status = params[:status].presence_in(%w[draft pending_payment_confirmation confirmed historical void])
         @shipping = params[:shipping].presence_in(CustomerInvoice::SHIPPING_STATUSES)
         visible = ownership.invoices
-        scope = visible.left_joins(:customer).includes(:customer, :location)
+        # The seller is the salesperson, else whoever recorded the invoice
+        # (older rows have no salesperson) — same rule as the show page.
+        scope = visible.left_joins(:customer).includes(:customer, :location, :salesperson, :user)
+          .joins("LEFT JOIN users sellers ON sellers.id = #{SELLER_ID_SQL}")
           .order(Arel.sql("#{INDEX_SORTS.fetch(@sort)} #{@sort_direction} NULLS LAST, " \
                           "customer_invoices.invoice_date DESC, customer_invoices.created_at DESC, customer_invoices.id DESC"))
         @customer = ownership.customers.find_by(id: params[:customer_id]) if params[:customer_id].present?
         scope = scope.where(customer: @customer) if @customer
+        # A rep limited to their own invoices has nobody else to pick.
+        unless ownership.limited?
+          @salespeople = User.where(id: visible.select(Arel.sql(SELLER_ID_SQL))).order(:name)
+          @salesperson = @salespeople.find_by(id: params[:salesperson_id]) if params[:salesperson_id].present?
+          scope = scope.where("#{SELLER_ID_SQL} = ?", @salesperson.id) if @salesperson
+        end
         @from_date = parse_filter_date(params[:from_date])
         @to_date = parse_filter_date(params[:to_date])
         scope = scope.where(invoice_date: @from_date..) if @from_date

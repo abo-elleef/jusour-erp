@@ -399,6 +399,7 @@ Rails.application.routes.draw do
       resources :order_notes, only: [:index]
       resources :sales_performance, only: [:index]
       resources :delivery_area_reports, only: [:index]
+      resources :upsell_reports, only: [:index]
       resources :food_costs, only: [:index]
       resources :menu_engineering, only: [:index]
       resources :menu_trends, only: [:index]

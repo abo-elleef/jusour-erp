@@ -1,0 +1,103 @@
+<% content_for :title, t("accounting.upsell_reports.title") %>
+<% scope = "accounting.upsell_reports" %>
+<% th = "p-3 text-end whitespace-nowrap" %>
+<% sort_link = ->(label, key, default_dir: "desc") {
+     active = @sort == key
+     next_dir = active ? (@direction == "asc" ? "desc" : "asc") : default_dir
+     link_to admin_accounting_upsell_reports_path(request.query_parameters.merge("sort" => key, "dir" => next_dir)),
+             class: "inline-flex items-center gap-1 hover:text-gray-900 #{active ? 'text-gray-900' : 'text-gray-500'}" do
+       safe_join([label, tag.span(active ? (@direction == "asc" ? "↑" : "↓") : "", class: "text-amber-600")])
+     end
+   } %>
+<% rate_cell = ->(rate) {
+     tag.div(class: "inline-flex items-center justify-end gap-2") do
+       safe_join([
+         tag.div(class: "h-1.5 w-16 rounded-full bg-gray-100 overflow-hidden", "aria-hidden": "true") { tag.div(class: "h-full rounded-full bg-emerald-500", style: "width: #{rate.round}%") },
+         tag.span("#{number_with_precision(rate, precision: 1)}%", class: "tabular-nums w-14")
+       ])
+     end
+   } %>
+
+<div class="max-w-5xl">
+  <div class="flex flex-wrap justify-between items-center gap-4 mb-4">
+    <h1 class="text-2xl font-bold tracking-tight text-gray-900"><span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[t("reports_hub.title"), admin_reports_path]] %></span><%= t("#{scope}.title") %></h1>
+    <%= link_to t("actions.export_csv"), admin_accounting_upsell_reports_path(request.query_parameters.merge(format: :csv)),
+          class: "inline-flex items-center gap-2 text-sm font-semibold text-gray-700 hover:bg-gray-100 px-4 py-2.5 rounded-xl border border-gray-200 transition-colors" %>
+  </div>
+
+  <%= render "admin/accounting/date_range_form",
+        extra_fields: ("admin/accounting/sales_reports/branch_field" if @locations.size > 1), extra_keys: [:location_id] %>
+
+  <div class="flex flex-wrap items-center justify-between gap-3 mb-4 -mt-2">
+    <nav class="inline-flex gap-1 p-1 rounded-xl bg-gray-100" data-testid="upsell-report-groups">
+      <% ::Accounting::UpsellReportService::GROUPS.each do |group| %>
+        <% current = group == @group %>
+        <%= link_to t("#{scope}.by_#{group}"), admin_accounting_upsell_reports_path(request.query_parameters.except("sort", "dir").merge("group" => group)),
+              class: "px-4 py-1.5 rounded-lg text-sm font-semibold transition-colors #{current ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900'}" %>
+      <% end %>
+    </nav>
+    <% toggle_params = request.query_parameters.except("include_open").merge(@include_open ? {} : { include_open: "1" }) %>
+    <%= link_to admin_accounting_upsell_reports_path(toggle_params), role: "switch", "aria-checked": @include_open.to_s,
+          class: "inline-flex items-center gap-2 text-sm font-medium text-gray-700", data: { turbo_action: "replace" } do %>
+      <span class="relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors <%= @include_open ? 'bg-indigo-600' : 'bg-gray-300' %>">
+        <span class="absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all <%= @include_open ? 'start-[1.125rem]' : 'start-0.5' %>"></span>
+      </span>
+      <%= t("accounting.sales_reports.include_open") %>
+    <% end %>
+  </div>
+
+  <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
+    <% if @rows.empty? %>
+      <p class="p-10 text-center text-sm text-gray-500"><%= t("#{scope}.empty") %></p>
+    <% else %>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead class="bg-gray-50 text-xs font-semibold uppercase tracking-wide">
+            <tr>
+              <th class="p-3 ps-5 text-start"><%= sort_link.call(t("#{scope}.#{@group}"), "name", default_dir: "asc") %></th>
+              <th class="<%= th %>"><%= sort_link.call(t("#{scope}.shown"), "shown") %></th>
+              <th class="<%= th %>"><%= sort_link.call(t("#{scope}.added"), "added") %></th>
+              <th class="<%= th %>"><%= sort_link.call(t("#{scope}.rate"), "rate") %></th>
+              <th class="<%= th %> pe-5"><%= sort_link.call(t("#{scope}.sales"), "sales") %></th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100 table-zebra">
+            <% @rows.each do |row| %>
+              <tr data-testid="upsell-report-row">
+                <td class="p-3 ps-5">
+                  <% if row.menu_item %>
+                    <%= link_to row.menu_item.name, admin_menu_item_path(row.menu_item), class: "font-medium text-gray-900 hover:text-amber-700" %>
+                    <% if row.modifier %><span class="ms-1 text-xs text-gray-500"><%= row.modifier.name %></span><% end %>
+                  <% elsif row.user %>
+                    <%= link_to row.user.name, admin_user_path(row.user), class: "font-medium text-gray-900 hover:text-amber-700" %>
+                  <% else %>
+                    <span class="text-gray-500">—</span>
+                  <% end %>
+                </td>
+                <td class="p-3 text-end tabular-nums"><%= row.shown %></td>
+                <td class="p-3 text-end tabular-nums font-semibold"><%= row.added %></td>
+                <td class="p-3 text-end"><%= rate_cell.call(row.rate) %></td>
+                <td class="p-3 pe-5 text-end tabular-nums font-semibold text-emerald-700"><%= format_amount(row.sales_cents) %></td>
+              </tr>
+            <% end %>
+          </tbody>
+          <tfoot class="border-t-2 border-gray-200 bg-gray-50 font-semibold">
+            <tr data-testid="upsell-report-totals">
+              <td class="p-3 ps-5">
+                <%= t("#{scope}.total") %>
+                <span class="block text-xs font-normal text-gray-500" data-testid="upsell-report-offered">
+                  <%= t("#{scope}.offered_on", orders: @totals.orders, total: @total_orders,
+                        share: number_with_precision(@total_orders.zero? ? 0 : 100.0 * @totals.orders / @total_orders, precision: 1)) %>
+                </span>
+              </td>
+              <td class="p-3 text-end tabular-nums"><%= @totals.shown %></td>
+              <td class="p-3 text-end tabular-nums"><%= @totals.added %></td>
+              <td class="p-3 text-end"><%= rate_cell.call(@totals.rate) %></td>
+              <td class="p-3 pe-5 text-end tabular-nums text-emerald-700"><%= format_amount(@totals.sales_cents) %></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    <% end %>
+  </section>
+</div>
