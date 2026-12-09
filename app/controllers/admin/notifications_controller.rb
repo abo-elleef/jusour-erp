@@ -43,6 +43,7 @@ module Admin
 
       order_sql = Arel.sql("#{SORT_COLUMNS[@sort]} #{@dir} NULLS LAST, notifications.created_at DESC")
       @pagy, @notifications = pagy(:offset, scope.order(order_sql), limit: 50)
+      @invoice_customer_names = invoice_customer_names(@notifications)
     end
 
     def mark_read
@@ -80,6 +81,18 @@ module Admin
     end
 
     private
+
+    # { invoice_id => customer name } for the invoice notifications on this page,
+    # so each row can say whose invoice it is without a query per row.
+    def invoice_customer_names(notifications)
+      ids = notifications.filter_map do |n|
+        n.params["customer_invoice_id"] || n.params.dig("message_params", "customer_invoice_id")
+      end.map(&:to_s).uniq
+      return {} if ids.empty?
+
+      CustomerInvoice.where(id: ids).includes(:customer)
+                     .to_h { |inv| [inv.id.to_s, inv.customer&.display_name] }
+    end
 
     def parse_date(raw)
       return if raw.blank?

@@ -4590,6 +4590,7 @@ en:
       staff_work_moved_to_you: "%{by} moved %{name}'s work to you — %{summary}."
       lead_follow_up_overdue: "Follow-up with lead %{lead_name} is overdue — it was due %{date}."
       customer_invoice_stage_entered: "Invoice %{invoice_number} is now: %{stage}."
+      customer_invoice_stage_entered_with_customer: "%{customer_name}'s invoice (%{invoice_number}) is now: %{stage}."
 
     variance_kinds:
       over: "overage"
