@@ -43,7 +43,11 @@ RSpec.describe "Admin::Sales::CustomerInvoices", type: :request do
   end
 
   describe "salesperson on the index" do
-    let(:rep) { create(:user, company: company, name: "Rana Rep") }
+    let(:rep_role) do
+      Role.create!(company: company, name: "Sales rep", key: "rep",
+                   permissions: %w[dashboard:view customers:manage leads:view leads:manage])
+    end
+    let(:rep) { create(:user, company: company, role: "custom", role_id: rep_role.id, name: "Rana Rep") }
 
     def invoice_for(salesperson:, recorded_by: owner)
       inv = CustomerInvoice.new(company: company, customer: customer, user: recorded_by,

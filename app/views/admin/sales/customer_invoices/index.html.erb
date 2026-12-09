@@ -111,6 +111,7 @@
                 <div class="min-w-0">
                   <span class="font-semibold text-amber-700 tabular-nums"><%= inv.invoice_number %></span>
                   <span class="block text-gray-900 truncate"><%= inv.customer.display_name %></span>
+                  <span class="block text-xs text-gray-500 truncate" title="<%= t("sales.customer_invoices.table.salesperson") %>"><%= (inv.salesperson || inv.user).name %></span>
                 </div>
                 <span class="shrink-0 flex flex-col items-end gap-1">
                   <%= render "status_badge", invoice: inv %>
@@ -118,7 +119,7 @@
                 </span>
               </div>
               <div class="mt-1 flex items-center justify-between gap-3 text-xs text-gray-500">
-                <span class="min-w-0 truncate"><span class="tabular-nums"><%= l(inv.invoice_date, format: :long) %></span> · <%= (inv.salesperson || inv.user).name %></span>
+                <span class="tabular-nums"><%= l(inv.invoice_date, format: :long) %></span>
                 <span class="tabular-nums">
                   <span class="text-gray-700"><%= format_amount(inv.total_cents) %></span>
                   <% if !inv.historical? && inv.balance_due_cents.positive? %>
@@ -153,11 +154,11 @@
                 </td>
                 <td class="p-3">
                   <%= link_to inv.customer.display_name, admin_customer_path(inv.customer),
-                        class: "text-gray-700 hover:text-amber-700 hover:underline" %>
+                        class: "text-amber-700 hover:text-amber-800 hover:underline" %>
                 </td>
                 <td class="p-3">
                   <% seller = inv.salesperson || inv.user %>
-                  <%= link_to seller.name, admin_user_path(seller), class: "text-gray-700 hover:text-amber-700 hover:underline" %>
+                  <%= link_to seller.name, admin_user_path(seller), class: "text-amber-700 hover:text-amber-800 hover:underline" %>
                 </td>
                 <td class="p-3 text-gray-600 tabular-nums"><%= l(inv.invoice_date, format: :long) %></td>
                 <td class="p-3"><%= render "status_badge", invoice: inv %></td>
