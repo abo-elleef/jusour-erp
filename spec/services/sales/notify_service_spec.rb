@@ -59,5 +59,17 @@ RSpec.describe Sales::NotifyService do
       expect(notification.params["message_key"]).to eq("customer_invoice_payment_pending")
       expect(notification.customer_invoice).to eq(invoice)
     end
+
+    it "names the customer in the message, also for notes saved before the name was stored" do
+      manager
+      described_class.deliver_payment_pending(invoice)
+      note = Notification.last
+      helpers = ApplicationController.new.tap { |c| c.request = ActionDispatch::TestRequest.create }.view_context
+
+      expect(helpers.notification_message(note)).to include(customer.display_name, invoice.invoice_number)
+
+      note.params["message_params"].delete("customer_name")
+      expect(helpers.notification_message(note)).to include(customer.display_name)
+    end
   end
 end

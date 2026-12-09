@@ -4688,6 +4688,7 @@ ar:
       cash_variance_detailed: "%{variance_kind} نقدي بقيمة %{variance} في %{branch} — درج %{name} بتاريخ %{date}. المعدود %{counted}، والمتوقع %{expected} (حد التنبيه %{threshold})."
       vendor_balance_negative: "أصبح رصيد %{supplier} سالباً (%{balance}) بعد تعديل فاتورة %{invoice_number} — أصبح المورد مديناً لك."
       customer_invoice_payment_pending: "الفاتورة %{invoice_number} بانتظار اعتماد الدفعة."
+      customer_invoice_payment_pending_with_customer: "فاتورة %{customer_name} (%{invoice_number}) بانتظار اعتماد الدفعة."
       lead_follow_up_due: "حان موعد متابعة العميل المحتمل %{lead_name} اليوم."
       customer_follow_ups_due:
         zero: "لا يوجد عملاء للمتابعة اليوم."

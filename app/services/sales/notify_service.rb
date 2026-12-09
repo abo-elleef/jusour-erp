@@ -21,6 +21,7 @@ module Sales
           # invoice number inline in the message body.
           params: { message_key: "customer_invoice_payment_pending",
                     message_params: { invoice_number: invoice.invoice_number,
+                                      customer_name: invoice.customer&.display_name,
                                       customer_invoice_id: invoice.id }.deep_stringify_keys,
                     customer_invoice_id: invoice.id }
         )
