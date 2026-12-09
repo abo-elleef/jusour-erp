@@ -10,12 +10,12 @@
   <%= hidden_field_tag :tab, "sales", id: nil %>
   <%= hidden_field_tag :group, "day", id: nil if @sales_by_day %>
   <div>
-    <%= label_tag :from, t("admin.menu_items.show.sales_from"), class: label_class %>
-    <%= date_field_tag :from, @sales_from, class: "#{pos_input_class} w-44" %>
+    <%= label_tag :start_date, t("admin.menu_items.show.sales_from"), class: label_class %>
+    <%= date_field_tag :start_date, @sales_from, class: "#{pos_input_class} w-44" %>
   </div>
   <div>
-    <%= label_tag :to, t("admin.menu_items.show.sales_to"), class: label_class %>
-    <%= date_field_tag :to, @sales_to, class: "#{pos_input_class} w-44" %>
+    <%= label_tag :end_date, t("admin.menu_items.show.sales_to"), class: label_class %>
+    <%= date_field_tag :end_date, @sales_to, class: "#{pos_input_class} w-44" %>
   </div>
   <%= submit_tag t("actions.apply"),
         class: "bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors" %>
@@ -97,7 +97,7 @@
                 <td class="p-3 ps-5 whitespace-nowrap">
                   <%# Opens that day's lines (grouping off), still inside the tab. %>
                   <%= link_to l(day.business_date),
-                        admin_menu_item_path(@menu_item, tab: "sales", from: day.business_date.iso8601, to: day.business_date.iso8601),
+                        admin_menu_item_path(@menu_item, tab: "sales", start_date: day.business_date.iso8601, end_date: day.business_date.iso8601, transient_range: "1"),
                         class: "font-medium text-amber-700 hover:text-amber-800" %>
                 </td>
                 <td class="p-3 text-end tabular-nums"><%= day.orders_count %></td>

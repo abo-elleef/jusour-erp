@@ -5,8 +5,12 @@ require "csv"
 module Admin
   module Accounting
     # Combined management report: what was sold (menu items) and what it consumed
-    # in ingredients (theoretical vs actual), over a date range.
+    # in ingredients (theoretical vs actual), over a date range. Split into
+    # tabs (Menu items sold, Ingredients consumed) like the food cost report,
+    # so one long table never buries the other.
     class UsageReportsController < BaseController
+      TABS = %w[items consumption].freeze
+
       before_action { require_feature!(:menu) }
 
       def index
@@ -20,6 +24,8 @@ module Admin
         @consumption_rows = consumption[:rows]
           .select { |row| row[:theoretical].positive? || row[:actual].positive? }
           .sort_by { |row| -row[:theoretical] }
+        @tabs = TABS
+        @tab = TABS.include?(params[:tab]) ? params[:tab] : TABS.first
 
         respond_to do |format|
           format.html

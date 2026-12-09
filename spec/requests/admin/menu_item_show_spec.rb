@@ -211,11 +211,23 @@ RSpec.describe "Admin menu item show page", type: :request do
       business_date: today, subtotal_cents: 10_000, total_cents: 10_000)
     create(:order_item, order: open_order, menu_item: sandwich, quantity: 1, unit_price_cents: 10_000)
 
-    get admin_menu_item_path(sandwich, tab: "sales", from: today.iso8601, to: today.iso8601, sort: "amount"), headers: frame
+    get admin_menu_item_path(sandwich, tab: "sales", start_date: today.iso8601, end_date: today.iso8601, sort: "amount"), headers: frame
     expect(response).to have_http_status(:ok)
     text = Nokogiri::HTML(response.body).text.squish
     expect(text).to include("260.00") # 2 × (100 + 30), the open order left out
     expect(Nokogiri::HTML(response.body).css("tbody tr").size).to eq(1)
+  end
+
+  it "uses the date range saved by the reports, and a one-day drill-down does not replace it" do
+    get admin_accounting_usage_reports_path(start_date: "2026-10-01", end_date: "2026-10-31")
+    get admin_menu_item_path(sandwich, tab: "sales"), headers: frame
+    expect(controller.instance_variable_get(:@sales_from)).to eq(Date.new(2026, 10, 1))
+    expect(controller.instance_variable_get(:@sales_to)).to eq(Date.new(2026, 10, 31))
+
+    get admin_menu_item_path(sandwich, tab: "sales", start_date: "2026-10-05", end_date: "2026-10-05", transient_range: "1"), headers: frame
+    get admin_accounting_usage_reports_path
+    expect(controller.instance_variable_get(:@start_date)).to eq(Date.new(2026, 10, 1))
+    expect(controller.instance_variable_get(:@end_date)).to eq(Date.new(2026, 10, 31))
   end
 
   it "charts units and revenue per day, quiet days as zero" do
@@ -225,14 +237,14 @@ RSpec.describe "Admin menu item show page", type: :request do
       business_date: today, subtotal_cents: 20_000, total_cents: 20_000)
     create(:order_item, order: done, menu_item: sandwich, quantity: 2, unit_price_cents: 10_000)
 
-    get admin_menu_item_path(sandwich, tab: "sales", from: (today - 2).iso8601, to: today.iso8601), headers: frame
+    get admin_menu_item_path(sandwich, tab: "sales", start_date: (today - 2).iso8601, end_date: today.iso8601), headers: frame
     expect(response).to have_http_status(:ok)
     expect(response.body).to include(I18n.t("admin.menu_items.show.sales_chart.title_daily", locale: :ar))
     expect(controller.instance_variable_get(:@sales_chart_units))
       .to eq((today - 2).iso8601 => 0, (today - 1).iso8601 => 0, today.iso8601 => 2.0)
     expect(controller.instance_variable_get(:@sales_chart_revenue)[today.iso8601]).to eq(200.0)
 
-    get admin_menu_item_path(sandwich, tab: "sales", from: (today - 200).iso8601, to: today.iso8601), headers: frame
+    get admin_menu_item_path(sandwich, tab: "sales", start_date: (today - 200).iso8601, end_date: today.iso8601), headers: frame
     expect(response.body).to include(I18n.t("admin.menu_items.show.sales_chart.title_monthly", locale: :ar))
   end
 
@@ -246,7 +258,7 @@ RSpec.describe "Admin menu item show page", type: :request do
       create(:order_item, order: order, menu_item: sandwich, quantity: qty, unit_price_cents: 10_000)
     end
 
-    get admin_menu_item_path(sandwich, tab: "sales", group: "day", from: yesterday.iso8601, to: today.iso8601,
+    get admin_menu_item_path(sandwich, tab: "sales", group: "day", start_date: yesterday.iso8601, end_date: today.iso8601,
       sort: "quantity", dir: "desc"), headers: frame
     expect(response).to have_http_status(:ok)
     rows = Nokogiri::HTML(response.body).css("tbody tr").map { |tr| tr.css("td").map { |td| td.text.squish } }
@@ -255,7 +267,7 @@ RSpec.describe "Admin menu item show page", type: :request do
     # The date filter keeps the grouping.
     expect(Nokogiri::HTML(response.body).at_css('input[type=hidden][name=group]')["value"]).to eq("day")
 
-    get admin_menu_item_path(sandwich, tab: "sales", group: "day", from: yesterday.iso8601, to: today.iso8601,
+    get admin_menu_item_path(sandwich, tab: "sales", group: "day", start_date: yesterday.iso8601, end_date: today.iso8601,
       sort: "date", dir: "asc"), headers: frame
     rows = Nokogiri::HTML(response.body).css("tbody tr").map { |tr| tr.css("td").last.text.squish }
     expect(rows).to eq(["500.00", "300.00"])

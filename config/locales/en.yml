@@ -7615,6 +7615,10 @@ en:
       actual: "Actual"
       variance: "Variance"
       no_consumption: "No ingredient consumption in this period."
+      tabs:
+        label: "Report sections"
+        items: "Menu items sold"
+        consumption: "Ingredients consumed"
     records:
       confirm_delete: "Delete this permanently? Its journal entry and treasury movement go with it, so the P&L and the cash flow both stop reporting it. This cannot be undone."
       stats_total: "Total"

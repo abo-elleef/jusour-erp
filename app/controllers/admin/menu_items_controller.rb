@@ -2,6 +2,10 @@
 
 module Admin
   class MenuItemsController < BaseController
+    # The Sales tab shares the reports' saved date range (see SessionDateRange),
+    # so moving between a report and an item keeps the same dates.
+    include SessionDateRange
+
     # Header sort key => SQL. Name, code and category ignore case.
     SORT_COLUMNS = {
       "code" => "LOWER(menu_items.code)",
@@ -190,12 +194,12 @@ module Admin
       @option_groups = @recipe_matrix.attachments.reject(&:recipe_matrix)
     end
 
-    # Completed sales of the item between two business days (this month by
-    # default), totals first, then each line, newest first.
+    # Completed sales of the item between two business days, totals first,
+    # then each line, newest first. The range is the one the reports share
+    # (URL, else the saved range, else this month).
     def load_sales_tab
-      @sales_to = parse_date(params[:to]) || Date.current
-      @sales_from = parse_date(params[:from]) || @sales_to.beginning_of_month
-      @sales_from, @sales_to = @sales_to, @sales_from if @sales_from > @sales_to
+      parse_date_range(default_start: Date.current.beginning_of_month)
+      @sales_from, @sales_to = [@start_date, @end_date].minmax
 
       lines = OrderItem.joins(:order)
         .where(menu_item_id: @menu_item.id, orders: { status: "completed", business_date: @sales_from..@sales_to })
@@ -257,12 +261,6 @@ module Admin
     def load_history_tab
       # The item's own changes plus its recipe lines' and combination recipes'.
       @audits = @menu_item.own_and_associated_audits.includes(:user).reorder(created_at: :desc, version: :desc)
-    end
-
-    def parse_date(value)
-      Date.iso8601(value.to_s)
-    rescue ArgumentError
-      nil
     end
 
     def load_modifier_groups_for_form
