@@ -5,8 +5,10 @@
 <%= form_with url: admin_inventory_ingredient_path(@ingredient), method: :get,
       class: "rounded-2xl border border-gray-200 bg-white p-4 mb-6", data: frame do %>
   <%= hidden_field_tag :tab, "batches" %>
-  <div class="flex flex-wrap items-end gap-3">
-    <div class="min-w-[10rem]">
+  <%= render "admin/inventory/ingredients/phone_filters_toggle", id: "batches-filters",
+        open: @location_id.present? || @supplier_id.present? || @show_empty %>
+  <div class="hidden peer-checked:flex sm:flex flex-wrap items-end gap-3">
+    <div class="w-full sm:w-auto sm:min-w-[10rem]">
       <%= label_tag :location_id, t("inventory.ingredients.batches.filters.location"),
             class: "block text-xs font-semibold text-gray-600 mb-1.5" %>
       <%= select_tag :location_id,
@@ -16,7 +18,7 @@
               @location_id),
             class: pos_input_class %>
     </div>
-    <div class="min-w-[10rem]">
+    <div class="w-full sm:w-auto sm:min-w-[10rem]">
       <%= label_tag :supplier_id, t("inventory.ingredients.batches.filters.supplier"),
             class: "block text-xs font-semibold text-gray-600 mb-1.5" %>
       <%= select_tag :supplier_id,
@@ -65,7 +67,48 @@
     </div>
   </div>
   <% if @batches.any? %>
-    <div class="overflow-x-auto">
+    <%# Phones: one card per batch — received date and what's left on top,
+        then where, from whom, the source document and the expiry. The table
+        below is for wider screens. %>
+    <ul class="sm:hidden divide-y divide-gray-100" data-role="batch-cards">
+      <% @batches.each do |batch| %>
+        <% source = @batch_sources.fetch(batch.id) %>
+        <% kind = stock_batch_source_kind(source) %>
+        <li class="px-4 py-3 <%= batch.quantity_remaining.to_d <= 0 ? 'opacity-50' : '' %>">
+          <div class="flex items-start justify-between gap-3">
+            <span class="font-semibold text-gray-900 tabular-nums"><%= l(batch.received_on) %></span>
+            <span class="font-semibold <%= batch.quantity_remaining.to_d > 0 ? 'text-gray-900' : 'text-gray-400' %>">
+              <%= stock_chip(batch.quantity_remaining, @ingredient.unit) %>
+            </span>
+          </div>
+          <p class="mt-1 text-xs text-gray-600">
+            <% if batch.location %>
+              <%= link_to batch.location.name, admin_location_path(batch.location), class: "text-amber-700 font-medium" %>
+            <% end %>
+            <% if batch.supplier %>
+              · <%= link_to batch.supplier.name, admin_inventory_supplier_path(batch.supplier), class: "text-amber-700 font-medium" %>
+            <% end %>
+          </p>
+          <div class="mt-1 flex items-start justify-between gap-3 text-xs">
+            <span class="text-gray-600">
+              <% if kind %><%= kind %><% end %>
+              <% if source.document && (path = stock_document_path(source.document)) %>
+                <%= link_to stock_document_label(source.document), path, class: "text-amber-700 font-medium tabular-nums" %>
+              <% elsif source.document %>
+                <span class="tabular-nums"><%= stock_document_label(source.document) %></span>
+              <% end %>
+            </span>
+            <% if batch.expires_on %>
+              <span class="whitespace-nowrap tabular-nums <%= batch.expired? ? 'text-red-700 font-semibold' : 'text-gray-500' %>">
+                <%= t("inventory.ingredients.show.expires") %>: <%= l(batch.expires_on) %>
+                <% if batch.expired? %>· <%= t("inventory.ingredients.show.expired") %><% end %>
+              </span>
+            <% end %>
+          </div>
+        </li>
+      <% end %>
+    </ul>
+    <div class="hidden sm:block overflow-x-auto">
       <table class="w-full text-sm min-w-[600px]">
         <thead class="border-b border-gray-100 bg-gray-50/80 text-xs font-semibold text-gray-500 uppercase tracking-wide">
           <tr>

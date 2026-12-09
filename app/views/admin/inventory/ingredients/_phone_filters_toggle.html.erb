@@ -1,0 +1,19 @@
+<%# locals: id, open
+    Phones only: a "Filters" bar that folds a tab's filter fields away, so the
+    list starts on the first screen. A hidden checkbox (the Tailwind "peer")
+    drives it, so it needs no JavaScript; the fields that follow it use
+    `hidden peer-checked:flex sm:flex`. Starts open when a filter is in use. %>
+<input type="checkbox" id="<%= id %>" class="peer sr-only" <%= "checked" if open %>>
+<label for="<%= id %>"
+       class="sm:hidden flex items-center justify-between gap-2 cursor-pointer select-none text-sm font-semibold text-gray-800
+              peer-checked:mb-3 [&_svg]:transition-transform peer-checked:[&_svg]:rotate-180">
+  <span class="inline-flex items-center gap-2">
+    <%= t("inventory.ingredients.show.filters_toggle") %>
+    <% if open %>
+      <span class="w-2 h-2 rounded-full bg-amber-500" aria-hidden="true"></span>
+    <% end %>
+  </span>
+  <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+    <path stroke-linecap="round" stroke-linejoin="round" d="m19 9-7 7-7-7"/>
+  </svg>
+</label>

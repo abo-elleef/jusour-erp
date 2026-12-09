@@ -1,0 +1,16 @@
+<%# locals: il — the ingredient's row at one location, or nil when that
+    location doesn't track it. Shared by the branch stock table and its phone list. %>
+<% if il %>
+  <% case il.stock_status
+     when :out %>
+    <span class="whitespace-nowrap text-xs font-semibold px-2.5 py-1 rounded-full bg-red-100 text-red-800"><%= t("admin.inventory.status_out") %></span>
+  <% when :low %>
+    <span class="whitespace-nowrap text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800"><%= t("admin.inventory.status_low") %></span>
+  <% else %>
+    <span class="whitespace-nowrap text-xs font-semibold px-2.5 py-1 rounded-full bg-green-100 text-green-800"><%= t("admin.inventory.status_ok") %></span>
+  <% end %>
+<% else %>
+  <span class="whitespace-nowrap text-xs font-semibold px-2.5 py-1 rounded-full bg-gray-100 text-gray-600 border border-gray-200">
+    <%= t("inventory.ingredients.show.branch_stock.not_tracked") %>
+  </span>
+<% end %>

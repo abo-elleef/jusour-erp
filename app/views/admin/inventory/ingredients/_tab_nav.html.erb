@@ -7,9 +7,13 @@
     active tab it copies the URL as it is now — tab, filters, sort and page —
     so anyone with access opens the same view; on another tab, that tab's own
     link. In a frame request request.original_url is the frame's URL, which
-    is the URL the page advanced to. %>
+    is the URL the page advanced to.
+
+    On a phone the row scrolls sideways (tab-strip keeps the active tab in
+    view) and the copy icon is left out: it shows on hover, which a touch
+    screen doesn't have, and its room made the row much longer. %>
 <% frame_id = Admin::Inventory::IngredientsController::TAB_FRAME %>
-<nav class="flex gap-1 overflow-x-auto border-b border-gray-200" aria-label="<%= t("inventory.ingredients.show.tabs.label") %>">
+<nav class="flex gap-1 overflow-x-auto border-b border-gray-200" data-controller="tab-strip" aria-label="<%= t("inventory.ingredients.show.tabs.label") %>">
   <% Admin::Inventory::IngredientsController::TABS.each_with_index do |name, index| %>
     <% active = name == active_tab %>
     <% tab_params = index.zero? ? {} : { tab: name } %>
@@ -18,7 +22,7 @@
          data-clipboard-text-value="<%= share_url %>"
          data-clipboard-copied-label-value="<%= t("inventory.ingredients.show.tabs.copied") %>">
       <%= link_to admin_inventory_ingredient_path(ingredient, tab_params),
-            class: "#{admin_section_tab_class(active)} pe-8",
+            class: "#{admin_section_tab_class(active)} sm:pe-8",
             data: { turbo_frame: frame_id },
             aria: { current: (active ? "page" : nil) } do %>
         <%= t("inventory.ingredients.show.tabs.#{name}") %>
@@ -27,7 +31,7 @@
         <% end %>
       <% end %>
       <button type="button" data-action="clipboard#copy"
-              class="absolute end-1.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-gray-400 hover:text-amber-700 hover:bg-gray-100
+              class="hidden sm:block absolute end-1.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-gray-400 hover:text-amber-700 hover:bg-gray-100
                      opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity"
               title="<%= t("inventory.ingredients.show.tabs.copy_link") %>"
               aria-label="<%= t("inventory.ingredients.show.tabs.copy_link") %>">

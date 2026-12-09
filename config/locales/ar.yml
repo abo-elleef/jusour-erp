@@ -1773,6 +1773,12 @@ ar:
         cost_hint_manufactured: "محسوبة كمتوسط مرجح من دفعات مخزون هذا الصنف. تُحدَّث بعد التصنيع وكل ليلة."
         stock_value: "قيمة المخزون"
         stock_value_hint: "المتوفر × التكلفة للوحدة"
+        selling_price: "سعر البيع"
+        selling_margin: "هامش الربح %{margin}٪ من سعر البيع"
+        filters_toggle: "التصفية"
+        reorder_short: "إعادة الطلب"
+        max_short: "الأقصى"
+        selling_margin_short: "هامش %{margin}٪"
         units:
           title: "الوحدات"
           hint: "يُحفظ المخزون والوصفات والتكاليف بالوحدة الأساسية. الوحدات المرتبطة تُحوَّل إليها."
@@ -1841,7 +1847,6 @@ ar:
           on_hand_of_max: "المتوفر / الحد الأقصى"
           levels_tooltip: "إعادة الطلب عند %{reorder} · الحد الأقصى %{max}"
           title: "المخزون حسب الموقع"
-          hint: "الكمية المتوفرة وحد إعادة الطلب والحد الأقصى في كل فرع ومطبخ مركزي"
           location: "الموقع"
           branch: "الفرع"
           on_hand: "المتوفر"
@@ -1858,7 +1863,6 @@ ar:
           quantity: "%{quantity} %{unit} متوفر"
         balance_history:
           title: "تطور الرصيد"
-          hint: "تابع كيف تغيّر إجمالي الكمية المتوفرة لهذا المكون مع الوقت."
           show: "عرض الرسم"
           hide: "إخفاء الرسم"
           range: "الفترة"
