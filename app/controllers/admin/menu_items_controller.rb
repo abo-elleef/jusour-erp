@@ -196,6 +196,7 @@ module Admin
       @sales_units = lines.sum(:quantity)
       @sales_revenue_cents = ::Accounting::RevenueCalculator.order_item_revenue(lines)
       @sales_cost_cents = ::Inventory::ConsumptionByCombo.new(lines).cost_cents_by_menu_item.fetch(@menu_item.id, 0)
+      load_sales_chart(lines)
 
       @sales_sort = SALES_SORTS.key?(params[:sort]) ? params[:sort] : "date"
       @sales_dir = params[:dir] == "asc" ? "asc" : "desc"
@@ -204,6 +205,29 @@ module Admin
         .includes(:order, :order_item_modifiers)
         .order(Arel.sql(format(SALES_SORTS[@sales_sort], dir: @sales_dir.upcase)))
       @sales_pagy, @sales_lines = pagy(:offset, scope, limit: TAB_PAGE_SIZE)
+    end
+
+    # Up to this many days the chart has one point per business day; a longer
+    # range is drawn per month so the bars stay readable.
+    SALES_CHART_DAILY_LIMIT = 92
+
+    # Units sold and revenue per business day (or per month for long ranges),
+    # every period in the range present so quiet days show as zero.
+    def load_sales_chart(lines)
+      @sales_chart_monthly = (@sales_to - @sales_from).to_i >= SALES_CHART_DAILY_LIMIT
+      bucket = @sales_chart_monthly ? "DATE_TRUNC('month', orders.business_date)::date" : "orders.business_date"
+      rows = lines.group(Arel.sql(bucket))
+        .pluck(Arel.sql(bucket), Arel.sql("SUM(order_items.quantity)"),
+               Arel.sql("SUM(#{::Accounting::RevenueCalculator::ORDER_ITEM_LINE_REVENUE})"))
+        .to_h { |period, units, cents| [period.to_date, [units.to_f, cents.to_i]] }
+      periods = if @sales_chart_monthly
+        (@sales_from.beginning_of_month..@sales_to).map(&:beginning_of_month).uniq
+      else
+        (@sales_from..@sales_to).to_a
+      end
+      label = ->(d) { @sales_chart_monthly ? l(d, format: "%b %Y") : d.iso8601 }
+      @sales_chart_units = periods.to_h { |d| [label.(d), rows.dig(d, 0) || 0] }
+      @sales_chart_revenue = periods.to_h { |d| [label.(d), ((rows.dig(d, 1) || 0) / 100.0).round(2)] }
     end
 
     def load_history_tab

@@ -5927,6 +5927,10 @@ ar:
         amount: "المبلغ"
         order_fallback: "طلب"
         no_sales: "لا توجد مبيعات مكتملة في هذه الأيام."
+        sales_chart:
+          title_daily: "المبيعات يوميًا"
+          title_monthly: "المبيعات شهريًا"
+          revenue_axis: "الإيراد (%{currency})"
       new_button: "صنف جديد"
       back_to_list: "← أصناف القائمة"
       new_subtitle: "أضف منتجاً مع مجموعات معدّلات اختيارية لنقطة البيع."

@@ -39,6 +39,34 @@
   </div>
 </div>
 
+<% if @sales_units.to_f.positive? %>
+  <%# Units as bars on the left axis, revenue as a line on the right one. %>
+  <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden mt-6">
+    <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80">
+      <h2 class="text-sm font-semibold text-gray-900">
+        <%= t(@sales_chart_monthly ? "admin.menu_items.show.sales_chart.title_monthly" : "admin.menu_items.show.sales_chart.title_daily") %>
+      </h2>
+    </div>
+    <div class="p-5">
+      <%= column_chart [
+            { name: t("admin.menu_items.show.units_sold"), data: @sales_chart_units,
+              dataset: { yAxisID: "y", order: 2 } },
+            { name: t("admin.menu_items.show.revenue"), data: @sales_chart_revenue,
+              dataset: { type: "line", yAxisID: "y1", order: 1, borderWidth: 2, pointRadius: 2, tension: 0 } }
+          ], height: "260px", colors: ["#f59e0b", "#111827"], library: {
+            interaction: { mode: "index", intersect: false },
+            scales: {
+              x: { ticks: { maxTicksLimit: 12 } },
+              y: { beginAtZero: true, position: "left",
+                   title: { display: true, text: t("admin.menu_items.show.units_sold") } },
+              y1: { beginAtZero: true, position: "right", grid: { drawOnChartArea: false },
+                    title: { display: true, text: t("admin.menu_items.show.sales_chart.revenue_axis", currency: money_symbol) } }
+            }
+          } %>
+    </div>
+  </section>
+<% end %>
+
 <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden mt-6">
   <% if @sales_lines.any? %>
     <div class="overflow-x-auto">
