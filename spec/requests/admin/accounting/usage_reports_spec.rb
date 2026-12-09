@@ -37,7 +37,7 @@ RSpec.describe "Admin::Accounting sales & consumption report", type: :request do
   it "totals the items in a footer row and charts units and revenue per day" do
     get admin_accounting_usage_reports_path(range)
     total = doc.at("[data-testid=usage-items-total] tr").css("td").map { |td| td.text.squish }
-    expect(total[1..3]).to eq(["2", "20.00", "1.00"])
+    expect(total.values_at(1, 2, 4)).to eq(["2", "20.00", "1.00"])
     expect(doc.at("[data-testid=sales-chart]")).to be_present
     chart = controller.instance_variable_get(:@sales_chart)
     expect(chart.units).to eq("2026-11-21" => 2.0)
@@ -109,8 +109,8 @@ RSpec.describe "Admin::Accounting sales & consumption report", type: :request do
     it "opens each item's choices with their own cost, the rest as no choice" do
       get admin_accounting_usage_reports_path(two_days)
       expect(cells(doc.css("[data-testid=usage-choice]"))).to eq([
-        ["Double", "1 (33%)", "15.00", "1.00", "6.7%"],
-        [I18n.t("accounting.sales_reports.no_choice", locale: :ar), "2 (67%)", "20.00", "1.00", "5.0%"]
+        ["Double", "1", "15.00", "33%", "1.00", "6.7%"],
+        [I18n.t("accounting.sales_reports.no_choice", locale: :ar), "2", "20.00", "67%", "1.00", "5.0%"]
       ])
       expect(doc.at("tr[data-row-groups-sub]").text.squish).to eq("Size")
     end

@@ -207,6 +207,10 @@ module Admin
       @sales_revenue_cents = ::Accounting::RevenueCalculator.order_item_revenue(lines)
       @sales_cost_cents = ::Inventory::ConsumptionByCombo.new(lines).cost_cents_by_menu_item.fetch(@menu_item.id, 0)
       @sales_chart = ::Accounting::SalesChartSeries.new(lines, @sales_from, @sales_to).call
+      # Sales split by the choices made on the item (e.g. single vs double),
+      # each with its own cost and food cost %, as on Sales & consumption.
+      choices = ::Accounting::FoodCostService.new(@sales_from, @sales_to, menu_item_id: @menu_item.id)
+      @sales_choices = choices.choices(choices.call[:items]).fetch(@menu_item.id, [])
 
       @sales_sort = SALES_SORTS.key?(params[:sort]) ? params[:sort] : "date"
       @sales_dir = params[:dir] == "asc" ? "asc" : "desc"

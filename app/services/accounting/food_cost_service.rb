@@ -12,12 +12,14 @@ module Accounting
   # - every item sold is listed, whether or not it is on sale today
   # - the overall % is over items with a recipe only: an item with no recipe
   #   would count its sales at zero cost and pull the % down
-  # - category_id (optional) keeps only the lines of that menu category
+  # - category_id / menu_item_id (optional) keep only that category's or that
+  #   item's lines
   class FoodCostService
-    def initialize(start_date, end_date, category_id: nil)
+    def initialize(start_date, end_date, category_id: nil, menu_item_id: nil)
       @start = start_date
       @end = end_date
       @category_id = category_id
+      @menu_item_id = menu_item_id
     end
 
     # Net revenue of one line: price plus choices, minus its promo.
@@ -28,7 +30,9 @@ module Accounting
     def lines
       scope = OrderItem.joins(:order).merge(Order.completed.on_business_days(@start, @end))
         .where.not(menu_item_id: nil)
-      @category_id ? scope.where(menu_item_id: MenuItem.where(category_id: @category_id).select(:id)) : scope
+      scope = scope.where(menu_item_id: MenuItem.where(category_id: @category_id).select(:id)) if @category_id
+      scope = scope.where(menu_item_id: @menu_item_id) if @menu_item_id
+      scope
     end
 
     def call

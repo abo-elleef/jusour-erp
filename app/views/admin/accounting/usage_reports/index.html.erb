@@ -102,6 +102,17 @@
     <% else %>
       <%# Menu items sold: per item (a chevron opens its choices, e.g. single vs
           double, each with its own food cost %), or one row per business day. %>
+      <%# Share: an item's % of all revenue; a choice's % of the item's units. %>
+      <% share_pct = ->(part, whole) { "#{number_with_precision(whole.positive? ? part * 100.0 / whole : 0, precision: 0)}%" } %>
+      <%# An item with no recipe has no cost to show: a dash, not 0.00 / 0.0%. %>
+      <% cost_cells = ->(row, css: "p-3") {
+           if row[:cost_cents].zero?
+             tag.td("—", class: "#{css} text-end text-gray-300") + tag.td("—", class: "#{css} pe-5 text-end text-gray-300")
+           else
+             tag.td(format_amount(row[:cost_cents]), class: "#{css} text-end tabular-nums text-gray-600") +
+               tag.td("#{row[:food_cost_pct]}%", class: "#{css} pe-5 text-end tabular-nums font-semibold")
+           end
+         } %>
       <% day_toggle = request.query_parameters.except("commit", "sort", "dir").merge("group" => (@by_day ? nil : "day")).compact_blank %>
       <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden" data-testid="usage-items" data-controller="row-groups">
         <div class="px-5 py-3 border-b border-gray-100 bg-gray-50/80 flex flex-wrap justify-between items-center gap-2">
@@ -128,6 +139,7 @@
                 <td class="p-3 ps-5 text-gray-900" colspan="<%= @by_day ? 2 : 1 %>"><%= t("accounting.food_costs.total") %></td>
                 <td class="p-3 text-end tabular-nums"><%= total_units %></td>
                 <td class="p-3 text-end tabular-nums"><%= format_amount(@food_cost[:total_revenue_cents]) %></td>
+                <% unless @by_day %><td class="p-3"></td><% end %>
                 <td class="p-3 text-end tabular-nums"><%= format_amount(@food_cost[:total_cost_cents]) %></td>
                 <%# Food cost % counts items with a recipe only: an item with no
                     recipe would add sales at zero cost and pull the % down. %>
@@ -179,6 +191,7 @@
                     <th class="p-3 ps-5 text-start"><%= t("accounting.food_costs.item") %></th>
                     <th class="p-3 text-end"><%= t("accounting.food_costs.units") %></th>
                     <th class="p-3 text-end"><%= t("accounting.sales_reports.revenue") %></th>
+                    <th class="p-3 text-start"><%= t("#{scope}.share") %></th>
                     <th class="p-3 text-end"><%= t("accounting.food_costs.cost") %></th>
                     <th class="p-3 pe-5 text-end"><%= t("accounting.food_costs.food_cost_pct") %></th>
                   </tr>
@@ -201,23 +214,20 @@
                       </td>
                       <td class="p-3 text-end tabular-nums"><%= row[:units_sold] %></td>
                       <td class="p-3 text-end tabular-nums"><%= format_amount(row[:revenue_cents]) %></td>
-                      <td class="p-3 text-end tabular-nums text-gray-600"><%= format_amount(row[:cost_cents]) %></td>
-                      <td class="p-3 pe-5 text-end tabular-nums font-semibold"><%= row[:food_cost_pct] %>%</td>
+                      <td class="p-3 text-sm font-semibold tabular-nums text-gray-900"><%= share_pct.call(row[:revenue_cents], @food_cost[:total_revenue_cents]) %></td>
+                      <%= cost_cells.call(row) %>
                     </tr>
                     <% Array(groups).each do |group| %>
-                      <tr class="bg-amber-50/30 text-gray-500" data-row-groups-sub="<%= key %>" hidden>
-                        <td class="pt-2 pb-1 px-3 ps-12 text-xs font-semibold" colspan="5"><%= group[:name] %></td>
+                      <tr class="bg-gray-50/70" data-row-groups-sub="<%= key %>" hidden>
+                        <td class="pt-3 pb-1 px-3 ps-12 text-[11px] font-semibold text-gray-400" colspan="6"><%= group[:name] %></td>
                       </tr>
                       <% group[:choices].each do |choice| %>
-                        <tr class="bg-amber-50/30 <%= choice[:no_choice] ? 'text-gray-400 italic' : 'text-gray-700' %>" data-row-groups-sub="<%= key %>" data-testid="usage-choice" hidden>
-                          <td class="py-1.5 px-3 ps-16"><%= choice[:name] %></td>
-                          <td class="py-1.5 px-3 text-end tabular-nums">
-                            <%= choice[:units_sold] %>
-                            <span class="text-xs text-gray-400">(<%= row[:units_sold].positive? ? number_with_precision(choice[:units_sold] * 100.0 / row[:units_sold], precision: 0) : 0 %>%)</span>
-                          </td>
-                          <td class="py-1.5 px-3 text-end tabular-nums"><%= format_amount(choice[:revenue_cents]) %></td>
-                          <td class="py-1.5 px-3 text-end tabular-nums text-gray-500"><%= format_amount(choice[:cost_cents]) %></td>
-                          <td class="py-1.5 px-3 pe-5 text-end tabular-nums"><%= choice[:food_cost_pct] %>%</td>
+                        <tr class="bg-gray-50/70 text-sm <%= choice[:no_choice] ? 'text-gray-400 italic' : 'text-gray-700' %>" data-row-groups-sub="<%= key %>" data-testid="usage-choice" hidden>
+                          <td class="py-2 px-3 ps-16"><%= choice[:name] %></td>
+                          <td class="py-2 px-3 text-end tabular-nums"><%= choice[:units_sold] %></td>
+                          <td class="py-2 px-3 text-end tabular-nums"><%= format_amount(choice[:revenue_cents]) %></td>
+                          <%= share_pct_cell(choice[:units_sold], row[:units_sold], css: "py-2 px-3") %>
+                          <%= cost_cells.call(choice, css: "py-2 px-3") %>
                         </tr>
                       <% end %>
                     <% end %>

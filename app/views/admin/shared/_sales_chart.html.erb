@@ -1,27 +1,55 @@
-<%# Units as bars on the left axis, revenue as a line on the right one.
-    series: an Accounting::SalesChartSeries result. Optional class: extra
-    classes for the section (spacing). %>
-<section class="rounded-2xl border border-gray-200 bg-white overflow-hidden <%= local_assigns[:class] %>" data-testid="sales-chart">
-  <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80">
-    <h2 class="text-sm font-semibold text-gray-900">
-      <%= t(series.monthly ? "admin.menu_items.show.sales_chart.title_monthly" : "admin.menu_items.show.sales_chart.title_daily") %>
-    </h2>
+<%# Revenue or units per business day (per month for long ranges), one measure
+    at a time on one axis: a Revenue / Units switch rather than two y-scales.
+    One brand colour (amber-600, >= 3:1 on white), thin columns rounded at the
+    data end, faint gridlines, no legend (the title names the series).
+    Locals: series (an Accounting::SalesChartSeries result); class (optional
+    extra classes for the section, e.g. spacing). %>
+<% label = ->(key) { series.monthly ? key : l(Date.iso8601(key), format: "%-d %b") } %>
+<% measures = [
+     ["revenue", t("admin.menu_items.show.revenue"), series.revenue.transform_keys(&label),
+      { thousands: ",", round: 2, zeros: true }],
+     ["units", t("admin.menu_items.show.units_sold"), series.units.transform_keys(&label), { thousands: ",", round: 0 }]
+   ] %>
+<% per = series.monthly ? "month" : "day" %>
+<section class="rounded-2xl border border-gray-200 bg-white p-5 <%= local_assigns[:class] %>" data-testid="sales-chart"
+         data-controller="tabs" data-tabs-storage-key-value="sales-chart-measure">
+  <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+    <div>
+      <h2 class="text-sm font-semibold text-gray-900">
+        <%= t(series.monthly ? "admin.menu_items.show.sales_chart.title_monthly" : "admin.menu_items.show.sales_chart.title_daily") %>
+      </h2>
+      <% measures.each_with_index do |(name, _), i| %>
+        <p class="text-xs text-gray-500 mt-0.5" data-tab-panel="<%= name %>" data-tabs-target="panel" <%= "hidden" if i.positive? %>>
+          <%= t("admin.menu_items.show.sales_chart.#{name}_per_#{per}") %>
+        </p>
+      <% end %>
+    </div>
+    <div class="flex gap-1 text-sm font-semibold" role="tablist">
+      <% measures.each do |name, title, _| %>
+        <button type="button" class="px-3 py-1.5 border-b-2 border-transparent text-gray-500" role="tab"
+                data-tabs-target="tab" data-action="tabs#switch" data-tabs-name-param="<%= name %>"><%= title %></button>
+      <% end %>
+    </div>
   </div>
-  <div class="p-5">
-    <%= column_chart [
-          { name: t("admin.menu_items.show.units_sold"), data: series.units,
-            dataset: { yAxisID: "y", order: 2 } },
-          { name: t("admin.menu_items.show.revenue"), data: series.revenue,
-            dataset: { type: "line", yAxisID: "y1", order: 1, borderWidth: 2, pointRadius: 2, tension: 0 } }
-        ], height: "260px", colors: ["#f59e0b", "#111827"], library: {
-          interaction: { mode: "index", intersect: false },
-          scales: {
-            x: { ticks: { maxTicksLimit: 12 } },
-            y: { beginAtZero: true, position: "left",
-                 title: { display: true, text: t("admin.menu_items.show.units_sold") } },
-            y1: { beginAtZero: true, position: "right", grid: { drawOnChartArea: false },
-                  title: { display: true, text: t("admin.menu_items.show.sales_chart.revenue_axis", currency: money_symbol) } }
-          }
-        } %>
-  </div>
+  <% measures.each_with_index do |(name, title, data, format), i| %>
+    <div data-tab-panel="<%= name %>" data-tabs-target="panel" <%= "hidden" if i.positive? %>>
+      <%= column_chart data, discrete: true, height: "240px", colors: ["#d97706"], **format,
+            dataset: { backgroundColor: "#d97706", borderWidth: 0, maxBarThickness: 24, borderRadius: 4,
+                       borderSkipped: "start", hoverBackgroundColor: "#b45309" },
+            library: {
+              interaction: { mode: "index", intersect: false },
+              plugins: {
+                legend: { display: false },
+                tooltip: { displayColors: false, backgroundColor: "#111827", padding: 10, cornerRadius: 8,
+                           titleColor: "#d1d5db", bodyColor: "#ffffff", bodyFont: { weight: "600" } }
+              },
+              scales: {
+                x: { grid: { display: false }, border: { display: false },
+                     ticks: { color: "#6b7280", maxRotation: 0, autoSkip: true, maxTicksLimit: 10 } },
+                y: { beginAtZero: true, border: { display: false }, grid: { color: "#f3f4f6", drawTicks: false },
+                     ticks: { color: "#9ca3af", padding: 8, maxTicksLimit: 5 } }
+              }
+            } %>
+    </div>
+  <% end %>
 </section>

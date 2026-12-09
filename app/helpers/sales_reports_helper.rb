@@ -15,4 +15,11 @@ module SalesReportsHelper
       safe_join([label, tag.span("", class: "inline-block w-3 text-[10px] align-middle", data: { sort_indicator: true })])
     end
   end
+
+  # A <td> with a part's share of a whole as a bold % (e.g. a choice's units
+  # out of its item's). Used by Sales & consumption and the menu item Sales tab.
+  def share_pct_cell(part, whole, css: "p-3")
+    pct = whole.to_f.positive? ? part * 100.0 / whole : 0
+    tag.td("#{number_with_precision(pct, precision: 0)}%", class: "#{css} text-sm font-semibold tabular-nums text-gray-900")
+  end
 end

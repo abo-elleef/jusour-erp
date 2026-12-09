@@ -215,7 +215,12 @@ RSpec.describe "Admin menu item show page", type: :request do
     expect(response).to have_http_status(:ok)
     text = Nokogiri::HTML(response.body).text.squish
     expect(text).to include("260.00") # 2 × (100 + 30), the open order left out
-    expect(Nokogiri::HTML(response.body).css("tbody tr").size).to eq(1)
+    doc = Nokogiri::HTML(response.body)
+    choices = doc.at("[data-testid=sales-choices]")
+    expect(doc.css("tbody tr").count { |tr| !choices&.ancestors&.include?(tr) && !tr.ancestors.include?(choices) }).to eq(1)
+    # Sales by choice: the Double line, its share of the item's units and revenue.
+    expect(choices.css("[data-testid=sales-choice]").first.css("td").first(4).map { |td| td.text.squish })
+      .to eq(["Double", "2", "100%", "260.00"])
   end
 
   it "uses the date range saved by the reports, and a one-day drill-down does not replace it" do
@@ -263,6 +268,8 @@ RSpec.describe "Admin menu item show page", type: :request do
     expect(response).to have_http_status(:ok)
     rows = Nokogiri::HTML(response.body).css("tbody tr").map { |tr| tr.css("td").map { |td| td.text.squish } }
     expect(rows.map { |r| r[1..] }).to eq([["1", "5", "500.00"], ["2", "3", "300.00"]])
+    total = Nokogiri::HTML(response.body).at("[data-testid=sales-total] tr").css("td").map { |td| td.text.squish }
+    expect(total.drop(1)).to eq(["8", "800.00"])
     expect(controller.instance_variable_get(:@sales_pagy).count).to eq(2)
     # The date filter keeps the grouping.
     expect(Nokogiri::HTML(response.body).at_css('input[type=hidden][name=group]')["value"]).to eq("day")
