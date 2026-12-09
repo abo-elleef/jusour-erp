@@ -5,7 +5,7 @@
   <%# ── Header ──────────────────────────────────────────────────── %>
   <div class="flex flex-wrap items-start justify-between gap-4 mb-6 print:hidden">
     <div>
-      <h1 class="text-2xl font-bold tracking-tight text-gray-900">
+      <h1 class="text-2xl font-bold tracking-tight text-gray-900"><span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[t("reports_hub.title"), admin_reports_path]] %></span>
         <%= t("accounting.cash_flow.title") %>
       </h1>
       <p class="text-sm text-gray-500 mt-0.5">

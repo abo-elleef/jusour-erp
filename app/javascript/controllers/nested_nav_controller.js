@@ -16,12 +16,17 @@ export default class extends Controller {
   static targets = ["modulePanel", "moduleChevron"]
   static values = {
     key: String,
-    open: { type: Boolean, default: false }
+    open: { type: Boolean, default: false },
+    // The page belongs to a plain sidebar row (Reports), not to any module:
+    // forget the module left open from earlier browsing instead of reopening it.
+    pageElsewhere: { type: Boolean, default: false }
   }
 
   connect() {
     if (this.openValue) {
       sessionStorage.setItem(OPEN_MODULE_KEY, this.keyValue)
+    } else if (this.pageElsewhereValue) {
+      if (sessionStorage.getItem(OPEN_MODULE_KEY) === this.keyValue) sessionStorage.removeItem(OPEN_MODULE_KEY)
     } else if (sessionStorage.getItem(OPEN_MODULE_KEY) === this.keyValue) {
       this.openValue = true
     }

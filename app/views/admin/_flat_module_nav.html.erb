@@ -7,7 +7,8 @@
 <div class="flex flex-col gap-0.5"
      data-controller="nested-nav"
      data-nested-nav-key-value="<%= module_key %>"
-     data-nested-nav-open-value="<%= active %>">
+     data-nested-nav-open-value="<%= active %>"
+     data-nested-nav-page-elsewhere-value="<%= report_page? %>">
   <button type="button"
           data-nested-nav-module-button
           data-action="nested-nav#toggleModule"

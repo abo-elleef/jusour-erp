@@ -1,6 +1,6 @@
 <% content_for :title, t("accounting.dashboard.title") %>
 <div class="max-w-full">
-  <h1 class="text-2xl font-bold tracking-tight text-gray-900 mb-2"><%= t("accounting.dashboard.title") %></h1>
+  <h1 class="text-2xl font-bold tracking-tight text-gray-900 mb-2"><span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[t("reports_hub.title"), admin_reports_path]] %></span><%= t("accounting.dashboard.title") %></h1>
 
   <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
     <div class="rounded-2xl border border-amber-200 bg-amber-50/40 p-4">

@@ -5,7 +5,7 @@
 <% period = t("accounting.shared.date_range_value", start: l(@start_date, format: :long), end: l(@end_date, format: :long)) %>
 <div class="flex flex-wrap justify-between items-start gap-4 mb-6 print:mb-3">
   <div>
-    <h1 class="text-2xl font-bold tracking-tight text-gray-900 print:text-xl"><%= title %></h1>
+    <h1 class="text-2xl font-bold tracking-tight text-gray-900 print:text-xl"><span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[t("reports_hub.title"), admin_reports_path]] %></span><%= title %></h1>
     <% if local_assigns[:subtitle] %><p class="text-base font-semibold text-gray-800 mt-1"><%= subtitle %></p><% end %>
     <p class="text-gray-600 text-sm mt-1 max-w-3xl print-hide"><%= description %></p>
     <p class="text-xs text-gray-500 mt-1"><%= period %></p>

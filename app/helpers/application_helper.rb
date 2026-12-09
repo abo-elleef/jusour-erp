@@ -1914,7 +1914,7 @@ module ApplicationHelper
   ].freeze
 
   def sales_section_active?
-    admin_nav_active?("admin/sales") && !admin_nav_active?(*SALES_ELSEWHERE_CONTROLLERS)
+    admin_nav_active?("admin/sales") && !admin_nav_active?(*SALES_ELSEWHERE_CONTROLLERS) && !report_page?
   end
 
   def sales_tab_active?(tab)
@@ -1945,8 +1945,26 @@ module ApplicationHelper
 
   # ── Tickets (distribution customer service) ───────────────────────
   # The Reports link stays lit on the hub's pages that live under Sales.
+  # Report pages belong to the Reports row, not to the module whose URL they
+  # live under: /admin/inventory/reports/stock_levels lights Reports and leaves
+  # Inventory collapsed. A page counts when its controller is listed on the
+  # Reports hub (the :reports groups of both navs, plus the sales and staff
+  # reports the hub adds).
+  REPORT_PAGE_CONTROLLERS = (
+    AccountingNav::GROUPS.find { |g| g[:key] == :reports }[:tabs].map { |t| "admin/accounting/#{t[:controller]}" } +
+    InventoryNav::GROUPS.find { |g| g[:key] == :reports }[:tabs].map { |t| "admin/inventory/#{t[:controller]}" } +
+    %w[
+      admin/accounting/staff_payments_reports admin/accounting/staff_debts_reports admin/accounting/shortage_moves_reports
+      admin/sales/reports admin/sales/lead_reports admin/sales/customer_statements
+    ]
+  ).uniq.freeze
+
+  def report_page?
+    REPORT_PAGE_CONTROLLERS.include?(controller_path)
+  end
+
   def reports_section_active?
-    admin_nav_active?("admin/reports", "admin/sales/customer_statements")
+    admin_nav_active?("admin/reports") || report_page?
   end
 
   def tickets_nav_visible?

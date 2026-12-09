@@ -8,7 +8,7 @@
 <div class="max-w-7xl print:max-w-none" <%= tag.attributes(data: { controller: "auto-print" }) if print_mode? %>>
   <div class="flex flex-wrap justify-between items-start gap-4 mb-6 print:mb-3">
     <div>
-      <h1 class="text-2xl font-bold tracking-tight text-gray-900 print:text-xl"><%= t("#{scope}.title") %></h1>
+      <h1 class="text-2xl font-bold tracking-tight text-gray-900 print:text-xl"><span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[t("reports_hub.title"), admin_reports_path]] %></span><%= t("#{scope}.title") %></h1>
       <p class="text-gray-600 text-sm mt-1 max-w-3xl print-hide"><%= t("#{scope}.description") %></p>
       <p class="text-xs text-gray-500 mt-1"><%= t("accounting.aging.as_of", date: l(@result.as_of, format: :long)) %></p>
       <p class="print-only text-xs text-gray-600 mt-1">

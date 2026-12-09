@@ -60,4 +60,33 @@ RSpec.describe "Admin sidebar nested module nav", type: :request do
       # "transactions" sub-group left to mark open.
     end
   end
+
+  describe "report pages" do
+    # The Reports row owns every report, wherever its URL lives: the module
+    # it sits under stays collapsed and unhighlighted.
+    {
+      "an inventory report" => -> { admin_inventory_reports_stock_levels_path },
+      "an accounting report" => -> { admin_accounting_sales_reports_path }
+    }.each do |name, path|
+      it "highlights Reports and leaves every module closed on #{name}" do
+        get instance_exec(&path)
+        expect(response).to have_http_status(:ok)
+
+        expect(response.body).not_to include('data-nested-nav-open-value="true"')
+        expect(response.body).to include('data-nested-nav-page-elsewhere-value="true"')
+        reports_link = response.body[%r{<a[^>]+href="#{Regexp.escape(admin_reports_path)}"[^>]*>}]
+        expect(reports_link).to include(helper_active_class)
+      end
+    end
+
+    it "still opens Inventory on a non-report inventory page" do
+      get admin_inventory_ingredients_path
+      expect(response.body).to match(/data-nested-nav-key-value="inventory"\s+data-nested-nav-open-value="true"/)
+      expect(response.body).to include('data-nested-nav-page-elsewhere-value="false"')
+    end
+  end
+
+  def helper_active_class
+    ApplicationController.helpers.admin_nav_link_class(true).split.find { |c| !ApplicationController.helpers.admin_nav_link_class(false).split.include?(c) }
+  end
 end

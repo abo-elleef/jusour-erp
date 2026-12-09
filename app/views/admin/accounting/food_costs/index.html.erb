@@ -27,7 +27,7 @@
     <%# The one headline figure sits by the title: overall food cost against the
         target, red above it and green within. Hidden when nothing sold. %>
     <div class="flex flex-wrap items-center gap-3">
-      <h1 class="text-2xl font-bold tracking-tight text-gray-900"><%= t("#{scope}.title") %></h1>
+      <h1 class="text-2xl font-bold tracking-tight text-gray-900"><span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[t("reports_hub.title"), admin_reports_path]] %></span><%= t("#{scope}.title") %></h1>
       <% if result.counts.values.sum.positive? %>
         <% over_target = totals[:food_cost_pct] > totals[:target_pct] && totals[:target_pct].positive? %>
         <span class="inline-flex items-baseline gap-2 rounded-xl border px-3 py-1 <%= over_target ? 'border-red-200 bg-red-50 text-red-800' : 'border-green-200 bg-green-50 text-green-800' %>"
