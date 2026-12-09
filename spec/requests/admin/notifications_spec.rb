@@ -101,6 +101,52 @@ RSpec.describe "Admin::Notifications", type: :request do
     expect(response.body).to include("Item55")
   end
 
+  describe "unread by default" do
+    it "shows only unread notifications when no status is given" do
+      notify!(type: "inventory", key: "low_stock", name: "StillOpen")
+      notify!(type: "inventory", key: "low_stock", name: "AlreadyRead", read_at: 1.day.ago)
+
+      get admin_notifications_path
+
+      expect(response.body).to include("StillOpen")
+      expect(response.body).not_to include("AlreadyRead")
+    end
+
+    it "shows read ones too when the user picks All (blank status)" do
+      notify!(type: "inventory", key: "low_stock", name: "StillOpen")
+      notify!(type: "inventory", key: "low_stock", name: "AlreadyRead", read_at: 1.day.ago)
+
+      get admin_notifications_path(status: "")
+
+      expect(response.body).to include("StillOpen")
+      expect(response.body).to include("AlreadyRead")
+    end
+
+    it "offers a link to every notification when nothing is unread" do
+      notify!(type: "inventory", key: "low_stock", name: "AlreadyRead", read_at: 1.day.ago)
+
+      get admin_notifications_path
+
+      expect(response.body).to include(admin_notifications_path(status: ""))
+    end
+  end
+
+  it "links an unread row through open, so following it marks it read" do
+    ingredient = create(:ingredient, company: company)
+    notification = Notification.create!(
+      recipient: owner, company: company, notification_type: "inventory",
+      params: { message_key: "low_stock", ingredient_id: ingredient.id,
+                message_params: DEFAULT_PARAMS.merge(name: "Tomatoes", ingredient_id: ingredient.id) }
+    )
+
+    get admin_notifications_path
+    expect(response.body).to include(open_admin_notification_path(notification))
+
+    get open_admin_notification_path(notification)
+    expect(response).to redirect_to(admin_inventory_ingredient_path(ingredient))
+    expect(notification.reload).not_to be_unread
+  end
+
   it "denies non-admin users" do
     cashier = create(:user, role: "cashier", company: company)
     sign_in cashier

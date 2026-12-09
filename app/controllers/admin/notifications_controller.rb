@@ -25,13 +25,14 @@ module Admin
         .compact.sort
 
       @type   = params[:type].presence_in(%w[inventory accounting sales])
-      @status = params[:status].presence_in(%w[unread read])
+      # Unread is the default view; picking "All" sends status= (blank) on purpose.
+      @status = params.key?(:status) ? params[:status].presence_in(%w[unread read]) : "unread"
       @alert  = params[:alert].presence_in(@alert_keys)
       @from   = parse_date(params[:from])
       @to     = parse_date(params[:to])
       @sort   = params[:sort].presence_in(SORT_COLUMNS.keys) || "time"
       @dir    = params[:dir] == "asc" ? "asc" : "desc"
-      @filtered = @type || @status || @alert || @from || @to
+      @filtered = @type || @status != "unread" || @alert || @from || @to
 
       scope = base
       scope = scope.where(notification_type: @type) if @type
@@ -51,7 +52,7 @@ module Admin
 
       notification = current_user.notifications.find(params[:id])
       notification.mark_as_read!
-      redirect_to admin_notifications_path
+      redirect_back_or_to admin_notifications_path
     end
 
     def mark_all_read
@@ -62,8 +63,9 @@ module Admin
       redirect_to admin_notifications_path, notice: t("flash.notification.all_read")
     end
 
-    # "Open" on a live popup: the notification is the user's own, so no admin
-    # check here — the page it leads to does its own authorization.
+    # "Open" on a live popup or a row link on the list: marks it read on the way
+    # to its page. The notification is the user's own, so no admin check here —
+    # the page it leads to does its own authorization.
     def open
       notification = current_user.notifications.find(params[:id])
       notification.mark_as_read! if notification.unread?

@@ -124,16 +124,18 @@
                 </td>
                 <td class="p-3 pe-5 align-top text-end whitespace-nowrap">
                   <div class="inline-flex flex-wrap justify-end gap-2">
+                    <%# Row links go through #open while unread, so following one marks it read. %>
                     <% if notification.unread? && notification.ingredient %>
                       <%= link_to t("notifications.index.view_ingredient"),
-                            admin_inventory_ingredient_path(notification.ingredient),
-                            class: action_btn_class %>
+                            open_admin_notification_path(notification),
+                            class: action_btn_class, data: { turbo_frame: "_top" } %>
                     <% elsif notification.unread? && notification.customer_invoice %>
                       <%= link_to t("notifications.index.view_invoice"),
-                            admin_sales_customer_invoice_path(notification.customer_invoice),
-                            class: action_btn_class %>
+                            open_admin_notification_path(notification),
+                            class: action_btn_class, data: { turbo_frame: "_top" } %>
                     <% elsif notification.params["message_key"] == "activity_commented" %>
-                      <%= link_to t("notifications.index.view_activity"), notification.target_path,
+                      <%= link_to t("notifications.index.view_activity"),
+                            notification.unread? ? open_admin_notification_path(notification) : notification.target_path,
                             class: action_btn_class, data: { turbo_frame: "_top" } %>
                     <% end %>
                     <% if notification.unread? %>
@@ -157,8 +159,8 @@
       <div class="p-12 text-center">
         <p class="text-gray-900 font-semibold mb-1"><%= t("notifications.index.empty_title") %></p>
         <p class="text-gray-500 text-sm"><%= t("notifications.index.empty_description") %></p>
-        <% if @filtered %>
-          <%= link_to t("notifications.index.show_all"), admin_notifications_path,
+        <% if @filtered || @status == "unread" %>
+          <%= link_to t("notifications.index.show_all"), admin_notifications_path(status: ""),
                 class: "inline-flex mt-4 text-sm font-semibold text-amber-700 hover:text-amber-800 px-4 py-2 rounded-xl hover:bg-amber-50 transition-colors" %>
         <% end %>
       </div>
