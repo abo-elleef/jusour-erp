@@ -1,0 +1,31 @@
+<%# Phones get one card per ticket instead of a table that scrolls sideways —
+    the index, the customer's Tickets tab and the invoice page. Pair it with
+    _table inside a "hidden sm:block" wrapper. Links break out of any frame. %>
+<% show_customer = local_assigns.fetch(:show_customer, true) %>
+<ul class="sm:hidden divide-y divide-gray-100" data-testid="tickets-cards">
+  <% tickets.each do |ticket| %>
+    <li>
+      <%= link_to admin_sales_ticket_path(ticket), data: { turbo_frame: "_top" }, class: "block px-4 py-3 hover:bg-gray-50" do %>
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <span class="font-semibold text-amber-700 tabular-nums"><%= ticket.display_number %></span>
+            <span class="block text-gray-900 truncate"><%= ticket.subject %></span>
+          </div>
+          <span class="shrink-0 flex flex-col items-end gap-1">
+            <%= render "admin/sales/tickets/status_badge", ticket: ticket %>
+            <%= render "admin/sales/tickets/priority_badge", ticket: ticket %>
+          </span>
+        </div>
+        <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-500">
+          <% if show_customer %>
+            <span class="truncate"><%= ticket.customer.display_name %></span>
+            <span aria-hidden="true">·</span>
+          <% end %>
+          <span><%= ticket.assigned_user&.name || t("tickets.unassigned") %></span>
+          <span aria-hidden="true">·</span>
+          <span class="tabular-nums"><%= l(ticket.created_at.to_date, format: :long) %></span>
+        </div>
+      <% end %>
+    </li>
+  <% end %>
+</ul>

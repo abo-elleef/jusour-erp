@@ -88,32 +88,7 @@
 
   <% if @tickets.any? %>
     <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
-      <%# Phones get one card per ticket instead of a table that scrolls sideways. %>
-      <ul class="sm:hidden divide-y divide-gray-100" data-testid="tickets-cards">
-        <% @tickets.each do |ticket| %>
-          <li>
-            <%= link_to admin_sales_ticket_path(ticket), class: "block px-4 py-3 hover:bg-gray-50" do %>
-              <div class="flex items-start justify-between gap-3">
-                <div class="min-w-0">
-                  <span class="font-semibold text-amber-700 tabular-nums"><%= ticket.display_number %></span>
-                  <span class="block text-gray-900 truncate"><%= ticket.subject %></span>
-                </div>
-                <span class="shrink-0 flex flex-col items-end gap-1">
-                  <%= render "status_badge", ticket: ticket %>
-                  <%= render "priority_badge", ticket: ticket %>
-                </span>
-              </div>
-              <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-500">
-                <span class="truncate"><%= ticket.customer.display_name %></span>
-                <span aria-hidden="true">·</span>
-                <span><%= ticket.assigned_user&.name || t("tickets.unassigned") %></span>
-                <span aria-hidden="true">·</span>
-                <span class="tabular-nums"><%= l(ticket.created_at.to_date, format: :long) %></span>
-              </div>
-            <% end %>
-          </li>
-        <% end %>
-      </ul>
+      <%= render "cards", tickets: @tickets %>
       <div class="hidden sm:block">
         <%= render "table", tickets: @tickets, sortable: true %>
       </div>

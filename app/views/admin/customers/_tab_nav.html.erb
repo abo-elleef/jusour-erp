@@ -1,7 +1,7 @@
 <%# Tab links live inside the frame, so a click swaps only the frame and the
     scroll position stays put. Each tab starts clean: page params belong to
     the tab that set them and are not carried across. %>
-<nav class="flex gap-1 overflow-x-auto border-b border-gray-200" aria-label="<%= t("customers.show.tabs.label") %>">
+<nav class="flex gap-1 overflow-x-auto border-b border-gray-200" data-controller="active-tab-in-view" aria-label="<%= t("customers.show.tabs.label") %>">
   <% tabs.each_with_index do |name, index| %>
     <%= link_to admin_customer_path(customer, (index.zero? ? {} : { tab: name })),
           class: admin_section_tab_class(name == active_tab),

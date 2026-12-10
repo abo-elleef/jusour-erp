@@ -14,7 +14,10 @@
   <% if @tickets.empty? %>
     <p class="p-8 text-center text-sm text-gray-500"><%= t("tickets.customer_tab.none") %></p>
   <% else %>
-    <%= render "admin/sales/tickets/table", tickets: @tickets, show_customer: false %>
+    <%= render "admin/sales/tickets/cards", tickets: @tickets, show_customer: false %>
+    <div class="hidden sm:block">
+      <%= render "admin/sales/tickets/table", tickets: @tickets, show_customer: false %>
+    </div>
   <% end %>
   <%= render "admin/accounting/pagination", pagy: @tickets_pagy %>
 </section>

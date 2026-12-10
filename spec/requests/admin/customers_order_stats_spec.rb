@@ -81,5 +81,6 @@ RSpec.describe "Admin customers order counts and orders-date range", type: :requ
 
     expect(response).to have_http_status(:ok)
     expect(response.body).to include(admin_order_path(order), "12 Nile St", "Friday offer", "-20.00")
+    expect(response.body).to include(%(data-testid="customer-orders-cards"))
   end
 end

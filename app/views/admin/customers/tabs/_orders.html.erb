@@ -3,7 +3,40 @@
   <% sort_opts = { sort: @orders_sort, direction: @orders_direction,
                    base_params: request.query_parameters.except("page", "sort", "dir") } %>
   <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
-      <div class="overflow-x-auto">
+      <%# Phones get one card per order instead of a table that scrolls sideways. %>
+      <ul class="sm:hidden divide-y divide-gray-100" data-testid="customer-orders-cards">
+        <% @orders.each do |o| %>
+          <% at = o.placed_at || o.created_at %>
+          <li class="px-4 py-3">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <% if policy(o).show? %>
+                  <%= link_to o.display_number, admin_order_path(o), data: { turbo_frame: "_top" },
+                        class: "font-semibold text-amber-700 hover:text-amber-800" %>
+                <% else %>
+                  <span class="font-semibold"><%= o.display_number %></span>
+                <% end %>
+                <span class="block text-xs text-gray-500 truncate"><%= o.location&.name %></span>
+              </div>
+              <span class="shrink-0 text-xs font-semibold px-2 py-1 rounded-lg <%= order_status_class(o.status) %>"><%= order_status_label(o.status) %></span>
+            </div>
+            <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+              <span class="text-xs uppercase font-semibold px-2 py-0.5 rounded-full <%= order_type_class(o.order_type) %>"><%= o.order_type_label %></span>
+              <% if o.source.in?(%w[online call_center]) %>
+                <span class="text-xs uppercase font-semibold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800"><%= t("order.sources.#{o.source}") %></span>
+              <% end %>
+            </div>
+            <div class="mt-1.5 flex items-center justify-between gap-3 text-xs text-gray-500">
+              <span class="tabular-nums"><%= l(at.to_date, format: :long) %> · <%= l(at, format: :short_time) %></span>
+              <span class="tabular-nums">
+                <% if o.discount_cents.to_i.positive? %><span class="text-green-700">-<%= format_amount(o.discount_cents) %></span> · <% end %>
+                <span class="font-semibold text-gray-900"><%= format_amount(o.total_cents.to_i) %></span>
+              </span>
+            </div>
+          </li>
+        <% end %>
+      </ul>
+      <div class="hidden sm:block overflow-x-auto">
         <table class="w-full text-sm min-w-[1080px]">
           <thead class="border-b border-gray-100 bg-gray-50/80 text-xs font-semibold text-gray-500 uppercase tracking-wide">
             <tr>
