@@ -1,17 +1,18 @@
 <% content_for :title, @invoice.invoice_number %>
 
 <div class="max-w-7xl">
-  <div class="flex justify-between items-start gap-4 mb-6">
-    <div class="min-w-0 flex-1">
-      <div class="flex items-center gap-3">
-        <h1 class="text-2xl font-bold tracking-tight text-gray-900 tabular-nums"><span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[t("sales.customer_invoices.title"), admin_sales_customer_invoices_path]] %></span><%= @invoice.invoice_number %></h1>
+  <%# On phones the Edit button drops under the title instead of squeezing it. %>
+  <div class="flex flex-wrap sm:flex-nowrap justify-between items-start gap-4 mb-6">
+    <div class="min-w-0 flex-1 basis-full sm:basis-auto">
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-gray-900 tabular-nums"><span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[t("sales.customer_invoices.title"), admin_sales_customer_invoices_path]] %></span><%= @invoice.invoice_number %></h1>
         <%= render "status_with_details", invoice: @invoice %>
       </div>
       <%# One row of label-over-value facts: scannable, wraps on narrow screens.
           Fulfillment, shipping, payment and fees live in the Details tab's card. %>
       <% fact_link_class = "hover:text-amber-700 hover:underline" %>
       <% seller = @invoice.salesperson || @invoice.user %>
-      <dl class="flex flex-wrap gap-x-10 gap-y-3 mt-3 text-sm">
+      <dl class="flex flex-wrap gap-x-6 sm:gap-x-10 gap-y-3 mt-3 text-sm">
         <div>
           <dt class="text-xs text-gray-500"><%= t("sales.customer_invoices.table.customer") %></dt>
           <dd class="font-semibold text-gray-900">

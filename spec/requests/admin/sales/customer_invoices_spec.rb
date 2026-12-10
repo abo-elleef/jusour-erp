@@ -245,6 +245,25 @@ RSpec.describe "Admin::Sales::CustomerInvoices", type: :request do
     end
   end
 
+  it "shows each line as a phone card, keeping the table for wider screens and print" do
+    post admin_sales_customer_invoices_path, params: {
+      commit_action: "draft",
+      customer_invoice: { customer_id: customer.id, location_id: location.id,
+        invoice_date: Date.current, customer_invoice_lines_attributes: line_attrs }
+    }
+    inv = CustomerInvoice.last
+
+    get admin_sales_customer_invoice_path(inv, locale: "en")
+
+    page = Nokogiri::HTML(response.body)
+    card = page.at_css('[data-testid="invoice-lines-cards"] li')
+    expect(card.text).to include("Kit", "100.00")
+    expect(card.text.squish).to include("× 20.00")
+    expect(page.at_css('[data-testid="invoice-lines-cards"]')["class"]).to include("sm:hidden", "print:hidden")
+    expect(page.at_css("section tbody")["class"]).to include("hidden", "sm:table-row-group", "print:table-row-group")
+    expect(page.at_css("section tfoot")["class"].to_s).not_to include("hidden")
+  end
+
   it "creates a draft" do
     expect {
       post admin_sales_customer_invoices_path, params: {
