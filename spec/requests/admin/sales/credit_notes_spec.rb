@@ -126,6 +126,25 @@ RSpec.describe "Admin::Sales::CreditNotes", type: :request do
         .flat_map { |node| JSON.parse(node["data-searchable-select-options"]) rescue [] }
       expect(options.map { |o| o["value"] }).to include(regular.id, commercial.id)
     end
+
+    it "loads every product's units in one go, not one product at a time" do
+      box = Unit.find_or_create_by!(name: "box", company: company)
+      Array.new(3) do |i|
+        create(:ingredient, company: company, ingredient_category: category, name: "Kit #{i}", unit: "kg")
+          .ingredient_units.create!(unit: box, base_units_per_unit: 10, company: company)
+      end
+
+      unit_queries = []
+      subscriber = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, payload|
+        unit_queries << payload[:sql] if payload[:sql].include?(%("ingredient_units"))
+      end
+      get new_admin_sales_credit_note_path
+      ActiveSupport::Notifications.unsubscribe(subscriber)
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("box")
+      expect(unit_queries.size).to eq(1)
+    end
   end
 
   describe "new customer from the credit note form" do

@@ -436,7 +436,8 @@ module Admin
         end
         @customers = customers.order(:name)
         @locations = Location.active.ordered
-        @ingredients = Ingredient.active.stocked.order(:name)
+        # Preloaded for available_units, which the form calls on every product.
+        @ingredients = Ingredient.active.stocked.includes(:unit_ref, ingredient_units: :unit_ref).order(:name)
         # Bundles sellable today, plus any already on this draft (it keeps
         # them even if they have since ended or been switched off).
         on_invoice = @invoice ? @invoice.customer_invoice_bundles.map(&:bundle_id).compact : []

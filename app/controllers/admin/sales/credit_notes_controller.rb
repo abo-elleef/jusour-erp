@@ -195,7 +195,8 @@ module Admin
         # invoice too and can return goods.
         @customers = ownership.customers.order(:name)
         @locations = Location.active.ordered
-        @ingredients = Ingredient.active.stocked.order(:name)
+        # Preloaded for available_units, which the form calls on every product.
+        @ingredients = Ingredient.active.stocked.includes(:unit_ref, ingredient_units: :unit_ref).order(:name)
         @invoices = ownership.invoices(CustomerInvoice.confirmed).includes(:customer).recent.limit(200).to_a
         # A draft being edited keeps its invoice in the list even when older.
         linked = @credit_note.customer_invoice
