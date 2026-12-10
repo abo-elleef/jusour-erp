@@ -111,7 +111,7 @@ module Admin
         @customers = ownership.customers.where(customer_type: "commercial").order(:name)
         @locations = Location.active.ordered
         @ingredients = Ingredient.active.stocked.order(:name)
-        @invoices = ownership.invoices(CustomerInvoice.confirmed).recent.limit(200).to_a
+        @invoices = ownership.invoices(CustomerInvoice.confirmed).includes(:customer).recent.limit(200).to_a
         # A draft being edited keeps its invoice in the list even when older.
         linked = @credit_note.customer_invoice
         @invoices << linked if linked && @invoices.exclude?(linked)

@@ -81,6 +81,27 @@ RSpec.describe "Admin::Sales::CreditNotes", type: :request do
       expect(form.at_css("input[name='_method'][value='patch']")).to be_present
     end
 
+    it "picks the invoice with a searchable select that keeps the saved invoice" do
+      invoice = CustomerInvoice.create!(company: company, customer: customer, user: owner, location: location,
+        invoice_date: Date.current, status: "draft",
+        customer_invoice_lines_attributes: [{ ingredient_id: ingredient.id, quantity: 2, unit: "kg", unit_price_cents: 12_500 }])
+      invoice.update_columns(status: "confirmed")
+      cn = draft_credit_note
+      cn.update_columns(customer_invoice_id: invoice.id)
+
+      get edit_admin_sales_credit_note_path(cn)
+
+      page = Nokogiri::HTML(response.body)
+      expect(page.at_css("select[name='credit_note[customer_invoice_id]']")).to be_nil
+      hidden = page.at_css("input[type='hidden'][name='credit_note[customer_invoice_id]']")
+      expect(hidden["value"]).to eq(invoice.id)
+      expect(hidden["data-customer-invoice-lines-target"]).to eq("invoiceSelect")
+      expect(hidden.ancestors("[data-controller='searchable-select']")).to be_present
+      options = JSON.parse(hidden.ancestors("[data-searchable-select-options]").first["data-searchable-select-options"])
+      expect(options.map { |o| o["label"] }).to include("#{invoice.invoice_number} · Clinic · #{ApplicationController.helpers.format_amount(invoice.reload.total_cents)}")
+      expect(invoice.total_cents).to be_positive
+    end
+
     it "updates a draft's lines and total, keeping it a draft" do
       cn = draft_credit_note
       line = cn.credit_note_lines.first

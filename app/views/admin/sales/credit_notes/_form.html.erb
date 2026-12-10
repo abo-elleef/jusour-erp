@@ -44,10 +44,17 @@
       </div>
       <div>
         <%= f.label :customer_invoice_id, t("sales.credit_notes.form.against_invoice"), class: label_class %>
-        <%= f.collection_select :customer_invoice_id, @invoices, :id, :invoice_number,
-              { include_blank: t("sales.credit_notes.form.no_invoice") },
-              class: "#{input_class} appearance-none",
-              data: { customer_invoice_lines_target: "invoiceSelect", action: "change->customer-invoice-lines#invoiceChanged" } %>
+        <% invoice_options = [{ value: "", label: t("sales.credit_notes.form.no_invoice") }] +
+                             @invoices.map { |inv| { value: inv.id, label: [inv.invoice_number, inv.customer&.display_name, format_amount(inv.total_cents)].compact.join(" · ") } } %>
+        <div data-searchable-select-options="<%= invoice_options.to_json %>">
+          <%= render "shared/searchable_select",
+                form: f, field: :customer_invoice_id, selected: credit_note.customer_invoice_id,
+                placeholder: t("sales.credit_notes.form.no_invoice"),
+                input_class: input_class,
+                html: { data: { searchable_select_browse_on_open_value: true } },
+                hidden_data: { customer_invoice_lines_target: "invoiceSelect",
+                               action: "change->customer-invoice-lines#invoiceChanged" } %>
+        </div>
         <p class="text-xs text-gray-500 mt-1"><%= t("sales.credit_notes.form.against_invoice_hint") %></p>
       </div>
       <div>
