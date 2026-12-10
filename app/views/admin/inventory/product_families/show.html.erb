@@ -201,6 +201,10 @@
       <% end %>
     </section>
 
+    <% if @stock.rows.any? && @stock.locations.any? %>
+      <%= render "stock", stock: @stock %>
+    <% end %>
+
     <% if can_edit %>
       <%# Missing combinations → new products %>
       <% if @missing.any? %>

@@ -106,10 +106,18 @@ module Admin
           (@invoice_bundles[invoice_bundle.customer_invoice_id] ||= []) <<
             [t("sales.credit_notes.form.bundle_left", name: invoice_bundle.name, count: left), invoice_bundle.id]
           per = invoice_bundle.quantity.to_i
+          families = ProductFamily.where(id: invoice_bundle.variant_picks.keys).index_by { |f| f.id.to_s }
+          probe = CreditNoteBundle.new(customer_invoice_bundle: invoice_bundle, credit_note: @credit_note)
           @bundle_data[invoice_bundle.id] = {
             price: (invoice_bundle.paid_per_bundle_cents / 100.0).round(2),
-            contents: invoice_bundle.customer_invoice_lines.map do |line|
+            contents: invoice_bundle.customer_invoice_lines.reject(&:bundle_family_id).map do |line|
               "#{helpers.sales_quantity_value(line.quantity.to_d / per)} #{helpers.ingredient_unit_label(line.unit.presence || line.ingredient.unit)} × #{line.ingredient.name}"
+            end + invoice_bundle.variant_picks.map do |family_id, entry|
+              "#{entry["per"]} × #{t("sales.bundles.any_variant", name: families[family_id]&.name)}"
+            end,
+            families: invoice_bundle.variant_picks.map do |family_id, entry|
+              { id: family_id, name: families[family_id]&.name, per: entry["per"].to_i,
+                caps: probe.returnable_variants(family_id) }
             end
           }
         end
@@ -140,7 +148,7 @@ module Admin
         params.require(:credit_note).permit(
           :customer_id, :location_id, :customer_invoice_id, :credit_note_date, :restock, :notes,
           credit_note_lines_attributes: %i[id ingredient_id quantity unit unit_price_pounds _destroy],
-          credit_note_bundles_attributes: %i[id customer_invoice_bundle_id quantity _destroy]
+          credit_note_bundles_attributes: %i[id customer_invoice_bundle_id quantity variant_picks_json _destroy]
         )
       end
     end

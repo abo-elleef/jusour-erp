@@ -9,7 +9,7 @@
     <% else %>
       <ul class="flex h-full w-full flex-col items-center justify-center gap-1 px-3 text-center text-xs font-medium text-stone-500">
         <% bundle.bundle_items.each do |item| %>
-          <li dir="auto"><span class="tabular-nums"><%= item.quantity %></span> × <%= item.ingredient.name %></li>
+          <li dir="auto"><span class="tabular-nums"><%= item.quantity %></span> × <%= item.display_name %></li>
         <% end %>
       </ul>
     <% end %>
@@ -22,10 +22,16 @@
   </div>
 <% end %>
 <% if storefront_taking_orders? %>
-  <button type="button" data-listing-id="<%= bundle.basket_key %>" data-action="storefront-basket#add"
-          aria-label="<%= t("public.storefront.checkout.add_named", product: bundle.display_name) %>"
-          class="absolute end-2 top-2 inline-flex h-9 min-w-9 items-center justify-center rounded-full bg-(--sf-primary) px-2 text-sm font-bold text-(--sf-on-primary) shadow-md hover:opacity-90 disabled:opacity-80">
-    <span data-label>+</span>
-  </button>
+  <% if bundle.bundle_items.any?(&:family_item?) %>
+    <%# Its options are chosen on the bundle's own page. %>
+    <%= link_to storefront_bundle_path(bundle), aria: { label: t("public.storefront.bundles.pick_named", bundle: bundle.display_name) },
+          class: "absolute end-2 top-2 inline-flex h-9 min-w-9 items-center justify-center rounded-full bg-(--sf-primary) px-2 text-sm font-bold text-(--sf-on-primary) shadow-md hover:opacity-90" do %>+<% end %>
+  <% else %>
+    <button type="button" data-listing-id="<%= bundle.basket_key %>" data-action="storefront-basket#add"
+            aria-label="<%= t("public.storefront.checkout.add_named", product: bundle.display_name) %>"
+            class="absolute end-2 top-2 inline-flex h-9 min-w-9 items-center justify-center rounded-full bg-(--sf-primary) px-2 text-sm font-bold text-(--sf-on-primary) shadow-md hover:opacity-90 disabled:opacity-80">
+      <span data-label>+</span>
+    </button>
+  <% end %>
 <% end %>
 </div>

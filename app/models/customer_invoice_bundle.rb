@@ -31,6 +31,7 @@ class CustomerInvoiceBundle < ApplicationRecord
   # A website order was checked when the visitor sent it; converting it later
   # (after the bundle ended, say) must still go through.
   validate :bundle_sellable, if: -> { bundle_newly_picked? && quoted_price_cents.nil? }
+  validate :variant_picks_complete
 
   before_validation :copy_from_bundle, if: :bundle_newly_picked?
   # A new bundle is saved first by its own new lines (their belongs_to), before
@@ -74,9 +75,69 @@ class CustomerInvoiceBundle < ApplicationRecord
 
     self.name = bundle.name
     self.unit_price_cents = quoted_price_cents.nil? ? bundle.price_cents : quoted_price_cents.to_i
+    # Units per bundle of each "any version" item, as the bundle has them now.
+    self.variant_picks = bundle.bundle_items.select(&:family_item?).to_h do |item|
+      [item.product_family_id, { "per" => item.quantity.to_i, "picks" => {} }]
+    end
+    apply_posted_picks
+  end
+
+  # variant_picks: { family_id => { "per" => units per bundle, "picks" =>
+  # { ingredient_id => units, over all bundles on this row } } }. The form
+  # (and the website) post only the picks, as JSON { family_id => { ingredient_id => units } }.
+  def variant_picks_json=(json)
+    parsed = json.is_a?(Hash) ? json : (JSON.parse(json.to_s.presence || "{}") rescue {})
+    @posted_picks = parsed.is_a?(Hash) ? parsed.transform_keys(&:to_s) : {}
+    apply_posted_picks unless bundle_newly_picked?
+  end
+
+  def variant_picks_json
+    variant_picks.to_h { |family_id, entry| [family_id, entry["picks"] || {}] }.to_json
+  end
+
+  def variant_picks?
+    variant_picks.present?
+  end
+
+  # Units of a family this row must have picked: per bundle × bundles.
+  def required_units(family_id)
+    variant_picks.dig(family_id.to_s, "per").to_i * quantity.to_i
+  end
+
+  def picked_units(family_id)
+    (variant_picks.dig(family_id.to_s, "picks") || {}).values.sum(&:to_i)
   end
 
   private
+
+  def apply_posted_picks
+    return if @posted_picks.nil?
+
+    self.variant_picks = variant_picks.to_h do |family_id, entry|
+      picks = (@posted_picks[family_id] || {}).to_h
+        .transform_keys(&:to_s).transform_values { |units| units.to_s.to_i }
+        .select { |_, units| units.positive? }
+      [family_id, entry.merge("picks" => picks)]
+    end
+  end
+
+  # Every "any version" item fully picked, from that family's active products.
+  def variant_picks_complete
+    return if marked_for_destruction? || variant_picks.blank?
+
+    families = ProductFamily.where(id: variant_picks.keys).index_by { |f| f.id.to_s }
+    variant_picks.each do |family_id, entry|
+      family = families[family_id]
+      picks = entry["picks"] || {}
+      allowed = family ? family.sellable_variants.where(id: picks.keys).pluck(:id).map(&:to_s) : []
+      if (picks.keys - allowed).any?
+        errors.add(:base, :variant_not_in_family, bundle: name.presence || bundle&.name, family: family&.name)
+      elsif picked_units(family_id) != required_units(family_id)
+        errors.add(:base, :variant_picks_incomplete, bundle: name.presence || bundle&.name, family: family&.name,
+                   required: required_units(family_id), picked: picked_units(family_id))
+      end
+    end
+  end
 
   def bundle_sellable
     return if bundle.nil?

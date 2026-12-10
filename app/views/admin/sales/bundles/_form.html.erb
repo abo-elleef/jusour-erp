@@ -1,12 +1,12 @@
 <%# locals: bundle %>
 <% input_class = pos_input_class %>
 <% label_class = "block text-xs font-semibold text-gray-600 mb-1.5" %>
-<% selling_prices = @ingredients.to_h { |i| [i.id, (i.selling_price_cents.to_i / 100.0).round(2)] } %>
+<% selling_prices = bundle_item_selling_prices(@ingredients) %>
 <% price_value = bundle.price_cents.nil? || (bundle.new_record? && bundle.price_cents.zero?) ? "" : format("%.2f", bundle.price_cents / 100.0) %>
 
 <%= form_with model: [:admin, :sales, bundle], class: "space-y-6 max-w-4xl", multipart: true,
       data: { controller: "bundle-items",
-              searchable_select_options: ingredient_search_options(@ingredients),
+              searchable_select_options: bundle_item_search_options(@ingredients),
               bundle_items_selling_prices_value: selling_prices.to_json } do |f| %>
   <% if bundle.errors.any? %>
     <div class="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">

@@ -9,6 +9,9 @@
 class ProductFamily < ApplicationRecord
   include Tenantable
 
+  # How pickers tell a family apart from a product id: "family:<id>".
+  OPTION_PREFIX = "family:"
+
   audited associated_with: :company, except: %i[company_id]
   has_associated_audits
 
@@ -17,6 +20,8 @@ class ProductFamily < ApplicationRecord
   has_many :product_option_values, through: :product_options
   # Deleting a family leaves its products as ordinary products.
   has_many :variants, class_name: "Ingredient", dependent: :nullify, inverse_of: :product_family
+  # Bundles sell "any version" of the family: keep those bundles whole.
+  has_many :bundle_items, dependent: :restrict_with_error
 
   validates :name, presence: true, length: { maximum: 120 },
     uniqueness: { scope: :company_id, case_sensitive: false }
@@ -33,6 +38,20 @@ class ProductFamily < ApplicationRecord
 
   def self.ransackable_associations(_auth_object = nil)
     %w[ingredient_category]
+  end
+
+  # The versions that can be sold: active products of this family.
+  def sellable_variants
+    variants.where(active: true)
+  end
+
+  # The family's usual selling price, for a bundle's "any version" item: the
+  # price most of its active versions have (the higher one on a tie).
+  def reference_price_cents
+    prices = sellable_variants.pluck(:selling_price_cents).map(&:to_i)
+    return 0 if prices.empty?
+
+    prices.tally.max_by { |price, count| [count, price] }.first
   end
 
   # Every combination of option values, in option order, as arrays of

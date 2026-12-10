@@ -67,13 +67,23 @@ module StorefrontOrders
     UUID = /\A\h{8}-\h{4}-\h{4}-\h{4}-\h{12}\z/
 
     # A bundle line carries bundle_id instead of ingredient_id; ConvertService
-    # turns it into a CustomerInvoiceBundle at the price quoted here.
+    # turns it into a CustomerInvoiceBundle at the price quoted here. A bundle
+    # with "any version" items carries the visitor's picks in its basket key
+    # (Bundle.basket_key_with_picks): units per bundle, so the same bundle with
+    # other versions is its own line. variant_picks holds them for the whole line.
     def bundle_lines(wanted, errors)
-      ids = wanted.keys.map { |key| key.delete_prefix(Bundle::BASKET_PREFIX) }.grep(UUID)
-      bundles = @storefront.show_prices? ? Bundle.storefront_visible.includes(bundle_items: :ingredient).where(id: ids).index_by(&:id) : {}
+      parsed = wanted.to_h { |key, _| [key, Bundle.parse_basket_key(key)] }
+      ids = parsed.values.filter_map { |entry| entry&.first }.grep(UUID)
+      bundles = if @storefront.show_prices?
+                  Bundle.storefront_visible.includes(bundle_items: [:ingredient, { product_family: :variants }])
+                    .where(id: ids).index_by(&:id)
+                else
+                  {}
+                end
 
       wanted.filter_map do |key, quantity|
-        bundle = bundles[key.delete_prefix(Bundle::BASKET_PREFIX)]
+        bundle_id, picks = parsed[key]
+        bundle = bundles[bundle_id]
         if bundle.nil?
           errors << { "listing_id" => key, "error" => "unavailable" }
           next
@@ -82,16 +92,56 @@ module StorefrontOrders
           errors << { "listing_id" => key, "error" => "bad_quantity" }
           next
         end
+        variant_picks = picks_by_family(bundle, picks)
+        if variant_picks.nil?
+          errors << { "listing_id" => key, "error" => "unavailable" }
+          next
+        end
 
+        items = bundle_items_shown(bundle, variant_picks)
         {
           "listing_id" => key, "bundle_id" => bundle.id, "name" => bundle.display_name,
-          "contents" => bundle.bundle_items.map { |item| "#{item.quantity} × #{item.ingredient.name}" }.join(" + "),
+          "contents" => items.map { |item| "#{item["quantity"]} × #{item["name"]}" }.join(" + "),
           # One entry per product, shown one per line under the bundle.
-          "items" => bundle.bundle_items.map { |item| { "name" => item.ingredient.name, "quantity" => item.quantity } },
+          "items" => items,
+          "variant_picks" => variant_picks.transform_values { |per| per.transform_values { |units| units * quantity } },
           "unit" => nil, "unit_label" => nil,
           "quantity" => quantity, "unit_price_cents" => bundle.price_cents,
           "line_total_cents" => bundle.price_cents * quantity
         }
+      end
+    end
+
+    # { family_id => { ingredient_id => units per bundle } }, or nil when the
+    # picks don't fill every "any version" item exactly with its own versions.
+    def picks_by_family(bundle, picks)
+      family_items = bundle.bundle_items.select(&:family_item?)
+      return(picks.empty? ? {} : nil) if family_items.empty?
+
+      left = picks.dup
+      result = family_items.to_h do |item|
+        ids = item.product_family.variants.select(&:active?).map(&:id)
+        mine = left.slice(*ids)
+        left.except!(*ids)
+        [item.product_family_id, mine]
+      end
+      return nil if left.any?
+      return nil unless family_items.all? { |item| result[item.product_family_id].values.sum == item.quantity.to_i }
+
+      result
+    end
+
+    # What the basket shows inside a bundle: the fixed products, then each
+    # picked version.
+    def bundle_items_shown(bundle, variant_picks)
+      names = bundle.bundle_items.select(&:family_item?)
+        .flat_map { |item| item.product_family.variants }.index_by(&:id)
+      bundle.bundle_items.flat_map do |item|
+        if item.family_item?
+          variant_picks[item.product_family_id].map { |id, units| { "name" => names[id]&.name, "quantity" => units } }
+        else
+          [{ "name" => item.ingredient.name, "quantity" => item.quantity }]
+        end
       end
     end
 

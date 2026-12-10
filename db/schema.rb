@@ -154,13 +154,16 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_14_100000) do
 
   create_table "bundle_items", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "bundle_id", null: false
-    t.uuid "ingredient_id", null: false
+    t.uuid "ingredient_id"
     t.integer "quantity", default: 1, null: false
     t.integer "position", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.uuid "product_family_id"
     t.index ["bundle_id"], name: "index_bundle_items_on_bundle_id"
     t.index ["ingredient_id"], name: "index_bundle_items_on_ingredient_id"
+    t.index ["product_family_id"], name: "index_bundle_items_on_product_family_id"
+    t.check_constraint "(ingredient_id IS NULL) <> (product_family_id IS NULL)", name: "bundle_items_one_target"
   end
 
   create_table "bundles", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -345,6 +348,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_14_100000) do
     t.integer "position", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.jsonb "variant_picks", default: {}, null: false
     t.index ["credit_note_id"], name: "index_credit_note_bundles_on_credit_note_id"
     t.index ["customer_invoice_bundle_id"], name: "index_credit_note_bundles_on_customer_invoice_bundle_id"
   end
@@ -425,6 +429,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_14_100000) do
     t.integer "position", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.jsonb "variant_picks", default: {}, null: false
     t.index ["bundle_id"], name: "index_customer_invoice_bundles_on_bundle_id"
     t.index ["customer_invoice_id"], name: "index_customer_invoice_bundles_on_customer_invoice_id"
   end
@@ -443,6 +448,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_14_100000) do
     t.boolean "price_overridden", default: false, null: false
     t.uuid "customer_invoice_bundle_id"
     t.bigint "discount_share_cents", default: 0, null: false
+    t.uuid "bundle_family_id"
+    t.index ["bundle_family_id"], name: "index_customer_invoice_lines_on_bundle_family_id"
     t.index ["customer_invoice_bundle_id"], name: "index_customer_invoice_lines_on_customer_invoice_bundle_id"
     t.index ["customer_invoice_id"], name: "index_customer_invoice_lines_on_customer_invoice_id"
     t.index ["ingredient_id"], name: "index_customer_invoice_lines_on_ingredient_id"
@@ -2697,6 +2704,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_14_100000) do
   add_foreign_key "budgets", "expense_categories"
   add_foreign_key "bundle_items", "bundles"
   add_foreign_key "bundle_items", "ingredients"
+  add_foreign_key "bundle_items", "product_families"
   add_foreign_key "bundles", "companies"
   add_foreign_key "cash_drawer_sessions", "companies"
   add_foreign_key "cash_drawer_sessions", "locations"
@@ -2729,6 +2737,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_14_100000) do
   add_foreign_key "customer_invoice_bundles", "bundles"
   add_foreign_key "customer_invoice_bundles", "customer_invoices"
   add_foreign_key "customer_invoice_lines", "customer_invoice_bundles"
+  add_foreign_key "customer_invoice_lines", "product_families", column: "bundle_family_id"
   add_foreign_key "customer_invoices", "treasuries"
   add_foreign_key "customer_invoices", "users", column: "shipping_completed_by_id"
   add_foreign_key "customer_invoices", "users", column: "voided_by_id"

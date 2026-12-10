@@ -29,13 +29,13 @@ module Admin
         end
         @availability_counts = AVAILABILITIES.index_with { |key| availability_scope(scope, key).count }
         scope = availability_scope(scope, @availability) if @availability
-        scope = scope.includes(bundle_items: :ingredient)
+        scope = scope.includes(bundle_items: %i[ingredient product_family])
           .order(Arel.sql("#{INDEX_SORTS.fetch(@sort)} #{@direction} NULLS LAST, bundles.name ASC"))
         @pagy, @bundles = pagy(:offset, scope, limit: 25)
       end
 
       def show
-        @items = @bundle.bundle_items.includes(:ingredient)
+        @items = @bundle.bundle_items.includes(:ingredient, :product_family)
         @invoice_count = @bundle.customer_invoice_bundles.joins(:customer_invoice)
           .where.not(customer_invoices: { status: "void" }).distinct.count(:customer_invoice_id)
         @audits = @bundle.own_and_associated_audits.includes(:user).reorder(created_at: :desc).limit(50)
@@ -126,7 +126,7 @@ module Admin
         params.require(:bundle).permit(
           :name, :name_ar, :description, :description_ar, :price_pounds, :active, :starts_on, :ends_on,
           :storefront_published, images: [],
-          bundle_items_attributes: %i[id ingredient_id quantity position _destroy]
+          bundle_items_attributes: %i[id target ingredient_id quantity position _destroy]
         )
       end
     end

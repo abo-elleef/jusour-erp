@@ -22,6 +22,7 @@ module Public
         scope = scope.where("storefront_listings.title ILIKE :term OR storefront_listings.title_ar ILIKE :term OR " \
                             "ingredients.name ILIKE :term OR ingredients.code ILIKE :term", term: term)
       end
+      scope = one_per_family(scope) if @query.blank?
       @pagy, @listings = pagy(:offset, scope.ordered, limit: PER_PAGE)
 
       load_section_data unless @listing_mode
@@ -40,6 +41,17 @@ module Public
 
     private
 
+    # The versions of a family show as one card: the first one in the site's
+    # own order (the card says how many options there are). A search still
+    # finds each version on its own.
+    def one_per_family(scope)
+      leads = StorefrontListing.visible.where.not(ingredients: { product_family_id: nil })
+        .select("DISTINCT ON (ingredients.product_family_id) storefront_listings.id")
+        .order(Arel.sql("ingredients.product_family_id, storefront_listings.featured DESC, " \
+                        "storefront_listings.position ASC, storefront_listings.created_at ASC"))
+      scope.where("ingredients.product_family_id IS NULL OR storefront_listings.id IN (#{leads.to_sql})")
+    end
+
     # Each product block gets its own short list; featured products are one
     # query shared by every featured block.
     def load_section_data
@@ -54,7 +66,7 @@ module Public
         @bundles = visible_bundles.limit(bundle_blocks.map { |s| s.setting(:limit).to_i }.max).to_a
       end
       @section_products = @sections.select { |s| s.section_type == "category_products" }.to_h do |section|
-        listings = visible_listings.where(ingredients: { ingredient_category_id: section.setting(:category_id) })
+        listings = one_per_family(visible_listings.where(ingredients: { ingredient_category_id: section.setting(:category_id) }))
           .ordered.limit(section.setting(:limit).to_i)
         [section, listings.to_a]
       end

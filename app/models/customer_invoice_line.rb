@@ -13,6 +13,8 @@ class CustomerInvoiceLine < ApplicationRecord
   # Set on the product lines of a bundle; Sales::BundleLines owns their
   # quantity and price, so the price callbacks below leave them alone.
   belongs_to :customer_invoice_bundle, optional: true, inverse_of: :customer_invoice_lines
+  # Set on a bundle line that fills an "any version" item: the family it was picked from.
+  belongs_to :bundle_family, class_name: "ProductFamily", optional: true
   belongs_to :ingredient
   references_unit :unit, column: :unit_id
 

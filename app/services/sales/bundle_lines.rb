@@ -20,8 +20,12 @@ module Sales
   #   - one already on the invoice: its own saved lines — per-bundle quantity
   #     and list price as saved — so a later change to the bundle never
   #     rewrites the draft, even when the rep changes the bundle quantity.
+  #
+  # An "any version" item (BundleItem#family_item?) becomes one line per
+  # picked version, from CustomerInvoiceBundle#variant_picks, which hold the
+  # units over all bundles on the row. Its price share follows the same rule.
   class BundleLines
-    Component = Struct.new(:ingredient, :per_bundle_quantity, :list_price_cents, keyword_init: true)
+    Component = Struct.new(:ingredient, :per_bundle_quantity, :list_price_cents, :family_id, keyword_init: true)
 
     POSITION_BASE = 10_000
 
@@ -78,18 +82,20 @@ module Sales
       components = components_for(invoice_bundle, lines)
       shares = self.class.split(invoice_bundle.unit_price_cents.to_i,
                                 components.map { |c| c.list_price_cents.to_i * c.per_bundle_quantity })
-      pool = lines.dup
+      # A line set aside by an earlier pass is never brought back: build afresh.
+      pool = lines.reject(&:marked_for_destruction?)
 
       components.each_with_index do |component, i|
-        line = pool.find { |l| l.ingredient_id == component.ingredient.id }
+        line = pool.find { |l| l.ingredient_id == component.ingredient.id && l.bundle_family_id.to_s == component.family_id.to_s }
         if line
           pool.delete(line)
         else
           line = @invoice.customer_invoice_lines.build(customer_invoice_bundle: invoice_bundle,
                                                        ingredient: component.ingredient,
-                                                       unit: component.ingredient.unit)
+                                                       unit: component.ingredient.unit,
+                                                       bundle_family_id: component.family_id)
         end
-        quantity = component.per_bundle_quantity * count
+        quantity = whole(component.per_bundle_quantity * count)
         total = shares[i] * count
         line.assign_attributes(
           quantity: quantity,
@@ -105,20 +111,53 @@ module Sales
     end
 
     def components_for(invoice_bundle, lines)
+      fixed_components(invoice_bundle, lines) + picked_components(invoice_bundle, lines)
+    end
+
+    def fixed_components(invoice_bundle, lines)
       saved_count = invoice_bundle.quantity_in_database.to_i
-      if invoice_bundle.bundle_newly_picked? || lines.empty? || saved_count <= 0
-        return invoice_bundle.bundle.bundle_items.includes(:ingredient).map do |item|
+      fixed_lines = lines.select { |l| l.persisted? && l.bundle_family_id_in_database.blank? }
+      if invoice_bundle.bundle_newly_picked? || fixed_lines.empty? || saved_count <= 0
+        return invoice_bundle.bundle.bundle_items.includes(:ingredient).reject(&:family_item?).map do |item|
           Component.new(ingredient: item.ingredient, per_bundle_quantity: item.quantity.to_i,
                         list_price_cents: item.ingredient.selling_price_cents.to_i)
         end
       end
 
-      lines.select(&:persisted?).sort_by { |l| l.position_in_database.to_i }.map do |line|
+      fixed_lines.sort_by { |l| l.position_in_database.to_i }.map do |line|
         per = line.quantity_in_database.to_d / saved_count
         per = per.to_i if per.frac.zero?
         Component.new(ingredient: line.ingredient, per_bundle_quantity: per,
                       list_price_cents: line.list_price_cents_in_database || line.ingredient.selling_price_cents.to_i)
       end
+    end
+
+    # One component per picked version; per-bundle quantity may be a fraction
+    # (3 of 2 bundles), the line gets the whole picked units. A version kept
+    # from before keeps the list price it was saved with.
+    def picked_components(invoice_bundle, lines)
+      count = invoice_bundle.quantity.to_i
+      picks = invoice_bundle.variant_picks.flat_map do |family_id, entry|
+        (entry["picks"] || {}).map { |ingredient_id, units| [family_id, ingredient_id, units.to_i] }
+      end
+      return [] if picks.empty? || count <= 0
+
+      ingredients = Ingredient.where(id: picks.map(&:second)).index_by { |i| i.id.to_s }
+      picks.filter_map do |family_id, ingredient_id, units|
+        ingredient = ingredients[ingredient_id]
+        next if ingredient.nil? || units <= 0
+
+        saved = lines.find do |l|
+          l.persisted? && l.ingredient_id.to_s == ingredient_id && l.bundle_family_id_in_database.to_s == family_id
+        end
+        Component.new(ingredient: ingredient, per_bundle_quantity: Rational(units, count), family_id: family_id,
+                      list_price_cents: saved&.list_price_cents_in_database || ingredient.selling_price_cents.to_i)
+      end
+    end
+
+    def whole(quantity)
+      quantity = quantity.to_r
+      quantity.denominator == 1 ? quantity.to_i : quantity.to_d(6)
     end
   end
 end

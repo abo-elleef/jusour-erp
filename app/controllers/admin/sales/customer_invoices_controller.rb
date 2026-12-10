@@ -429,7 +429,7 @@ module Admin
         # them even if they have since ended or been switched off).
         on_invoice = @invoice ? @invoice.customer_invoice_bundles.map(&:bundle_id).compact : []
         @bundles = Bundle.available_on(Date.current).or(Bundle.where(id: on_invoice))
-          .includes(bundle_items: :ingredient).ordered
+          .includes(bundle_items: %i[ingredient product_family]).ordered
         @shipping_companies = ShippingCompany.active.ordered
         @sales_payment_methods = ::Sales::PaymentMethod.active.manual.ordered
         # Teammates the sale can be credited to (drives their bonus).
@@ -449,7 +449,7 @@ module Admin
           :delivery_address, :save_address_to_customer,
           customer_invoice_lines_attributes: %i[id ingredient_id quantity unit unit_price_pounds _destroy],
           # No price here: a bundle's price is copied from the bundle, never typed.
-          customer_invoice_bundles_attributes: %i[id bundle_id quantity _destroy]
+          customer_invoice_bundles_attributes: %i[id bundle_id quantity variant_picks_json _destroy]
         )
       end
     end

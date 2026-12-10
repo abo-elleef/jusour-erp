@@ -50,6 +50,28 @@ module StorefrontHelper
   # A category's public name: its storefront row's title in the visitor's
   # language, or the inventory name. @storefront_categories is loaded once per
   # request by Public::StorefrontBaseController.
+  # How many versions of a listing's family are on the site (1 when it has none):
+  # the grid shows one card per family, marked "N options".
+  def storefront_family_size(listing)
+    family_id = listing.ingredient.product_family_id
+    return 1 if family_id.nil?
+
+    @storefront_family_sizes ||= StorefrontListing.visible.where.not(ingredients: { product_family_id: nil })
+      .group("ingredients.product_family_id").count
+    @storefront_family_sizes.fetch(family_id, 1)
+  end
+
+  # The same family's listings on the site, in option order, for the chips on
+  # a product page. Empty for a product without a family.
+  def storefront_family_listings(listing)
+    family_id = listing.ingredient.product_family_id
+    return [] if family_id.nil?
+
+    StorefrontListing.visible.where(ingredients: { product_family_id: family_id })
+      .includes(ingredient: { ingredient_option_values: :product_option_value, product_family: :product_options })
+      .to_a.sort_by { |l| [l.ingredient.variant_values.map { |v| v&.position || 9_999 }, l.ingredient.name] }
+  end
+
   def storefront_category_name(category)
     StorefrontCategory.display_name(category, @storefront_categories&.[](category.id))
   end

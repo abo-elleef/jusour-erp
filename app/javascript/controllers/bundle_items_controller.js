@@ -42,7 +42,7 @@ export default class extends Controller {
     let list = 0
     this.rowTargets.forEach((row) => {
       if (row.style.display === "none") return
-      const id = row.querySelector("input[name*='[ingredient_id]']")?.value
+      const id = row.querySelector("input[name*='[target]']")?.value
       const qty = this.toNumber(row.querySelector("[data-role='qty']")?.value)
       const unit = Number((this.sellingPricesValue || {})[id]) || 0
       const line = unit * qty

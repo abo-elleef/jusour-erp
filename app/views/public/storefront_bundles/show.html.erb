@@ -55,32 +55,57 @@
         <h2 class="border-b border-stone-100 px-4 py-3 text-sm font-semibold text-stone-900"><%= t("public.storefront.bundles.inside") %></h2>
         <ul class="divide-y divide-stone-100 text-sm">
           <% @bundle.bundle_items.each do |item| %>
-            <% listing = @listings_by_ingredient[item.ingredient_id] %>
+            <% listing = @listings_by_ingredient[item.ingredient_id] if item.ingredient_id %>
             <li class="flex items-center justify-between gap-3 px-4 py-2.5">
               <span class="min-w-0" dir="auto">
                 <span class="tabular-nums font-semibold"><%= item.quantity %></span> ×
                 <% if listing %>
                   <%= link_to listing.display_title, storefront_product_path(listing), class: "hover:text-(--sf-primary) hover:underline" %>
                 <% else %>
-                  <%= item.ingredient.name %>
+                  <%= item.display_name %>
                 <% end %>
               </span>
-              <span class="tabular-nums text-stone-500"><%= format_money(item.ingredient.selling_price_cents.to_i * item.quantity) %></span>
+              <span class="tabular-nums text-stone-500"><%= format_money(item.unit_list_price_cents * item.quantity) %></span>
             </li>
           <% end %>
         </ul>
       </div>
 
       <% if storefront_taking_orders? %>
+        <div data-controller="storefront-bundle-picks" data-storefront-bundle-picks-key-value="<%= @bundle.basket_key %>">
+        <% @bundle.bundle_items.select(&:family_item?).each do |item| %>
+          <section class="mt-6" data-family="<%= item.product_family_id %>" data-per="<%= item.quantity.to_i %>">
+            <div class="mb-2 flex items-center justify-between gap-3">
+              <h2 class="text-sm font-semibold text-stone-900" dir="auto"><%= t("public.storefront.bundles.pick", count: item.quantity.to_i, name: item.product_family.name) %></h2>
+              <span class="rounded-full bg-stone-100 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-stone-600" dir="ltr" data-role="counter">0 / <%= item.quantity.to_i %></span>
+            </div>
+            <div class="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2">
+              <% @family_choices[item.id].each do |variant| %>
+                <div class="rounded-xl border border-stone-200 bg-white px-2 py-2 text-center" data-role="choice" data-variant-id="<%= variant.id %>">
+                  <bdi class="block truncate text-sm font-semibold text-stone-900" title="<%= variant.name %>"><%= variant.variant_label %></bdi>
+                  <div class="mt-1.5 flex items-center justify-center gap-1">
+                    <button type="button" class="h-7 w-7 rounded-full border border-stone-300 text-sm font-bold text-stone-700 disabled:opacity-30"
+                            data-action="storefront-bundle-picks#less" aria-label="−">−</button>
+                    <span class="w-6 text-sm font-semibold tabular-nums" data-role="units">0</span>
+                    <button type="button" class="h-7 w-7 rounded-full border border-stone-300 text-sm font-bold text-stone-700 disabled:opacity-30"
+                            data-action="storefront-bundle-picks#more" aria-label="+">+</button>
+                  </div>
+                </div>
+              <% end %>
+            </div>
+          </section>
+        <% end %>
         <div class="mt-6 flex items-center gap-3" data-basket-item>
           <label for="basket-quantity" class="sr-only"><%= t("public.storefront.checkout.js.quantity") %></label>
           <input id="basket-quantity" type="text" inputmode="numeric" value="1"
                  class="w-20 rounded-full border border-stone-300 px-4 py-3 text-center text-sm tabular-nums focus:border-(--sf-primary) focus:ring-2 focus:ring-(--sf-primary)/20"
                  data-storefront-basket-target="quantity" data-controller="arabic-numerals" data-action="input->arabic-numerals#normalize">
           <button type="button" data-listing-id="<%= @bundle.basket_key %>" data-action="storefront-basket#add"
+                  data-storefront-bundle-picks-target="add"
                   class="inline-flex flex-1 items-center justify-center rounded-full bg-(--sf-primary) px-6 py-3 text-sm font-semibold text-(--sf-on-primary) disabled:opacity-70">
             <span data-label><%= t("public.storefront.checkout.add") %></span>
           </button>
+        </div>
         </div>
       <% end %>
     </div>

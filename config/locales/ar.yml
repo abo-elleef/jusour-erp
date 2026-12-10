@@ -201,6 +201,8 @@ ar:
         whole_only: "سعر الباقة على المجموعة كاملة فقط."
         inside: "محتويات الباقة"
         save_with: "وفّر مع باقة"
+        pick: "اختر %{count} من %{name}"
+        pick_named: "اختر الأنواع في %{bundle}"
       read_more: "اقرأ المزيد"
       home: "الرئيسية"
       pages_nav: "معلومات"
@@ -248,6 +250,12 @@ ar:
       product_code: "الكود: %{code}"
       show_photo: "عرض الصورة %{number}"
       related: "المزيد من هذه الفئة"
+      options_count:
+        one: "خيار واحد"
+        two: "خياران"
+        few: "%{count} خيارات"
+        many: "%{count} خيارًا"
+        other: "%{count} خيار"
 
   promos:
     badge: "عرض"
@@ -2016,8 +2024,14 @@ ar:
         add_existing: "إضافة منتج موجود"
         search_product: "ابحث عن منتج"
         add_to_family: "إضافة"
+        stock: "المخزون"
+        total: "الإجمالي"
+        sold_days: "المباع آخر %{days} يوم"
+        suggested: "الكمية المقترح طلبها"
+        stock_cell_title: "حد إعادة الطلب %{threshold}، الحد الأقصى %{max}"
       picker:
         badge: "الكل (%{count})"
+        choose: "اختر %{name}"
         add: "إضافة للبنود"
       flash:
         created: "تم إنشاء العائلة."
@@ -4382,6 +4396,9 @@ ar:
       bundle_savings: "توفير الباقات: %{amount}"
       by_product: "حسب المنتج"
       by_product_hint: "تُخصم المرتجعات، فلا يظهر منتج أُعيد معظمه كأنه الأكثر مبيعًا."
+      by_family: "حسب العائلة"
+      family: "العائلة"
+      share: "النسبة"
       by_customer: "حسب العميل"
       by_payment_method: "حسب طريقة الدفع"
       by_payment_method_hint: "«على الحساب» ما زال مستحقًا أو يُسدَّد لاحقًا؛ والباقي حُصّل عند البيع."
@@ -4423,6 +4440,7 @@ ar:
         converted: "محوَّل"
     bundles:
       title: "الباقات"
+      any_variant: "%{name} (أي نوع)"
       description: "مجموعات منتجات بسعر ثابت، أو منتج واحد بسعر عرض، تُباع كاملة فقط في الفواتير."
       new_title: "باقة جديدة"
       edit_title: "تعديل %{name}"
@@ -9450,6 +9468,9 @@ ar:
         required: "%{attribute} مطلوب"
         whole_number_required: "%{attribute} يجب أن تكون رقماً صحيحاً. للبيع بالكسور فعّلها من الإعدادات ← المبيعات."
         variant_combination_taken: "يوجد منتج آخر في العائلة (%{name}) له نفس القيم."
+        variant_picks_incomplete: "%{bundle}: اختر %{required} من %{family} (تم اختيار %{picked})"
+        variant_not_in_family: "%{bundle}: أحد الأنواع المختارة ليس منتجاً نشطاً في %{family}"
+        variant_over_returnable: "%{bundle}: المرتجع من %{product} أكثر من المتبقي للإرجاع"
       models:
         credit_note:
           attributes:
@@ -9564,6 +9585,7 @@ ar:
             bundle_items:
               too_few: "أضف منتجاً واحداً على الأقل"
               repeated_product: "لا يمكن تكرار نفس المنتج؛ زِد كميته بدلاً من ذلك"
+              product_and_its_family: "تحتوي على منتج ومعه \"أي نوع\" من عائلته نفسها؛ اترك أحدهما"
             ends_on:
               must_be_after_starts: "تاريخ النهاية يجب أن يكون في يوم البداية أو بعده"
         customer_invoice_bundle:
@@ -9571,6 +9593,10 @@ ar:
             bundle:
               not_available: "لا يمكن بيع %{name} في تاريخ هذه الفاتورة (غير مفعّلة أو خارج تواريخها)"
               empty: "%{name} لا تحتوي على منتجات"
+        bundle_item:
+          attributes:
+            base:
+              blank_target: "اختر منتجاً"
         upsell_rule:
           attributes:
             modifier_id:

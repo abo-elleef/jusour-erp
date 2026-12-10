@@ -8,8 +8,8 @@
     <label class="block text-xs font-semibold text-gray-600 mb-1.5 lg:hidden"><%= t("sales.bundles.form.product") %></label>
     <%= render "shared/searchable_select",
           form: f,
-          field: :ingredient_id,
-          selected: item.ingredient_id,
+          field: :target,
+          selected: item.target,
           placeholder: t("sales.bundles.form.search_product"),
           input_class: input_class,
           html: { data: { action: "searchable-select:change->bundle-items#recalc" } } %>

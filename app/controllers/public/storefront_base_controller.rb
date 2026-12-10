@@ -139,7 +139,7 @@ module Public
     def visible_bundles
       return Bundle.none unless @storefront.show_prices?
 
-      Bundle.storefront_visible.includes({ bundle_items: :ingredient }, images_attachments: :blob).ordered
+      Bundle.storefront_visible.includes({ bundle_items: %i[ingredient product_family] }, images_attachments: :blob).ordered
     end
   end
 end

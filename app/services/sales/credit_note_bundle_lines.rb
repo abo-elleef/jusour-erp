@@ -47,32 +47,58 @@ module Sales
       sold = invoice_bundle&.quantity.to_i
       return if count <= 0 || sold <= 0 # quantity / invoice validations report it
 
+      note_bundle.prepare_variant_picks
       before = invoice_bundle.returned_quantity(except: @credit_note)
       sources = invoice_bundle.customer_invoice_lines.to_a
       paid = sources.map { |source| source.line_total_cents.to_i - source.discount_share_cents.to_i }
-      # Cut the bundle's total first, then share it over its products by what
-      # each was paid — rounding each product on its own could add a cent.
+      # Cut the bundle's total first, then share it over what comes back by
+      # what each was paid — rounding each product on its own could add a cent.
       amount = cut(paid.sum, sold, before + count) - cut(paid.sum, sold, before)
-      shares = BundleLines.split(amount, paid)
-      pool = lines.dup
+      returns = returned_parts(note_bundle, sources, paid, sold, count)
+      shares = BundleLines.split(amount, returns.map(&:weight))
+      # A line set aside by an earlier pass is never brought back: build afresh.
+      pool = lines.reject(&:marked_for_destruction?)
 
-      sources.each_with_index do |source, i|
-        line = pool.find { |l| l.ingredient_id == source.ingredient_id } ||
-               @credit_note.credit_note_lines.build(credit_note_bundle: note_bundle, ingredient_id: source.ingredient_id)
+      returns.each_with_index do |part, i|
+        line = pool.find { |l| l.ingredient_id == part.source.ingredient_id } ||
+               @credit_note.credit_note_lines.build(credit_note_bundle: note_bundle, ingredient_id: part.source.ingredient_id)
         pool.delete(line)
 
         total = shares[i]
-        quantity = source.quantity.to_d / sold * count
         line.assign_attributes(
-          unit: source.unit,
-          quantity: quantity,
+          unit: part.source.unit,
+          quantity: part.quantity,
           line_total_cents: total,
-          unit_price_cents: quantity.zero? ? 0 : (total.to_d / quantity).round,
+          unit_price_cents: part.quantity.zero? ? 0 : (total.to_d / part.quantity).round,
           position: POSITION_BASE + (bundle_index * 100) + i
         )
       end
 
       pool.each(&:mark_for_destruction)
+    end
+
+    Part = Struct.new(:source, :quantity, :weight, keyword_init: true)
+
+    # What comes back: each fixed product pro rata (its quantity per bundle ×
+    # bundles returned), and of an "any version" item the versions the rep
+    # picked. Weights put every part on the scale of the whole sale, so the
+    # credit shares follow what each was paid.
+    def returned_parts(note_bundle, sources, paid, sold, count)
+      fixed = sources.each_with_index.filter_map do |source, i|
+        next if source.bundle_family_id.present?
+
+        Part.new(source: source, quantity: source.quantity.to_d / sold * count, weight: paid[i])
+      end
+      picked = note_bundle.variant_picks.flat_map do |family_id, entry|
+        (entry["picks"] || {}).filter_map do |ingredient_id, units|
+          i = sources.index { |s| s.bundle_family_id.to_s == family_id && s.ingredient_id.to_s == ingredient_id }
+          next if i.nil? || sources[i].quantity.to_d.zero?
+
+          per_unit = paid[i].to_r / sources[i].quantity.to_d.to_r
+          Part.new(source: sources[i], quantity: units.to_d, weight: per_unit * units.to_i * sold / count)
+        end
+      end
+      fixed + picked
     end
 
     # What returning `returned` of `sold` bundles credits in all.

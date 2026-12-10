@@ -191,6 +191,8 @@ en:
         whole_only: "The bundle price applies to the whole set only."
         inside: "What's inside"
         save_with: "Save with a bundle"
+        pick: "Choose %{count} × %{name}"
+        pick_named: "Choose the options for %{bundle}"
       read_more: "Read more"
       home: "Home"
       pages_nav: "Information"
@@ -234,6 +236,9 @@ en:
       product_code: "Code: %{code}"
       show_photo: "Show photo %{number}"
       related: "More in this category"
+      options_count:
+        one: "1 option"
+        other: "%{count} options"
 
   promos:
     badge: "Promo"
@@ -1976,8 +1981,14 @@ en:
         add_existing: "Add an existing product"
         search_product: "Search products"
         add_to_family: "Add"
+        stock: "Stock"
+        total: "Total"
+        sold_days: "Sold, %{days} days"
+        suggested: "Suggested order"
+        stock_cell_title: "Reorder at %{threshold}, max %{max}"
       picker:
         badge: "All %{count}"
+        choose: "Choose %{name}"
         add: "Add to lines"
       flash:
         created: "Family created."
@@ -4275,6 +4286,9 @@ en:
       bundle_savings: "Bundle savings: %{amount}"
       by_product: "By product"
       by_product_hint: "Returns are netted off, so a product mostly sent back doesn't look like a bestseller."
+      by_family: "By family"
+      family: "Family"
+      share: "Share"
       by_customer: "By customer"
       by_payment_method: "By payment method"
       by_payment_method_hint: "On account is still owed or settled later; the rest was taken at the counter."
@@ -4316,6 +4330,7 @@ en:
         converted: "Converted"
     bundles:
       title: "Bundles"
+      any_variant: "%{name} (any)"
       description: "Fixed-price sets of products, or one product at an offer price, sold only whole on invoices."
       new_title: "New bundle"
       edit_title: "Edit %{name}"
@@ -9184,6 +9199,9 @@ en:
         required: "must be chosen"
         whole_number_required: "must be a whole number. To sell in fractions, turn them on in Settings → Sales."
         variant_combination_taken: "Another product in the family (%{name}) already has these values."
+        variant_picks_incomplete: "%{bundle}: pick %{required} of %{family} (%{picked} picked)"
+        variant_not_in_family: "%{bundle}: a picked version is not an active product of %{family}"
+        variant_over_returnable: "%{bundle}: more %{product} returned than is left to return"
       models:
         credit_note:
           attributes:
@@ -9311,6 +9329,7 @@ en:
             bundle_items:
               too_few: "need at least one product"
               repeated_product: "list the same product twice; raise its quantity instead"
+              product_and_its_family: "list a product next to \"any\" of its own family; keep one of them"
             ends_on:
               must_be_after_starts: "must be on or after the start date"
         customer_invoice_bundle:
@@ -9318,6 +9337,10 @@ en:
             bundle:
               not_available: "%{name} can't be sold on this invoice's date (inactive or outside its dates)"
               empty: "%{name} has no products"
+        bundle_item:
+          attributes:
+            base:
+              blank_target: "Pick a product"
         ingredient:
           attributes:
             unit:

@@ -6,6 +6,7 @@
 <div class="bundle-row px-5 py-4" data-customer-invoice-lines-target="bundleRow">
   <%= f.hidden_field :_destroy, value: false, data: { role: "destroy" } %>
   <%= f.hidden_field :id %>
+  <%= f.hidden_field :variant_picks_json, value: invoice_bundle.variant_picks_json, data: { role: "variant-picks" } %>
   <div class="lg:grid lg:grid-cols-12 lg:gap-3 lg:items-start space-y-3 lg:space-y-0">
     <div class="lg:col-span-4">
       <label class="block text-xs font-semibold text-gray-600 mb-1.5 lg:hidden"><%= t("sales.customer_invoices.bundles.bundle") %></label>
@@ -21,6 +22,7 @@
               html: { data: { action: "searchable-select:change->customer-invoice-lines#bundleChanged" } } %>
       </div>
       <ul class="text-xs text-gray-500 mt-1.5 space-y-0.5" data-role="bundle-contents"></ul>
+      <div class="hidden mt-2 space-y-1.5" data-role="bundle-picks"></div>
     </div>
     <div class="lg:col-span-2">
       <label class="block text-xs font-semibold text-gray-600 mb-1.5 lg:hidden"><%= t("sales.customer_invoices.form.unit") %></label>

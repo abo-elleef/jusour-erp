@@ -84,6 +84,12 @@
                 class="px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors">
           <%= t("sales.reports.by_product") %>
         </button>
+        <% if @show_family %>
+          <button type="button" data-tabs-target="tab" data-action="tabs#switch" data-tabs-name-param="family"
+                  class="px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors">
+            <%= t("sales.reports.by_family") %>
+          </button>
+        <% end %>
         <button type="button" data-tabs-target="tab" data-action="tabs#switch" data-tabs-name-param="customer"
                 class="px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors">
           <%= t("sales.reports.by_customer") %>
@@ -104,9 +110,10 @@
         </button>
       </div>
 
-      <% sections = %w[product customer salesperson payment_method daily] %>
+      <% sections = %w[product family customer salesperson payment_method daily] %>
       <% sections.each do |section| %>
         <% next if section == "payment_method" && !@show_payment_method %>
+        <% next if section == "family" && !@show_family %>
         <div data-tabs-target="panel" data-tab-panel="<%= section %>" <%= "hidden" unless section == "product" %>>
           <%= turbo_frame_tag "report-#{section}",
                 src: admin_sales_reports_path(request.query_parameters.merge(section: section)),

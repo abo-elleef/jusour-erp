@@ -48,6 +48,7 @@ module Admin
         @variants = @family.variants.includes(:unit_ref, :ingredient_option_values, :ingredient_locations)
           .order(:name).to_a
         @missing = @family.missing_combinations
+        @stock = ::Inventory::FamilyStock.new(@family).call
         @template = @family.template_variant
         @presets = OptionPreset.ordered
         @attachable = Ingredient.stocked.where(product_family_id: nil).order(:name).select(:id, :name)

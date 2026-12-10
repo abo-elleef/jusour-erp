@@ -105,10 +105,10 @@
       <tbody class="divide-y divide-gray-100">
         <% @items.each do |item| %>
           <tr>
-            <td class="p-3 ps-5"><%= link_to item.ingredient.name, admin_inventory_ingredient_path(item.ingredient), class: "font-medium text-gray-900 hover:underline" %></td>
-            <td class="p-3 text-end tabular-nums"><%= item.quantity %> <span class="text-gray-500"><%= ingredient_unit_label(item.ingredient.unit) %></span></td>
-            <td class="p-3 text-end tabular-nums text-gray-700"><%= format_amount(item.ingredient.selling_price_cents.to_i) %></td>
-            <td class="p-3 pe-5 text-end tabular-nums text-gray-700"><%= format_amount(item.ingredient.selling_price_cents.to_i * item.quantity) %></td>
+            <td class="p-3 ps-5"><%= link_to item.display_name, bundle_item_path(item), class: "font-medium text-gray-900 hover:underline" %></td>
+            <td class="p-3 text-end tabular-nums"><%= item.quantity %> <span class="text-gray-500"><%= ingredient_unit_label(item.unit) if item.unit %></span></td>
+            <td class="p-3 text-end tabular-nums text-gray-700"><%= format_amount(item.unit_list_price_cents) %></td>
+            <td class="p-3 pe-5 text-end tabular-nums text-gray-700"><%= format_amount(item.unit_list_price_cents * item.quantity) %></td>
           </tr>
         <% end %>
       </tbody>

@@ -31,7 +31,7 @@ class Bundle < ApplicationRecord
   end
 
   accepts_nested_attributes_for :bundle_items, allow_destroy: true,
-    reject_if: proc { |attrs| attrs["ingredient_id"].blank? }
+    reject_if: proc { |attrs| attrs["ingredient_id"].blank? && attrs["target"].blank? && attrs["product_family_id"].blank? }
 
   validates :name, presence: true, uniqueness: { scope: :company_id, case_sensitive: false }, length: { maximum: 120 }
   validates :name_ar, length: { maximum: 120 }
@@ -83,6 +83,27 @@ class Bundle < ApplicationRecord
   # (see StorefrontOrders::QuoteService).
   BASKET_PREFIX = "bundle:"
 
+  # The storefront basket key: "bundle:<id>", and for "any version" items the
+  # versions picked per bundle, "|<ingredient_id>*<units>" each, sorted so the
+  # same picks always give the same key.
+  def self.basket_key_with_picks(bundle_id, picks)
+    parts = picks.to_h.select { |_, units| units.to_i.positive? }.sort.map { |id, units| "#{id}*#{units.to_i}" }
+    ([ "#{BASKET_PREFIX}#{bundle_id}" ] + parts).join("|")
+  end
+
+  # [bundle_id, { ingredient_id => units }] from a basket key, or nil.
+  def self.parse_basket_key(key)
+    head, *parts = key.to_s.delete_prefix(BASKET_PREFIX).split("|")
+    picks = {}
+    parts.each do |part|
+      id, units = part.split("*", 2)
+      return nil unless units.to_s.match?(/\A\d{1,4}\z/) && units.to_i.positive? && id.present? && !picks.key?(id)
+
+      picks[id] = units.to_i
+    end
+    [head, picks]
+  end
+
   def basket_key
     "#{BASKET_PREFIX}#{id}"
   end
@@ -114,7 +135,12 @@ class Bundle < ApplicationRecord
 
   # What the products would cost one by one at their selling prices.
   def list_price_cents
-    live_items.sum { |item| item.ingredient&.selling_price_cents.to_i * item.quantity.to_i }
+    live_items.sum { |item| item.unit_list_price_cents * item.quantity.to_i }
+  end
+
+  # Items sold as "any version of a family", whose versions are picked per sale.
+  def family_items
+    live_items.select(&:family_item?)
   end
 
   def saving_cents
@@ -140,11 +166,19 @@ class Bundle < ApplicationRecord
     errors.add(:bundle_items, :too_few)
   end
 
+  # Each product or family once; and not a product next to "any version" of
+  # its own family, which would make the picked versions ambiguous.
   def no_repeated_products
     ids = live_items.map(&:ingredient_id).compact
-    return if ids.size == ids.uniq.size
+    family_ids = live_items.map(&:product_family_id).compact
+    if ids.size != ids.uniq.size || family_ids.size != family_ids.uniq.size
+      return errors.add(:bundle_items, :repeated_product)
+    end
+    return if family_ids.empty? || ids.empty?
 
-    errors.add(:bundle_items, :repeated_product)
+    return unless Ingredient.where(id: ids, product_family_id: family_ids).exists?
+
+    errors.add(:bundle_items, :product_and_its_family)
   end
 
   def generate_slug

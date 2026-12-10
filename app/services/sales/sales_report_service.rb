@@ -114,6 +114,43 @@ module Sales
       rows.sort_by { |r| -r.net_cents }
     end
 
+    FamilyRow = Struct.new(:key, :name, :units, :revenue_cents, :returns_cents, :variants, keyword_init: true) do
+      def net_cents = revenue_cents - returns_cents
+    end
+    VariantRow = Struct.new(:key, :name, :label, :units, :revenue_cents, :returns_cents, :share, keyword_init: true) do
+      def net_cents = revenue_cents - returns_cents
+    end
+
+    # by_product for products that belong to a product family, gathered per
+    # family: the family's totals, and each variant (shade, size...) with its
+    # share of the family's net units, so purchasing sees which versions sell.
+    # Variants with no sales in the period are listed too, at zero.
+    def by_family
+      sold = by_product.index_by(&:key)
+      variants = Ingredient.where.not(product_family_id: nil)
+        .where(product_family_id: Ingredient.where(id: sold.keys).select(:product_family_id))
+        .includes(:product_family, ingredient_option_values: [:product_option, :product_option_value]).to_a
+
+      variants.group_by(&:product_family).map do |family, members|
+        rows = members.map do |variant|
+          row = sold[variant.id]
+          VariantRow.new(key: variant.id, name: variant.name, label: variant.variant_label,
+                         units: row&.units || 0, revenue_cents: row&.revenue_cents || 0,
+                         returns_cents: row&.returns_cents || 0)
+        end
+        units = rows.sum(&:units)
+        rows.each { |r| r.share = units.positive? ? (r.units.to_d / units * 100).round(1) : 0 }
+        FamilyRow.new(key: family.id, name: family.name, units: units,
+                      revenue_cents: rows.sum(&:revenue_cents), returns_cents: rows.sum(&:returns_cents),
+                      variants: rows.sort_by { |r| [-r.units, r.name] })
+      end.sort_by { |f| -f.net_cents }
+    end
+
+    # Whether the By family tab has anything to show.
+    def families?
+      Ingredient.where.not(product_family_id: nil).exists?
+    end
+
     def by_customer
       returned = credit_notes.group(:customer_id).sum(:total_cents)
 

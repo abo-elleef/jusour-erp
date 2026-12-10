@@ -5,7 +5,8 @@
 <% selling_prices = @ingredients.to_h { |i| [i.id, (i.selling_price_cents.to_i / 100.0).round(2)] } %>
 <% bundle_data = @bundles.to_h do |b|
      [b.id, { price: (b.price_cents.to_i / 100.0).round(2),
-              contents: b.bundle_items.map { |item| "#{item.quantity} × #{item.ingredient.name}" } }]
+              contents: b.bundle_items.map { |item| "#{item.quantity} × #{item.display_name}" },
+              families: bundle_variant_families(b.bundle_items) }]
    end %>
 
 <%= form_with model: invoice,

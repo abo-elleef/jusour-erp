@@ -18,7 +18,7 @@ module Admin
     class ReportsController < BaseController
       include SessionDateRange
 
-      SECTIONS = %w[product customer salesperson payment_method daily].freeze
+      SECTIONS = %w[product family customer salesperson payment_method daily].freeze
 
       def index
         parse_date_range(default_start: 30.days.ago.to_date)
@@ -33,6 +33,7 @@ module Admin
         else
           @summary = @service.summary
           @show_payment_method = @service.payment_method_variety > 1
+          @show_family = Current.company.feature_enabled?(:variants) && @service.families?
         end
       end
 
@@ -41,6 +42,7 @@ module Admin
       def render_section(section)
         case section
         when "product"       then render partial: "product_section", locals: { rows: @service.by_product }
+        when "family"        then render partial: "family_section", locals: { rows: @service.by_family }
         when "customer"      then render partial: "customer_section", locals: { rows: @service.by_customer }
         when "salesperson"   then render partial: "salesperson_section", locals: { rows: @service.by_salesperson }
         when "payment_method" then render partial: "payment_method_section", locals: { rows: @service.by_payment_method }

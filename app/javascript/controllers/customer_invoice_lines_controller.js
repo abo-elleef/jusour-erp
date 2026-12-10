@@ -82,7 +82,12 @@ export default class extends Controller {
 
   bundleChanged(event) {
     const row = event.target.closest("[data-customer-invoice-lines-target='bundleRow']")
-    if (row) this.showBundle(row)
+    if (row) {
+      // Another bundle: shades picked for the old one don't apply.
+      const picks = row.querySelector("[data-role='variant-picks']")
+      if (picks) picks.value = "{}"
+      this.showBundle(row)
+    }
     this.recalc()
   }
 
@@ -112,6 +117,25 @@ export default class extends Controller {
         return li
       }))
     }
+    // "Any version" items: one button each, the variant-picker opens it.
+    const picksBox = row.querySelector("[data-role='bundle-picks']")
+    if (picksBox) {
+      const families = ((this.bundlesValue || {})[id] || {}).families || []
+      picksBox.replaceChildren(...families.map((family) => {
+        const button = document.createElement("button")
+        button.type = "button"
+        button.dataset.role = "variant-pick"
+        button.dataset.action = "variant-picker#pickBundle"
+        button.dataset.familyId = family.id
+        button.dataset.familyName = family.name
+        button.dataset.per = family.per
+        if (family.caps) button.dataset.caps = JSON.stringify(family.caps)
+        button.className = "block w-full text-start rounded-lg border px-2.5 py-1.5 text-xs font-medium"
+        return button
+      }))
+      picksBox.classList.toggle("hidden", families.length === 0)
+    }
+    this.dispatch("bundle-updated", { detail: { row } })
   }
 
   add(event) {
@@ -243,6 +267,7 @@ export default class extends Controller {
       const priceEl = row.querySelector("[data-role='bundle-price']")
       if (priceEl) priceEl.textContent = price ? this.format(price) : "—"
       row.querySelectorAll("[data-role='bundle-total']").forEach((el) => { el.textContent = this.format(line) })
+      this.dispatch("bundle-updated", { detail: { row } })
     })
     if (this.hasProductsTotalTarget) this.productsTotalTarget.textContent = this.format(products)
     if (this.hasBundlesTotalTarget) this.bundlesTotalTarget.textContent = this.format(bundles)

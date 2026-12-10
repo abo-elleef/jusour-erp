@@ -62,7 +62,7 @@
                 </td>
                 <td class="p-3 text-gray-700">
                   <% bundle.bundle_items.each do |item| %>
-                    <div><span class="tabular-nums"><%= item.quantity %></span> × <%= link_to item.ingredient.name, admin_inventory_ingredient_path(item.ingredient), class: "hover:underline" %></div>
+                    <div><span class="tabular-nums"><%= item.quantity %></span> × <%= link_to item.display_name, bundle_item_path(item), class: "hover:underline" %></div>
                   <% end %>
                 </td>
                 <td class="p-3 tabular-nums text-gray-500"><%= format_amount(bundle.list_price_cents) %></td>

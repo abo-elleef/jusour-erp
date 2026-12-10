@@ -5,7 +5,7 @@
 # and picking it opens a popup with a chip per variant (variant-picker
 # controller) instead of filling the line.
 module ProductVariantsHelper
-  FAMILY_OPTION_PREFIX = "family:"
+  FAMILY_OPTION_PREFIX = ProductFamily::OPTION_PREFIX
 
   def variants_enabled?
     Current.company&.feature_enabled?(:variants)
@@ -73,6 +73,54 @@ module ProductVariantsHelper
     { variant_picker_families_value: data.to_json,
       variant_picker_row_selector_value: row_selector,
       variant_picker_add_selector_value: add_selector,
-      action: "searchable-select:change->variant-picker#picked" }
+      variant_picker_pick_labels_value: { choose: t("inventory.product_families.picker.choose", name: "%{name}") }.to_json,
+      action: "searchable-select:change->variant-picker#picked customer-invoice-lines:bundle-updated->variant-picker#refreshRow" }
+  end
+
+  # The bundle form's product picker: every product, plus "<family> (any)" for
+  # each active family when variants are on, placed before its first version.
+  def bundle_item_search_options(ingredients)
+    options = JSON.parse(ingredient_search_options(ingredients))
+    return options.to_json unless variants_enabled?
+
+    ProductFamily.active.ordered.includes(:variants).each do |family|
+      ids = family.variants.map(&:id)
+      next if ids.empty?
+
+      at = options.index { |o| ids.include?(o["value"]) } || options.size
+      options.insert(at, {
+        "value" => "#{FAMILY_OPTION_PREFIX}#{family.id}",
+        "label" => t("sales.bundles.any_variant", name: family.name),
+        "badge" => t("inventory.product_families.picker.badge", count: ids.size),
+        "emphasis" => true,
+        "keywords" => family.variants.map(&:name).join(" ")
+      })
+    end
+    options.to_json
+  end
+
+  # Selling prices for the bundle form's list price: products, and each
+  # family at its usual price under its "family:<id>" value.
+  def bundle_item_selling_prices(ingredients)
+    prices = ingredients.to_h { |i| [i.id, (i.selling_price_cents.to_i / 100.0).round(2)] }
+    return prices unless variants_enabled?
+
+    ProductFamily.active.find_each do |family|
+      prices["#{FAMILY_OPTION_PREFIX}#{family.id}"] = (family.reference_price_cents / 100.0).round(2)
+    end
+    prices
+  end
+
+  # Where a bundle item links: its product, or its family's page.
+  def bundle_item_path(item)
+    item.family_item? ? admin_inventory_product_family_path(item.product_family_id) : admin_inventory_ingredient_path(item.ingredient_id)
+  end
+
+  # What a bundle row needs to pick versions: for each "any version" item, the
+  # family and its units per bundle, keyed for the lines controller's bundle data.
+  def bundle_variant_families(bundle_items)
+    bundle_items.select(&:family_item?).map do |item|
+      { id: item.product_family_id, name: item.product_family&.name, per: item.quantity.to_i }
+    end
   end
 end

@@ -95,7 +95,8 @@ module StorefrontOrders
           # At the price the visitor was shown; it was sellable when they sent it.
           invoice.customer_invoice_bundles.build(
             bundle_id: line["bundle_id"], quantity: line["quantity"],
-            quoted_price_cents: line["unit_price_cents"], position: index
+            quoted_price_cents: line["unit_price_cents"], position: index,
+            variant_picks_json: (line["variant_picks"] || {}).to_json
           )
         else
           invoice.customer_invoice_lines.build(
