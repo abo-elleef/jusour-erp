@@ -102,6 +102,22 @@ RSpec.describe "Admin::Sales::CreditNotes", type: :request do
       expect(invoice.total_cents).to be_positive
     end
 
+    it "picks the customer with a searchable select that finds them by phone too" do
+      customer.update!(phone: "01001234567")
+      cn = draft_credit_note
+
+      get edit_admin_sales_credit_note_path(cn)
+
+      page = Nokogiri::HTML(response.body)
+      expect(page.at_css("select[name='credit_note[customer_id]']")).to be_nil
+      hidden = page.at_css("input[type='hidden'][name='credit_note[customer_id]']")
+      expect(hidden["value"]).to eq(customer.id)
+      options = JSON.parse(hidden.ancestors("[data-searchable-select-options]").first["data-searchable-select-options"])
+      clinic = options.find { |o| o["value"] == customer.id }
+      expect(clinic["label"]).to eq("Clinic")
+      expect(clinic["keywords"]).to include("01001234567")
+    end
+
     it "updates a draft's lines and total, keeping it a draft" do
       cn = draft_credit_note
       line = cn.credit_note_lines.first

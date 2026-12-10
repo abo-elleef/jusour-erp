@@ -30,11 +30,14 @@
       <h2 class="text-sm font-semibold text-gray-900"><%= t("sales.credit_notes.form.details") %></h2>
     </div>
     <div class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-5">
-      <div>
+      <%# Same picker as the invoice form: name, phone or legacy code. Its own
+          options attribute, so `closest` beats the form-level product list. %>
+      <div data-searchable-select-options="<%= customer_search_options(@customers) %>">
         <%= f.label :customer_id, t("sales.customer_invoices.form.customer"), class: label_class %>
-        <%= f.collection_select :customer_id, @customers, :id, :display_name,
-              { prompt: t("sales.customer_invoices.form.select_customer") },
-              class: "#{input_class} appearance-none", required: true %>
+        <%= render "shared/searchable_select",
+              form: f, field: :customer_id, selected: credit_note.customer_id,
+              placeholder: t("sales.customer_invoices.form.select_customer"),
+              input_class: input_class %>
       </div>
       <div>
         <%= f.label :location_id, t("sales.customer_invoices.form.location"), class: label_class %>
