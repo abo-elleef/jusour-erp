@@ -146,22 +146,19 @@ class Lead < ApplicationRecord
 
   # One phone number, one lead: neither of this lead's phones may match another
   # lead's phone or phone_secondary (lost and converted leads included), nor a
-  # customer's — that person is already a customer, so the rep logs the contact
-  # on the customer instead. Each error carries the clashing record as
-  # `conflict:` so the form can link to it. Runs only for a phone being set or
-  # changed, so old duplicates don't lock anyone out of editing other fields.
+  # customer's. The error names the clashing record and its current rep, and
+  # carries the record as `conflict:` so the form can link to it. Runs only for
+  # a phone being set or changed, so old duplicates don't lock anyone out of
+  # editing other fields.
   def phones_not_used_by_another_lead_or_customer
     return if company_id.blank?
 
     contact_phone_columns_to_check.each do |column|
       number = self[column]
-      if (lead = lead_with_phone(number))
-        errors.add(column, I18n.t("sales.leads.errors.phone_used_by_lead", phone: number, name: lead.name),
-          conflict: lead)
-      elsif (customer = customer_with_phone(number))
-        errors.add(column, I18n.t("sales.leads.errors.phone_used_by_customer", phone: number,
-          name: customer.display_name), conflict: customer)
-      end
+      holder = lead_with_phone(number) || customer_with_phone(number)
+      next unless holder
+
+      errors.add(column, ContactPhones.in_use_message(holder, number), conflict: holder, phone: number)
     end
   end
 

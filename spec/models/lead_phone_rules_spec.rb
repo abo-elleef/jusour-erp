@@ -40,6 +40,14 @@ RSpec.describe Lead, "phone rules", type: :model do
       expect(error.options[:conflict]).to eq(existing)
     end
 
+    it "names the lead's current rep" do
+      existing.update_columns(assigned_user_id: create(:user, company: company, name: "Omar Rep").id)
+
+      error = new_lead(phone: "01011111111").tap(&:validate).errors.find { |e| e.attribute == :phone }
+      expect(error.message).to eq(I18n.t("phones.errors.in_use_by_lead_html", phone: "01011111111",
+        name: "Dr. Mona", assignee: I18n.t("phones.errors.assigned_to", name: "Omar Rep")))
+    end
+
     it "checks both phones against both columns" do
       expect(new_lead(phone: "01022222222")).not_to be_valid
       expect(new_lead(phone: "01099999999", phone_secondary: "01011111111")).not_to be_valid
@@ -82,6 +90,17 @@ RSpec.describe Lead, "phone rules", type: :model do
       error = lead.errors.find { |e| e.attribute == :phone }
       expect(error.message).to include("Al Shifa Clinic")
       expect(error.options[:conflict]).to eq(customer)
+    end
+
+    it "names the customer's current rep, or says nobody is assigned" do
+      customer.update!(assigned_user: create(:user, company: company, name: "Sara Rep"))
+      error = new_lead(phone: "01033333333").tap(&:validate).errors.find { |e| e.attribute == :phone }
+      expect(error.message).to eq(I18n.t("phones.errors.in_use_by_customer_html", phone: "01033333333",
+        name: "Al Shifa Clinic", assignee: I18n.t("phones.errors.assigned_to", name: "Sara Rep")))
+
+      customer.update!(assigned_user: nil)
+      error = new_lead(phone: "01033333333").tap(&:validate).errors.find { |e| e.attribute == :phone }
+      expect(error.message).to include(I18n.t("phones.errors.unassigned"))
     end
 
     it "checks the second phone as well" do

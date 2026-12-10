@@ -36,7 +36,7 @@ RSpec.describe Customer, type: :model do
       create(:customer, email: nil, phone: "555-1000", phone_secondary: "555-2000")
       duplicate = build(:customer, email: nil, phone: "555-2000")
       expect(duplicate).not_to be_valid
-      expect(duplicate.errors[:phone]).to include(I18n.t("customers.errors.phone_taken"))
+      expect(duplicate.errors[:phone].join).to include("5552000")
     end
 
     it "normalises contact fields before validating" do

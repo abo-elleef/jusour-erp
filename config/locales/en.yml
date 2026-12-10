@@ -3956,10 +3956,6 @@ en:
       errors:
         phone_or_email_required: "Enter a phone number or an email."
         lost_reason_required: "is required when marking a lead lost"
-        phone_used_by_lead: "%{phone} is already on the lead “%{name}”"
-        phone_used_by_customer: "%{phone} belongs to the customer “%{name}” — log this contact on the customer's page instead"
-        open_lead: "Open the lead"
-        open_customer: "Open the customer"
       flash:
         created: "Lead created."
         updated: "Lead updated."
@@ -6208,6 +6204,10 @@ en:
   phones:
     errors:
       eleven_digits: "must be exactly 11 digits" # errors.format adds the field name in English
+      in_use_by_customer_html: "%{phone} is already on the customer “%{name}” (%{assignee})"
+      in_use_by_lead_html: "%{phone} is already on the lead “%{name}” (%{assignee})"
+      assigned_to: "assigned to %{name}"
+      unassigned: "unassigned"
   customers:
     merge:
       redirected: "%{name} (code %{code}) was merged into this customer."

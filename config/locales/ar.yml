@@ -4052,10 +4052,6 @@ ar:
       errors:
         phone_or_email_required: "أدخل رقم هاتف أو بريدًا إلكترونيًا."
         lost_reason_required: "مطلوب عند وضع علامة خسارة على عميل محتمل"
-        phone_used_by_lead: "%{phone} مسجَّل بالفعل على العميل المحتمل «%{name}»"
-        phone_used_by_customer: "%{phone} يخص العميل «%{name}» — سجّل هذا التواصل في صفحة العميل بدلًا من ذلك"
-        open_lead: "فتح العميل المحتمل"
-        open_customer: "فتح صفحة العميل"
       flash:
         created: "تم إنشاء العميل المحتمل."
         updated: "تم تحديث العميل المحتمل."
@@ -6419,6 +6415,10 @@ ar:
   phones:
     errors:
       eleven_digits: "%{field} يجب أن يكون ١١ رقمًا بالضبط"
+      in_use_by_customer_html: "%{phone} مسجَّل بالفعل على العميل «%{name}» (%{assignee})"
+      in_use_by_lead_html: "%{phone} مسجَّل بالفعل على العميل المحتمل «%{name}» (%{assignee})"
+      assigned_to: "المسؤول: %{name}"
+      unassigned: "غير مُسنَد لأحد"
   customers:
     merge:
       redirected: "تم دمج %{name} (كود %{code}) في هذا العميل."

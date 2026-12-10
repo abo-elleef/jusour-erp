@@ -46,6 +46,23 @@ module ContactPhones
     raw.to_s.tr(ARABIC_DIGITS, LATIN_DIGITS).gsub(SEPARATORS, "").presence
   end
 
+  # The error for a phone already on another customer or lead (`holder`, always
+  # of the same company): which record, and the rep it is assigned to now, so
+  # the two reps can settle who follows up. Returns the translation key and its
+  # arguments; a view swaps `name` for a link (ContactPhonesHelper).
+  def self.in_use_message_args(holder, phone)
+    lead = holder.is_a?(Lead)
+    rep = holder.assigned_user
+    assignee = rep ? I18n.t("phones.errors.assigned_to", name: rep.name) : I18n.t("phones.errors.unassigned")
+    [lead ? "phones.errors.in_use_by_lead_html" : "phones.errors.in_use_by_customer_html",
+     { phone: phone, name: lead ? holder.name : holder.display_name, assignee: assignee }]
+  end
+
+  def self.in_use_message(holder, phone)
+    key, args = in_use_message_args(holder, phone)
+    I18n.t(key, **args)
+  end
+
   private
 
   # The phone columns this save is setting (any phone on create; only an edited

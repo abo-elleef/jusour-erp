@@ -102,7 +102,8 @@ RSpec.describe "Admin::Sales::Leads", type: :request do
       }.not_to change(Lead, :count)
 
       expect(response).to have_http_status(:unprocessable_entity)
-      expect(error_box.text).to include("Dr. Mona")
+      expect(error_box.text).to include(I18n.t("phones.errors.assigned_to", name: owner.name))
+      expect(error_box.at("a").text).to eq("Dr. Mona")
       expect(error_box.at("a")["href"]).to eq(admin_sales_lead_path(existing))
     end
 
@@ -112,8 +113,17 @@ RSpec.describe "Admin::Sales::Leads", type: :request do
       post admin_sales_leads_path, params: { lead: { name: "Al Shifa", phone: "01099999999", phone_secondary: "01033333333" } }
 
       expect(response).to have_http_status(:unprocessable_entity)
-      expect(error_box.text).to include("Al Shifa Clinic")
+      expect(error_box.text).to include(I18n.t("phones.errors.unassigned"))
+      expect(error_box.at("a").text).to eq("Al Shifa Clinic")
       expect(error_box.at("a")["href"]).to eq(admin_customer_path(customer))
+    end
+
+    it "names the customer's current rep" do
+      create(:customer, name: "Al Shifa Clinic", phone: "01033333333", assigned_user: rep)
+
+      post admin_sales_leads_path, params: { lead: { name: "Al Shifa", phone: "01033333333" } }
+
+      expect(error_box.text).to include(I18n.t("phones.errors.assigned_to", name: "Rep One"))
     end
 
     it "refuses a 10-digit phone only when the company setting is on" do

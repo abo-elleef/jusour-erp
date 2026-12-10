@@ -42,4 +42,55 @@ RSpec.describe Customer, "phone rules", type: :model do
       expect(build(:customer, phone: "0101234", skip_phone_length_check: true)).to be_valid
     end
   end
+
+  describe "phone already on another customer" do
+    let(:rep) { create(:user, company: company, name: "Sara Rep") }
+    let!(:existing) do
+      create(:customer, name: "Al Shifa Clinic", phone: "01033333333", phone_secondary: "01044444444",
+        assigned_user: rep)
+    end
+
+    def phone_error(customer, column = :phone)
+      customer.validate
+      customer.errors.find { |e| e.attribute == column }
+    end
+
+    it "names the customer and its current rep, and carries it for the form's link" do
+      error = phone_error(build(:customer, phone: "01033333333"))
+
+      expect(error.message).to eq(I18n.t("phones.errors.in_use_by_customer_html", phone: "01033333333",
+        name: "Al Shifa Clinic", assignee: I18n.t("phones.errors.assigned_to", name: "Sara Rep")))
+      expect(error.options[:conflict]).to eq(existing)
+    end
+
+    it "names the rep the customer is assigned to now, not an earlier one" do
+      existing.update!(assigned_user: create(:user, company: company, name: "Omar Rep"))
+
+      expect(phone_error(build(:customer, phone: "01033333333")).message).to include("Omar Rep")
+    end
+
+    it "says so when nobody is assigned" do
+      existing.update!(assigned_user: nil)
+
+      expect(phone_error(build(:customer, phone: "01033333333")).message)
+        .to include(I18n.t("phones.errors.unassigned"))
+    end
+
+    it "checks both phones against both columns" do
+      expect(phone_error(build(:customer, phone: "01044444444"))).to be_present
+      expect(phone_error(build(:customer, phone: "01099999999", phone_secondary: "01033333333"), :phone_secondary))
+        .to be_present
+    end
+
+    it "lets a customer keep its own numbers on edit" do
+      existing.name = "Renamed"
+      expect(existing).to be_valid
+    end
+
+    it "does not compare across companies" do
+      other = create(:company)
+      Current.company = other
+      expect(build(:customer, company: other, phone: "01033333333")).to be_valid
+    end
+  end
 end

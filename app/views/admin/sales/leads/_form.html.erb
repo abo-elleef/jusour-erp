@@ -7,17 +7,7 @@
     <div class="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert" data-testid="lead-errors">
       <ul class="space-y-1">
         <% lead.errors.each do |error| %>
-          <li>
-            <%= error.full_message %>
-            <% case (conflict = error.options[:conflict]) %>
-            <% when Lead %>
-              <%= link_to t("sales.leads.errors.open_lead"), admin_sales_lead_path(conflict),
-                    class: "font-semibold underline ms-1", data: { turbo_frame: "_top" } %>
-            <% when Customer %>
-              <%= link_to t("sales.leads.errors.open_customer"), admin_customer_path(conflict),
-                    class: "font-semibold underline ms-1", data: { turbo_frame: "_top" } %>
-            <% end %>
-          </li>
+          <li><%= contact_error_message(error) %></li>
         <% end %>
       </ul>
     </div>

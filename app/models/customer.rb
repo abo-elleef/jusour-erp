@@ -63,11 +63,9 @@ class Customer < ApplicationRecord
     numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
   validates :credit_terms_days, numericality: { only_integer: true, greater_than_or_equal_to: 0 }, allow_nil: true
   validates :email, uniqueness: { scope: :company_id }, allow_blank: true
-  validates :phone, uniqueness: { scope: :company_id }, allow_blank: true
-  validates :phone_secondary, uniqueness: { scope: :company_id }, allow_blank: true
   validate :email_or_phone_present
   validate :phones_must_differ
-  validate :phones_unique_across_columns
+  validate :phones_not_used_by_another_customer
   validate :assigned_user_in_company
 
   monetize :total_spent_cents, allow_nil: false
@@ -287,18 +285,24 @@ class Customer < ApplicationRecord
     errors.add(:phone_secondary, I18n.t("customers.errors.phones_must_differ"))
   end
 
-  def phones_unique_across_columns
+  # Neither phone may be another customer's phone or secondary phone (the
+  # unique indexes back this up per column). The error names that customer and
+  # its rep, and carries it as `conflict:` so the form can link to it.
+  def phones_not_used_by_another_customer
     return if company_id.blank?
 
     scope = self.class.unscoped_by_company.where(company_id: company_id)
     scope = scope.where.not(id: id) if persisted?
 
-    if phone.present? && scope.where(phone_secondary: phone).exists?
-      errors.add(:phone, I18n.t("customers.errors.phone_taken"))
-    end
+    ContactPhones::PHONE_COLUMNS.each do |column|
+      number = self[column]
+      next if number.blank?
 
-    if phone_secondary.present? && scope.where(phone: phone_secondary).exists?
-      errors.add(:phone_secondary, I18n.t("customers.errors.phone_taken"))
+      holder = scope.where("customers.phone = :number OR customers.phone_secondary = :number", number: number)
+                    .order(:id).first
+      next unless holder
+
+      errors.add(column, ContactPhones.in_use_message(holder, number), conflict: holder, phone: number)
     end
   end
 

@@ -4,8 +4,12 @@
 <%= form_with model: [:admin, customer], class: "space-y-6 max-w-lg" do |f| %>
   <%= hidden_field_tag :for, params[:for] if params[:for].present? %>
   <% if customer.errors.any? %>
-    <div class="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
-      <%= customer.errors.full_messages.to_sentence %>
+    <div class="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert" data-testid="customer-errors">
+      <ul class="space-y-1">
+        <% customer.errors.each do |error| %>
+          <li><%= contact_error_message(error) %></li>
+        <% end %>
+      </ul>
     </div>
   <% end %>
 
