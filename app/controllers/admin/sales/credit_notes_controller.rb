@@ -3,7 +3,8 @@
 module Admin
   module Sales
     class CreditNotesController < BaseController
-      before_action :set_credit_note, only: %i[show confirm void]
+      before_action :set_credit_note, only: %i[show edit update confirm void]
+      before_action :require_draft_for_edit, only: %i[edit update]
 
       def index
         @pagy, @credit_notes = pagy(:offset, ownership.credit_notes(CreditNote.recent.includes(:customer)), limit: 50)
@@ -36,6 +37,24 @@ module Admin
 
       def show; end
 
+      def edit
+        load_form_data
+      end
+
+      def update
+        @credit_note.assign_attributes(credit_note_params)
+        if documents_allowed?(@credit_note) && @credit_note.save
+          if params[:commit_action] == "confirm"
+            confirm_now(@credit_note)
+          else
+            redirect_to admin_sales_credit_note_path(@credit_note), notice: t("sales.credit_notes.flash.saved")
+          end
+        else
+          load_form_data
+          render :edit, status: :unprocessable_entity
+        end
+      end
+
       def confirm
         confirm_now(@credit_note)
       end
@@ -52,6 +71,14 @@ module Admin
       end
 
       private
+
+      # Only a draft has posted nothing yet; a confirmed one already moved stock
+      # and the customer balance.
+      def require_draft_for_edit
+        return if @credit_note.draft?
+
+        redirect_to admin_sales_credit_note_path(@credit_note), alert: t("sales.credit_notes.flash.cannot_edit")
+      end
 
       def confirm_now(credit_note)
         ::Sales::ConfirmCreditNoteService.new(credit_note, current_user).call
@@ -84,7 +111,10 @@ module Admin
         @customers = ownership.customers.where(customer_type: "commercial").order(:name)
         @locations = Location.active.ordered
         @ingredients = Ingredient.active.stocked.order(:name)
-        @invoices = ownership.invoices(CustomerInvoice.confirmed).recent.limit(200)
+        @invoices = ownership.invoices(CustomerInvoice.confirmed).recent.limit(200).to_a
+        # A draft being edited keeps its invoice in the list even when older.
+        linked = @credit_note.customer_invoice
+        @invoices << linked if linked && @invoices.exclude?(linked)
         @invoice_prices = paid_prices_for(@invoices)
         load_invoice_bundles
       end

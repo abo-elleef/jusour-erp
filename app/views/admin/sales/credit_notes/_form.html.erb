@@ -4,7 +4,9 @@
 <% available_units = @ingredients.to_h { |i| [i.id, i.available_units.map { |u| [ingredient_unit_label(u), u] }] } %>
 <% selling_prices = @ingredients.to_h { |i| [i.id, (i.selling_price_cents.to_i / 100.0).round(2)] } %>
 
-<%= form_with model: credit_note, url: admin_sales_credit_notes_path, method: :post,
+<%= form_with model: credit_note,
+      url: credit_note.persisted? ? admin_sales_credit_note_path(credit_note) : admin_sales_credit_notes_path,
+      method: credit_note.persisted? ? :patch : :post,
       class: "space-y-6",
       data: {
         controller: "customer-invoice-lines variant-picker",

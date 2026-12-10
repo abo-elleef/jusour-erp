@@ -235,7 +235,7 @@ Rails.application.routes.draw do
         post :check
       end
       resource :stage_access, only: %i[show update]
-      resources :credit_notes, only: %i[index new create show] do
+      resources :credit_notes, only: %i[index new create show edit update] do
         member do
           post :confirm
           patch :void

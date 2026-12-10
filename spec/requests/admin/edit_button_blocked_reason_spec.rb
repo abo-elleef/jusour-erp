@@ -108,12 +108,17 @@ RSpec.describe "Edit button blocked reason", type: :request do
       disabled_edit_with(I18n.t("edit_blocked.customer_invoice.confirmed"))
     end
 
-    it "always shows a disabled edit on a customer credit note" do
+    it "links to edit on a draft customer credit note and disables it once confirmed" do
       credit_note = CreditNote.create!(customer: customer, location: location, user: owner, company: company,
         credit_note_date: Date.current, status: "draft")
 
       get admin_sales_credit_note_path(credit_note)
-      disabled_edit_with(I18n.t("edit_blocked.customer_credit_note.draft"))
+      expect(response.body).to include(edit_admin_sales_credit_note_path(credit_note))
+
+      credit_note.update_columns(status: "confirmed")
+      get admin_sales_credit_note_path(credit_note)
+      expect(response.body).not_to include(edit_admin_sales_credit_note_path(credit_note))
+      disabled_edit_with(I18n.t("edit_blocked.customer_credit_note.confirmed"))
     end
   end
 end

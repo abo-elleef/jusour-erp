@@ -337,7 +337,6 @@ en:
       confirmed: "Confirmed credit notes are final: stock and the supplier balance are already posted."
       void: "This credit note is void, so it can no longer be edited."
     customer_credit_note:
-      draft: "Credit notes can't be edited. Void this draft and create a new one."
       confirmed: "Confirmed credit notes are final: stock and the customer's balance are already posted."
       historical: "Historical credit notes are imported records and can't be edited."
       void: "This credit note is void, so it can no longer be edited."
@@ -4647,6 +4646,7 @@ en:
         confirmed: "Credit note confirmed."
         voided: "Credit note voided."
         cannot_void: "This credit note is already void."
+        cannot_edit: "Only a draft credit note can be edited."
   notifications:
     popup:
       open: "Open"

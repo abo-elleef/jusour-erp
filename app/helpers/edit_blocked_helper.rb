@@ -23,12 +23,14 @@ module EditBlockedHelper
     t("edit_blocked.customer_invoice.#{invoice.status}")
   end
 
-  # Credit notes have no edit screen at all, so every state carries a reason.
+  # Vendor credit notes have no edit screen at all, so every state carries a reason.
   def vendor_credit_note_edit_blocked_message(credit_note)
     t("edit_blocked.vendor_credit_note.#{credit_note.status}")
   end
 
   def customer_credit_note_edit_blocked_message(credit_note)
+    return if credit_note.draft?
+
     t("edit_blocked.customer_credit_note.#{credit_note.status}")
   end
 end

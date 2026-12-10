@@ -60,4 +60,63 @@ RSpec.describe "Admin::Sales::CreditNotes", type: :request do
       expect(flash[:alert]).to eq(I18n.t("sales.credit_notes.flash.cannot_void"))
     end
   end
+
+  describe "editing a credit note" do
+    it "links the Edit button on a draft to the edit form" do
+      cn = draft_credit_note
+
+      get admin_sales_credit_note_path(cn)
+
+      expect(Nokogiri::HTML(response.body).at_css("a[href='#{edit_admin_sales_credit_note_path(cn)}']")).to be_present
+    end
+
+    it "shows the edit form for a draft, posting back to the same note" do
+      cn = draft_credit_note
+
+      get edit_admin_sales_credit_note_path(cn)
+
+      expect(response).to have_http_status(:ok)
+      form = Nokogiri::HTML(response.body).at_css("form[action='#{admin_sales_credit_note_path(cn)}']")
+      expect(form).to be_present
+      expect(form.at_css("input[name='_method'][value='patch']")).to be_present
+    end
+
+    it "updates a draft's lines and total, keeping it a draft" do
+      cn = draft_credit_note
+      line = cn.credit_note_lines.first
+
+      patch admin_sales_credit_note_path(cn), params: { credit_note: {
+        notes: "Fixed qty",
+        credit_note_lines_attributes: { "0" => { id: line.id, ingredient_id: ingredient.id, quantity: "3",
+                                                  unit: ingredient.unit, unit_price_pounds: "100" } }
+      } }
+
+      expect(response).to redirect_to(admin_sales_credit_note_path(cn))
+      cn.reload
+      expect(cn.status).to eq("draft")
+      expect(cn.notes).to eq("Fixed qty")
+      expect(cn.credit_note_lines.count).to eq(1)
+      expect(cn.total_cents).to eq(30_000)
+    end
+
+    it "can save and confirm in one step" do
+      cn = draft_credit_note
+
+      patch admin_sales_credit_note_path(cn), params: { commit_action: "confirm", credit_note: { notes: "ok" } }
+
+      expect(cn.reload.status).to eq("confirmed")
+    end
+
+    it "refuses to edit or update a confirmed credit note" do
+      cn = draft_credit_note
+      Sales::ConfirmCreditNoteService.new(cn, owner).call
+
+      get edit_admin_sales_credit_note_path(cn)
+      expect(response).to redirect_to(admin_sales_credit_note_path(cn))
+      expect(flash[:alert]).to eq(I18n.t("sales.credit_notes.flash.cannot_edit"))
+
+      patch admin_sales_credit_note_path(cn), params: { credit_note: { notes: "late" } }
+      expect(cn.reload.notes).not_to eq("late")
+    end
+  end
 end
