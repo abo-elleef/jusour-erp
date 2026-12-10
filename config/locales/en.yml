@@ -6302,7 +6302,6 @@ en:
         orders: "Orders"
         loyalty: "Loyalty"
       no_invoices: "No invoices yet."
-      open_invoices_list: "Invoices list"
       loyalty_balance: "Loyalty balance"
       lifetime_spend: "Lifetime spend"
       order_history: "Order history"

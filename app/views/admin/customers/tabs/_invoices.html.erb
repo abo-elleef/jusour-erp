@@ -1,9 +1,11 @@
 <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
   <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80 flex flex-wrap items-baseline justify-between gap-2">
     <h2 class="text-sm font-semibold text-gray-900"><%= t("customers.show.invoices") %></h2>
-    <%= link_to t("customers.show.open_invoices_list"), admin_sales_customer_invoices_path(customer_id: @customer.id),
-          data: { turbo_frame: "_top" },
-          class: "text-sm font-semibold text-amber-700 hover:text-amber-800 hover:underline" %>
+    <%= link_to new_admin_sales_customer_invoice_path(customer_id: @customer.id),
+          data: { turbo_frame: "_top", testid: "customer-new-invoice" },
+          class: "inline-flex items-center gap-1 bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-3 py-1.5 rounded-lg shadow-sm transition-colors" do %>
+      <span aria-hidden="true">+</span><%= t("sales.customer_invoices.new_button") %>
+    <% end %>
   </div>
   <% if @invoices.empty? %>
     <p class="p-8 text-center text-sm text-gray-500"><%= t("customers.show.no_invoices") %></p>

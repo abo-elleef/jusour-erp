@@ -84,6 +84,9 @@ module Admin
         @invoice.customer_invoice_lines.build
         @invoice.delivery_address = @invoice.customer&.default_address&.address
         load_form_data
+        # A new sale starts on online payment; on account only when the company
+        # has no online method to pick. The column default stays on_account.
+        @invoice.payment_method = CustomerInvoice::ONLINE if @sales_payment_methods.any?
       end
 
       # The picked customer's saved addresses, default first — the invoice form

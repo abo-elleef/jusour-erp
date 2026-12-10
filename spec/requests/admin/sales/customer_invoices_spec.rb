@@ -267,6 +267,11 @@ RSpec.describe "Admin::Sales::CustomerInvoices", type: :request do
       expect(response.body).not_to include(admin_customer_path(customer, tab: "orders"))
     end
 
+    it "offers a New invoice link on the Invoices tab that opens the form with this customer picked" do
+      get admin_customer_path(customer, locale: "en", tab: "invoices"), headers: { "Turbo-Frame" => "customer_tab" }
+      expect(response.body).to include(CGI.escapeHTML(new_admin_sales_customer_invoice_path(customer_id: customer.id)))
+    end
+
     it "links the customer, location and seller from the invoice header" do
       get admin_sales_customer_invoice_path(historical, locale: "en")
       expect(response.body).to include(admin_customer_path(customer))
@@ -548,6 +553,21 @@ RSpec.describe "Admin::Sales::CustomerInvoices", type: :request do
       get new_admin_sales_customer_invoice_path(customer_id: customer.id, locale: "en")
 
       expect(response.body).to include("Main St 7")
+    end
+
+    it "starts a new invoice on online payment when the company has an online method" do
+      treasury = Treasury.create!(name: "Bank", treasury_type: "bank", balance_cents: 0, opening_balance_cents: 0, company: company)
+      create(:sales_payment_method, company: company, treasury: treasury, name: "InstaPay")
+
+      get new_admin_sales_customer_invoice_path(locale: "en")
+
+      expect(response.body).to match(/<option selected="selected" value="online">/)
+    end
+
+    it "keeps on account as the default when the company has no online method" do
+      get new_admin_sales_customer_invoice_path(locale: "en")
+
+      expect(response.body).to match(/<option selected="selected" value="on_account">/)
     end
 
     it "lists a customer's saved addresses as JSON, default first" do

@@ -6525,7 +6525,6 @@ ar:
         orders: "الطلبات"
         loyalty: "الولاء"
       no_invoices: "لا توجد فواتير بعد."
-      open_invoices_list: "قائمة الفواتير"
       loyalty_balance: "رصيد الولاء"
       lifetime_spend: "إجمالي الإنفاق"
       order_history: "سجل الطلبات"
