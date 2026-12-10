@@ -42,6 +42,35 @@ RSpec.describe "Admin::Sales::CustomerInvoices", type: :request do
     expect(response.body).to include("customer-invoice-lines")
   end
 
+  describe "new invoice defaults" do
+    it "starts on delivery from the flagged sales branch, not the first location" do
+      create(:location, company: company, name: "A Central kitchen", location_type: "central_kitchen", position: 0)
+      branch = create(:location, company: company, name: "Z Shop", position: 9, default_sales_location: true)
+
+      get new_admin_sales_customer_invoice_path(locale: "en")
+
+      page = Nokogiri::HTML(response.body)
+      expect(page.at_css('select[name="customer_invoice[fulfillment_method]"] option[selected]')["value"]).to eq("delivery")
+      expect(page.at_css('select[name="customer_invoice[location_id]"] option[selected]')["value"]).to eq(branch.id)
+    end
+
+    it "falls back to the first branch over a central kitchen when none is flagged" do
+      location.update!(position: 5)
+      create(:location, company: company, name: "A Central kitchen", location_type: "central_kitchen", position: 0)
+
+      Current.company = company
+      expect(Location.default_sales_location).to eq(location)
+    end
+
+    it "keeps only one flagged sales branch" do
+      first = create(:location, company: company, default_sales_location: true)
+      second = create(:location, company: company)
+      second.update!(default_sales_location: true)
+
+      expect(first.reload.default_sales_location).to be(false)
+    end
+  end
+
   describe "new customer from the invoice form" do
     it "links to the new customer page and comes back with the new customer picked" do
       get new_admin_sales_customer_invoice_path

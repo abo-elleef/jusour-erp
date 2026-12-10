@@ -1050,6 +1050,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_14_100000) do
     t.string "business_day_mode", default: "automatic", null: false
     t.uuid "deposit_treasury_id"
     t.boolean "default_production_location", default: false, null: false
+    t.boolean "default_sales_location", default: false, null: false
     t.integer "table_count"
     t.boolean "table_service", default: false, null: false
     t.string "edit_orders_pin_digest"

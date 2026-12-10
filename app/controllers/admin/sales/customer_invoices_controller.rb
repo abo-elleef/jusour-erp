@@ -79,6 +79,7 @@ module Admin
 
       def new
         @invoice = CustomerInvoice.new(invoice_date: Date.current, location_id: default_location&.id,
+          fulfillment_method: "delivery",
           customer_id: ownership.customers.find_by(id: params[:customer_id])&.id)
         @invoice.customer_invoice_lines.build
         @invoice.delivery_address = @invoice.customer&.default_address&.address
@@ -437,7 +438,7 @@ module Admin
       end
 
       def default_location
-        Location.active.ordered.first
+        Location.default_sales_location
       end
 
       def invoice_params
