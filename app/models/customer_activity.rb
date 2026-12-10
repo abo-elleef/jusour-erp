@@ -19,10 +19,12 @@ class CustomerActivity < ApplicationRecord
   belongs_to :customer
   belongs_to :ticket, optional: true
 
-  # The follow-up date the rep picked on the log form. Blank means "use the
-  # cadence" (contact day + Setting.customer_follow_up_every_days).
-  attribute :next_follow_up_on, :date
-
+  # next_follow_up_on: the follow-up date this contact set — the one the rep
+  # picked on the log form, or, left blank, the cadence (contact day +
+  # Setting.customer_follow_up_every_days). Stored so the Activities page can
+  # show what was agreed at each contact; NULL on rows from before 2026-12-10
+  # and on ticket/assignment entries.
+  before_create :default_next_follow_up_on
   after_create :move_customer_follow_up
 
   # The date the log form pre-fills.
@@ -32,12 +34,20 @@ class CustomerActivity < ApplicationRecord
 
   private
 
+  def default_next_follow_up_on
+    if loggable?
+      self.next_follow_up_on ||= self.class.suggested_next_follow_up(occurred_at.in_time_zone.to_date)
+    else
+      self.next_follow_up_on = nil
+    end
+  end
+
   # A rep-logged contact moves the customer's next follow-up; ticket and
   # assignment entries never do.
   def move_customer_follow_up
     return unless loggable?
 
-    date = next_follow_up_on || self.class.suggested_next_follow_up(occurred_at.in_time_zone.to_date)
+    date = next_follow_up_on
     return if date.nil? || date == customer.next_follow_up_at
 
     # An old customer that fails a newer validation must not block logging.

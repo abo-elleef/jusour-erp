@@ -1870,6 +1870,11 @@ module ApplicationHelper
       items << { controller: "leads", label: "sales.nav.leads", path: :admin_sales_leads_path }
     end
 
+    if ::Sales::OwnershipScope.applies_to?(Current.company) &&
+       current_user.can?(::Admin::Sales::ActivitiesController::PERMISSION)
+      items << { controller: "activities", label: "sales.nav.activities", path: :admin_sales_activities_path }
+    end
+
     if credit_sales && manages_customers
       items << { controller: "customer_invoices", label: "sales.nav.invoices", path: :admin_sales_customer_invoices_path }
     end

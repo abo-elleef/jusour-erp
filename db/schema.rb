@@ -233,7 +233,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_14_100000) do
     t.index ["company_id", "name"], name: "index_categories_on_company_id_and_name", unique: true
     t.index ["company_id"], name: "index_categories_on_company_id"
     t.index ["position"], name: "index_categories_on_position"
-    t.check_constraint "menu_visibility::text = ANY (ARRAY['both'::character varying, 'pos'::character varying, 'public'::character varying]::text[])", name: "categories_menu_visibility_check"
+    t.check_constraint "menu_visibility::text = ANY (ARRAY['both'::character varying::text, 'pos'::character varying::text, 'public'::character varying::text])", name: "categories_menu_visibility_check"
   end
 
   create_table "combination_recipe_lines", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -403,8 +403,10 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_14_100000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.uuid "ticket_id"
+    t.date "next_follow_up_on"
     t.index ["customer_id", "occurred_at"], name: "index_customer_activities_on_customer_id_and_occurred_at"
     t.index ["customer_id"], name: "index_customer_activities_on_customer_id"
+    t.index ["occurred_at"], name: "index_customer_activities_on_occurred_at"
     t.index ["ticket_id"], name: "index_customer_activities_on_ticket_id"
     t.index ["user_id"], name: "index_customer_activities_on_user_id"
   end
@@ -500,7 +502,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_14_100000) do
     t.index ["company_id", "shipping_status"], name: "index_customer_invoices_on_company_id_and_shipping_status"
     t.index ["company_id", "status"], name: "index_customer_invoices_on_company_id_and_status"
     t.index ["company_id"], name: "index_customer_invoices_on_company_id"
-    t.index ["customer_id", "invoice_date"], name: "index_customer_invoices_realized_on_customer_and_date", where: "((status)::text = ANY ((ARRAY['confirmed'::character varying, 'historical'::character varying])::text[]))"
+    t.index ["customer_id", "invoice_date"], name: "index_customer_invoices_realized_on_customer_and_date", where: "((status)::text = ANY (ARRAY[('confirmed'::character varying)::text, ('historical'::character varying)::text]))"
     t.index ["customer_id"], name: "index_customer_invoices_on_customer_id"
     t.index ["location_id"], name: "index_customer_invoices_on_location_id"
     t.index ["sales_payment_method_id"], name: "index_customer_invoices_on_sales_payment_method_id"
@@ -948,7 +950,9 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_14_100000) do
     t.datetime "occurred_at", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.date "next_follow_up_on"
     t.index ["lead_id"], name: "index_lead_activities_on_lead_id"
+    t.index ["occurred_at"], name: "index_lead_activities_on_occurred_at"
     t.index ["user_id"], name: "index_lead_activities_on_user_id"
   end
 

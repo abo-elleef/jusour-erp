@@ -41,9 +41,18 @@ RSpec.describe "Customer follow-up dates" do
       expect(log).to eq(Date.new(2027, 1, 4))
     end
 
+    it "keeps the date it set on the activity itself, picked or from the cadence" do
+      log(next_follow_up_on: Date.new(2027, 1, 20))
+      log
+      expect(customer.customer_activities.order(:created_at).pluck(:next_follow_up_on))
+        .to eq([Date.new(2027, 1, 20), Date.new(2027, 2, 2)])
+    end
+
     it "is not moved by a ticket entry" do
-      customer.customer_activities.create!(activity_type: "ticket_opened", occurred_at: Time.current)
+      entry = customer.customer_activities.create!(activity_type: "ticket_opened", occurred_at: Time.current,
+                                                   next_follow_up_on: Date.new(2027, 1, 20))
       expect(customer.reload.next_follow_up_at).to be_nil
+      expect(entry.next_follow_up_on).to be_nil
     end
   end
 

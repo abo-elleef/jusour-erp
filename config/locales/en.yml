@@ -3964,6 +3964,44 @@ en:
         reassign_failed: "Pick a teammate to reassign to."
         stage_changed: "Lead moved."
         activity_logged: "Logged."
+    activities:
+      title: "Activities"
+      kinds:
+        customers: "Customers"
+        leads: "Leads"
+      filters:
+        search_placeholder: "Name, phone or note"
+        all_reps: "All reps"
+        all_types: "All types"
+        from: "From"
+        to: "To"
+        apply: "Apply"
+        today: "Today"
+        yesterday: "Yesterday"
+        this_week: "This week"
+      by_rep:
+        rep: "Rep"
+        contacts: "Contacts"
+        reached_customers: "Customers reached"
+        reached_leads: "Leads reached"
+        due_now: "Due now"
+        due_now_tip: "Customers or open leads assigned to this rep whose follow-up date is today or earlier. A live count, not limited to the dates above."
+        total: "Total"
+      table:
+        when: "When"
+        rep: "Rep"
+        customer: "Customer"
+        lead: "Lead"
+        type: "Type"
+        note: "Note"
+        next_follow_up: "Next follow-up"
+        comments: "Comments"
+      follow_up_overdue: "Overdue"
+      follow_up_today: "Today"
+      follow_up_in_days:
+        one: "in 1 day"
+        other: "in %{count} days"
+      empty: "No contacts logged in this period."
     shared:
       em_dash: "—"
     nav:
@@ -3980,6 +4018,7 @@ en:
       payment_approvals: "Payment approvals"
       stage_accesses: "Invoice stages by role"
       leads: "Leads"
+      activities: "Activities"
       lead_reports: "Leads reports"
       reports: "Reports"
       storefront: "Website settings"

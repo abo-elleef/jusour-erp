@@ -256,6 +256,8 @@ Rails.application.routes.draw do
         resources :lead_activities, only: %i[create]
       end
       resources :lead_reports, only: %i[index]
+      # Every logged contact across customers / leads, by day and rep.
+      resources :activities, only: %i[index]
       # The comment thread under one lead or customer activity (coaching).
       scope "activities/:activity_kind/:activity_id", constraints: { activity_kind: /lead|customer/ } do
         resources :activity_comments, only: %i[create update destroy], path: "comments"
