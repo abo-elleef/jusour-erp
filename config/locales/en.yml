@@ -4701,6 +4701,7 @@ en:
       description: "Inventory and accounting alerts for owners and managers."
       mark_all_read: "Mark all done"
       mark_read: "Mark done"
+      mark_unread: "Mark not done"
       done: "Done"
       left:
         one: "1 left"

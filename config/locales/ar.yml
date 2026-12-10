@@ -4835,6 +4835,7 @@ ar:
       description: "تنبيهات المخزون والمحاسبة للمالكين والمديرين."
       mark_all_read: "إنجاز الكل"
       mark_read: "تم"
+      mark_unread: "إلغاء الإنجاز"
       done: "تم"
       left:
         zero: "لا شيء متبقٍ"

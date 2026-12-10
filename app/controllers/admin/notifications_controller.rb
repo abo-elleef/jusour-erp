@@ -49,26 +49,12 @@ module Admin
     end
 
     def mark_read
-      return redirect_to root_path, alert: t("flash.access_denied") unless current_user.admin_access?
+      toggle_done(done: true)
+    end
 
-      notification = current_user.notifications.find(params[:id])
-      notification.mark_as_read! if notification.unread?
-
-      respond_to do |format|
-        # The circle on a row: tick it in place, update today's progress, and on
-        # the Unread view let the row fade out (notification_done_controller.js).
-        format.turbo_stream do
-          view = params[:view].presence_in(%w[unread read])
-          render turbo_stream: [
-            turbo_stream.replace(notification, partial: "admin/notifications/row",
-                                 locals: { notification: notification, view: view, just_done: true,
-                                           customer_names: invoice_customer_names([notification]) }),
-            turbo_stream.replace("notifications-progress", partial: "admin/notifications/progress",
-                                 locals: { done_today: done_today_count, left: current_user.notifications.unread.count })
-          ]
-        end
-        format.html { redirect_back_or_to admin_notifications_path }
-      end
+    # The green tick on a done row: back to unread, e.g. to come back to it later.
+    def mark_unread
+      toggle_done(done: false)
     end
 
     def mark_all_read
@@ -110,6 +96,34 @@ module Admin
 
       CustomerInvoice.where(id: ids).includes(:customer)
                      .to_h { |inv| [inv.id.to_s, inv.customer&.display_name] }
+    end
+
+    # The circle / tick on a row: flip it in place and update today's progress.
+    # The row flashes, and leaves the list when it no longer fits the view
+    # (done on Unread, undone on Done) — notification_done_controller.js.
+    def toggle_done(done:)
+      return redirect_to root_path, alert: t("flash.access_denied") unless current_user.admin_access?
+
+      notification = current_user.notifications.find(params[:id])
+      if done
+        notification.mark_as_read! if notification.unread?
+      elsif !notification.unread?
+        notification.update!(read_at: nil)
+      end
+
+      respond_to do |format|
+        format.turbo_stream do
+          view = params[:view].presence_in(%w[unread read])
+          render turbo_stream: [
+            turbo_stream.replace(notification, partial: "admin/notifications/row",
+                                 locals: { notification: notification, view: view, just_toggled: true,
+                                           customer_names: invoice_customer_names([notification]) }),
+            turbo_stream.replace("notifications-progress", partial: "admin/notifications/progress",
+                                 locals: { done_today: done_today_count, left: current_user.notifications.unread.count })
+          ]
+        end
+        format.html { redirect_back_or_to admin_notifications_path }
+      end
     end
 
     # Marked read today (calendar day), for the to-do progress bar.

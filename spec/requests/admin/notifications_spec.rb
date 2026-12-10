@@ -162,6 +162,23 @@ RSpec.describe "Admin::Notifications", type: :request do
     expect(response.body).to include(open_admin_notification_path(notification))
   end
 
+  it "keeps the action button on done rows, linking straight to the record" do
+    ingredient = create(:ingredient, company: company)
+    notification = Notification.create!(
+      recipient: owner, company: company, notification_type: "inventory", read_at: 1.hour.ago,
+      params: { message_key: "low_stock", ingredient_id: ingredient.id,
+                message_params: DEFAULT_PARAMS.merge(name: "Tomatoes", ingredient_id: ingredient.id) }
+    )
+
+    get admin_notifications_path(status: "read")
+
+    row = Nokogiri::HTML(response.body).at_css("#notification_#{notification.id}")
+    button = row.css("td").last.at_css("a")
+    expect(button.text.strip).to eq(I18n.t("notifications.index.view_ingredient"))
+    expect(button["href"]).to eq(admin_inventory_ingredient_path(ingredient))
+    expect(row.to_html).not_to include(open_admin_notification_path(notification))
+  end
+
   describe "to-do style marking done" do
     it "ticks the row in place with a turbo stream and updates today's progress" do
       done = notify!(type: "inventory", key: "low_stock", name: "First")
@@ -187,6 +204,44 @@ RSpec.describe "Admin::Notifications", type: :request do
             headers: { "Accept" => "text/vnd.turbo-stream.html" }
 
       expect(response.body).to include('data-notification-done-remove-value="false"')
+    end
+
+    it "undoes a done row from its tick: back to unread, and it leaves the Done view" do
+      done = notify!(type: "inventory", key: "low_stock", name: "First", read_at: 1.hour.ago)
+
+      get admin_notifications_path(status: "read")
+      expect(response.body).to include(mark_unread_admin_notification_path(done, view: "read"))
+
+      patch mark_unread_admin_notification_path(done, view: "read"),
+            headers: { "Accept" => "text/vnd.turbo-stream.html" }
+
+      expect(done.reload).to be_unread
+      expect(response.body).to include(%(target="notification_#{done.id}"))
+      expect(response.body).to include('data-notification-done-remove-value="true"')
+      expect(response.body).to include('data-notification-done-undone-value="true"')
+      expect(response.body).to include(mark_read_admin_notification_path(done, view: "read"))
+      expect(response.body).to include(I18n.t("notifications.index.left", count: 1))
+    end
+
+    it "keeps an undone row on the All view" do
+      done = notify!(type: "inventory", key: "low_stock", name: "First", read_at: 1.hour.ago)
+
+      patch mark_unread_admin_notification_path(done, view: ""),
+            headers: { "Accept" => "text/vnd.turbo-stream.html" }
+
+      expect(done.reload).to be_unread
+      expect(response.body).to include('data-notification-done-remove-value="false"')
+    end
+
+    it "does not let a user undo someone else's notification" do
+      other = create(:user, company: company)
+      theirs = Notification.create!(recipient: other, company: company, notification_type: "inventory",
+                                    read_at: 1.hour.ago, params: { message_key: "low_stock", message_params: DEFAULT_PARAMS })
+
+      patch mark_unread_admin_notification_path(theirs)
+
+      expect(response).to have_http_status(:not_found)
+      expect(theirs.reload).not_to be_unread
     end
 
     it "shows the all-done state when nothing is left" do
