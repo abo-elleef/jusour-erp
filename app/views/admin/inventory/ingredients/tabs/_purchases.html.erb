@@ -100,12 +100,12 @@
         <% if @average_costs.any? %>
           <%# A 3-column grid so the amounts, slashes and unit chips each line up.
               Same size on every row (a bigger first row would break the digit
-              alignment); the count unit's row is just darker and bold.
+              alignment), and every row is the same dark bold.
               text-right is physical on purpose: 2-decimal amounts aligned on
               their right edge line up on the decimal point in both directions. %>
           <ul class="grid grid-cols-[auto_auto_1fr] items-center gap-x-2 gap-y-1.5 text-base">
-            <% @average_costs.each_with_index do |(unit, cents), index| %>
-              <li class="contents <%= index.zero? ? "font-bold text-gray-900" : "font-semibold text-gray-600" %>">
+            <% @average_costs.each do |unit, cents| %>
+              <li class="contents font-bold text-gray-900">
                 <span class="tabular-nums text-right" dir="ltr"><%= format_amount(cents) %></span>
                 <span class="text-gray-300 font-normal">/</span>
                 <span class="justify-self-start <%= ApplicationHelper::STOCK_UNIT_CHIP_CLASS %>"><%= ingredient_unit_label(unit) %></span>

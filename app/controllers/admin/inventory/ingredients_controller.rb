@@ -702,8 +702,8 @@ module Admin
         ::VendorInvoiceLine.where(ingredient_id: @ingredient.id).joins(:vendor_invoice).merge(::VendorInvoice.posted)
       end
 
-      # The average purchase cost in every unit of the ingredient: the count unit
-      # first, then the rest from largest to smallest, ending with the main unit.
+      # The average purchase cost in every unit of the ingredient, from the
+      # largest unit down to the main unit (dearest first).
       def average_costs_per_unit(cents, quantity)
         return [] unless quantity.positive?
 

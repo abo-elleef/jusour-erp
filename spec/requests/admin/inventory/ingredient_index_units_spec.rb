@@ -3,7 +3,8 @@
 require "rails_helper"
 
 # The list's cost column restates the cost in every unit the ingredient has,
-# count unit first, so a pack's price can be read without opening it.
+# biggest pack first (dearest to cheapest), so a pack's price can be read
+# without opening it. Every row looks the same, the count unit's included.
 RSpec.describe "Alternate units on the ingredients list", type: :request do
   include Devise::Test::IntegrationHelpers
 
@@ -30,18 +31,22 @@ RSpec.describe "Alternate units on the ingredients list", type: :request do
   def label(unit) = ApplicationController.helpers.ingredient_unit_label(unit)
   def amount(cents) = ApplicationController.helpers.format_amount(cents)
 
-  it "shows the cost in every unit, the biggest pack after the main unit" do
+  it "shows the cost in every unit, biggest pack first, down to the main unit" do
     get admin_inventory_ingredients_path
 
     expect(response).to have_http_status(:ok)
-    expect(cost_rows("Oil")).to eq(["#{amount(2)} / #{label("ml")}", "#{amount(7570)} / #{label("gallons")}"])
+    expect(cost_rows("Oil")).to eq(["#{amount(7570)} / #{label("gallons")}", "#{amount(2)} / #{label("ml")}"])
   end
 
-  it "puts the count unit first when one is set" do
-    oil.update!(count_unit: "gallons")
+  it "keeps the biggest pack first when the count unit is a smaller one, every row styled alike" do
+    oil.ingredient_units.create!(unit: "liters", base_units_per_unit: 1000, company: company)
+    oil.update!(count_unit: "liters")
     get admin_inventory_ingredients_path
 
-    expect(cost_rows("Oil")).to eq(["#{amount(7570)} / #{label("gallons")}", "#{amount(2)} / #{label("ml")}"])
+    expect(cost_rows("Oil")).to eq(["#{amount(7570)} / #{label("gallons")}", "#{amount(2000)} / #{label("liters")}",
+                                    "#{amount(2)} / #{label("ml")}"])
+    row = Nokogiri::HTML(response.body).css("table tbody tr").find { |tr| tr.text.include?("Oil") }
+    expect(row.css("ul li").map { |li| li["class"].squish }.uniq).to eq(["contents font-semibold text-gray-900"])
   end
 
   it "says nothing about the review while every rate adds up" do

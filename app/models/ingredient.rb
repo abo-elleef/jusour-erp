@@ -292,7 +292,8 @@ class Ingredient < ApplicationRecord
   end
 
   # A cost per main unit (cents) restated in every unit: [[unit, cents], ...],
-  # count unit first, then the biggest pack down. Used by the list's cost
+  # biggest pack first, down to the main unit, so the costs always read from
+  # dearest to cheapest. Used by the list's cost
   # column and the Purchases tab's average cost. Works off the loaded
   # ingredient_units, so it adds no query when they are preloaded.
   def unit_costs(cents_per_main_unit)
@@ -301,7 +302,7 @@ class Ingredient < ApplicationRecord
     count = default_count_unit
     available_units
       .filter_map { |u| (factor = base_units_per(u)) && [u, factor] }
-      .sort_by { |u, factor| [u == count ? 0 : 1, -factor] }
+      .sort_by { |u, factor| [-factor, u == count ? 0 : 1] }
       .map { |u, factor| [u, ::Inventory::UnitCost.round(cents_per_main_unit.to_d * factor)] }
   end
 

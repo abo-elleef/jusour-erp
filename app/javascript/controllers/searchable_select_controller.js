@@ -2,13 +2,14 @@ import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
   static targets = ["input", "hidden"]
-  // browseOnOpen: when the box still shows the picked option, opening it lists
-  // every option and selects the text, so a switcher (pick another of the same
-  // kind) can be scrolled or typed over straight away.
+  // browseOnOpen (on by default): when the box still shows the picked option,
+  // opening it lists every option, marks and scrolls to the picked one, and
+  // selects the text, so another can be scrolled to or typed over straight away
+  // instead of first clearing the box.
   static values = {
     placeholder: String,
     clearOnEmpty: { type: Boolean, default: false },
-    browseOnOpen: { type: Boolean, default: false }
+    browseOnOpen: { type: Boolean, default: true }
   }
 
   connect() {
@@ -37,12 +38,14 @@ export default class extends Controller {
     this.boundRepositionMenu = this.repositionMenu.bind(this)
     this.boundHandleMenuMouseDown = this.handleMenuMouseDown.bind(this)
     this.boundOpenOnClick = this.openOnClick.bind(this)
+    this.boundKeepSelection = this.keepSelectionOnMouseUp.bind(this)
 
     this.menu.addEventListener("mousedown", this.boundHandleMenuMouseDown)
     // Bound here rather than in each view's data-action, so every picker gets it,
     // inline markup included. The input is kept so teardown removes the same one.
     this.clickInput = this.inputTarget
     this.clickInput.addEventListener("click", this.boundOpenOnClick)
+    this.clickInput.addEventListener("mouseup", this.boundKeepSelection)
     document.addEventListener("click", this.boundCloseOnOutside)
     window.addEventListener("resize", this.boundRepositionMenu)
     window.addEventListener("scroll", this.boundRepositionMenu, true)
@@ -84,6 +87,7 @@ export default class extends Controller {
     }
     if (this.boundOpenOnClick && this.clickInput) {
       this.clickInput.removeEventListener("click", this.boundOpenOnClick)
+      this.clickInput.removeEventListener("mouseup", this.boundKeepSelection)
     }
     if (this.boundCloseOnOutside) document.removeEventListener("click", this.boundCloseOnOutside)
     if (this.boundRepositionMenu) {
@@ -131,6 +135,8 @@ export default class extends Controller {
     if (this.browseOnOpenValue && this.showingSelectedLabel) {
       this.renderOptions("")
       this.inputTarget.select()
+      this.selectedOnOpen = true
+      this.scrollToSelected()
     } else {
       this.renderOptions(this.inputTarget.value)
     }
@@ -144,6 +150,24 @@ export default class extends Controller {
     if (this.menu && this.menu.classList.contains("hidden")) this.open()
   }
 
+  // Opened by a click, the box gets focus on mousedown (which selects its text
+  // above) and Chrome/Safari then drop that selection on mouseup. Keep it.
+  keepSelectionOnMouseUp(event) {
+    if (!this.selectedOnOpen) return
+    this.selectedOnOpen = false
+    event.preventDefault()
+  }
+
+  // Bring the picked option into view and start the arrow keys from it.
+  scrollToSelected() {
+    const items = Array.from(this.menu.querySelectorAll("[data-value]"))
+    const index = items.findIndex((item) => item.dataset.value === String(this.hiddenTarget.value))
+    if (index < 0) return
+    this.highlightIndex = index
+    const item = items[index]
+    this.menu.scrollTop = Math.max(0, item.offsetTop - (this.menu.clientHeight - item.offsetHeight) / 2)
+  }
+
   get showingSelectedLabel() {
     const selected = this.hiddenTarget.value
     const match = this.options.find((option) => String(option.value) === String(selected))
@@ -154,6 +178,7 @@ export default class extends Controller {
     this.menu.classList.add("hidden")
     this.inputTarget.setAttribute("aria-expanded", "false")
     this.highlightIndex = -1
+    this.selectedOnOpen = false
     this.syncInputFromSelected()
   }
 
@@ -221,15 +246,18 @@ export default class extends Controller {
         : ""
       const emphasis = option.emphasis ? "border-s-4 border-amber-400 ps-2" : ""
       const nameClass = option.emphasis ? "truncate font-semibold" : "truncate"
+      const check = active
+        ? `<svg class="ms-auto h-4 w-4 shrink-0 text-amber-600" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 0 1 0 1.4l-8 8a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4L8 12.6l7.3-7.3a1 1 0 0 1 1.4 0Z" clip-rule="evenodd"/></svg>`
+        : ""
       let header = ""
       if (option.group && option.group !== currentGroup) {
         currentGroup = option.group
         header = `<li role="presentation" data-group-header
           class="sticky top-0 z-10 bg-gray-50 px-3 py-1.5 text-xs font-semibold text-gray-500 border-y border-gray-100 first:border-t-0">${this.escapeHtml(option.group)}</li>`
       }
-      return `${header}<li role="option" data-value="${option.value}" data-index="${index}"
+      return `${header}<li role="option" data-value="${option.value}" data-index="${index}" aria-selected="${active}"
         class="cursor-pointer px-3 py-2 text-sm text-gray-900 hover:bg-amber-50 ${emphasis} ${active ? "bg-amber-50/80 font-medium" : ""}">
-        <span class="flex items-center gap-2"><span class="${nameClass}">${this.escapeHtml(option.label)}</span>${badge}</span>${aliasLine}</li>`
+        <span class="flex items-center gap-2"><span class="${nameClass}">${this.escapeHtml(option.label)}</span>${badge}${check}</span>${aliasLine}</li>`
     }).join("")
 
     this.repositionMenu()

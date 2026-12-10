@@ -87,7 +87,7 @@ RSpec.describe "Ingredient Purchases tab", type: :request do
         .and include(CGI.escapeHTML(I18n.t("inventory.ingredients.purchases.price_chart.title", unit: "crate")))
     end
 
-    it "shows the average cost in every unit, count unit first, each unit as a chip" do
+    it "shows the average cost in every unit, biggest first, each unit as a chip" do
       rows = doc.css("[data-summary=average] li").map { |li| li.text.squish }
 
       expect(rows).to eq(["#{money.call(1_416.67)} / crate", "#{money.call(283.33)} / #{ApplicationController.helpers.ingredient_unit_label("kg")}"])

@@ -197,8 +197,8 @@ RSpec.describe "Admin::Locations::Ingredients columns", type: :request do
     rice_cells = row("Branch Rice").css("td").to_a.last(2)
 
     expect(rice_cells.first.css("li").map { |li| li.text.squish })
-      .to eq(["#{helpers.format_amount(1250)} / #{helpers.ingredient_unit_label("kg")}",
-              "#{helpers.format_amount(31_250)} / sack"])
+      .to eq(["#{helpers.format_amount(31_250)} / sack",
+              "#{helpers.format_amount(1250)} / #{helpers.ingredient_unit_label("kg")}"])
     expect(rice_cells.last.text.squish).to eq(helpers.format_amount(5000))
     expect(row("Branch Oil").css("td").last.text.squish).to eq(helpers.format_amount(0))
   end
