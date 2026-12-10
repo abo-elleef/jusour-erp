@@ -253,6 +253,50 @@ RSpec.describe Inventory::UpdateVendorInvoiceService do
     expect(ap_treasury.reload.balance_cents).to eq(-250)
   end
 
+  describe "price-change alert on edit" do
+    def edit_line!(invoice, line_total_cents:, supplier_id: supplier.id)
+      line = invoice.vendor_invoice_lines.first
+      described_class.new(
+        invoice, user,
+        { supplier_id: supplier_id, location_id: location.id, invoice_number: invoice.invoice_number,
+          invoice_date: invoice.invoice_date, received_on: invoice.received_on,
+          vendor_invoice_lines_attributes: { "0" => { id: line.id, ingredient_id: ingredient.id, quantity: "4",
+                                                      line_total_cents: line_total_cents } } }
+      ).call
+    end
+
+    before do
+      SupplierPriceHistory.create!(supplier: supplier, ingredient: ingredient, price_cents: 200,
+                                   effective_date: 1.week.ago.to_date, recorded_by_user: user)
+    end
+
+    it "does not alert again when the edit keeps the line's price" do
+      invoice = receive_invoice!(quantity: 4) # 2.50 vs 2.00 — alerted on receipt
+
+      expect { edit_line!(invoice, line_total_cents: 1_000) }
+        .not_to have_enqueued_job(Inventory::NotifyPriceChangeJob)
+    end
+
+    it "alerts when the edit changes the line's price" do
+      invoice = receive_invoice!(quantity: 4)
+
+      expect { edit_line!(invoice, line_total_cents: 1_200) } # 3.00 vs 2.00
+        .to have_enqueued_job(Inventory::NotifyPriceChangeJob)
+        .with(ingredient.id, supplier.id, 200, 300, kind_of(String))
+    end
+
+    it "alerts when the edit moves the invoice to a vendor whose own price differs" do
+      invoice = receive_invoice!(quantity: 4)
+      other_supplier = Supplier.create!(name: "Other Farms", lead_time_days: 1, company: Current.company)
+      SupplierPriceHistory.create!(supplier: other_supplier, ingredient: ingredient, price_cents: 200,
+                                   effective_date: 1.week.ago.to_date, recorded_by_user: user)
+
+      expect { edit_line!(invoice, line_total_cents: 1_000, supplier_id: other_supplier.id) }
+        .to have_enqueued_job(Inventory::NotifyPriceChangeJob)
+        .with(ingredient.id, other_supplier.id, 200, 250, kind_of(String))
+    end
+  end
+
   describe "vendor-balance-negative alert" do
     it "does not alert when the edit leaves the balance at zero or positive" do
       invoice = receive_invoice!(quantity: 4) # total 1,000

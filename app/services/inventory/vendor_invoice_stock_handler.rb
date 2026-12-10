@@ -2,13 +2,19 @@
 
 module Inventory
   class VendorInvoiceStockHandler
-    # Fire a price-change alert when a received price moves more than ±5% from
-    # the ingredient's most recent recorded price (across any vendor).
+    # Fire a price-change alert when a vendor's received price moves more than
+    # ±5% from that same vendor's previous price for the ingredient. Another
+    # vendor's price is never the baseline: buying the same item from two
+    # vendors at their usual prices is not a price change.
     PRICE_CHANGE_THRESHOLD = 0.05
 
     def initialize(invoice, user)
       @invoice = invoice
       @user = user
+      # [supplier_id, ingredient_id] => prices this invoice already carried
+      # before an edit reversed its lines. Re-receiving from the same vendor at
+      # one of those prices is not news, so it does not alert a second time.
+      @prices_before_edit = Hash.new { |hash, key| hash[key] = [] }
     end
 
     def receive_line(line)
@@ -60,6 +66,7 @@ module Inventory
       # Voiding an invoice deliberately leaves stock in place, so it leaves the
       # price history alone too: price history mirrors stock.
       SupplierPriceHistory.where(vendor_invoice_line_id: line.id).delete_all
+      @prices_before_edit[[@invoice.supplier_id, line.ingredient_id]] << line.base_unit_price_cents
 
       batch = line.stock_batch
       return unless batch
@@ -137,15 +144,10 @@ module Inventory
       # Track the per-base-unit price so it stays consistent with stock costing.
       price = line.base_unit_price_cents
 
-      # Baseline for the price-change alert: the ingredient's most recent price
-      # across ALL vendors, captured before we insert this invoice's row.
-      ingredient_last_price = SupplierPriceHistory
-        .where(ingredient: line.ingredient)
-        .most_recent_first
-        .first&.price_cents
-
-      # Same ordering as the baseline above: two receipts can land on one
-      # effective_date, and the price that stands is the one recorded last.
+      # This vendor's previous price, captured before this invoice's row is
+      # inserted. It is both the dedup check and the price-change baseline.
+      # Two receipts can land on one effective_date, and the price that stands
+      # is the one recorded last.
       last_price = SupplierPriceHistory
         .where(supplier: @invoice.supplier, ingredient: line.ingredient)
         .most_recent_first
@@ -163,11 +165,12 @@ module Inventory
         )
       end
 
-      notify_significant_price_change(line, ingredient_last_price, price)
+      notify_significant_price_change(line, last_price, price)
     end
 
     def notify_significant_price_change(line, baseline_cents, new_cents)
       return if baseline_cents.nil? || baseline_cents.zero?
+      return if @prices_before_edit[[@invoice.supplier_id, line.ingredient_id]].any? { |cents| cents == new_cents }
 
       change_ratio = (new_cents - baseline_cents).abs / baseline_cents.to_d
       return if change_ratio <= PRICE_CHANGE_THRESHOLD

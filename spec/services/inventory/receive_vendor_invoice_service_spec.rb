@@ -119,14 +119,34 @@ RSpec.describe Inventory::ReceiveVendorInvoiceService do
         .with(ingredient.id, supplier.id, 200, 250, kind_of(String))
     end
 
-    it "uses the ingredient's last price across any vendor as the baseline" do
+    it "does not compare with another vendor's price" do
       other_supplier = Supplier.create!(name: "Other Farms", lead_time_days: 1, company: Current.company)
-      seed_baseline(200, supplier: other_supplier)
-      invoice = build_invoice(lines: [{ quantity: 2, unit_price_cents: 260 }]) # +30% vs the other vendor
+      seed_baseline(250)                            # this vendor's usual price
+      seed_baseline(400, supplier: other_supplier)  # bought elsewhere more recently
+      invoice = build_invoice(lines: [{ quantity: 2, unit_price_cents: 250 }])
+
+      expect { described_class.new(invoice, user).call }
+        .not_to have_enqueued_job(Inventory::NotifyPriceChangeJob)
+    end
+
+    it "compares with this vendor's own last price even when another vendor sold since" do
+      other_supplier = Supplier.create!(name: "Other Farms", lead_time_days: 1, company: Current.company)
+      seed_baseline(200)
+      seed_baseline(260, supplier: other_supplier)
+      invoice = build_invoice(lines: [{ quantity: 2, unit_price_cents: 260 }]) # +30% vs this vendor
 
       expect { described_class.new(invoice, user).call }
         .to have_enqueued_job(Inventory::NotifyPriceChangeJob)
         .with(ingredient.id, supplier.id, 200, 260, kind_of(String))
+    end
+
+    it "does not alert on the first purchase from a vendor that another vendor already sells" do
+      other_supplier = Supplier.create!(name: "Other Farms", lead_time_days: 1, company: Current.company)
+      seed_baseline(400, supplier: other_supplier)
+      invoice = build_invoice(lines: [{ quantity: 2, unit_price_cents: 250 }])
+
+      expect { described_class.new(invoice, user).call }
+        .not_to have_enqueued_job(Inventory::NotifyPriceChangeJob)
     end
 
     it "does not alert when the price moves 5% or less" do
