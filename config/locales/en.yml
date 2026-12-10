@@ -4620,6 +4620,13 @@ en:
       for_invoice: "For invoice %{number}"
       empty_title: "No credit notes yet"
       empty_hint: "Create a credit note to process a return or allowance."
+      table:
+        invoice: "Invoice"
+        created_by: "Created by"
+      filters:
+        all_creators: "Everyone"
+        search: "Search"
+        search_placeholder: "Credit note or invoice no."
       form:
         details: "Credit note details"
         against_invoice: "Against invoice (optional)"
@@ -5682,6 +5689,7 @@ en:
         require_delivery_area_hint: "On: the register will not place or take money for a delivery order until the cashier picks its area. Only applies once the branch has active delivery areas. Offline orders are never held up."
         public_menu_enabled: "Public menu"
         public_menu_enabled_hint: "When enabled, customers can browse this branch's menu at the public link."
+        default_sales_location: "Default branch for sales invoices"
         default_production_location: "Default production location"
         default_production_location_hint: "Production forms (Production and New Manufacturing Run) preselect this central kitchen. Only one central kitchen can be the default; setting this one clears any other. If none is set, the first central kitchen is used."
         location_type: "Type"

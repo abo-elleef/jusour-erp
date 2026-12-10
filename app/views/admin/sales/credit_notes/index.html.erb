@@ -11,6 +11,67 @@
     <% end %>
   </div>
 
+  <%# The chosen column sort survives filter changes. %>
+  <% sort_params = params[:sort].present? ? { sort: @sort, dir: @sort_direction } : {} %>
+  <% filtered = [@customer, @creator, @from_date, @to_date, @query, @status].any?(&:present?) %>
+  <% select_class = "w-full sm:w-auto h-10 rounded-xl border border-gray-200 bg-white px-3 text-sm" %>
+  <% field_class = "w-full h-10 rounded-xl border border-gray-200 bg-white px-3 text-sm" %>
+
+  <%# Same filter block as the invoices list; every field applies on change. %>
+  <%= form_with url: admin_sales_credit_notes_path, method: :get,
+        class: "grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-3 mb-4",
+        data: { testid: "credit-notes-filters", controller: "auto-submit", action: "change->auto-submit#submitOnChange" } do |f| %>
+    <% sort_params.each do |key, value| %><%= hidden_field_tag key, value %><% end %>
+    <div class="col-span-2 sm:flex-1 sm:min-w-[14rem] sm:max-w-sm" data-searchable-select-options="<%= customer_search_options(@customers) %>">
+      <%= label_tag :customer_id, t("sales.customer_invoices.table.customer"), class: "sr-only" %>
+      <%= render "shared/searchable_select",
+            form: f, field: :customer_id, selected: @customer&.id,
+            placeholder: t("sales.customer_invoices.filters.all_customers"),
+            input_class: "#{field_class} focus:border-gray-400 focus:ring-gray-300",
+            html: { "data-searchable-select-clear-on-empty-value" => "true" } %>
+    </div>
+    <input type="checkbox" id="credit-notes-more-filters" class="peer hidden" <%= "checked" if @status || @creator || @from_date || @to_date || @query.present? %>>
+    <label for="credit-notes-more-filters"
+           class="sm:hidden col-span-2 order-1 flex h-10 items-center justify-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 text-sm font-medium text-gray-700 cursor-pointer select-none hover:bg-gray-50">
+      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5h18M6 12h12M10 19h4"/></svg>
+      <%= t("customers.search.more_filters") %>
+    </label>
+    <div class="max-sm:hidden max-sm:peer-checked:grid max-sm:order-3 max-sm:col-span-2 max-sm:grid-cols-2 max-sm:gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
+      <div class="min-w-0 <%= "col-span-2" unless @creators %>">
+        <%= label_tag :status, t("sales.customer_invoices.filter"), class: "sr-only" %>
+        <%= select_tag :status,
+              options_for_select([[t("sales.customer_invoices.filters.all_statuses"), ""]] +
+                CreditNote::STATUSES.map { |val| ["#{t("sales.customer_invoices.statuses.#{val}")} (#{@status_counts[val].to_i})", val] }, @status),
+              class: select_class, data: { testid: "credit-note-status-select" } %>
+      </div>
+      <% if @creators %>
+        <div class="min-w-0">
+          <%= label_tag :user_id, t("sales.credit_notes.table.created_by"), class: "sr-only" %>
+          <%= select_tag :user_id,
+                options_for_select([[t("sales.credit_notes.filters.all_creators"), ""]] +
+                  @creators.map { |u| [u.name, u.id] }, @creator&.id),
+                class: select_class, data: { testid: "credit-note-creator-select" } %>
+        </div>
+      <% end %>
+      <%# Labelled on a phone, where the two date boxes look alike. %>
+      <% { from_date: @from_date, to_date: @to_date }.each do |key, value| %>
+        <div class="min-w-0">
+          <%= label_tag key, t("sales.customer_invoices.filters.#{key}"), class: "block mb-1 text-xs font-medium text-gray-500 sm:sr-only" %>
+          <%= date_field_tag key, value, title: t("sales.customer_invoices.filters.#{key}"), class: "#{field_class} sm:w-auto" %>
+        </div>
+      <% end %>
+      <div class="col-span-2 min-w-0">
+        <%= label_tag :q, t("sales.credit_notes.filters.search"), class: "sr-only" %>
+        <%= search_field_tag :q, @query, class: "#{field_class} sm:w-56", autocomplete: "off", enterkeyhint: "search",
+              placeholder: t("sales.credit_notes.filters.search_placeholder") %>
+      </div>
+    </div>
+    <% if filtered %>
+      <%= link_to t("sales.customer_invoices.filters.clear"), admin_sales_credit_notes_path(**sort_params),
+            class: "order-4 sm:order-none col-span-2 text-center text-sm font-medium text-gray-700 hover:bg-gray-100 px-3 py-2 rounded-xl transition-colors" %>
+    <% end %>
+  <% end %>
+
   <% if @credit_notes.any? %>
     <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
       <%# Phones get one card per credit note instead of a table. %>
@@ -22,6 +83,9 @@
                 <div class="min-w-0">
                   <span class="font-semibold text-amber-700 tabular-nums"><%= cn.credit_note_number %></span>
                   <span class="block text-gray-900 truncate"><%= cn.customer.display_name %></span>
+                  <% if cn.customer_invoice %>
+                    <span class="block text-xs text-gray-500 tabular-nums truncate"><%= t("sales.credit_notes.for_invoice", number: cn.customer_invoice.invoice_number) %></span>
+                  <% end %>
                 </div>
                 <span class="shrink-0"><%= render "status_badge", credit_note: cn %></span>
               </div>
@@ -34,21 +98,31 @@
         <% end %>
       </ul>
       <div class="hidden sm:block relative overflow-x-auto">
-      <table class="w-full text-start text-sm">
+      <table class="w-full text-start text-sm min-w-[48rem]">
         <thead class="border-b border-gray-100 bg-gray-50/80 text-xs font-semibold text-gray-500 uppercase tracking-wide">
           <tr>
-            <th class="p-3 ps-5"><%= t("sales.customer_invoices.table.number") %></th>
-            <th class="p-3"><%= t("sales.customer_invoices.table.customer") %></th>
-            <th class="p-3"><%= t("sales.customer_invoices.table.date") %></th>
-            <th class="p-3"><%= t("sales.customer_invoices.table.status") %></th>
-            <th class="p-3 text-end pe-5"><%= t("sales.customer_invoices.table.total") %></th>
+            <th class="p-3 ps-5"><%= sort_header_link(t("sales.customer_invoices.table.number"), :number, sort: @sort, direction: @sort_direction) %></th>
+            <th class="p-3"><%= sort_header_link(t("sales.customer_invoices.table.customer"), :customer, sort: @sort, direction: @sort_direction) %></th>
+            <th class="p-3"><%= sort_header_link(t("sales.credit_notes.table.invoice"), :invoice, sort: @sort, direction: @sort_direction) %></th>
+            <th class="p-3"><%= sort_header_link(t("sales.credit_notes.table.created_by"), :created_by, sort: @sort, direction: @sort_direction) %></th>
+            <th class="p-3"><%= sort_header_link(t("sales.customer_invoices.table.date"), :date, sort: @sort, direction: @sort_direction) %></th>
+            <th class="p-3"><%= sort_header_link(t("sales.customer_invoices.table.status"), :status, sort: @sort, direction: @sort_direction) %></th>
+            <th class="p-3 text-end pe-5"><%= sort_header_link(t("sales.customer_invoices.table.total"), :total, sort: @sort, direction: @sort_direction) %></th>
           </tr>
         </thead>
         <tbody class="divide-y divide-gray-100">
           <% @credit_notes.each do |cn| %>
             <tr class="hover:bg-gray-100 transition-colors">
               <td class="p-3 ps-5"><%= link_to cn.credit_note_number, admin_sales_credit_note_path(cn), class: "font-semibold text-amber-700 hover:text-amber-800 tabular-nums" %></td>
-              <td class="p-3 text-gray-700"><%= cn.customer.display_name %></td>
+              <td class="p-3"><%= link_to cn.customer.display_name, admin_customer_path(cn.customer), class: "text-amber-700 hover:text-amber-800 hover:underline" %></td>
+              <td class="p-3 tabular-nums">
+                <% if cn.customer_invoice %>
+                  <%= link_to cn.customer_invoice.invoice_number, admin_sales_customer_invoice_path(cn.customer_invoice), class: "text-amber-700 hover:text-amber-800 hover:underline" %>
+                <% else %>
+                  <span class="text-gray-400">—</span>
+                <% end %>
+              </td>
+              <td class="p-3"><%= link_to cn.user.name, admin_user_path(cn.user), class: "text-amber-700 hover:text-amber-800 hover:underline" %></td>
               <td class="p-3 text-gray-600 tabular-nums"><%= l(cn.credit_note_date, format: :long) %></td>
               <td class="p-3"><%= render "status_badge", credit_note: cn %></td>
               <td class="p-3 text-end pe-5 tabular-nums font-semibold text-gray-900"><%= format_money(cn.total_cents) %></td>

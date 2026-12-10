@@ -6,8 +6,52 @@ module Admin
       before_action :set_credit_note, only: %i[show edit update confirm void]
       before_action :require_draft_for_edit, only: %i[edit update]
 
+      # Index columns the user can sort by (?sort=&dir=), as on the invoices
+      # list. Numbers are zero-padded, so they sort correctly as text.
+      INDEX_SORTS = {
+        "number" => "credit_notes.credit_note_number",
+        "customer" => "COALESCE(NULLIF(customers.name, ''), customers.phone)",
+        "invoice" => "customer_invoices.invoice_number",
+        "created_by" => "users.name",
+        "date" => "credit_notes.credit_note_date",
+        "status" => "credit_notes.status",
+        "total" => "credit_notes.total_cents"
+      }.freeze
+
       def index
-        @pagy, @credit_notes = pagy(:offset, ownership.credit_notes(CreditNote.recent.includes(:customer)), limit: 50)
+        @sort = INDEX_SORTS.key?(params[:sort]) ? params[:sort] : "date"
+        @sort_direction = if params[:dir].in?(%w[asc desc]) then params[:dir]
+                          else (@sort.in?(%w[date total]) ? "desc" : "asc")
+                          end
+        @status = params[:status].presence_in(CreditNote::STATUSES)
+        visible = ownership.credit_notes
+        scope = visible.left_joins(:customer, :customer_invoice, :user)
+          .includes(:customer, :customer_invoice, :user)
+          .order(Arel.sql("#{INDEX_SORTS.fetch(@sort)} #{@sort_direction} NULLS LAST, " \
+                          "credit_notes.credit_note_date DESC, credit_notes.created_at DESC, credit_notes.id DESC"))
+        @customer = ownership.customers.find_by(id: params[:customer_id]) if params[:customer_id].present?
+        scope = scope.where(customer: @customer) if @customer
+        # A rep limited to their own credit notes has nobody else to pick.
+        unless ownership.limited?
+          @creators = User.where(id: visible.select(:user_id)).order(:name)
+          @creator = @creators.find_by(id: params[:user_id]) if params[:user_id].present?
+          scope = scope.where(user_id: @creator.id) if @creator
+        end
+        @from_date = parse_filter_date(params[:from_date])
+        @to_date = parse_filter_date(params[:to_date])
+        scope = scope.where(credit_note_date: @from_date..) if @from_date
+        scope = scope.where(credit_note_date: ..@to_date) if @to_date
+        @query = params[:q].to_s.strip.presence
+        if @query
+          like = "%#{CreditNote.sanitize_sql_like(@query)}%"
+          scope = scope.where("credit_notes.credit_note_number ILIKE :q OR customer_invoices.invoice_number ILIKE :q", q: like)
+        end
+        # Status counts follow the other filters, not the status itself, so
+        # each option says what picking it shows.
+        @status_counts = scope.unscope(:order, :includes).group("credit_notes.status").count
+        scope = scope.where(status: @status) if @status
+        @customers = ownership.customers.order(:name)
+        @pagy, @credit_notes = pagy(:offset, scope, limit: 50)
       end
 
       def new
@@ -127,6 +171,12 @@ module Admin
 
       def ownership
         @ownership ||= ::Sales::OwnershipScope.for(current_user)
+      end
+
+      def parse_filter_date(value)
+        Date.iso8601(value) if value.present?
+      rescue Date::Error
+        nil
       end
 
       # A rep can credit only their own customer, against an invoice they can see.

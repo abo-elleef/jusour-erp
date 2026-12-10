@@ -127,7 +127,7 @@ export default class extends Controller {
   }
 
   filter() {
-    if (this.clearOnEmptyValue && this.inputTarget.value.trim() === "") {
+    if (this.clearOnEmptyValue && this.inputTarget.value.trim() === "" && this.hiddenTarget.value !== "") {
       this.hiddenTarget.value = ""
       this.hiddenTarget.dispatchEvent(new Event("change", { bubbles: true }))
     }

@@ -37,6 +37,59 @@ RSpec.describe "Admin::Sales::CreditNotes", type: :request do
       expect(card.text).to include(cn.credit_note_number, "Clinic")
       expect(page.at_css("table tbody").text).to include(cn.credit_note_number)
     end
+
+    it "filters by customer, status, date, creator and number, with no Apply button" do
+      other_customer = create(:customer, company: company, name: "Pharmacy", customer_type: "commercial")
+      clerk = create(:user, company: company, name: "Clerk")
+      mine = draft_credit_note
+      old = draft_credit_note.tap { |cn| cn.update_columns(credit_note_date: 10.days.ago.to_date) }
+      theirs = draft_credit_note.tap { |cn| cn.update_columns(customer_id: other_customer.id, user_id: clerk.id, status: "void") }
+
+      get admin_sales_credit_notes_path
+      form = Nokogiri::HTML(response.body).at_css('[data-testid="credit-notes-filters"]')
+      expect(form["data-action"]).to eq("change->auto-submit#submitOnChange")
+      expect(form.css('input[type="submit"], button[type="submit"]')).to be_empty
+
+      get admin_sales_credit_notes_path(customer_id: other_customer.id)
+      expect(response.body).to include(theirs.credit_note_number)
+      expect(response.body).not_to include(mine.credit_note_number)
+
+      get admin_sales_credit_notes_path(status: "void")
+      expect(response.body).to include(theirs.credit_note_number)
+      expect(response.body).not_to include(mine.credit_note_number)
+
+      get admin_sales_credit_notes_path(user_id: clerk.id)
+      expect(response.body).to include(theirs.credit_note_number)
+      expect(response.body).not_to include(old.credit_note_number)
+
+      get admin_sales_credit_notes_path(from_date: 5.days.ago.to_date.iso8601, to_date: "not-a-date")
+      expect(response.body).to include(mine.credit_note_number)
+      expect(response.body).not_to include(old.credit_note_number)
+
+      get admin_sales_credit_notes_path(q: old.credit_note_number)
+      expect(response.body).to include(old.credit_note_number)
+      expect(response.body).not_to include(mine.credit_note_number)
+    end
+
+    it "finds a credit note by its invoice number and sorts by a chosen column" do
+      invoice = CustomerInvoice.new(company: company, customer: customer, user: owner, location: location,
+        invoice_date: Date.current)
+      invoice.customer_invoice_lines.build(ingredient: ingredient, quantity: 1, unit: ingredient.unit, unit_price_cents: 100)
+      invoice.save!
+      small = draft_credit_note
+      big = draft_credit_note.tap { |cn| cn.update_columns(total_cents: 999_999, customer_invoice_id: invoice.id) }
+
+      get admin_sales_credit_notes_path(q: invoice.invoice_number)
+      expect(response.body).to include(big.credit_note_number)
+      expect(response.body).not_to include(small.credit_note_number)
+
+      get admin_sales_credit_notes_path(sort: "total", dir: "asc")
+      expect(response.body.index(small.credit_note_number)).to be < response.body.index(big.credit_note_number)
+      get admin_sales_credit_notes_path(sort: "total", dir: "desc")
+      expect(response.body.index(big.credit_note_number)).to be < response.body.index(small.credit_note_number)
+      get admin_sales_credit_notes_path(sort: "nonsense")
+      expect(response).to have_http_status(:ok)
+    end
   end
 
   describe "PATCH /admin/sales/credit_notes/:id/void" do
