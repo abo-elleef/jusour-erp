@@ -35,15 +35,17 @@ module Accounting
       keyword_init: true
     )
 
-    def initialize(user, payroll_month)
+    # records: the month's recorded rows when already loaded (MonthlyPayrollPrefetch).
+    def initialize(user, payroll_month, records: nil)
       @user = user
       @payroll_month = payroll_month.to_date.beginning_of_month
+      @records = records
     end
 
     def call
       # .recorded excludes cleared rows (nil status, kept only for their audit
       # trail) — a cleared day counts the same as no row at all.
-      records = @user.staff_attendances.for_month(@payroll_month).recorded.includes(:attendance_status).to_a
+      records = @records || @user.staff_attendances.for_month(@payroll_month).recorded.includes(:attendance_status).to_a
 
       payable  = records.sum { |r| r.attendance_status.paid_fraction.to_d }
       bonus    = records.sum { |r| r.attendance_status.bonus_days.to_d }

@@ -96,8 +96,11 @@ module Accounting
       [penalties_cents.to_i - room, 0].max
     end
 
-    def initialize(user, payroll_month, sort: nil, direction: nil, waive_penalties: true)
+    # prefetch: a MonthlyPayrollPrefetch for the same month, when listing many
+    # staff — the figures are read from it instead of queried per employee.
+    def initialize(user, payroll_month, sort: nil, direction: nil, waive_penalties: true, prefetch: nil)
       @waive_penalties = waive_penalties
+      @prefetch = prefetch&.covers?(user) ? prefetch : nil
       @user = user
       @payroll_month = payroll_month.to_date.beginning_of_month
       @sort = PayrollAdjustment::SORTABLE_COLUMNS.include?(sort.to_s) ? sort.to_s : PayrollAdjustment::DEFAULT_SORT
@@ -106,7 +109,9 @@ module Accounting
 
     def call
       built = build_calculated
-      snapshot = PayrollSnapshot.find_by(user: @user, payroll_month: @payroll_month)
+      snapshot = if @prefetch then @prefetch.snapshot(@user)
+                 else PayrollSnapshot.find_by(user: @user, payroll_month: @payroll_month)
+                 end
       return with_snapshot(built, snapshot) if snapshot
 
       built
@@ -120,7 +125,8 @@ module Accounting
       # Attendance drives base pay for everyone except owners. Owners keep a
       # fixed monthly salary. If a month has nothing recorded, fall back to the
       # full salary so legacy months are unaffected until the grid is used.
-      attendance     = AttendanceMonthService.new(@user, @payroll_month).call
+      attendance     = AttendanceMonthService.new(@user, @payroll_month,
+                                                  records: @prefetch&.attendance_records(@user)).call
       recorded       = @user.attendance_paid? && attendance.marked_days.positive?
       # The fallback is for a month they worked. A month that starts after
       # they left earns nothing: someone who left in October still shows in
@@ -132,12 +138,16 @@ module Accounting
       fallback_pay   = left_before ? 0 : full_salary
       attendance_pay = recorded ? attendance.base_pay_cents : fallback_pay
 
-      penalties      = adjustments.penalties.sum(:amount_cents)
-      bonuses        = adjustments.bonuses.sum(:amount_cents)
+      penalties      = @prefetch ? @prefetch.penalties_cents(@user) : adjustments.penalties.sum(:amount_cents)
+      bonuses        = @prefetch ? @prefetch.bonuses_cents(@user) : adjustments.bonuses.sum(:amount_cents)
       meals_total    = staff_meals_for_month
       # Vouchers, plus any manual journal entry on their account in the month
       # (e.g. one that cancels a voucher), so the month's payout sees it.
-      paid           = (payments.sum(&:signed_amount_cents) * -1) + @user.staff_manual_entries_cents_for_month(@payroll_month)
+      paid           = if @prefetch
+                         (@prefetch.vouchers_signed_cents(@user) * -1) + @prefetch.manual_entries_cents(@user)
+                       else
+                         (payments.sum(&:signed_amount_cents) * -1) + @user.staff_manual_entries_cents_for_month(@payroll_month)
+                       end
       waived         = if @waive_penalties
                          self.class.penalties_waived_for(penalties_cents: penalties,
                                                          earned_cents: attendance_pay + bonuses,
@@ -149,7 +159,7 @@ module Accounting
       # As of the month's last day: later months' payments and accruals don't
       # belong to this month's figures — except this month's own salary
       # payout, which counts here even when it went out early next month.
-      balance        = @user.staff_month_end_balance_cents(@payroll_month)
+      balance        = @prefetch ? @prefetch.month_end_balance_cents(@user) : @user.staff_month_end_balance_cents(@payroll_month)
 
       Result.new(
         user: @user,
@@ -195,11 +205,9 @@ module Accounting
       users ||= staff_scope(payroll_month)
       snapshots = PayrollSnapshot.for_month(payroll_month).index_by(&:user_id)
 
-      users.order(:name).filter_map do |user|
-        next unless payroll_row?(user, payroll_month, snapshots[user.id])
-
-        new(user, payroll_month).call
-      end
+      listed = users.order(:name).select { |user| payroll_row?(user, payroll_month, snapshots[user.id]) }
+      prefetch = MonthlyPayrollPrefetch.new(listed, payroll_month)
+      listed.map { |user| new(user, payroll_month, prefetch: prefetch).call }
     end
 
     def self.payroll_row?(user, payroll_month, snapshot)
@@ -233,6 +241,8 @@ module Accounting
     end
 
     def staff_meals_for_month
+      return @prefetch.staff_meals_cents(@user) if @prefetch
+
       month_start = @payroll_month.beginning_of_month.beginning_of_day
       month_end   = @payroll_month.end_of_month.end_of_day
 

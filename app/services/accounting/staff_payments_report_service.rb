@@ -53,7 +53,7 @@ module Accounting
     private
 
     def build_row(user)
-      summary = MonthlyPayrollService.new(user, @month).call
+      summary = MonthlyPayrollService.new(user, @month, prefetch: prefetch).call
       Row.new(
         user: user,
         monthly_salary_cents: user.monthly_salary_cents.to_i,
@@ -78,6 +78,10 @@ module Accounting
           user.employed_in?(@month) && MonthlyPayrollService.payroll_row?(user, @month, nil)
         end
       end
+    end
+
+    def prefetch
+      @prefetch ||= MonthlyPayrollPrefetch.new(report_users, @month)
     end
 
     def snapshots
