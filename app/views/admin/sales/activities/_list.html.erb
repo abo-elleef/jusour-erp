@@ -63,7 +63,8 @@
               <td class="p-3">
                 <%= link_to subject.name, subject_path.call(activity), class: "font-semibold text-amber-700 hover:text-amber-800" %>
                 <% if subject.phone.present? %>
-                  <div class="text-xs text-gray-400 tabular-nums" dir="ltr"><%= subject.phone %></div>
+                  <%# The phone reads left-to-right but sits under the name, aligned with it. %>
+                  <div class="text-xs text-gray-400 tabular-nums"><span dir="ltr"><%= subject.phone %></span></div>
                 <% end %>
               </td>
               <td class="p-3 whitespace-nowrap">
