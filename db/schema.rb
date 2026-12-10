@@ -822,6 +822,17 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_14_100000) do
     t.index ["location_id"], name: "index_ingredient_locations_on_location_id"
   end
 
+  create_table "ingredient_option_values", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "ingredient_id", null: false
+    t.uuid "product_option_id", null: false
+    t.uuid "product_option_value_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["ingredient_id", "product_option_id"], name: "index_ingredient_option_values_one_per_option", unique: true
+    t.index ["product_option_id"], name: "index_ingredient_option_values_on_product_option_id"
+    t.index ["product_option_value_id"], name: "index_ingredient_option_values_on_product_option_value_id"
+  end
+
   create_table "ingredient_units", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "ingredient_id", null: false
     t.uuid "company_id", null: false
@@ -859,6 +870,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_14_100000) do
     t.datetime "average_cost_at"
     t.string "item_type", default: "stock", null: false
     t.uuid "expense_category_id"
+    t.uuid "product_family_id"
     t.index "company_id, lower((code)::text)", name: "index_ingredients_on_company_and_lower_code", unique: true
     t.index ["active"], name: "index_ingredients_on_active"
     t.index ["company_id", "item_type"], name: "index_ingredients_on_company_id_and_item_type"
@@ -868,6 +880,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_14_100000) do
     t.index ["expense_category_id"], name: "index_ingredients_on_expense_category_id"
     t.index ["ingredient_category_id"], name: "index_ingredients_on_ingredient_category_id"
     t.index ["name"], name: "index_ingredients_on_name"
+    t.index ["product_family_id"], name: "index_ingredients_on_product_family_id"
     t.index ["unit_id"], name: "index_ingredients_on_unit_id"
   end
 
@@ -1305,6 +1318,16 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_14_100000) do
     t.index ["location_id"], name: "index_online_payment_methods_on_location_id"
   end
 
+  create_table "option_presets", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "company_id", null: false
+    t.string "name", null: false
+    t.text "values", default: [], null: false, array: true
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "company_id, lower((name)::text)", name: "index_option_presets_on_company_and_lower_name", unique: true
+    t.index ["company_id"], name: "index_option_presets_on_company_id"
+  end
+
   create_table "order_discounts", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "order_id", null: false
     t.uuid "discount_rule_id"
@@ -1643,6 +1666,38 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_14_100000) do
     t.index ["location_id"], name: "index_printers_on_location_id"
     t.index ["name"], name: "index_printers_on_name"
     t.index ["printer_type", "is_default"], name: "index_printers_on_printer_type_and_is_default"
+  end
+
+  create_table "product_families", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "company_id", null: false
+    t.string "name", null: false
+    t.uuid "ingredient_category_id"
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "company_id, lower((name)::text)", name: "index_product_families_on_company_and_lower_name", unique: true
+    t.index ["company_id"], name: "index_product_families_on_company_id"
+    t.index ["ingredient_category_id"], name: "index_product_families_on_ingredient_category_id"
+  end
+
+  create_table "product_option_values", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "product_option_id", null: false
+    t.string "name", null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "product_option_id, lower((name)::text)", name: "index_product_option_values_on_option_and_lower_name", unique: true
+    t.index ["product_option_id"], name: "index_product_option_values_on_product_option_id"
+  end
+
+  create_table "product_options", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "product_family_id", null: false
+    t.string "name", null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "product_family_id, lower((name)::text)", name: "index_product_options_on_family_and_lower_name", unique: true
+    t.index ["product_family_id"], name: "index_product_options_on_product_family_id"
   end
 
   create_table "receipt_logs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -2723,12 +2778,16 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_14_100000) do
   add_foreign_key "ingredient_location_accesses", "locations"
   add_foreign_key "ingredient_locations", "ingredients"
   add_foreign_key "ingredient_locations", "locations"
+  add_foreign_key "ingredient_option_values", "ingredients"
+  add_foreign_key "ingredient_option_values", "product_option_values"
+  add_foreign_key "ingredient_option_values", "product_options"
   add_foreign_key "ingredient_units", "companies"
   add_foreign_key "ingredient_units", "ingredients"
   add_foreign_key "ingredient_units", "units"
   add_foreign_key "ingredients", "companies"
   add_foreign_key "ingredients", "expense_categories"
   add_foreign_key "ingredients", "ingredient_categories"
+  add_foreign_key "ingredients", "product_families"
   add_foreign_key "ingredients", "units"
   add_foreign_key "ingredients", "units", column: "count_unit_id"
   add_foreign_key "inventory_snapshots", "companies"
@@ -2789,6 +2848,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_14_100000) do
   add_foreign_key "online_order_requests", "users", column: "decided_by_id"
   add_foreign_key "online_payment_methods", "companies"
   add_foreign_key "online_payment_methods", "locations"
+  add_foreign_key "option_presets", "companies"
   add_foreign_key "order_discounts", "discount_rules"
   add_foreign_key "order_discounts", "menu_promos"
   add_foreign_key "order_discounts", "order_items"
@@ -2841,6 +2901,10 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_14_100000) do
   add_foreign_key "printer_menu_items", "printers"
   add_foreign_key "printers", "companies"
   add_foreign_key "printers", "locations"
+  add_foreign_key "product_families", "companies"
+  add_foreign_key "product_families", "ingredient_categories"
+  add_foreign_key "product_option_values", "product_options"
+  add_foreign_key "product_options", "product_families"
   add_foreign_key "receipt_logs", "orders"
   add_foreign_key "recipes", "ingredients"
   add_foreign_key "recipes", "menu_items"
@@ -2954,11 +3018,6 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_14_100000) do
   add_foreign_key "unit_rebase_runs", "companies"
   add_foreign_key "unit_rebase_runs", "users"
   add_foreign_key "units", "companies"
-  add_foreign_key "user_locations", "locations"
-  add_foreign_key "user_locations", "users"
-  add_foreign_key "users", "companies"
-  add_foreign_key "users", "roles"
-  add_foreign_key "users", "treasuries", column: "assigned_treasury_id", on_delete: :nullify
   add_foreign_key "upsell_events", "companies"
   add_foreign_key "upsell_events", "locations"
   add_foreign_key "upsell_events", "menu_items"
@@ -2969,6 +3028,11 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_14_100000) do
   add_foreign_key "upsell_rules", "companies"
   add_foreign_key "upsell_rules", "menu_items"
   add_foreign_key "upsell_rules", "modifiers"
+  add_foreign_key "user_locations", "locations"
+  add_foreign_key "user_locations", "users"
+  add_foreign_key "users", "companies"
+  add_foreign_key "users", "roles"
+  add_foreign_key "users", "treasuries", column: "assigned_treasury_id", on_delete: :nullify
   add_foreign_key "vendor_credit_note_lines", "ingredients"
   add_foreign_key "vendor_credit_note_lines", "units"
   add_foreign_key "vendor_credit_note_lines", "vendor_credit_notes"

@@ -1,0 +1,12 @@
+<%# The popup the variant-picker controller fills; render inside a form that has that controller. %>
+<dialog data-variant-picker-target="dialog" data-action="click->variant-picker#backdrop"
+        class="m-auto rounded-2xl p-0 w-[min(40rem,calc(100vw-2rem))] backdrop:bg-gray-900/40 shadow-xl">
+  <div class="p-5 space-y-4">
+    <h3 class="text-lg font-semibold text-gray-900" data-variant-picker-target="title"></h3>
+    <div class="space-y-4 max-h-[60vh] overflow-y-auto p-1" data-variant-picker-target="body"></div>
+    <div class="flex justify-end gap-2 pt-2 border-t border-gray-100">
+      <button type="button" class="text-sm font-medium text-gray-700 hover:bg-gray-100 px-4 py-2.5 rounded-xl" data-action="variant-picker#cancel"><%= t("actions.cancel") %></button>
+      <button type="button" class="bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl" data-action="variant-picker#add"><%= t("inventory.product_families.picker.add") %></button>
+    </div>
+  </div>
+</dialog>

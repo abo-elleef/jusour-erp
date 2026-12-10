@@ -12,12 +12,14 @@ class Company < ApplicationRecord
   # so all of it is off for them.
   # `storefront` is the public product-catalog website (see Storefront) — a
   # distributor's answer to the restaurant's per-branch public menu.
-  FEATURES = %w[manufacturing attendance kds menu ar_credit_sales price_tiers landed_cost leads storefront].freeze
+  # `variants` groups products sold in several versions (shades, sizes) into
+  # product families — see ProductFamily.
+  FEATURES = %w[manufacturing attendance kds menu ar_credit_sales price_tiers landed_cost leads storefront variants].freeze
 
   # Per-profile default state. Anything not listed defaults to ON.
   PROFILE_FEATURE_DEFAULTS = {
     "restaurant"   => { "ar_credit_sales" => false, "price_tiers" => false, "landed_cost" => false, "leads" => false,
-                        "storefront" => false },
+                        "storefront" => false, "variants" => false },
     "distribution" => { "manufacturing" => false, "attendance" => false, "kds" => false, "menu" => false }
   }.freeze
 

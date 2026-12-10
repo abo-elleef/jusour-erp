@@ -1,0 +1,8 @@
+<%# A family's selling price: one number, or low – high when variants differ. %>
+<% if stats[:min_price].nil? %>
+  <%= t("accounting.shared.em_dash") %>
+<% elsif stats[:min_price] == stats[:max_price] %>
+  <%= format_amount(stats[:min_price]) %>
+<% else %>
+  <span dir="ltr"><%= format_amount(stats[:min_price]) %> – <%= format_amount(stats[:max_price]) %></span>
+<% end %>

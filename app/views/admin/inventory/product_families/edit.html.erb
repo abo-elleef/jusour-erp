@@ -1,0 +1,5 @@
+<% content_for :title, @family.name %>
+<div class="max-w-3xl">
+  <h1 class="text-2xl font-bold tracking-tight text-gray-900 mb-6"><%= render "admin/title_crumbs", crumbs: [[t("inventory.product_families.title"), admin_inventory_product_families_path], [@family.name_was.presence || @family.name, admin_inventory_product_family_path(@family)]] %><%= t("actions.edit") %></h1>
+  <%= render "form", family: @family %>
+</div>

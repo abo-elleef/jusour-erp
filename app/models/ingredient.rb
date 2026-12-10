@@ -71,6 +71,10 @@ class Ingredient < ApplicationRecord
   has_many :manufacturing_template_lines, dependent: :restrict_with_error
   # A product inside a bundle can't be deleted out from under it.
   has_many :bundle_items, dependent: :restrict_with_error
+  # Variants: this product as one version of a ProductFamily ("Parion A2"),
+  # with one value per option of the family. Blank family = ordinary product.
+  belongs_to :product_family, optional: true, inverse_of: :variants
+  has_many :ingredient_option_values, dependent: :destroy, inverse_of: :ingredient
   has_many :output_manufacturing_templates, class_name: "ManufacturingTemplate",
     foreign_key: :output_ingredient_id, dependent: :restrict_with_error, inverse_of: :output_ingredient
 
@@ -95,6 +99,8 @@ class Ingredient < ApplicationRecord
   validate :service_switch_allowed, on: :update
   validate :main_unit_locked_after_use, on: :update
   validate :count_unit_valid
+  validate :variant_combination_unique
+  before_save :drop_option_values_on_family_change, if: :will_save_change_to_product_family_id?
   before_validation :discard_alternate_units_on_base_change, on: :update
 
   # Next auto code for an ingredient in `category`: "<CATEGORY_CODE>-NNN", where
@@ -138,6 +144,27 @@ class Ingredient < ApplicationRecord
 
   def service?
     item_type == "service"
+  end
+
+  def variant?
+    product_family_id.present?
+  end
+
+  # This variant's values in its family's option order (nil where it has none).
+  def variant_values
+    return [] unless product_family
+
+    by_option = ingredient_option_values.index_by(&:product_option_id)
+    product_family.product_options.map { |option| by_option[option.id]&.product_option_value }
+  end
+
+  # "A2", "blue · 016"; a dash for an option it has no value for.
+  def variant_label
+    variant_values.map { |v| v&.name || "—" }.join(" · ")
+  end
+
+  def variant_combination_key
+    ProductFamily.combination_key(ingredient_option_values.map(&:product_option_value_id))
   end
 
   def stocked?
@@ -449,6 +476,28 @@ class Ingredient < ApplicationRecord
     return unless persisted? && unit_id_changed?
 
     ingredient_units.each(&:mark_for_destruction)
+  end
+
+  # Two variants of one family may not have the same values: the picker could
+  # not tell them apart. Variants with no values yet are left alone.
+  def variant_combination_unique
+    return unless product_family_id
+    return if (values = ingredient_option_values.reject(&:marked_for_destruction?)).empty?
+
+    key = ProductFamily.combination_key(values.map(&:product_option_value_id))
+    clash = Ingredient.where(product_family_id: product_family_id).where.not(id: id)
+      .includes(:ingredient_option_values)
+      .find { |other| other.variant_combination_key == key }
+    errors.add(:base, :variant_combination_taken, name: clash.name) if clash
+  end
+
+  # Values belong to the old family's options; leaving or changing family drops them.
+  def drop_option_values_on_family_change
+    return if new_record?
+
+    IngredientOptionValue.where(ingredient_id: id)
+      .where.not(product_option_id: ProductOption.where(product_family_id: product_family_id).select(:id))
+      .delete_all
   end
 
   def assign_code

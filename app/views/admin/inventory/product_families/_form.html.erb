@@ -1,0 +1,51 @@
+<%# locals: family %>
+<% label_class = "block text-xs font-semibold text-gray-600 mb-1.5" %>
+<%= form_with model: family,
+      url: family.persisted? ? admin_inventory_product_family_path(family) : admin_inventory_product_families_path,
+      class: "space-y-6" do |f| %>
+  <% if family.errors.any? %>
+    <div class="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert"><%= family.errors.full_messages.to_sentence %></div>
+  <% end %>
+  <section class="rounded-2xl border border-gray-200 bg-white p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div>
+      <%= f.label :name, t("inventory.product_families.fields.name"), class: label_class %>
+      <%= f.text_field :name, class: pos_input_class, required: true, autofocus: true %>
+    </div>
+    <div>
+      <%= f.label :ingredient_category_id, t("inventory.product_families.fields.category"), class: label_class %>
+      <%= f.select :ingredient_category_id, @categories.map { |c| [c.name, c.id] }, { include_blank: true }, class: "#{pos_input_class} appearance-none" %>
+    </div>
+    <label class="inline-flex items-center gap-2 text-sm text-gray-700">
+      <%= f.check_box :active, class: "rounded border-gray-300 text-amber-600" %>
+      <%= t("inventory.product_families.status.active") %>
+    </label>
+  </section>
+
+  <% unless family.persisted? %>
+    <%# The first option, so the family can be used straight away. %>
+    <section class="rounded-2xl border border-gray-200 bg-white p-5 grid grid-cols-1 sm:grid-cols-2 gap-4" data-controller="option-preset-fill">
+      <div>
+        <%= label_tag "product_family[option_name]", t("inventory.product_families.fields.option_name"), class: label_class %>
+        <%= text_field_tag "product_family[option_name]", params.dig(:product_family, :option_name), class: pos_input_class %>
+      </div>
+      <% if @presets.any? %>
+        <div>
+          <%= label_tag :preset_pick, t("inventory.product_families.fields.preset"), class: label_class %>
+          <%= select_tag :preset_pick, options_for_select(@presets.map { |p| [p.name, p.values.join("\n")] }), include_blank: true,
+                class: "#{pos_input_class} appearance-none", data: { action: "change->option-preset-fill#fill" } %>
+        </div>
+      <% end %>
+      <div class="sm:col-span-2">
+        <%= label_tag "product_family[option_values]", t("inventory.product_families.fields.values"), class: label_class %>
+        <%= text_area_tag "product_family[option_values]", params.dig(:product_family, :option_values), rows: 4,
+              class: pos_input_class, placeholder: "A1, A2, A3", data: { option_preset_fill_target: "values" } %>
+      </div>
+    </section>
+  <% end %>
+
+  <div class="flex items-center gap-3">
+    <%= f.submit t("actions.save"), class: "bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-6 py-2.5 rounded-xl shadow-sm cursor-pointer" %>
+    <%= link_to t("actions.cancel"), family.persisted? ? admin_inventory_product_family_path(family) : admin_inventory_product_families_path,
+          class: "text-sm font-medium text-gray-700 hover:bg-gray-100 px-4 py-2.5 rounded-xl" %>
+  </div>
+<% end %>

@@ -13,12 +13,14 @@
       method: invoice.persisted? ? :patch : :post,
       class: "space-y-6 pb-8",
       data: {
-        controller: "customer-invoice-lines sale-fulfillment",
-        searchable_select_options: ingredient_search_options(@ingredients),
+        controller: "customer-invoice-lines sale-fulfillment variant-picker",
+        searchable_select_options: ingredient_search_options_with_families(@ingredients),
         customer_invoice_lines_available_units_value: available_units.to_json,
         customer_invoice_lines_selling_prices_value: selling_prices.to_json,
         customer_invoice_lines_bundles_value: bundle_data.to_json
-      } do |f| %>
+      }.merge(variant_picker_form_data(@ingredients, row_selector: "[data-customer-invoice-lines-target='row']",
+                                        add_selector: "[data-action='customer-invoice-lines#add']")) do |f| %>
+  <%= render "shared/variant_picker_dialog" %>
   <% if invoice.errors.any? %>
     <div class="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
       <%= invoice.errors.full_messages.to_sentence %>

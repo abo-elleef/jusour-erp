@@ -1,0 +1,5 @@
+<% content_for :title, @preset.name_was.presence || @preset.name %>
+<div class="max-w-2xl">
+  <h1 class="text-2xl font-bold tracking-tight text-gray-900 mb-6"><%= render "admin/title_crumbs", crumbs: [[t("inventory.product_families.title"), admin_inventory_product_families_path], [t("inventory.option_presets.title"), admin_inventory_option_presets_path]] %><%= @preset.name_was.presence || @preset.name %></h1>
+  <%= render "form", preset: @preset %>
+</div>

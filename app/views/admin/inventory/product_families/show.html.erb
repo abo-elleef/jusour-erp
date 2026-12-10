@@ -1,0 +1,268 @@
+<% content_for :title, @family.name %>
+<% label_class = "block text-xs font-semibold text-gray-600 mb-1.5" %>
+<% icon_btn_class = "inline-flex items-center justify-center w-8 h-8 rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-900 transition-colors" %>
+<% delete_icon_btn_class = "inline-flex items-center justify-center w-8 h-8 rounded-lg text-gray-500 hover:bg-red-50 hover:text-red-700 transition-colors" %>
+<% small_btn = "inline-flex items-center text-sm font-semibold text-white bg-gray-900 hover:bg-gray-800 px-4 py-2.5 rounded-xl cursor-pointer" %>
+<% can_edit = can_manage_inventory_settings? %>
+<% used_value_ids = @variants.flat_map { |v| v.ingredient_option_values.map(&:product_option_value_id) }.to_set %>
+<% used_option_ids = @variants.flat_map { |v| v.ingredient_option_values.map(&:product_option_id) }.to_set %>
+<% em_dash = t("accounting.shared.em_dash") %>
+
+<div class="max-w-5xl">
+  <div class="flex flex-wrap justify-between items-start gap-4 mb-6">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight text-gray-900"><%= render "admin/title_crumbs", crumbs: [[t("inventory.product_families.title"), admin_inventory_product_families_path]] %><%= @family.name %></h1>
+      <div class="mt-2 flex flex-wrap items-center gap-2 text-sm text-gray-600">
+        <span class="text-xs font-semibold px-2 py-0.5 rounded-full <%= @family.active? ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-600" %>">
+          <%= t("inventory.product_families.status.#{@family.active? ? "active" : "inactive"}") %>
+        </span>
+        <% if @family.ingredient_category %>
+          <%= link_to @family.ingredient_category.name, admin_inventory_ingredient_category_path(@family.ingredient_category), class: "hover:underline" %>
+        <% end %>
+      </div>
+    </div>
+    <% if can_edit %>
+      <div class="flex items-center gap-1">
+        <%= link_to edit_admin_inventory_product_family_path(@family), class: icon_btn_class,
+              title: t("actions.edit"), aria: { label: t("actions.edit") } do %>
+          <%= render "icon", name: :pencil %>
+        <% end %>
+        <%= button_to admin_inventory_product_family_path(@family), method: :delete, class: delete_icon_btn_class,
+              title: t("actions.delete"), aria: { label: t("actions.delete") },
+              form: { data: { turbo_confirm: t("inventory.product_families.delete_confirm") }, class: "inline" } do %>
+          <%= render "icon", name: :trash %>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+
+  <%# Everything below re-renders in place, so adding or removing keeps the page where it was. %>
+  <%= turbo_frame_tag "product_family_body" do %>
+    <%# The layout shows the flash on a full page load; a frame reload shows it here. %>
+    <% if turbo_frame_request? && notice.present? %>
+      <div class="rounded-2xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800 mb-4" role="status"><%= notice %></div>
+    <% end %>
+    <% if turbo_frame_request? && alert.present? %>
+      <div class="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 mb-4" role="alert"><%= alert %></div>
+    <% end %>
+
+    <%# Options and their values %>
+    <section class="rounded-2xl border border-gray-200 bg-white mb-6">
+      <h2 class="px-5 pt-4 text-base font-semibold text-gray-900"><%= t("inventory.product_families.show.options") %></h2>
+      <div class="divide-y divide-gray-100">
+        <% @options.each do |option| %>
+          <div class="px-5 py-4 space-y-3">
+            <div class="flex items-center justify-between gap-3">
+              <span class="font-semibold text-gray-900"><%= option.name %></span>
+              <% if can_edit && !used_option_ids.include?(option.id) %>
+                <%= button_to admin_inventory_product_family_option_path(@family, option), method: :delete, class: delete_icon_btn_class,
+                      title: t("actions.delete"), aria: { label: t("actions.delete") },
+                      form: { data: { turbo_confirm: t("inventory.product_families.show.delete_option_confirm", name: option.name) }, class: "inline" } do %>
+                  <%= render "icon", name: :trash %>
+                <% end %>
+              <% end %>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <% option.product_option_values.each do |value| %>
+                <span class="inline-flex items-center gap-1 rounded-full border border-gray-200 bg-gray-50 ps-3 pe-1 py-1 text-sm text-gray-800">
+                  <bdi><%= value.name %></bdi>
+                  <% if can_edit && !used_value_ids.include?(value.id) %>
+                    <%= button_to value_admin_inventory_product_family_option_path(@family, option, value_id: value.id), method: :delete,
+                          class: "inline-flex items-center justify-center w-6 h-6 rounded-full text-gray-400 hover:bg-red-50 hover:text-red-700",
+                          title: t("actions.delete"), aria: { label: t("actions.delete") }, form: { class: "inline" } do %>
+                      <%= render "icon", name: :x, css: "w-3.5 h-3.5" %>
+                    <% end %>
+                  <% else %>
+                    <span class="w-1"></span>
+                  <% end %>
+                </span>
+              <% end %>
+            </div>
+            <% if can_edit %>
+              <%= form_with url: admin_inventory_product_family_option_path(@family, option), method: :patch,
+                    class: "flex flex-wrap items-end gap-3" do %>
+                <div class="min-w-[10rem]">
+                  <%= label_tag "rename_#{option.id}", t("inventory.product_families.fields.option_name"), class: label_class %>
+                  <%= text_field_tag "product_option[name]", option.name, id: "rename_#{option.id}", class: pos_input_class %>
+                </div>
+                <div class="flex-1 min-w-[12rem]">
+                  <%= label_tag "values_#{option.id}", t("inventory.product_families.show.add_values"), class: label_class %>
+                  <%= text_field_tag "product_option[values]", nil, id: "values_#{option.id}", class: pos_input_class, placeholder: "A4, B1" %>
+                </div>
+                <% if @presets.any? %>
+                  <div class="min-w-[10rem]">
+                    <%= label_tag "preset_#{option.id}", t("inventory.product_families.fields.preset"), class: label_class %>
+                    <%= select_tag "product_option[preset_id]", options_for_select(@presets.map { |p| [p.name, p.id] }), include_blank: true,
+                          id: "preset_#{option.id}", class: "#{pos_input_class} appearance-none" %>
+                  </div>
+                <% end %>
+                <%= submit_tag t("actions.save"), class: small_btn %>
+              <% end %>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+      <% if can_edit %>
+        <%= form_with url: admin_inventory_product_family_options_path(@family), method: :post,
+              class: "px-5 py-4 border-t border-gray-100 flex flex-wrap items-end gap-3 bg-gray-50/60 rounded-b-2xl" do %>
+          <div class="min-w-[10rem]">
+            <%= label_tag :new_option_name, t("inventory.product_families.show.new_option"), class: label_class %>
+            <%= text_field_tag "product_option[name]", nil, id: :new_option_name, class: pos_input_class, required: true %>
+          </div>
+          <div class="flex-1 min-w-[12rem]">
+            <%= label_tag :new_option_values, t("inventory.product_families.fields.values"), class: label_class %>
+            <%= text_field_tag "product_option[values]", nil, id: :new_option_values, class: pos_input_class %>
+          </div>
+          <% if @presets.any? %>
+            <div class="min-w-[10rem]">
+              <%= label_tag :new_option_preset, t("inventory.product_families.fields.preset"), class: label_class %>
+              <%= select_tag "product_option[preset_id]", options_for_select(@presets.map { |p| [p.name, p.id] }), include_blank: true,
+                    id: :new_option_preset, class: "#{pos_input_class} appearance-none" %>
+            </div>
+          <% end %>
+          <%= submit_tag t("inventory.product_families.show.add_option"), class: small_btn %>
+        <% end %>
+      <% end %>
+    </section>
+
+    <%# Variants %>
+    <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden mb-6">
+      <h2 class="px-5 pt-4 pb-2 text-base font-semibold text-gray-900"><%= t("inventory.product_families.show.variants", count: @variants.size) %></h2>
+      <% if @variants.any? %>
+        <div class="overflow-x-auto">
+          <table class="w-full text-start text-sm">
+            <thead class="border-y border-gray-100 bg-gray-50/80 text-xs font-semibold text-gray-500 uppercase tracking-wide">
+              <tr>
+                <th class="hidden sm:table-cell p-3 ps-5 text-start w-12 text-gray-400"><%= t("shared.row_index") %></th>
+                <th class="p-2 ps-4 sm:p-3 text-start"><%= t("inventory.product_families.fields.product") %></th>
+                <% @options.each do |option| %>
+                  <th class="p-3 text-start"><%= option.name %></th>
+                <% end %>
+                <th class="hidden sm:table-cell p-3 text-start"><%= t("inventory.product_families.fields.code") %></th>
+                <th class="p-2 sm:p-3 text-start"><%= t("inventory.product_families.fields.price") %></th>
+                <th class="p-2 sm:p-3 text-start"><%= t("inventory.product_families.fields.on_hand") %></th>
+                <th class="p-2 pe-4 sm:p-3 sm:pe-5"></th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+              <% @variants.each_with_index do |variant, index| %>
+                <% values = variant.ingredient_option_values.index_by(&:product_option_id) %>
+                <% form_id = "variant_values_#{variant.id}" %>
+                <tr class="hover:bg-gray-50 align-middle">
+                  <td class="hidden sm:table-cell p-3 ps-5 text-gray-400 tabular-nums"><%= index + 1 %></td>
+                  <td class="p-2 ps-4 sm:p-3 font-medium text-gray-900">
+                    <%= link_to variant.name, admin_inventory_ingredient_path(variant), class: "hover:underline", data: { turbo_frame: "_top" } %>
+                  </td>
+                  <% @options.each do |option| %>
+                    <td class="p-2 sm:p-3">
+                      <% if can_edit %>
+                        <%= select_tag "variant[values][#{option.id}]",
+                              options_for_select(option.product_option_values.map { |v| [v.name, v.id] }, values[option.id]&.product_option_value_id),
+                              include_blank: em_dash, form: form_id,
+                              class: "rounded-lg border border-gray-200 bg-white py-1.5 ps-2 pe-7 text-sm #{"border-amber-400 bg-amber-50" unless values[option.id]}",
+                              onchange: "this.form.requestSubmit()" %>
+                      <% else %>
+                        <bdi><%= values[option.id]&.product_option_value&.name || em_dash %></bdi>
+                      <% end %>
+                    </td>
+                  <% end %>
+                  <td class="hidden sm:table-cell p-3 text-gray-500 tabular-nums"><%= variant.code %></td>
+                  <td class="p-2 sm:p-3 tabular-nums"><%= format_amount(variant.selling_price_cents) %></td>
+                  <td class="p-2 sm:p-3 tabular-nums whitespace-nowrap"><%= format_stock(variant, variant.quantity_on_hand) %></td>
+                  <td class="p-2 pe-4 sm:p-3 sm:pe-5 text-end whitespace-nowrap">
+                    <% if can_edit %>
+                      <%= form_with url: admin_inventory_product_family_variant_path(@family, variant), method: :patch, id: form_id, class: "hidden" do %><% end %>
+                      <%= button_to admin_inventory_product_family_variant_path(@family, variant), method: :delete, class: delete_icon_btn_class,
+                            title: t("inventory.product_families.show.take_out"), aria: { label: t("inventory.product_families.show.take_out") },
+                            form: { data: { turbo_confirm: t("inventory.product_families.show.take_out_confirm", name: variant.name) }, class: "inline" } do %>
+                        <%= render "icon", name: :x %>
+                      <% end %>
+                    <% end %>
+                  </td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+        <% if can_edit %>
+          <%= form_with url: prices_admin_inventory_product_family_path(@family), method: :patch,
+                class: "px-5 py-4 border-t border-gray-100 flex flex-wrap items-end gap-3",
+                data: { turbo_confirm: t("inventory.product_families.show.same_price_confirm") } do %>
+            <div class="w-40">
+              <%= label_tag :same_price, t("inventory.product_families.show.same_price"), class: label_class %>
+              <%= text_field_tag :price_pounds, nil, id: :same_price, class: pos_input_class, inputmode: "decimal", autocomplete: "off", required: true,
+                    data: { controller: "arabic-numerals", action: "input->arabic-numerals#normalize" } %>
+            </div>
+            <%= submit_tag t("actions.save"), class: small_btn %>
+          <% end %>
+        <% end %>
+      <% else %>
+        <p class="px-5 pb-5 text-sm text-gray-500"><%= t("inventory.product_families.show.no_variants") %></p>
+      <% end %>
+    </section>
+
+    <% if can_edit %>
+      <%# Missing combinations → new products %>
+      <% if @missing.any? %>
+        <section id="add-variants" class="rounded-2xl border border-gray-200 bg-white mb-6">
+          <h2 class="px-5 pt-4 text-base font-semibold text-gray-900"><%= t("inventory.product_families.show.new_variants", count: @missing.size) %></h2>
+          <%= form_with url: generate_admin_inventory_product_family_path(@family), method: :post, class: "p-5 space-y-4" do %>
+            <div class="flex flex-wrap gap-2">
+              <% @missing.each do |combo| %>
+                <% key = ProductFamily.combination_key(combo.map(&:id)) %>
+                <label class="inline-flex items-center gap-2 rounded-full border border-gray-200 px-3 py-1.5 text-sm text-gray-800 has-[:checked]:border-amber-400 has-[:checked]:bg-amber-50">
+                  <%= check_box_tag "combinations[]", key, true, id: "combo_#{key.tr('|', '_')}", class: "rounded border-gray-300 text-amber-600" %>
+                  <bdi><%= @family.variant_name_for(combo) %></bdi>
+                </label>
+              <% end %>
+            </div>
+            <div class="flex flex-wrap items-end gap-3">
+              <% if @template.nil? %>
+                <div class="min-w-[12rem]">
+                  <%= label_tag :ingredient_category_id, t("inventory.product_families.fields.category"), class: label_class %>
+                  <%= select_tag :ingredient_category_id, options_for_select(@categories.map { |c| [c.name, c.id] }, @family.ingredient_category_id),
+                        class: "#{pos_input_class} appearance-none", required: true %>
+                </div>
+                <div class="min-w-[10rem]">
+                  <%= label_tag :unit_id, t("inventory.product_families.fields.unit"), class: label_class %>
+                  <%= select_tag :unit_id, options_for_select(@units.map { |u| [ingredient_unit_label(u.name), u.id] }), class: "#{pos_input_class} appearance-none", required: true %>
+                </div>
+              <% end %>
+              <div class="w-40">
+                <%= label_tag :new_price, t("inventory.product_families.fields.price"), class: label_class %>
+                <%= text_field_tag :price_pounds, @template ? format("%.2f", @template.selling_price_cents / 100.0) : nil,
+                      id: :new_price, class: pos_input_class, inputmode: "decimal", autocomplete: "off",
+                      data: { controller: "arabic-numerals", action: "input->arabic-numerals#normalize" } %>
+              </div>
+              <%= submit_tag t("inventory.product_families.show.create_variants"), class: small_btn %>
+            </div>
+          <% end %>
+        </section>
+      <% end %>
+
+      <%# An existing product joins the family %>
+      <section class="rounded-2xl border border-gray-200 bg-white mb-6">
+        <h2 class="px-5 pt-4 text-base font-semibold text-gray-900"><%= t("inventory.product_families.show.add_existing") %></h2>
+        <%= form_with url: admin_inventory_product_family_variants_path(@family), method: :post,
+              class: "p-5 flex flex-wrap items-end gap-3",
+              data: { searchable_select_options: @attachable.map { |i| { value: i.id, label: i.name } }.to_json } do |f| %>
+          <div class="flex-1 min-w-[14rem]">
+            <%= label_tag :attach_product, t("inventory.product_families.fields.product"), class: label_class %>
+            <%= fields_for :variant do |vf| %>
+              <%= render "shared/searchable_select", form: vf, field: :ingredient_id, selected: nil,
+                    placeholder: t("inventory.product_families.show.search_product"), input_class: pos_input_class %>
+            <% end %>
+          </div>
+          <% @options.each do |option| %>
+            <div class="min-w-[8rem]">
+              <%= label_tag "attach_#{option.id}", option.name, class: label_class %>
+              <%= select_tag "variant[values][#{option.id}]", options_for_select(option.product_option_values.map { |v| [v.name, v.id] }),
+                    include_blank: true, id: "attach_#{option.id}", class: "#{pos_input_class} appearance-none" %>
+            </div>
+          <% end %>
+          <%= submit_tag t("inventory.product_families.show.add_to_family"), class: small_btn %>
+        <% end %>
+      </section>
+    <% end %>
+  <% end %>
+</div>

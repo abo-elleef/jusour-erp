@@ -8,14 +8,16 @@
       class: "space-y-6",
       html: { multipart: true },
       data: {
-        controller: "vendor-invoice-lines nested-line-sortable",
-        searchable_select_options: ingredient_search_options(@ingredients, vendor_aliases: true),
+        controller: "vendor-invoice-lines nested-line-sortable variant-picker",
+        searchable_select_options: ingredient_search_options_with_families(@ingredients, vendor_aliases: true),
         vendor_invoice_lines_available_units_value: @ingredient_available_units.to_json,
         vendor_invoice_lines_shelf_life_days_value: @ingredient_shelf_life_days.to_json,
         vendor_invoice_lines_unit_price_dollars_value: @ingredient_unit_price_dollars.to_json,
         vendor_invoice_lines_line_count_one_value: t("inventory.shared.visible_line_count.one", count: "__COUNT__").gsub("__COUNT__", "%{count}"),
         vendor_invoice_lines_line_count_other_value: t("inventory.shared.visible_line_count.other", count: "__COUNT__").gsub("__COUNT__", "%{count}")
-      } do |f| %>
+      }.merge(variant_picker_form_data(@ingredients, row_selector: "[data-vendor-invoice-lines-target='row']",
+                                        add_selector: "[data-action='vendor-invoice-lines#add']")) do |f| %>
+  <%= render "shared/variant_picker_dialog" %>
   <% if vendor_invoice.errors.any? %>
     <div class="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
       <%= vendor_invoice.errors.full_messages.to_sentence %>

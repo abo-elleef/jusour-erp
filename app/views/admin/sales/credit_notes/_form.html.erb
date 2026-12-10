@@ -7,14 +7,16 @@
 <%= form_with model: credit_note, url: admin_sales_credit_notes_path, method: :post,
       class: "space-y-6",
       data: {
-        controller: "customer-invoice-lines",
-        searchable_select_options: ingredient_search_options(@ingredients),
+        controller: "customer-invoice-lines variant-picker",
+        searchable_select_options: ingredient_search_options_with_families(@ingredients),
         customer_invoice_lines_available_units_value: available_units.to_json,
         customer_invoice_lines_selling_prices_value: selling_prices.to_json,
         customer_invoice_lines_invoice_prices_value: @invoice_prices.to_json,
         customer_invoice_lines_bundles_value: @bundle_data.to_json,
         customer_invoice_lines_invoice_bundles_value: @invoice_bundles.to_json
-      } do |f| %>
+      }.merge(variant_picker_form_data(@ingredients, row_selector: "[data-customer-invoice-lines-target='row']",
+                                        add_selector: "[data-action='customer-invoice-lines#add']")) do |f| %>
+  <%= render "shared/variant_picker_dialog" %>
   <% if credit_note.errors.any? %>
     <div class="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
       <%= credit_note.errors.full_messages.to_sentence %>

@@ -561,6 +561,20 @@ Rails.application.routes.draw do
       end
       resource :running_average_switch, only: %i[show create destroy]
       resources :units_setup, only: %i[index create]
+      # Product variants (shades, sizes): families of products, their options,
+      # saved value lists, and the page that groups existing products.
+      resources :product_families do
+        member do
+          post :generate
+          patch :prices
+        end
+        resources :options, controller: "product_family_options", only: %i[create update destroy] do
+          member { delete "values/:value_id", action: :destroy_value, as: :value }
+        end
+        resources :variants, controller: "product_family_variants", only: %i[create update destroy]
+      end
+      resources :option_presets, except: %i[show]
+      resources :variant_grouping, only: %i[index create]
       resources :ingredient_availabilities, only: %i[index] do
         collection { patch :bulk_update }
       end
