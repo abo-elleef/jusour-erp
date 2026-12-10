@@ -142,6 +142,34 @@ RSpec.describe "Credit note bundle returns" do
       expect(prices.dig(invoice.id, kit.id)).to be_nil
     end
 
+    it "gives a searched invoice's bundles and paid prices on demand, as the form ships them" do
+      invoice = confirmed_invoice
+
+      get invoice_data_admin_sales_credit_notes_path(invoice_id: invoice.id)
+
+      data = JSON.parse(response.body)
+      invoice_bundle = invoice.customer_invoice_bundles.first
+      expect(data.dig("invoice_bundles", invoice.id)).to eq(
+        [[I18n.t("sales.credit_notes.form.bundle_left", name: "Set", count: 3), invoice_bundle.id]]
+      )
+      expect(data.dig("bundles", invoice_bundle.id, "price")).to eq(270.0)
+      expect(data.dig("prices", invoice.id, tray.id, "kg")).to eq(90.0)
+    end
+
+    it "leaves out what the draft being edited returns itself when counting what is left" do
+      invoice = confirmed_invoice
+      note = credit_note(invoice, bundles: [2])
+      note.save!
+
+      get invoice_data_admin_sales_credit_notes_path(invoice_id: invoice.id)
+      expect(JSON.parse(response.body).dig("invoice_bundles", invoice.id, 0, 0))
+        .to eq(I18n.t("sales.credit_notes.form.bundle_left", name: "Set", count: 1))
+
+      get invoice_data_admin_sales_credit_notes_path(invoice_id: invoice.id, credit_note_id: note.id)
+      expect(JSON.parse(response.body).dig("invoice_bundles", invoice.id, 0, 0))
+        .to eq(I18n.t("sales.credit_notes.form.bundle_left", name: "Set", count: 3))
+    end
+
     it "saves a returned bundle and shows it with its products" do
       invoice = confirmed_invoice
       post admin_sales_credit_notes_path, params: { commit_action: "confirm", credit_note: {

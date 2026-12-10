@@ -15,7 +15,12 @@
         customer_invoice_lines_selling_prices_value: selling_prices.to_json,
         customer_invoice_lines_invoice_prices_value: @invoice_prices.to_json,
         customer_invoice_lines_bundles_value: @bundle_data.to_json,
-        customer_invoice_lines_invoice_bundles_value: @invoice_bundles.to_json
+        customer_invoice_lines_invoice_bundles_value: @invoice_bundles.to_json,
+        # An invoice found by the picker's server search isn't in the three above:
+        # its prices and bundles are fetched when it is picked.
+        customer_invoice_lines_loaded_invoices_value: @invoices.map(&:id).to_json,
+        customer_invoice_lines_invoice_data_url_value:
+          invoice_data_admin_sales_credit_notes_path(credit_note_id: credit_note.persisted? ? credit_note.id : nil)
       }.merge(variant_picker_form_data(@ingredients, row_selector: "[data-customer-invoice-lines-target='row']",
                                         add_selector: "[data-action='customer-invoice-lines#add']")) do |f| %>
   <%= render "shared/variant_picker_dialog" %>
@@ -47,14 +52,17 @@
       </div>
       <div>
         <%= f.label :customer_invoice_id, t("sales.credit_notes.form.against_invoice"), class: label_class %>
+        <%# Ships the 200 most recent invoices for browsing; typing also asks the
+            server, so any older invoice can be found by number or customer. %>
         <% invoice_options = [{ value: "", label: t("sales.credit_notes.form.no_invoice") }] +
-                             @invoices.map { |inv| { value: inv.id, label: [inv.invoice_number, inv.customer&.display_name, format_amount(inv.total_cents)].compact.join(" · ") } } %>
+                             @invoices.map { |inv| credit_note_invoice_option(inv) } %>
         <div data-searchable-select-options="<%= invoice_options.to_json %>">
           <%= render "shared/searchable_select",
                 form: f, field: :customer_invoice_id, selected: credit_note.customer_invoice_id,
                 placeholder: t("sales.credit_notes.form.no_invoice"),
                 input_class: input_class,
-                html: { data: { searchable_select_browse_on_open_value: true } },
+                html: { data: { searchable_select_browse_on_open_value: true,
+                                searchable_select_search_url_value: invoice_search_admin_sales_credit_notes_path } },
                 hidden_data: { customer_invoice_lines_target: "invoiceSelect",
                                action: "change->customer-invoice-lines#invoiceChanged" } %>
         </div>

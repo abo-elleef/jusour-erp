@@ -236,6 +236,10 @@ Rails.application.routes.draw do
       end
       resource :stage_access, only: %i[show update]
       resources :credit_notes, only: %i[index new create show edit update] do
+        collection do
+          get :invoice_search
+          get :invoice_data
+        end
         member do
           post :confirm
           patch :void

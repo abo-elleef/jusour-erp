@@ -194,6 +194,18 @@ RSpec.describe "Sales ownership (own content only)", type: :request do
       expect(response.body).to include("Alpha Clinic")
       expect(response.body).not_to include("Bravo Clinic")
     end
+
+    it "searches only the rep's own invoices and refuses another rep's invoice data" do
+      inv_a = invoice_for(cust_a, status: "confirmed")
+      inv_b = invoice_for(cust_b, status: "confirmed")
+      sign_in rep_a
+
+      get invoice_search_admin_sales_credit_notes_path(q: "Clinic")
+      expect(JSON.parse(response.body).map { |o| o["value"] }).to eq([inv_a.id])
+
+      get invoice_data_admin_sales_credit_notes_path(invoice_id: inv_b.id)
+      expect(response).to have_http_status(:not_found)
+    end
   end
 
   describe "customer statements" do

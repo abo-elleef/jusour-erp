@@ -6,10 +6,15 @@ export default class extends Controller {
   // opening it lists every option, marks and scrolls to the picked one, and
   // selects the text, so another can be scrolled to or typed over straight away
   // instead of first clearing the box.
+  // searchUrl (optional): for lists too long to ship whole. Typing (2+
+  // characters) also asks GET searchUrl?q=… for [{ value, label, keywords }],
+  // which join the options attribute, so picking and labels work as for the
+  // shipped ones.
   static values = {
     placeholder: String,
     clearOnEmpty: { type: Boolean, default: false },
-    browseOnOpen: { type: Boolean, default: true }
+    browseOnOpen: { type: Boolean, default: true },
+    searchUrl: String
   }
 
   connect() {
@@ -97,6 +102,7 @@ export default class extends Controller {
   }
 
   disconnect() {
+    clearTimeout(this._searchTimer)
     this.teardownListeners()
     if (this.menu) this.menu.remove()
     this.menu = null
@@ -127,6 +133,39 @@ export default class extends Controller {
     }
     this.open()
     this.renderOptions(this.inputTarget.value)
+    this.searchRemote(this.inputTarget.value)
+  }
+
+  searchRemote(query) {
+    if (!this.searchUrlValue) return
+    clearTimeout(this._searchTimer)
+    const q = query.trim()
+    if (q.length < 2) return
+
+    this._searchTimer = setTimeout(async () => {
+      try {
+        const url = new URL(this.searchUrlValue, window.location.origin)
+        url.searchParams.set("q", q)
+        const response = await fetch(url, { headers: { Accept: "application/json" } })
+        if (!response.ok) return
+        this.mergeOptions(await response.json())
+        // Only if the box still asks the same thing and the list is open.
+        if (this.menu && !this.menu.classList.contains("hidden") && this.inputTarget.value.trim() === q) {
+          this.renderOptions(this.inputTarget.value)
+        }
+      } catch {
+        // Offline or a server error: the shipped options still filter.
+      }
+    }, 250)
+  }
+
+  mergeOptions(extra) {
+    const parent = this.element.closest("[data-searchable-select-options]")
+    if (!parent || !Array.isArray(extra) || extra.length === 0) return
+    const options = this.options
+    const known = new Set(options.map((option) => String(option.value)))
+    const added = extra.filter((option) => !known.has(String(option.value)))
+    if (added.length) parent.dataset.searchableSelectOptions = JSON.stringify([...options, ...added])
   }
 
   open() {

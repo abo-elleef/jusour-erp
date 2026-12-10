@@ -19,8 +19,11 @@ export default class extends Controller {
   // invoicePrices (credit notes): { invoiceId: { ingredientId: { unit: paidPrice } } }.
   // invoiceBundles (credit notes): { invoiceId: [[label, invoiceBundleId], ...] } —
   // there `bundles` is keyed by invoice bundle, priced at what was paid.
+  // loadedInvoices / invoiceDataUrl (credit notes): the invoices the three maps
+  // above already cover; one found by the picker's server search is fetched
+  // from invoiceDataUrl when picked.
   static values = { availableUnits: Object, sellingPrices: Object, bundles: Object, invoicePrices: Object,
-                    invoiceBundles: Object }
+                    invoiceBundles: Object, loadedInvoices: Array, invoiceDataUrl: String }
 
   connect() {
     this.bundleRowTargets.forEach((row) => this.showBundle(row))
@@ -204,7 +207,8 @@ export default class extends Controller {
 
   // Picking, changing or clearing the invoice reprices the products already
   // listed: the paid price on that invoice, else the normal selling price.
-  invoiceChanged() {
+  async invoiceChanged() {
+    await this.loadInvoiceData(this.invoiceSelectTarget.value)
     this.refreshBundles()
     this.rowTargets.forEach((row) => {
       if (row.style.display === "none") return
@@ -214,6 +218,29 @@ export default class extends Controller {
       if (priceInput && price > 0) priceInput.value = price.toFixed(2)
     })
     this.recalc()
+  }
+
+  // Credit notes: an invoice from the server search brings its paid prices and
+  // bundles left to return. If the fetch fails, the form carries on with list
+  // prices and no bundles; saving still checks returns against the invoice.
+  async loadInvoiceData(invoiceId) {
+    if (!invoiceId || !this.hasInvoiceDataUrlValue || !this.invoiceDataUrlValue) return
+    this._loaded ||= new Set(this.loadedInvoicesValue || [])
+    if (this._loaded.has(invoiceId)) return
+
+    try {
+      const url = new URL(this.invoiceDataUrlValue, window.location.origin)
+      url.searchParams.set("invoice_id", invoiceId)
+      const response = await fetch(url, { headers: { Accept: "application/json" } })
+      if (!response.ok) return
+      const data = await response.json()
+      this.invoicePricesValue = { ...(this.invoicePricesValue || {}), ...(data.prices || {}) }
+      this.invoiceBundlesValue = { ...(this.invoiceBundlesValue || {}), ...(data.invoice_bundles || {}) }
+      this.bundlesValue = { ...(this.bundlesValue || {}), ...(data.bundles || {}) }
+      this._loaded.add(invoiceId)
+    } catch {
+      // Offline or a server error: keep list prices (see above).
+    }
   }
 
   // Flag rows that repeat a product already on the invoice, so the user notices

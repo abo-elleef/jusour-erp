@@ -70,6 +70,36 @@ module Admin
         redirect_to admin_sales_credit_notes_path, notice: t("sales.credit_notes.flash.voided")
       end
 
+      INVOICE_SEARCH_LIMIT = 50
+
+      # The invoice picker's server search, for invoices past the 200 the form
+      # ships with: number, or the customer's name, phone or legacy code.
+      def invoice_search
+        query = params[:q].to_s.strip
+        return render(json: []) if query.length < 2
+
+        like = "%#{CustomerInvoice.sanitize_sql_like(query)}%"
+        matching_customers = Customer.where(
+          "customers.name ILIKE :q OR customers.phone ILIKE :q OR customers.phone_secondary ILIKE :q " \
+          "OR customers.legacy_code ILIKE :q", q: like
+        ).select(:id)
+        invoices = ownership.invoices(CustomerInvoice.confirmed)
+          .where("customer_invoices.invoice_number ILIKE :q OR customer_invoices.customer_id IN (#{matching_customers.to_sql})", q: like)
+          .includes(:customer).recent.limit(INVOICE_SEARCH_LIMIT)
+        render json: invoices.map { |invoice| helpers.credit_note_invoice_option(invoice) }
+      end
+
+      # What the form needs for one invoice picked from the server search: the
+      # prices paid on it and its bundles left to return (as load_form_data
+      # gives the preloaded ones). credit_note_id: the draft being edited, whose
+      # own returns don't count against what is left.
+      def invoice_data
+        invoice = ownership.invoices(CustomerInvoice.confirmed).find(params[:invoice_id])
+        @credit_note = params[:credit_note_id].present? ? ownership.credit_notes(CreditNote.all).find(params[:credit_note_id]) : CreditNote.new
+        by_invoice, bundle_data = invoice_bundles_for([invoice])
+        render json: { prices: paid_prices_for([invoice]), invoice_bundles: by_invoice, bundles: bundle_data }
+      end
+
       private
 
       # Only a draft has posted nothing yet; a confirmed one already moved stock
@@ -116,29 +146,29 @@ module Admin
         linked = @credit_note.customer_invoice
         @invoices << linked if linked && @invoices.exclude?(linked)
         @invoice_prices = paid_prices_for(@invoices)
-        load_invoice_bundles
+        @invoice_bundles, @bundle_data = invoice_bundles_for(@invoices)
       end
 
-      # The bundles on each listed invoice that still have some left to return:
-      # @invoice_bundles = { invoice_id => [[label, invoice_bundle_id], ...] } for
-      # the picker, @bundle_data = { invoice_bundle_id => { price, contents } }
-      # for the price and products shown (the customer-invoice-lines controller).
-      def load_invoice_bundles
-        invoice_bundles = CustomerInvoiceBundle.where(customer_invoice_id: @invoices.map(&:id))
+      # The bundles on each given invoice that still have some left to return:
+      # [{ invoice_id => [[label, invoice_bundle_id], ...] } for the picker,
+      #  { invoice_bundle_id => { price, contents, families } } for the price and
+      #  products shown (the customer-invoice-lines controller)].
+      def invoice_bundles_for(invoices)
+        invoice_bundles = CustomerInvoiceBundle.where(customer_invoice_id: invoices.map(&:id))
           .includes(customer_invoice_lines: %i[ingredient unit_ref])
-        @invoice_bundles = {}
-        @bundle_data = {}
+        by_invoice = {}
+        bundle_data = {}
         invoice_bundles.each do |invoice_bundle|
           left = invoice_bundle.returnable_quantity(except: @credit_note)
           picked = @credit_note.credit_note_bundles.any? { |b| b.customer_invoice_bundle_id == invoice_bundle.id }
           next if left <= 0 && !picked
 
-          (@invoice_bundles[invoice_bundle.customer_invoice_id] ||= []) <<
+          (by_invoice[invoice_bundle.customer_invoice_id] ||= []) <<
             [t("sales.credit_notes.form.bundle_left", name: invoice_bundle.name, count: left), invoice_bundle.id]
           per = invoice_bundle.quantity.to_i
           families = ProductFamily.where(id: invoice_bundle.variant_picks.keys).index_by { |f| f.id.to_s }
           probe = CreditNoteBundle.new(customer_invoice_bundle: invoice_bundle, credit_note: @credit_note)
-          @bundle_data[invoice_bundle.id] = {
+          bundle_data[invoice_bundle.id] = {
             price: (invoice_bundle.paid_per_bundle_cents / 100.0).round(2),
             contents: invoice_bundle.customer_invoice_lines.reject(&:bundle_family_id).map do |line|
               "#{helpers.sales_quantity_value(line.quantity.to_d / per)} #{helpers.ingredient_unit_label(line.unit.presence || line.ingredient.unit)} × #{line.ingredient.name}"
@@ -151,6 +181,7 @@ module Admin
             end
           }
         end
+        [by_invoice, bundle_data]
       end
 
       # { invoice_id => { ingredient_id => { unit => price in pounds } } }: what the

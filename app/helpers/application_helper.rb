@@ -1216,6 +1216,17 @@ module ApplicationHelper
       end.to_json
   end
 
+  # One option of the credit note's invoice picker: number · customer · total,
+  # findable by the customer's phones and old-system code too. Built the same
+  # way for the options the form ships with and for the server search.
+  def credit_note_invoice_option(invoice)
+    customer = invoice.customer
+    hints = [customer&.phone, customer&.phone_secondary, customer&.legacy_code].compact_blank
+    { value: invoice.id,
+      label: [invoice.invoice_number, customer&.display_name, format_amount(invoice.total_cents)].compact.join(" · "),
+      keywords: hints.join(" ") }
+  end
+
   # Options for a searchable customer picker. Selling to walk-in customers through
   # the invoice form puts the whole customer base in one control, so it has to be
   # searchable by phone and old-system code as well as by name.

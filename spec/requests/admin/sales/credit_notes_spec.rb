@@ -61,6 +61,48 @@ RSpec.describe "Admin::Sales::CreditNotes", type: :request do
     end
   end
 
+  describe "GET /admin/sales/credit_notes/invoice_search" do
+    def confirmed_invoice_for(buyer, number)
+      invoice = CustomerInvoice.create!(company: company, customer: buyer, user: owner, location: location,
+        invoice_date: Date.current, status: "draft",
+        customer_invoice_lines_attributes: [{ ingredient_id: ingredient.id, quantity: 1, unit: "kg", unit_price_cents: 10_000 }])
+      invoice.update_columns(status: "confirmed", invoice_number: number)
+      invoice
+    end
+
+    it "finds any confirmed invoice by number or by the customer's name, phone or legacy code" do
+      other = create(:customer, company: company, name: "Nile Dental", customer_type: "commercial",
+                                phone: "01112223334", legacy_code: "ND-77")
+      old = confirmed_invoice_for(other, "SI-2020-00001")
+      confirmed_invoice_for(customer, "SI-2026-00500")
+      draft = confirmed_invoice_for(other, "SI-2026-00900")
+      draft.update_columns(status: "draft")
+
+      %w[2020-0 nile 2223 nd-77].each do |q|
+        get invoice_search_admin_sales_credit_notes_path(q: q)
+        expect(JSON.parse(response.body).map { |o| o["value"] }).to eq([old.id]), "searching #{q.inspect}"
+      end
+
+      option = JSON.parse(response.body).first
+      expect(option["label"]).to eq("SI-2020-00001 · Nile Dental · 100.00")
+      expect(option["keywords"]).to include("01112223334", "ND-77")
+    end
+
+    it "answers nothing for a query under two characters" do
+      get invoice_search_admin_sales_credit_notes_path(q: "S")
+      expect(JSON.parse(response.body)).to eq([])
+    end
+
+    it "points the form's invoice picker at it" do
+      get new_admin_sales_credit_note_path
+
+      page = Nokogiri::HTML(response.body)
+      picker = page.at_css("[data-searchable-select-search-url-value]")
+      expect(picker["data-searchable-select-search-url-value"]).to eq(invoice_search_admin_sales_credit_notes_path)
+      expect(page.at_css("form[data-customer-invoice-lines-invoice-data-url-value]")["data-customer-invoice-lines-invoice-data-url-value"]).to eq(invoice_data_admin_sales_credit_notes_path)
+    end
+  end
+
   describe "editing a credit note" do
     it "links the Edit button on a draft to the edit form" do
       cn = draft_credit_note
