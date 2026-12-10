@@ -38,7 +38,15 @@
       <%# Same picker as the invoice form: name, phone or legacy code. Its own
           options attribute, so `closest` beats the form-level product list. %>
       <div data-searchable-select-options="<%= customer_search_options(@customers) %>">
-        <%= f.label :customer_id, t("sales.customer_invoices.form.customer"), class: label_class %>
+        <div class="flex items-center justify-between gap-2">
+          <%= f.label :customer_id, t("sales.customer_invoices.form.customer"), class: label_class %>
+          <%# Back here with the new customer picked (Admin::CustomersController#create).
+              New form only: leaving an edited draft would drop its changes. %>
+          <% if credit_note.new_record? && policy(Customer).new? %>
+            <%= link_to t("sales.credit_notes.form.new_customer"), new_admin_customer_path(for: "credit_note"),
+                  class: "text-xs font-semibold text-amber-700 hover:underline mb-1.5" %>
+          <% end %>
+        </div>
         <%= render "shared/searchable_select",
               form: f, field: :customer_id, selected: credit_note.customer_id,
               placeholder: t("sales.customer_invoices.form.select_customer"),

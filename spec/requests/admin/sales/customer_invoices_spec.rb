@@ -42,6 +42,21 @@ RSpec.describe "Admin::Sales::CustomerInvoices", type: :request do
     expect(response.body).to include("customer-invoice-lines")
   end
 
+  describe "new customer from the invoice form" do
+    it "links to the new customer page and comes back with the new customer picked" do
+      get new_admin_sales_customer_invoice_path
+      expect(response.body).to include(new_admin_customer_path(for: "invoice"))
+
+      post admin_customers_path, params: { for: "invoice", customer: { name: "Fresh Buyer", phone: "01099988877" } }
+      created = Customer.find_by!(name: "Fresh Buyer")
+      expect(response).to redirect_to(new_admin_sales_customer_invoice_path(customer_id: created.id))
+
+      follow_redirect!
+      hidden = Nokogiri::HTML(response.body).at_css("input[type=hidden][name='customer_invoice[customer_id]']")
+      expect(hidden["value"]).to eq(created.id)
+    end
+  end
+
   describe "salesperson on the index" do
     let(:rep_role) do
       Role.create!(company: company, name: "Sales rep", key: "rep",

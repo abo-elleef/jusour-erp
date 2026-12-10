@@ -13,6 +13,9 @@ module Admin
       def new
         @credit_note = CreditNote.new(credit_note_date: Date.current, restock: true,
           location_id: Location.active.ordered.first&.id)
+        # Back from "New customer" (Admin::CustomersController#create).
+        @credit_note.customer_id = params[:customer_id] if params[:customer_id].present? &&
+                                                          ownership.customers.exists?(id: params[:customer_id])
         @credit_note.credit_note_lines.build
         load_form_data
       end
@@ -138,7 +141,9 @@ module Admin
       end
 
       def load_form_data
-        @customers = ownership.customers.where(customer_type: "commercial").order(:name)
+        # Every customer, as on the invoice form: a regular customer bought on an
+        # invoice too and can return goods.
+        @customers = ownership.customers.order(:name)
         @locations = Location.active.ordered
         @ingredients = Ingredient.active.stocked.order(:name)
         @invoices = ownership.invoices(CustomerInvoice.confirmed).includes(:customer).recent.limit(200).to_a

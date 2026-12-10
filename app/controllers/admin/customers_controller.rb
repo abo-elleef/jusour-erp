@@ -82,7 +82,7 @@ module Admin
       @customer.assigned_user = current_user if ownership.limited?
       authorize @customer
       if @customer.save
-        redirect_to admin_customer_path(@customer), notice: t("flash.customer.created")
+        redirect_to after_create_path(@customer), notice: t("flash.customer.created")
       else
         @salespeople = salespeople if ownership.manages_assignment?
         render :new, status: :unprocessable_entity
@@ -386,6 +386,16 @@ module Admin
 
     def parse_index_sort_direction_param
       params[:dir].to_s == "asc" ? "asc" : Customer::INDEX_DEFAULT_SORT_DIRECTION
+    end
+
+    # Opened from another form's "New customer" link (params[:for]): go back to
+    # it with this customer picked. A fixed list, never a URL from the request.
+    def after_create_path(customer)
+      case params[:for]
+      when "credit_note" then new_admin_sales_credit_note_path(customer_id: customer.id)
+      when "invoice" then new_admin_sales_customer_invoice_path(customer_id: customer.id)
+      else admin_customer_path(customer)
+      end
     end
 
     def customer_params

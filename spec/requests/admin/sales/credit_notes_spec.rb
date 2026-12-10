@@ -61,6 +61,43 @@ RSpec.describe "Admin::Sales::CreditNotes", type: :request do
     end
   end
 
+  describe "GET /admin/sales/credit_notes/new" do
+    it "offers regular customers as well as commercial ones" do
+      regular = create(:customer, company: company, name: "Walk-in Buyer", customer_type: "regular")
+      commercial = customer
+
+      get new_admin_sales_credit_note_path
+
+      expect(response).to have_http_status(:ok)
+      options = Nokogiri::HTML(response.body).css("[data-searchable-select-options]")
+        .flat_map { |node| JSON.parse(node["data-searchable-select-options"]) rescue [] }
+      expect(options.map { |o| o["value"] }).to include(regular.id, commercial.id)
+    end
+  end
+
+  describe "new customer from the credit note form" do
+    it "links to the new customer page and comes back with the new customer picked" do
+      get new_admin_sales_credit_note_path
+      expect(response.body).to include(new_admin_customer_path(for: "credit_note"))
+
+      get new_admin_customer_path(for: "credit_note")
+      expect(response.body).to include('name="for"')
+
+      post admin_customers_path, params: { for: "credit_note", customer: { name: "Fresh Buyer", phone: "01099988877" } }
+      created = Customer.find_by!(name: "Fresh Buyer")
+      expect(response).to redirect_to(new_admin_sales_credit_note_path(customer_id: created.id))
+
+      follow_redirect!
+      hidden = Nokogiri::HTML(response.body).at_css("input[type=hidden][name='credit_note[customer_id]']")
+      expect(hidden["value"]).to eq(created.id)
+    end
+
+    it "ignores any other return target" do
+      post admin_customers_path, params: { for: "https://evil.example", customer: { name: "Plain Buyer", phone: "01055566677" } }
+      expect(response).to redirect_to(admin_customer_path(Customer.find_by!(name: "Plain Buyer")))
+    end
+  end
+
   describe "GET /admin/sales/credit_notes/invoice_search" do
     def confirmed_invoice_for(buyer, number)
       invoice = CustomerInvoice.create!(company: company, customer: buyer, user: owner, location: location,

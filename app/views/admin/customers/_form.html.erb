@@ -2,6 +2,7 @@
 <% label_class = "block text-xs font-semibold text-gray-600 mb-1.5" %>
 
 <%= form_with model: [:admin, customer], class: "space-y-6 max-w-lg" do |f| %>
+  <%= hidden_field_tag :for, params[:for] if params[:for].present? %>
   <% if customer.errors.any? %>
     <div class="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
       <%= customer.errors.full_messages.to_sentence %>
@@ -130,7 +131,12 @@
   <div class="flex flex-wrap items-center gap-3">
     <%= f.submit customer.persisted? ? t("customers.form.save") : t("customers.form.create"),
           class: "bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-6 py-2.5 rounded-xl shadow-sm transition-colors" %>
-    <%= link_to t("actions.cancel"), customer.persisted? ? admin_customer_path(customer) : admin_customers_path,
+    <% cancel_path = if customer.persisted? then admin_customer_path(customer)
+                     elsif params[:for] == "credit_note" then new_admin_sales_credit_note_path
+                     elsif params[:for] == "invoice" then new_admin_sales_customer_invoice_path
+                     else admin_customers_path
+                     end %>
+    <%= link_to t("actions.cancel"), cancel_path,
           class: "text-sm font-medium text-gray-700 hover:bg-gray-100 px-4 py-2.5 rounded-xl transition-colors" %>
   </div>
 <% end %>
