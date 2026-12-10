@@ -470,8 +470,8 @@ export function buildReceipt(order, { labels, restaurant, footer, rtl, widthChar
     doc.align("center")
     doc.bold()
     doc.text(labels.order_notes)
-    doc.bold(false)
     doc.text(order.notes)
+    doc.bold(false)
     doc.separator()
   }
 
@@ -537,8 +537,8 @@ export function buildProductionTicket(order, items, title, { labels, rtl, widthC
     doc.align("center")
     doc.bold()
     doc.text(labels.order_notes)
-    doc.bold(false)
     doc.text(order.notes)
+    doc.bold(false)
     doc.separator()
   }
 

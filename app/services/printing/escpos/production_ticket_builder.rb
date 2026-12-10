@@ -59,9 +59,10 @@ module Printing
           doc.blank
           doc.align(:center)
           doc.bold
-          doc.text(I18n.t("printing.production_ticket.order_notes"))
+          doc.text(I18n.t("printing.production_ticket.order_notes"), bold: true)
+          # The note itself bold too, like the rest of the print.
+          doc.text(@order.notes, bold: true)
           doc.bold(false)
-          doc.text(@order.notes)
           doc.rule
         end
 
