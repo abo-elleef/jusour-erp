@@ -10,17 +10,24 @@ module Admin
       before_action { require_feature!(:variants) }
       before_action -> { authorize_inventory!(:manage_settings) }
 
+      TABS = %w[active inactive].freeze
+
+      # Two tabs: groups with at least two active products (the default), and
+      # the rest, which are mostly old inactive products.
       def index
-        @proposals = ::Inventory::VariantGroupingProposal.call(
+        all = ::Inventory::VariantGroupingProposal.call(
           ingredients: Ingredient.stocked.where(product_family_id: nil).order(:name)
         )
+        @tab = TABS.include?(params[:tab]) ? params[:tab] : TABS.first
+        @tab_counts = { "active" => all.count(&:active?), "inactive" => all.count { |p| !p.active? } }
+        @proposals = all.select { |p| p.active? == (@tab == "active") }
         @family_count = ProductFamily.count
       end
 
       def create
         approved = params.fetch(:groups, {}).permit!.to_h.select { |_key, g| g["approve"] == "1" }
         if approved.empty?
-          return redirect_to admin_inventory_variant_grouping_index_path, alert: t("inventory.variant_grouping.nothing_approved")
+          return redirect_to admin_inventory_variant_grouping_index_path(tab: return_tab), alert: t("inventory.variant_grouping.nothing_approved")
         end
 
         done = []
@@ -35,10 +42,14 @@ module Admin
 
         flash[:notice] = t("inventory.variant_grouping.done", count: done.size, names: done.join(", ")) if done.any?
         flash[:alert] = failed.join(" · ") if failed.any?
-        redirect_to admin_inventory_variant_grouping_index_path
+        redirect_to admin_inventory_variant_grouping_index_path(tab: return_tab)
       end
 
       private
+
+      def return_tab
+        params[:tab] if TABS.drop(1).include?(params[:tab])
+      end
 
       # One approved group in one transaction: find or make the family and its
       # option, add the values, link each ticked product with its value.

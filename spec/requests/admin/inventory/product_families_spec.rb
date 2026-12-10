@@ -115,6 +115,25 @@ RSpec.describe "Admin::Inventory product families", type: :request do
     expect(flash[:notice]).to be_present
   end
 
+  it "shows groups of active products first and the rest under the inactive tab" do
+    old1 = create(:ingredient, company: company, ingredient_category: category, name: "Bond X1", unit: "pieces", active: false)
+    old2 = create(:ingredient, company: company, ingredient_category: category, name: "Bond X2", unit: "pieces", active: false)
+
+    get admin_inventory_variant_grouping_index_path
+    expect(response.body).to include("Parion A1")
+    expect(response.body).not_to include(old1.name)
+
+    get admin_inventory_variant_grouping_index_path(tab: "inactive")
+    expect(response.body).to include(old1.name, old2.name)
+    expect(response.body).not_to include("Parion A1")
+
+    post admin_inventory_variant_grouping_index_path, params: { tab: "inactive", groups: { "0" => {
+      approve: "1", family_name: "Bond", option_name: "Size",
+      members: { old1.id => { include: "1", value: "X1" }, old2.id => { include: "1", value: "X2" } }
+    } } }
+    expect(response).to redirect_to(admin_inventory_variant_grouping_index_path(tab: "inactive"))
+  end
+
   it "reports a group it could not make and leaves its products alone" do
     post admin_inventory_variant_grouping_index_path, params: { groups: { "0" => {
       approve: "1", family_name: "Parion", option_name: "",

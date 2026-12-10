@@ -9,6 +9,15 @@
     <span class="text-sm text-gray-500 tabular-nums"><%= t("inventory.variant_grouping.counts", proposals: @proposals.size, families: @family_count) %></span>
   </div>
 
+  <nav class="flex gap-1 overflow-x-auto border-b border-gray-200 mb-4" aria-label="<%= t("inventory.variant_grouping.tabs.label") %>">
+    <% Admin::Inventory::VariantGroupingController::TABS.each_with_index do |name, index| %>
+      <%= link_to admin_inventory_variant_grouping_index_path(index.zero? ? {} : { tab: name }),
+            class: admin_section_tab_class(name == @tab), aria: { current: (name == @tab ? "page" : nil) } do %>
+        <%= t("inventory.variant_grouping.tabs.#{name}") %><%= admin_tab_count(@tab_counts[name], active: name == @tab) %>
+      <% end %>
+    <% end %>
+  </nav>
+
   <% if @proposals.empty? %>
     <div class="rounded-2xl border border-dashed border-gray-300 bg-white p-10 text-center text-sm text-gray-500"><%= t("inventory.variant_grouping.empty") %></div>
   <% else %>
@@ -17,6 +26,7 @@
     </datalist>
     <%= form_with url: admin_inventory_variant_grouping_index_path, method: :post, class: "space-y-4",
           data: { turbo_confirm: t("inventory.variant_grouping.confirm") } do %>
+      <%= hidden_field_tag :tab, @tab %>
       <% @proposals.each_with_index do |proposal, index| %>
         <% base = "groups[#{index}]" %>
         <section class="rounded-2xl border border-gray-200 bg-white has-[input[data-role=approve]:checked]:border-amber-400 has-[input[data-role=approve]:checked]:ring-1 has-[input[data-role=approve]:checked]:ring-amber-300">
@@ -48,13 +58,18 @@
                 <% proposal.members.each do |member| %>
                   <% ingredient = member.ingredient %>
                   <% mbase = "#{base}[members][#{ingredient.id}]" %>
-                  <tr class="<%= "bg-amber-50/70" if member.duplicate %>">
+                  <% active = ingredient.active? %>
+                  <tr class="<%= "bg-amber-50/70" if member.duplicate %> <%= "text-gray-400" unless active %>">
                     <td class="py-2 ps-4 w-8">
-                      <%= check_box_tag "#{mbase}[include]", "1", !member.duplicate, id: "include_#{index}_#{ingredient.id}", class: "rounded border-gray-300 text-amber-600" %>
+                      <%= check_box_tag "#{mbase}[include]", "1", !member.duplicate && (active || !proposal.active?), id: "include_#{index}_#{ingredient.id}", class: "rounded border-gray-300 text-amber-600" %>
                     </td>
-                    <td class="hidden sm:table-cell py-2 px-2 text-gray-500 tabular-nums w-24"><%= ingredient.code %></td>
+                    <td class="hidden sm:table-cell py-2 px-2 tabular-nums w-24 <%= active ? "text-gray-500" : "text-gray-400" %>"><%= ingredient.code %></td>
                     <td class="py-2 px-2">
-                      <%= link_to ingredient.name, admin_inventory_ingredient_path(ingredient), class: "text-gray-900 hover:underline", target: "_blank", rel: "noopener" %>
+                      <%= link_to ingredient.name, admin_inventory_ingredient_path(ingredient), target: "_blank", rel: "noopener",
+                            class: "hover:underline #{active ? "font-medium text-gray-900" : "text-gray-400"}" %>
+                      <% unless active %>
+                        <span class="ms-1.5 text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-gray-100 text-gray-500"><%= t("inventory.variant_grouping.inactive") %></span>
+                      <% end %>
                     </td>
                     <td class="py-2 pe-4 w-28 sm:w-56">
                       <%= text_field_tag "#{mbase}[value]", member.value, id: "value_#{index}_#{ingredient.id}", class: small_input,

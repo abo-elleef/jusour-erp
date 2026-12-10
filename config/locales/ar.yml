@@ -2078,6 +2078,11 @@ ar:
         few: "تم تجميع %{count} عائلات: %{names}."
         many: "تم تجميع %{count} عائلة: %{names}."
         other: "تم تجميع %{count} عائلة: %{names}."
+      inactive: "غير نشط"
+      tabs:
+        label: "الاقتراحات"
+        active: "منتجات نشطة"
+        inactive: "منتجات غير نشطة"
       source:
         code: "نفس الكود"
         name: "نفس الاسم"

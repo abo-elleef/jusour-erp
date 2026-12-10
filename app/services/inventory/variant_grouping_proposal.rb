@@ -11,10 +11,16 @@ module Inventory
   #    family "Parion", values "A1", "A2".
   # A group needs at least two products. When a saved value list holds every
   # value of a group, its name is offered as the option name.
+  #
+  # Active products lead each group: they are listed first and win a repeated
+  # value, so an old inactive copy is the one marked as the duplicate. A group
+  # counts as active when at least two of its products are active.
   class VariantGroupingProposal
     Member = Struct.new(:ingredient, :value, :duplicate, keyword_init: true)
     Proposal = Struct.new(:key, :family_name, :option_name, :members, :source, :existing_family, keyword_init: true) do
       def values = members.map(&:value)
+      def active_members = members.select { |m| m.ingredient.active? }
+      def active? = active_members.size >= 2
     end
 
     def self.call(...) = new(...).call
@@ -69,6 +75,7 @@ module Inventory
     end
 
     def build(key, family_name, rows, source)
+      rows = rows.each_with_index.sort_by { |row, i| [row.ingredient.active? ? 0 : 1, i] }.map(&:first)
       seen = Set.new
       rows.each do |row|
         row.duplicate = !seen.add?(row.value.downcase)

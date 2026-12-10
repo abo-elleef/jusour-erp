@@ -45,4 +45,25 @@ RSpec.describe Inventory::VariantGroupingProposal do
 
     expect(described_class.call(ingredients: Ingredient.all).sole.option_name).to eq("Shade")
   end
+
+  it "lists active products first and marks the inactive copy of a value as the duplicate" do
+    old = product("Parion A1")
+    old.update!(active: false)
+    product("Parion A2")
+    current = product("Parion A1 ")
+
+    proposal = described_class.call(ingredients: Ingredient.order(:id)).sole
+
+    expect(proposal.members.last.ingredient).to eq(old)
+    expect(proposal.members.find { |m| m.ingredient == old }.duplicate).to be(true)
+    expect(proposal.members.find { |m| m.ingredient == current }.duplicate).to be(false)
+    expect(proposal).to be_active
+  end
+
+  it "counts a group as active only with two active products" do
+    product("Myra A1")
+    product("Myra A2").update!(active: false)
+
+    expect(described_class.call(ingredients: Ingredient.all).sole).not_to be_active
+  end
 end

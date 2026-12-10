@@ -2031,6 +2031,11 @@ en:
       done:
         one: "1 family grouped: %{names}."
         other: "%{count} families grouped: %{names}."
+      inactive: "Inactive"
+      tabs:
+        label: "Suggestions"
+        active: "Active products"
+        inactive: "Inactive products"
       source:
         code: "Same code"
         name: "Same name"
