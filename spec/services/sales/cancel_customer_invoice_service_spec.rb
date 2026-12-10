@@ -36,6 +36,22 @@ RSpec.describe Sales::CancelCustomerInvoiceService do
     described_class.new(inv, user, reason: reason).call
   end
 
+  it "paid from customer credit: gives the credit back and returns the stock" do
+    Accounting::CustomerArLedgerService.new(customer).credit!(amount_cents: 150_000, user: user, occurred_on: Date.current)
+    inv = confirmed_invoice(payment_method: "customer_credit")
+    expect(inv.status).to eq("confirmed")
+    expect(customer.reload.ar_balance_cents).to eq(-50_000)
+
+    cancel(inv)
+
+    expect(inv.reload.status).to eq("void")
+    expect(customer.reload.ar_balance_cents).to eq(-150_000)
+    expect(customer.total_spent_cents).to eq(0)
+    expect(TreasuryTransaction.where(source_record: inv)).to be_empty
+    expect(JournalEntry.unscoped.where(source_record: inv)).to be_empty
+    expect(on_hand).to eq(100)
+  end
+
   it "on account: returns the stock at its cost, clears the receivable and its journal entry" do
     inv = confirmed_invoice
     on_hand_after_sale = on_hand

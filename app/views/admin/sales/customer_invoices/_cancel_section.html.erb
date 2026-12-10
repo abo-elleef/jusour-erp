@@ -12,6 +12,8 @@
     <% else %>
       <% money = if invoice.cash_on_delivery?
                    t("sales.customer_invoices.show.cancel_money_cod")
+                 elsif invoice.customer_credit?
+                   t("sales.customer_invoices.show.cancel_money_customer_credit")
                  elsif invoice.on_account?
                    invoice.total_cents.positive? ? t("sales.customer_invoices.show.cancel_money_on_account") : t("sales.customer_invoices.show.cancel_money_free")
                  elsif invoice.treasury

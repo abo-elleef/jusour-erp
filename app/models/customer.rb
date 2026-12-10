@@ -199,6 +199,12 @@ class Customer < ApplicationRecord
     ar_treasury&.balance_cents || 0
   end
 
+  # What we owe the customer: a negative AR balance (credit notes beyond what
+  # they owed). An invoice paid "from customer credit" may spend up to this.
+  def available_credit_cents
+    [-ar_balance_cents, 0].max
+  end
+
   # Accountable — see Supplier#to_account: a customer's account is its AR
   # treasury's, not its own.
   def to_account

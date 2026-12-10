@@ -15,6 +15,8 @@
         <%= t("sales.customer_invoices.show.draft_hint_cod") %>
       <% elsif @invoice.requires_payment_approval? %>
         <%= t("sales.customer_invoices.show.draft_hint_online") %>
+      <% elsif @invoice.customer_credit? %>
+        <%= t("sales.customer_invoices.show.draft_hint_customer_credit") %>
       <% elsif @invoice.paid_on_issue? %>
         <%= t("sales.customer_invoices.show.draft_hint_paid_now",
               method: @invoice.sales_payment_method&.name || t("sales.customer_invoices.payment_methods.#{@invoice.payment_method}")) %>
@@ -342,7 +344,9 @@
 <% elsif @invoice.confirmed? && @invoice.paid_on_issue? %>
   <div class="rounded-2xl border border-green-200 bg-green-50/60 px-5 py-4 mb-6">
     <p class="text-sm text-green-900">
-      <% if @invoice.treasury %>
+      <% if @invoice.customer_credit? && @invoice.total_cents.positive? %>
+        <%= t("sales.customer_invoices.show.settled_hint_customer_credit", amount: format_money(@invoice.total_cents)) %>
+      <% elsif @invoice.treasury %>
         <%= t("sales.customer_invoices.show.settled_hint",
               amount: format_money(@invoice.total_cents),
               method: t("sales.customer_invoices.payment_methods.#{@invoice.payment_method}"),
@@ -394,7 +398,7 @@
 
 <%# ── Payment proof — mainly an InstaPay/bank-transfer screenshot ────────── %>
 <%# A card payment through a gateway (Paymob) is proven by the gateway itself, not a screenshot. %>
-<% show_payment_proof = (!@invoice.void? && !@invoice.sales_payment_method&.gateway?) || @invoice.payment_proof_image.attached? %>
+<% show_payment_proof = (!@invoice.void? && !@invoice.customer_credit? && !@invoice.sales_payment_method&.gateway?) || @invoice.payment_proof_image.attached? %>
 <% if show_payment_proof %>
   <% if @invoice.void? %>
     <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden mt-6 print-hide">

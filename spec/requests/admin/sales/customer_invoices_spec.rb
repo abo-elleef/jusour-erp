@@ -568,4 +568,23 @@ RSpec.describe "Admin::Sales::CustomerInvoices", type: :request do
       expect(response.parsed_body).to eq([])
     end
   end
+
+  describe "GET customer_credit" do
+    it "returns what the customer can spend from their credit" do
+      Accounting::CustomerArLedgerService.new(customer).credit!(amount_cents: 25_000, user: owner, occurred_on: Date.current)
+
+      get customer_credit_admin_sales_customer_invoices_path(customer_id: customer.id), as: :json
+
+      expect(response.parsed_body["cents"]).to eq(25_000)
+      expect(response.parsed_body["label"]).to include("250.00")
+    end
+
+    it "returns zero for a customer of another company" do
+      other = create(:customer, company: create(:company))
+
+      get customer_credit_admin_sales_customer_invoices_path(customer_id: other.id), as: :json
+
+      expect(response.parsed_body["cents"]).to eq(0)
+    end
+  end
 end

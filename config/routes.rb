@@ -218,6 +218,7 @@ Rails.application.routes.draw do
     namespace :sales do
       resources :customer_invoices, only: %i[index new create show edit update] do
         get :customer_addresses, on: :collection
+        get :customer_credit, on: :collection
         member do
           post :confirm
           post :approve_payment

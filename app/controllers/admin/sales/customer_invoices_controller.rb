@@ -7,7 +7,7 @@ module Admin
       TABS = %w[details tickets timeline].freeze
 
       before_action :set_invoice, only: %i[show edit update confirm approve_payment reject_payment mark_dispatched complete_shipping void attach_payment_proof_image update_shipping_proof]
-      before_action :require_own_invoice, except: %i[index new create customer_addresses]
+      before_action :require_own_invoice, except: %i[index new create customer_addresses customer_credit]
       before_action :require_stage_visible, only: %i[show edit update update_shipping_proof]
       before_action :require_draft_for_edit, only: %i[edit update]
       before_action :require_payment_approver, only: %i[approve_payment reject_payment]
@@ -92,6 +92,14 @@ module Admin
         customer = ownership.customers.find_by(id: params[:customer_id])
         addresses = customer ? customer.addresses.ordered : CustomerAddress.none
         render json: addresses.map { |a| { id: a.id, label: a.display_label, address: a.address, default: a.is_default? } }
+      end
+
+      # The picked customer's spendable credit, shown under the payment method
+      # when "from customer credit" is chosen. Confirm checks it again.
+      def customer_credit
+        customer = ownership.customers.find_by(id: params[:customer_id])
+        cents = customer ? customer.available_credit_cents : 0
+        render json: { cents: cents, label: t("sales.customer_invoices.available_credit", amount: helpers.format_amount(cents)) }
       end
 
       def create

@@ -15,6 +15,10 @@ module Sales
   #   cash_on_delivery   — confirms (stock leaves) but settles nowhere yet; the shipping
   #                        company isn't charged until Sales::DispatchCustomerInvoiceService
   #                        runs, because nobody is holding our cash until then
+  #   customer_credit    — spends credit the customer already holds: the sale is charged
+  #                        to AR like on_account, but only when the AR balance is negative
+  #                        by at least the total, so it lands at or below zero and the
+  #                        invoice is paid at once. Refused (nothing changes) otherwise.
   #
   # The paid-now paths exist because the whole distribution vertical sells this way:
   # a doctor at the counter pays cash or by wallet and walks out. Routing that
@@ -49,6 +53,7 @@ module Sales
 
       return on_account_confirm! if @invoice.on_account?
       return cod_confirm! if @invoice.cash_on_delivery?
+      return customer_credit_confirm! if @invoice.customer_credit?
 
       settle_now!
     end
@@ -85,6 +90,45 @@ module Sales
       end
 
       Result.new(invoice: @invoice, credit_warning: status == :warning)
+    end
+
+    # Paid from the customer's existing credit. The money already reached us
+    # (a refund we owe them, via a credit note), so nothing reaches a treasury:
+    # the sale is charged to AR (Dr AR / Cr Revenue) and eats into the credit.
+    # The AR treasury is locked while the credit is checked, so two invoices
+    # can't both spend the same credit.
+    def customer_credit_confirm!
+      amount_cents = @invoice.total_cents
+      return settle_free! unless amount_cents.positive?
+
+      customer = @invoice.customer
+      ActiveRecord::Base.transaction do
+        ar = customer.ar_treasury
+        ar&.lock!
+        available_cents = ar ? [-ar.balance_cents, 0].max : 0
+        if available_cents < amount_cents
+          raise Error, I18n.t("sales.customer_invoices.errors.insufficient_customer_credit",
+                              available: format_amount(available_cents), total: format_amount(amount_cents),
+                              default: "The customer's credit (#{format_amount(available_cents)}) doesn't cover this invoice (#{format_amount(amount_cents)}).")
+        end
+
+        deduct_stock!
+        Accounting::CustomerArLedgerService.new(customer).charge!(
+          amount_cents: amount_cents, user: @user, occurred_on: @invoice.invoice_date, source: @invoice,
+          description: I18n.t("sales.customer_invoices.customer_credit_description",
+                              number: @invoice.invoice_number,
+                              default: "Paid from customer credit — #{@invoice.invoice_number}")
+        )
+        @invoice.update!(status: "confirmed", payment_status: "paid",
+                         amount_paid_cents: amount_cents, confirmed_at: Time.current)
+        customer.increment!(:total_spent_cents, amount_cents)
+      end
+
+      Result.new(invoice: @invoice, credit_warning: false)
+    end
+
+    def format_amount(cents)
+      ApplicationController.helpers.format_amount(cents)
     end
 
     # Cash-on-delivery: the sale is real and the goods leave now, but nobody is

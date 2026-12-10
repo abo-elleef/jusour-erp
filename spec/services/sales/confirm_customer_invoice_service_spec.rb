@@ -239,6 +239,88 @@ RSpec.describe Sales::ConfirmCustomerInvoiceService do
     end
   end
 
+  describe "paid from customer credit" do
+    def give_credit(cents)
+      Accounting::CustomerArLedgerService.new(customer).credit!(amount_cents: cents, user: user, occurred_on: Date.current)
+    end
+
+    def credit_invoice(**opts)
+      inv = draft_invoice(**opts)
+      inv.update!(payment_method: "customer_credit")
+      inv
+    end
+
+    it "confirms with no approval, charges AR against the credit and marks the invoice paid" do
+      give_credit(150_000)
+      inv = credit_invoice(qty: 5, price_cents: 20_000) # 100,000
+
+      result = nil
+      expect { result = described_class.new(inv, user).call }.not_to change(Notification, :count)
+
+      expect(result.pending_confirmation).to be_falsey
+      expect(inv.reload).to have_attributes(status: "confirmed", payment_status: "paid",
+                                            amount_paid_cents: 100_000, treasury_id: nil)
+      expect(inv.balance_due_cents).to eq(0)
+      expect(customer.reload.ar_balance_cents).to eq(-50_000)
+      expect(customer.available_credit_cents).to eq(50_000)
+      expect(customer.total_spent_cents).to eq(100_000)
+      expect(ingredient.stock_batches.where(location: location).sum(:quantity_remaining).to_d).to eq(95)
+
+      txn = TreasuryTransaction.find_by!(source_record: inv)
+      expect(txn).to have_attributes(kind: "ar_invoice", amount_cents: 100_000, treasury_id: customer.ar_treasury.id)
+      entry = JournalEntry.for_source(inv).sole
+      expect(entry.lines.sum(&:debit_cents)).to eq(entry.lines.sum(&:credit_cents))
+    end
+
+    it "confirms when the credit exactly covers the total" do
+      give_credit(100_000)
+      inv = credit_invoice(qty: 5, price_cents: 20_000)
+
+      described_class.new(inv, user).call
+
+      expect(inv.reload.status).to eq("confirmed")
+      expect(customer.reload.ar_balance_cents).to eq(0)
+    end
+
+    it "refuses and changes nothing when the credit is short" do
+      give_credit(60_000)
+      inv = credit_invoice(qty: 5, price_cents: 20_000)
+
+      expect { described_class.new(inv, user).call }
+        .to raise_error(Sales::ConfirmCustomerInvoiceService::Error, /600\.00.*1,000\.00/)
+
+      expect(inv.reload).to have_attributes(status: "draft", payment_status: "unpaid")
+      expect(customer.reload.ar_balance_cents).to eq(-60_000)
+      expect(TreasuryTransaction.where(source_record: inv)).to be_empty
+      expect(ingredient.stock_batches.where(location: location).sum(:quantity_remaining).to_d).to eq(100)
+    end
+
+    it "refuses a customer who owes us rather than holding credit" do
+      Accounting::CustomerArLedgerService.new(customer).charge!(amount_cents: 10_000, user: user, occurred_on: Date.current)
+      inv = credit_invoice(qty: 1, price_cents: 1_000)
+
+      expect { described_class.new(inv, user).call }.to raise_error(Sales::ConfirmCustomerInvoiceService::Error)
+      expect(inv.reload.status).to eq("draft")
+    end
+
+    it "refuses a customer with no AR account at all" do
+      inv = credit_invoice(qty: 1, price_cents: 1_000)
+
+      expect { described_class.new(inv, user).call }.to raise_error(Sales::ConfirmCustomerInvoiceService::Error)
+      expect(customer.reload.ar_treasury).to be_nil
+    end
+
+    it "does not let two invoices spend the same credit" do
+      give_credit(100_000)
+      first = credit_invoice(qty: 5, price_cents: 20_000)
+      second = credit_invoice(qty: 5, price_cents: 20_000)
+
+      described_class.new(first, user).call
+      expect { described_class.new(second, user).call }.to raise_error(Sales::ConfirmCustomerInvoiceService::Error)
+      expect(customer.reload.ar_balance_cents).to eq(0)
+    end
+  end
+
   describe "zero-total invoice" do
     it "confirms on account without touching AR or writing a 0 treasury row" do
       inv = draft_invoice(price_cents: 0)

@@ -40,11 +40,16 @@ class CustomerInvoice < ApplicationRecord
   #                        banked at confirm — see Sales::DispatchCustomerInvoiceService.
   #   online             — a configurable online method (Sales::PaymentMethod); needs
   #                        approval before it settles (see pending_payment_confirmation).
+  #   customer_credit    — paid in full from credit the customer already holds with us
+  #                        (a negative AR balance, usually left by a credit note). No
+  #                        approval and no treasury: confirm refuses unless the credit
+  #                        covers the whole total.
   ON_ACCOUNT = "on_account"
   CASH = "cash"
   CASH_ON_DELIVERY = "cash_on_delivery"
   ONLINE = "online"
-  PAID_NOW_METHODS = [CASH, CASH_ON_DELIVERY, ONLINE].freeze
+  CUSTOMER_CREDIT = "customer_credit"
+  PAID_NOW_METHODS = [CASH, CASH_ON_DELIVERY, ONLINE, CUSTOMER_CREDIT].freeze
   PAYMENT_METHODS = [ON_ACCOUNT, *PAID_NOW_METHODS].freeze
 
   # Every change (status, payment, shipping, edits) with who made it — read by
@@ -233,6 +238,7 @@ class CustomerInvoice < ApplicationRecord
   def cash?             = payment_method == CASH
   def cash_on_delivery? = payment_method == CASH_ON_DELIVERY
   def online?           = payment_method == ONLINE
+  def customer_credit?  = payment_method == CUSTOMER_CREDIT
 
   # Online payments wait for approval unless their method settles at once
   # (Sales::PaymentMethod#requires_approval — e.g. a card machine).

@@ -238,6 +238,8 @@
                             CustomerInvoice::PAID_NOW_METHODS.map { |m| [t("sales.customer_invoices.payment_methods.#{m}"), m] } %>
         <%= f.select :payment_method, method_options, {}, class: "#{input_class} appearance-none",
               data: { sale_fulfillment_target: "paymentSelect", action: "change->sale-fulfillment#applyPaymentMethod" } %>
+        <p class="text-xs font-semibold text-emerald-700 mt-1" data-sale-fulfillment-target="creditLine"
+           data-url="<%= customer_credit_admin_sales_customer_invoices_path %>" hidden></p>
       </div>
       <div data-sale-fulfillment-target="onlineMethodWrap">
         <%= f.label :sales_payment_method_id, t("sales.customer_invoices.form.online_payment_method"), class: label_class %>
