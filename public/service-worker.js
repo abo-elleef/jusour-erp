@@ -9,6 +9,10 @@
 //
 // It deliberately does NOT cache the normal POS pages: those carry the cashier's
 // live cart and a CSRF token, and a stale copy is worse than none.
+//
+// It also shows push notifications (Notifications::PushJob) when Jusour is
+// closed or in the background, and opens the right page when one is tapped.
+// Pushes change nothing about caching: admin pages always come from the server.
 
 const CACHE_NAME = "pos-cache-v4"
 const OFFLINE_PAGE = "/pos/offline"
@@ -117,4 +121,67 @@ async function pageOrOfflineRegister(request) {
     const register = await caches.match(OFFLINE_PAGE, { ignoreSearch: true })
     return register || caches.match(FALLBACK_PAGE)
   }
+}
+
+// ---- Push notifications ----------------------------------------------------
+
+// Safari (Mac, and iPhone home-screen apps) withdraws push from a site that
+// receives pushes without showing them, so there every push is shown.
+const ALWAYS_SHOW = (() => {
+  const ua = self.navigator.userAgent || ""
+  return /iPhone|iPad|iPod|Macintosh/.test(ua) && !/Chrome|CriOS|Edg|Firefox|FxiOS/.test(ua)
+})()
+
+self.addEventListener("push", (event) => {
+  let data = {}
+  try {
+    data = event.data ? event.data.json() : {}
+  } catch {
+    data = { body: event.data ? event.data.text() : "" }
+  }
+  event.waitUntil(showPush(data))
+})
+
+async function showPush(data) {
+  // An admin tab the user is looking at already shows the card and rings.
+  if (!ALWAYS_SHOW) {
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true })
+    const watching = windows.some((client) =>
+      client.focused && client.visibilityState === "visible" && new URL(client.url).pathname.startsWith("/admin")
+    )
+    if (watching) return
+  }
+
+  return self.registration.showNotification(data.title || "Jusour", {
+    body: data.body || "",
+    tag: data.tag,
+    data: { url: data.url || "/admin/notifications" },
+    icon: "/icons/icon-192.png",
+    badge: "/icons/icon-192.png",
+    lang: data.lang,
+    dir: data.dir || "auto",
+    requireInteraction: data.level === "alert"
+  })
+}
+
+// Tapping a notification opens it (which also marks it read) in an open Jusour
+// window when there is one, else in a new one.
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close()
+  const url = new URL(event.notification.data?.url || "/admin/notifications", self.location.origin).href
+  event.waitUntil(openPage(url))
+})
+
+async function openPage(url) {
+  const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true })
+  const existing = windows.find((client) => new URL(client.url).origin === self.location.origin)
+  if (existing) {
+    try {
+      await existing.focus()
+      return await existing.navigate(url)
+    } catch {
+      // A window this worker does not control cannot be steered; open a new one.
+    }
+  }
+  return self.clients.openWindow(url)
 }

@@ -5,6 +5,14 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <%# Date filters live in the session; Turbo page cache would show stale defaults. %>
     <meta name="turbo-cache-control" content="no-cache">
+    <%# Installable as the "Jusour" app on phones and desktops (public/app-manifest.json). %>
+    <link rel="manifest" href="/app-manifest.json">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Jusour">
+    <meta name="theme-color" content="#0b2a4a">
+    <link rel="apple-touch-icon" href="/icons/icon-192.png">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
     <%= stylesheet_link_tag "tailwind", "data-turbo-track": "reload" %>
@@ -106,6 +114,7 @@
              class="fixed top-4 end-4 z-[90] flex flex-col gap-2 w-[min(100vw-2rem,24rem)] pointer-events-none print:hidden"
              aria-live="assertive"></div>
       </div>
+      <%= render "admin/push_notifications/banner" %>
     <% end %>
     <%= render "shared/toasts" %>
 

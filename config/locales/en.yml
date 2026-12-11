@@ -4671,6 +4671,23 @@ en:
         voided: "Credit note voided."
         cannot_void: "This credit note is already void."
         cannot_edit: "Only a draft credit note can be edited."
+  push_notifications:
+    not_now: "Not now"
+    install:
+      title: "Install Jusour on this phone"
+      button: "Install"
+    ios:
+      title: "Install Jusour on this iPhone"
+      steps: "Tap Share, then Add to Home Screen."
+    notify:
+      title: "Turn on notifications for this device"
+      button: "Turn on"
+    device:
+      "on": "Notifications on for this device"
+      turn_on: "Turn on notifications for this device"
+      turn_off: "Turn off"
+      blocked: "Notifications are blocked in this browser's settings"
+      install_first: "Add Jusour to the Home Screen (Share, then Add to Home Screen) to get notifications"
   notifications:
     popup:
       open: "Open"

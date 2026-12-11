@@ -1712,6 +1712,22 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_14_100000) do
     t.index ["product_family_id"], name: "index_product_options_on_product_family_id"
   end
 
+  create_table "push_subscriptions", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "company_id", null: false
+    t.uuid "user_id", null: false
+    t.text "endpoint", null: false
+    t.string "p256dh_key", null: false
+    t.string "auth_key", null: false
+    t.string "locale"
+    t.string "user_agent"
+    t.datetime "last_used_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["company_id"], name: "index_push_subscriptions_on_company_id"
+    t.index ["endpoint"], name: "index_push_subscriptions_on_endpoint", unique: true
+    t.index ["user_id"], name: "index_push_subscriptions_on_user_id"
+  end
+  
   create_table "receipt_logs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "order_id", null: false
     t.string "delivery_method", null: false
@@ -2919,6 +2935,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_14_100000) do
   add_foreign_key "product_families", "ingredient_categories"
   add_foreign_key "product_option_values", "product_options"
   add_foreign_key "product_options", "product_families"
+  add_foreign_key "push_subscriptions", "companies"
+  add_foreign_key "push_subscriptions", "users"
   add_foreign_key "receipt_logs", "orders"
   add_foreign_key "recipes", "ingredients"
   add_foreign_key "recipes", "menu_items"

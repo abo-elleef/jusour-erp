@@ -19,6 +19,18 @@ if ("serviceWorker" in navigator) {
   })
 }
 
+// Android Chrome offers to install Jusour with this event, often before any
+// Stimulus controller is connected; keep it for push_notifications_controller.js,
+// which shows its own Install banner. Only on phones on pages with that banner
+// (admin): the POS and desktops keep the browser's own install offer.
+window.addEventListener("beforeinstallprompt", (event) => {
+  if (!document.getElementById("push-banner") || !window.matchMedia("(pointer: coarse)").matches) return
+  event.preventDefault()
+  window.jusourInstallPrompt = event
+  window.dispatchEvent(new Event("jusour:installable"))
+})
+window.addEventListener("appinstalled", () => { window.jusourInstallPrompt = null })
+
 // Charts next to a Turbo Frame that advances the URL (data-turbo-action
 // "advance", e.g. report tabs and view switches) went blank: the frame renders
 // first, then the promoted visit fires turbo:before-render and Chartkick
