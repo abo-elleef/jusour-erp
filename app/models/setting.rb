@@ -12,13 +12,14 @@ class Setting
     drawer_close_mode require_eleven_digit_phones
     lead_first_follow_up_days lead_follow_up_every_days customer_follow_up_every_days
     payroll_days_base max_off_days_per_month pos_discount_max_percent
+    pos_discount_rounding_cents
   ].freeze
 
   INTEGER_COLUMNS = %w[
     loyalty_earn_rate loyalty_redeem_threshold loyalty_redeem_value_cents
     print_agent_port print_code_page business_day_start_hour
     lead_first_follow_up_days lead_follow_up_every_days customer_follow_up_every_days
-    payroll_days_base max_off_days_per_month
+    payroll_days_base max_off_days_per_month pos_discount_rounding_cents
   ].freeze
 
   BOOLEAN_COLUMNS = %w[
@@ -136,5 +137,11 @@ class Setting
   # needs the PIN.
   def self.pos_discount_max_percent
     get("pos_discount_max_percent", 0).to_d.clamp(0, 100)
+  end
+
+  # A discounted POS order's total is rounded down to a multiple of this, in the
+  # customer's favour (500 = the nearest 5 pounds). 0 turns rounding off.
+  def self.pos_discount_rounding_cents
+    [get("pos_discount_rounding_cents", 0).to_i, 0].max
   end
 end

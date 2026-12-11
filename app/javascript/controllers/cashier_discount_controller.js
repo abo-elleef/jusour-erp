@@ -8,9 +8,11 @@ import { Controller } from "@hotwired/stimulus"
 // baseCents     what the discount is taken from (items after promos and coupons)
 // limit         the company's limit, a percentage ("20", "12.5")
 // totalWithout  the order total without this discount
+// roundingCents the company's rounding step (500 = down to the nearest 5); 0 = off.
+//               Order#round_discounted_total! is the real rule; tax is left out here.
 export default class extends Controller {
   static targets = ["type", "value", "unit", "amount", "total", "pinRow", "error", "submit"]
-  static values = { baseCents: Number, limit: String, totalWithout: Number }
+  static values = { baseCents: Number, limit: String, totalWithout: Number, roundingCents: Number }
 
   connect() {
     this.update()
@@ -55,8 +57,19 @@ export default class extends Controller {
       this.totalTarget.textContent = "—"
       return
     }
-    const shown = percentType ? `${this.money(amount)} (${+value.toFixed(2)}%)` : `${this.money(amount)} (${+percent.toFixed(1)}%)`
-    this.amountTarget.textContent = `-${shown}`
+    // The total goes down to the rounding step in the customer's favour; the
+    // difference joins the discount, and the % shown is what really comes off.
+    const step = this.roundingCentsValue
+    if (step > 0 && amount > 0) {
+      const total = this.totalWithoutValue - amount
+      const extra = total - Math.floor(total / step) * step
+      if (extra > 0) {
+        amount = Math.min(amount + extra, base)
+        percent = base > 0 ? (amount * 100) / base : 0
+      }
+    }
+    const shownPercent = percentType && amount === Math.round((base * value) / 100) ? +value.toFixed(2) : +percent.toFixed(1)
+    this.amountTarget.textContent = `-${this.money(amount)} (${shownPercent}%)`
     this.totalTarget.textContent = this.money(Math.max(this.totalWithoutValue - amount, 0))
   }
 

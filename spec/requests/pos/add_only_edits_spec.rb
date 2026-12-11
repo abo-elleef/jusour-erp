@@ -123,7 +123,7 @@ RSpec.describe "Add-only edits without the PIN", type: :request do
     expect(response.body).to include('data-testid="cart-reduce-pin-note"')
   end
 
-  it "lets a manager take items off without the PIN" do
+  it "asks a manager for the PIN to take items off too" do
     manager = create(:user, company: company, role: "manager")
     order = place_and_reopen
     delete pos_order_item_path(line_of(order)), as: :turbo_stream
@@ -134,7 +134,10 @@ RSpec.describe "Add-only edits without the PIN", type: :request do
     get pos_path
     post unlock_edit_pos_order_path(order)
     patch pos_submit_path
+    expect(flash[:alert]).to eq(I18n.t("flash.pos.reduce_pin.required"))
+    expect(order.reload).to be_editing_placed
 
+    patch pos_submit_path, params: { pin: "864213" }
     expect(order.reload).not_to be_editing_placed
   end
 

@@ -8,7 +8,8 @@ RSpec.describe "Cashier edge cases after payment", type: :request do
   include Devise::Test::IntegrationHelpers
 
   let(:company) { create(:company) }
-  let!(:branch) { create(:location, company: company, name: "Main Branch") }
+  # Everyone voids with the branch's void-orders PIN, managers included.
+  let!(:branch) { create(:location, company: company, name: "Main Branch").tap { |l| l.update!(void_orders_pin: "135790") } }
   let(:cashier) { create(:user, company: company, role: "cashier") }
   let(:other_cashier) { create(:user, company: company, role: "cashier") }
   let(:manager) { create(:user, :manager, company: company) }
@@ -146,7 +147,7 @@ RSpec.describe "Cashier edge cases after payment", type: :request do
       order, payment = paid_order(drawer: drawer)
       sign_in manager
 
-      post void_admin_order_path(order), params: { reason: "Customer left" }
+      post void_admin_order_path(order), params: { reason: "Customer left", pin: "135790" }
 
       expect(order.reload).to be_cancelled
       expect(payment.reload.status).to eq("refunded")
@@ -158,7 +159,7 @@ RSpec.describe "Cashier edge cases after payment", type: :request do
       order, = paid_order(drawer: drawer_for(cashier), status: "ready")
       sign_in manager
 
-      post void_admin_order_path(order)
+      post void_admin_order_path(order), params: { pin: "135790" }
 
       expect(order.reload).to be_cancelled
     end
@@ -167,7 +168,7 @@ RSpec.describe "Cashier edge cases after payment", type: :request do
       order, = paid_order(drawer: drawer_for(cashier), status: "cancelled")
       sign_in manager
 
-      post void_admin_order_path(order)
+      post void_admin_order_path(order), params: { pin: "135790" }
 
       expect(order.order_events.where(event_type: "void")).to be_empty
     end

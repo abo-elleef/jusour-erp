@@ -250,12 +250,10 @@ class Order < ApplicationRecord
     # for all lines instead of one per line, and nothing preloaded is left on the
     # order for later code to read stale.
     subtotal = order_items.includes(:order_item_modifiers).sum(&:line_total_cents)
-    refresh_cashier_discount!(subtotal)
-    discount = order_discounts.sum(:amount_cents)
+    cashier_discount = refresh_cashier_discount!(subtotal)
     self.subtotal_cents = subtotal
-    self.discount_cents = discount
-    Tax::CalculateService.call(self)
-    self.total_cents = (subtotal_cents || 0) - discount_cents + (tax_cents || 0) + tip_cents + delivery_fee_cents
+    apply_discount_and_tax!
+    round_discounted_total!(cashier_discount) if cashier_discount
     save!
   end
 
@@ -272,12 +270,17 @@ class Order < ApplicationRecord
   end
 
   # The receipt's discount line names the percentage when the order's only
-  # discount is a cashier percentage.
+  # discount is a cashier percentage. It is what was really taken off, so a
+  # total rounded down in the customer's favour shows the larger share
+  # (25% of 130.00 rounded to 95.00 reads 26.9%).
   def discount_percent_label
     cd = cashier_discount
     return unless cd&.percentage? && cd.amount_cents == discount_cents
 
-    format("%g", cd.percent)
+    base = cashier_discount_base_cents
+    return format("%g", cd.percent) if cd.rounding_cents.zero? || base.zero?
+
+    format("%g", (cd.amount_cents * 100.0 / base).round(1))
   end
 
   # "Discount", or "Discount (10%)" when the discount is one cashier percentage.
@@ -538,6 +541,8 @@ class Order < ApplicationRecord
   # a percentage follows the new base; an amount is capped at the base and, when
   # it went on without the PIN, at the company's limit (so taking items off
   # cannot push it over). Once money reaches the order it is left alone.
+  # Returns the cashier discount when it may still change (the order is unpaid),
+  # so recalculate_totals! can round the total after it.
   def refresh_cashier_discount!(subtotal)
     cd = order_discounts.cashier.first
     return unless cd && cashier_discount_editable?
@@ -550,7 +555,42 @@ class Order < ApplicationRecord
         cap = cd.pin_approved? ? base : (base * Setting.pos_discount_max_percent / 100).floor
         [cd.requested_amount_cents.to_i, base, cap].min
       end
-    cd.update!(amount_cents: amount) if amount != cd.amount_cents
+    cd.update!(amount_cents: amount, rounding_cents: 0) if amount != cd.amount_cents || cd.rounding_cents != 0
+    cd
+  end
+
+  def apply_discount_and_tax!
+    self.discount_cents = order_discounts.sum(:amount_cents)
+    Tax::CalculateService.call(self)
+    self.total_cents = (subtotal_cents || 0) - discount_cents + (tax_cents || 0) + tip_cents + delivery_fee_cents
+  end
+
+  # A discounted order's total goes down to the company's rounding step, in the
+  # customer's favour (97.50 -> 95.00 at a step of 5). The difference is added
+  # to the cashier discount, never past what the items cost. Tax is taken after
+  # discounts, so a bigger discount lowers it too: a few passes settle it, and
+  # the total never ends above the step.
+  def round_discounted_total!(cd)
+    step = Setting.pos_discount_rounding_cents
+    return if step <= 0 || cd.amount_cents <= 0
+
+    target = (total_cents / step) * step
+    return if total_cents == target
+
+    base = cashier_discount_base_cents(subtotal_cents)
+    unrounded = cd.amount_cents
+    amount = unrounded
+    5.times do
+      amount = (amount + total_cents - target).clamp(unrounded, base)
+      cd.update!(amount_cents: amount)
+      apply_discount_and_tax!
+      break if total_cents == target
+    end
+    if total_cents > target # tax rounding left a cent or two over: settle below
+      cd.update!(amount_cents: (amount + total_cents - target).clamp(unrounded, base))
+      apply_discount_and_tax!
+    end
+    cd.update!(rounding_cents: cd.amount_cents - unrounded)
   end
 
   # Every order past draft has a placed_at: the reports bucket sales by it. The

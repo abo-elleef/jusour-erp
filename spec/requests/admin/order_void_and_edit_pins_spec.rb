@@ -2,8 +2,8 @@
 
 require "rails_helper"
 
-# The admin order page: anyone who can open it may void or reopen an order. Owners
-# and managers go straight through; everyone else types the branch's PIN. Money a
+# The admin order page: anyone who can open it may void or reopen an order, and
+# everyone types the branch's PIN, owners and managers included. Money a
 # closed drawer took in is refunded by a payment voucher from a treasury the admin
 # picks, so the counted shift is left as it was.
 RSpec.describe "Admin order page: void and edit with branch PINs", type: :request do
@@ -71,13 +71,18 @@ RSpec.describe "Admin order page: void and edit with branch PINs", type: :reques
   end
 
   describe "voiding" do
-    it "lets a manager void without a PIN" do
-      order = placed_order
-      sign_in manager
+    it "asks owners and managers for the branch void PIN too" do
+      [owner, manager].each do |user|
+        order = placed_order
+        sign_in user
 
-      post void_admin_order_path(order), params: { reason: "Customer left" }
+        post void_admin_order_path(order), params: { reason: "Customer left" }
+        expect(flash[:alert]).to eq(I18n.t("flash.pos.unlock.wrong_pin"))
+        expect(order.reload).not_to be_cancelled
 
-      expect(order.reload).to be_cancelled
+        post void_admin_order_path(order), params: { reason: "Customer left", pin: "135790" }
+        expect(order.reload).to be_cancelled
+      end
     end
 
     it "asks anyone else for the branch void PIN" do
@@ -93,7 +98,7 @@ RSpec.describe "Admin order page: void and edit with branch PINs", type: :reques
       expect(AuditLogEntry.where(action: "order.void_with_pin", record_id: order.id)).to exist
     end
 
-    it "shows the PIN field to non-managers only" do
+    it "shows the PIN field to everyone, managers included" do
       order = placed_order
 
       void_form_pins = lambda do
@@ -106,7 +111,7 @@ RSpec.describe "Admin order page: void and edit with branch PINs", type: :reques
 
       sign_in manager
       get admin_order_path(order)
-      expect(void_form_pins.call).to be_empty
+      expect(void_form_pins.call).to be_present
     end
 
     it "refunds on the payment while the paying drawer is still open" do
@@ -114,7 +119,7 @@ RSpec.describe "Admin order page: void and edit with branch PINs", type: :reques
       payment = pay(order)
       sign_in manager
 
-      post void_admin_order_path(order)
+      post void_admin_order_path(order), params: { pin: "135790" }
 
       expect(order.reload).to be_cancelled
       expect(payment.reload.status).to eq("refunded")
@@ -139,7 +144,7 @@ RSpec.describe "Admin order page: void and edit with branch PINs", type: :reques
       it "refuses without a treasury" do
         sign_in manager
 
-        post void_admin_order_path(order)
+        post void_admin_order_path(order), params: { pin: "135790" }
 
         expect(flash[:alert]).to eq(I18n.t("flash.order.refund_treasury_required"))
         expect(order.reload).not_to be_cancelled
@@ -150,7 +155,7 @@ RSpec.describe "Admin order page: void and edit with branch PINs", type: :reques
         clearing_before = account_balance(Accounting::JournalEntryService::SALES_CLEARING_CODE)
         sign_in manager
 
-        post void_admin_order_path(order), params: { refund_treasury_id: safe.id, reason: "Wrong order" }
+        post void_admin_order_path(order), params: { refund_treasury_id: safe.id, reason: "Wrong order", pin: "135790" }
 
         expect(order.reload).to be_cancelled
         expect(payment.reload.refunded_amount_cents).to eq(0)
@@ -171,7 +176,7 @@ RSpec.describe "Admin order page: void and edit with branch PINs", type: :reques
 
       it "keeps the refund voucher from being voided on its own" do
         sign_in manager
-        post void_admin_order_path(order), params: { refund_treasury_id: safe.id }
+        post void_admin_order_path(order), params: { refund_treasury_id: safe.id, pin: "135790" }
 
         expect(VoucherPolicy.new(owner, order.reload.refund_vouchers.sole).destroy?).to be(false)
       end
@@ -179,11 +184,15 @@ RSpec.describe "Admin order page: void and edit with branch PINs", type: :reques
   end
 
   describe "Edit items" do
-    it "reopens the order in the register at its branch, without a PIN for a manager" do
+    it "reopens the order in the register at its branch once a manager types the PIN" do
       order = placed_order
       sign_in manager
 
       post unlock_edit_admin_order_path(order)
+      expect(flash[:alert]).to eq(I18n.t("flash.pos.unlock.wrong_pin"))
+      expect(order.reload).not_to be_editing_placed
+
+      post unlock_edit_admin_order_path(order), params: { pin: "864213" }
 
       expect(response).to redirect_to(pos_path)
       expect(order.reload).to be_editing_placed
@@ -191,7 +200,7 @@ RSpec.describe "Admin order page: void and edit with branch PINs", type: :reques
       expect(session[:pos_location_id]).to eq(branch.id)
     end
 
-    it "needs the branch edit PIN from anyone else" do
+    it "needs the branch edit PIN from a supervisor too" do
       order = placed_order
       sign_in supervisor
 
