@@ -83,15 +83,12 @@ module Admin
       end
     end
 
-    # Owners and managers void straight away; everyone else needs the branch's
-    # void-orders PIN. Money a closed drawer took in is refunded by a payment voucher
+    # Everyone, owners and managers included, needs the branch's void-orders PIN. Money a closed drawer took in is refunded by a payment voucher
     # from the treasury picked on the form (Orders::VoidService).
     def void
       authorize @order, :void?
-      unless policy(@order).skip_branch_pin?
-        if (error = void_pin_error(@order.location))
-          return redirect_to admin_order_path(@order), alert: error, status: :see_other
-        end
+      if (error = void_pin_error(@order.location))
+        return redirect_to admin_order_path(@order), alert: error, status: :see_other
       end
 
       refund_treasury = refund_treasuries.find_by(id: params[:refund_treasury_id]) if params[:refund_treasury_id].present?
@@ -102,7 +99,7 @@ module Admin
         return redirect_to admin_order_path(@order), alert: alert, status: :see_other
       end
 
-      AuditLogEntry.record!(action: "order.void_with_pin", record: @order, user: current_user) unless policy(@order).skip_branch_pin?
+      AuditLogEntry.record!(action: "order.void_with_pin", record: @order, user: current_user)
       notice = if result.voucher
                  t("flash.order.voided_and_refunded_by_voucher", amount: helpers.format_money(result.refunded_cents),
                                                                  number: result.voucher.number,
@@ -116,7 +113,8 @@ module Admin
     end
 
     # Reopens a placed, unpaid order in the register at the order's own branch.
-    # Owners and managers skip the branch's edit-orders PIN.
+    # Everyone needs the branch's edit-orders PIN (unless the branch reopens
+    # add-only without it).
     def unlock_edit
       authorize @order, :unlock_edit?
       unless pos_branch_allowed?(@order.location)
@@ -125,11 +123,7 @@ module Admin
 
       unless @order.editing_placed?
         error = @order.with_lock do
-          reason = if policy(@order).skip_branch_pin?
-                     t("flash.pos.unlock.not_unlockable") unless @order.unlockable_for_edit?
-                   else
-                     unlock_error(@order.location)
-                   end
+          reason = unlock_error(@order.location)
           reason.tap { unlock! unless reason }
         end
         return redirect_to admin_order_path(@order), alert: error, status: :see_other if error

@@ -18,7 +18,8 @@ RSpec.describe "Voiding a completed order that was never paid", type: :request d
   let!(:owner) { create(:user, :owner, company: company) }
   let(:manager) { create(:user, :manager, company: company) }
   let(:cashier) { create(:user, company: company, role: "cashier") }
-  let!(:branch) { create(:location, company: company, name: "Main Branch") }
+  # Everyone voids with the branch's void-orders PIN, managers included.
+  let!(:branch) { create(:location, company: company, name: "Main Branch").tap { |l| l.update!(void_orders_pin: "135790") } }
   let(:ingredient) { create(:ingredient, company: company) }
   let!(:stock) { create(:ingredient_location, ingredient: ingredient, location: branch, quantity_on_hand: 5) }
   let(:menu_item) { create(:menu_item, company: company) }
@@ -64,7 +65,7 @@ RSpec.describe "Voiding a completed order that was never paid", type: :request d
       order = completed_order
       expect(on_hand).to eq(4.5)
 
-      post void_admin_order_path(order), params: { reason: "Forgotten cart" }
+      post void_admin_order_path(order), params: { reason: "Forgotten cart", pin: "135790" }
 
       expect(order.reload).to be_cancelled
       expect(on_hand).to eq(5)
@@ -80,7 +81,7 @@ RSpec.describe "Voiding a completed order that was never paid", type: :request d
       post_day!
       expect(sales_revenue_cents).to eq(kept.total_cents + voided.total_cents)
 
-      post void_admin_order_path(voided)
+      post void_admin_order_path(voided), params: { pin: "135790" }
 
       expect(sales_revenue_cents).to eq(kept.total_cents)
     end
@@ -88,7 +89,7 @@ RSpec.describe "Voiding a completed order that was never paid", type: :request d
     it "does not post a day that had not been posted yet" do
       order = completed_order
 
-      post void_admin_order_path(order)
+      post void_admin_order_path(order), params: { pin: "135790" }
 
       expect(JournalEntry.where(company: company).where("description LIKE ?", "%[daily_sales]%")).to be_empty
     end
@@ -99,7 +100,7 @@ RSpec.describe "Voiding a completed order that was never paid", type: :request d
       Loyalty::AwardPointsService.call(order)
       expect(customer.reload.loyalty_points).to be_positive
 
-      post void_admin_order_path(order)
+      post void_admin_order_path(order), params: { pin: "135790" }
 
       expect(customer.reload.loyalty_points).to eq(0)
       expect(customer.total_spent_cents).to eq(0)
@@ -124,7 +125,7 @@ RSpec.describe "Voiding a completed order that was never paid", type: :request d
       get admin_order_path(order)
       expect(response.body).to include(void_admin_order_path(order))
 
-      post void_admin_order_path(order)
+      post void_admin_order_path(order), params: { pin: "135790" }
 
       expect(order.reload).to be_cancelled
       expect(payment.reload.status).to eq("refunded")
@@ -137,7 +138,7 @@ RSpec.describe "Voiding a completed order that was never paid", type: :request d
     order = completed_order
     sign_in cashier
 
-    post void_admin_order_path(order)
+    post void_admin_order_path(order), params: { pin: "135790" }
 
     expect(order.reload).to be_completed
   end

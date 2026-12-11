@@ -30,11 +30,10 @@ module BranchOrderPins
     location.void_orders_pin_locked? ? t("flash.pos.unlock.pin_locked") : t("flash.pos.unlock.wrong_pin")
   end
 
-  # nil when an update may go through: nothing placed was reduced, the user skips
-  # branch PINs (owner, manager), or the edit-orders PIN typed with it is right.
+  # nil when an update may go through: nothing placed was reduced, or the
+  # edit-orders PIN typed with it is right. Owners and managers type it too.
   def reduce_pin_error(order)
     return unless order.edit_reduces_items?
-    return if policy(order).skip_branch_pin?
 
     location = order.location
     return t("flash.pos.unlock.pin_not_set") unless location&.edit_orders_pin_configured?

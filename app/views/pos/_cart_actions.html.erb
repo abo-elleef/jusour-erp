@@ -16,7 +16,7 @@
     <% if order.editing_placed? %>
       <%# A placed order reopened with the branch PIN. It goes back to the kitchen
           (and locks again) only when placed again; until then it cannot be charged. %>
-      <% if order.edit_reduces_items? && !policy(order).skip_branch_pin? %>
+      <% if order.edit_reduces_items? %>
         <%# Add-only branch, and something placed was taken off: the edit PIN
             goes with the update (the server checks it again). %>
         <button type="button" class="<%= pos_cart_filled_btn_class %>" data-pos-shortcut="place-order"

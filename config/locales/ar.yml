@@ -1329,6 +1329,7 @@ ar:
     pos_discount:
       title: "خصم الكاشير"
       max_percent: "أقصى خصم يعطيه الكاشير دون رمز خصم الفرع"
+      rounding: "تقريب إجمالي الطلب المخصوم لأقرب (0 = بدون تقريب)"
     title: "إعدادات النظام"
     description: "الولاء والضرائب والمخزون وإعدادات المالك فقط."
     nav:
@@ -5973,6 +5974,7 @@ ar:
     orders:
       discount:
         above_limit: "أعلى من الحد"
+        rounding: "+ %{amount} تقريب"
         given_by: "بواسطة"
         reason: "السبب"
       source: "المصدر"

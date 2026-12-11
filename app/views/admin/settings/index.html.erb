@@ -177,6 +177,12 @@
             <span class="text-sm text-gray-600">%</span>
           </div>
         </div>
+        <div>
+          <%= label_tag :pos_discount_rounding, t("settings.pos_discount.rounding"), class: "block text-sm font-semibold text-gray-900 mb-1" %>
+          <%= text_field_tag :pos_discount_rounding, format("%g", @pos_discount_rounding_cents / 100.0), inputmode: "decimal", dir: "ltr",
+                class: "w-24 rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-amber-500 focus:ring-amber-500/40",
+                data: { controller: "arabic-numerals", action: "input->arabic-numerals#normalize" } %>
+        </div>
         <%= submit_tag t("actions.save"), class: "bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold px-5 py-2.5 rounded-xl" %>
       <% end %>
     </div>

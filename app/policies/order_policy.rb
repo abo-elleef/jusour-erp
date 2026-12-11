@@ -101,16 +101,10 @@ class OrderPolicy < ApplicationPolicy
 
   # Completed orders too, paid or not: the void refunds what was paid.
   # The admin order page. Anyone who can open it may void; the branch's void-orders
-  # PIN is the gate for everyone but owners and managers (void_without_pin?).
+  # PIN is the gate for everyone, owners and managers included.
   def void?
     return false unless show?
     !record.cancelled?
-  end
-
-  # Owners and managers void and reopen orders on the admin page without the
-  # branch PIN; everyone else types it.
-  def skip_branch_pin?
-    user.owner? || user.manager?
   end
 
   # Voiding from the register. The branch's void-orders PIN is the real gate

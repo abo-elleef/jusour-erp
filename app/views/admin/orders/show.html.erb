@@ -286,6 +286,9 @@
                 <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <span class="font-semibold text-gray-900"><%= t("pos.discount.types.#{cd.discount_type}") %></span>
                   <span class="tabular-nums"><%= cd.percentage? ? "#{format('%g', cd.percent)}%" : format_amount(cd.requested_amount_cents.to_i) %></span>
+                  <% if cd.rounding_cents.positive? %>
+                    <span class="text-gray-500" data-testid="order-discount-rounding"><%= t("admin.orders.discount.rounding", amount: format_amount(cd.rounding_cents)) %></span>
+                  <% end %>
                   <% if cd.pin_approved? %>
                     <span class="inline-flex items-center rounded-md bg-amber-100 px-1.5 py-0.5 font-semibold text-amber-800"><%= t("admin.orders.discount.above_limit") %></span>
                   <% end %>
@@ -293,7 +296,7 @@
                 <div>
                   <%= t("admin.orders.discount.given_by") %>
                   <%= cd.applied_by ? link_to(cd.applied_by.name, admin_user_path(cd.applied_by), class: "font-medium text-amber-700 hover:underline") : "—" %>
-                  · <span class="tabular-nums"><%= l(cd.updated_at, format: "%d %b %H:%M") %></span>
+                  · <span class="tabular-nums"><%= l(cd.created_at, format: "%d %b %H:%M") %></span>
                 </div>
                 <% if cd.reason.present? %>
                   <div dir="auto"><%= t("admin.orders.discount.reason") %>: <span class="text-gray-900"><%= cd.reason %></span></div>
@@ -367,16 +370,14 @@
                   </p>
                 </div>
               <% end %>
-              <% unless policy(@order).skip_branch_pin? %>
-                <div>
-                  <% void_pin_id = pin_field_id %>
-                  <%= label_tag void_pin_id, t("admin.orders.void_pin"), class: label_class %>
-                  <%= pin_field_tag :pin, id: void_pin_id, maxlength: 6, pattern: "[0-9]{6}", inputmode: "numeric",
-                        required: true,
-                        placeholder: t("pos.orders.six_digit_pin_placeholder"),
-                        class: "#{input_class} text-center tracking-widest" %>
-                </div>
-              <% end %>
+              <div>
+                <% void_pin_id = pin_field_id %>
+                <%= label_tag void_pin_id, t("admin.orders.void_pin"), class: label_class %>
+                <%= pin_field_tag :pin, id: void_pin_id, maxlength: 6, pattern: "[0-9]{6}", inputmode: "numeric",
+                      required: true,
+                      placeholder: t("pos.orders.six_digit_pin_placeholder"),
+                      class: "#{input_class} text-center tracking-widest" %>
+              </div>
               <%= submit_tag t("admin.orders.void_submit"),
                     class: "w-full bg-red-700 hover:bg-red-800 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors",
                     data: { turbo_confirm: t("admin.orders.void_confirm") } %>
