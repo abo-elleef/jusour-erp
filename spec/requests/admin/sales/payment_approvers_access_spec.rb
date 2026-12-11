@@ -63,9 +63,10 @@ RSpec.describe "Admin::Sales payment approval by method", type: :request do
     expect(inv.reload.status).to eq("pending_payment_confirmation")
   end
 
-  it "shows the approvals link to the assigned approver" do
+  it "has no separate approvals link: the approver works from Invoices" do
     sign_in saif
     get admin_sales_customer_invoices_path
-    expect(response.body).to include(I18n.t("sales.nav.payment_approvals"))
+    expect(response.body).not_to include(I18n.t("sales.nav.payment_approvals"))
+    expect(response.body).to include(I18n.t("sales.nav.invoices"))
   end
 end

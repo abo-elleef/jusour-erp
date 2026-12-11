@@ -1895,10 +1895,6 @@ module ApplicationHelper
       items << { controller: "storefront_order_requests", label: "sales.nav.web_orders", path: :admin_sales_storefront_order_requests_path }
     end
 
-    if credit_sales && ::Sales::PaymentApproval.approver_anywhere?(current_user)
-      items << { controller: "payment_approvals", label: "sales.nav.payment_approvals", path: :admin_sales_payment_approvals_path }
-    end
-
     if credit_sales && manages_customers
       items << { controller: "credit_notes", label: "sales.nav.credit_notes", path: :admin_sales_credit_notes_path }
       items << { controller: "shipping_companies", label: "sales.nav.shipping_companies", path: :admin_sales_shipping_companies_path }
@@ -1913,11 +1909,6 @@ module ApplicationHelper
 
   def sales_any_access?
     sales_sidebar_items.any?
-  end
-
-  # Not its own controller — the approval queue is the invoices index, filtered.
-  def admin_sales_payment_approvals_path
-    admin_sales_customer_invoices_path(status: "pending_payment_confirmation")
   end
 
   # Sales controllers that show under another sidebar entry, so the Sales
