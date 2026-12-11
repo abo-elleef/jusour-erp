@@ -1706,14 +1706,26 @@ ar:
         title: "تعديل %{name}"
         details: "التفاصيل"
       low_stock:
-        description: "المكونات عند أو دون حد إعادة الطلب."
         table:
           ingredient: "المكون"
+          level: "المستوى"
           on_hand: "المتوفر"
           reorder_at: "إعادة الطلب عند"
+          suggested: "الكمية المقترحة للطلب"
           actions: "إجراءات"
+        levels:
+          all: "الكل"
+          out: "نفد المخزون"
+          low: "منخفض"
+          no_level: "بدون حد إعادة طلب"
+        search_placeholder: "ابحث بالاسم أو الكود"
+        category: "الفئة"
+        all_categories: "كل الفئات"
+        clear_filters: "مسح"
         adjust_stock: "تعديل المخزون"
+        set_level: "تحديد حد إعادة الطلب"
         empty: "لا توجد مكونات منخفضة المخزون حالياً."
+        empty_filtered: "لا توجد نتائج مطابقة لهذه الفلاتر."
       supplier_links:
         heading: "الموردون"
         assigned:

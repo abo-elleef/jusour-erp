@@ -1672,14 +1672,26 @@ en:
         title: "Edit %{name}"
         details: "Details"
       low_stock:
-        description: "Ingredients at or below their reorder threshold."
         table:
           ingredient: "Ingredient"
+          level: "Level"
           on_hand: "On hand"
           reorder_at: "Reorder at"
+          suggested: "Suggested order"
           actions: "Actions"
+        levels:
+          all: "All"
+          out: "Out of stock"
+          low: "Low"
+          no_level: "No reorder level"
+        search_placeholder: "Search name or code"
+        category: "Category"
+        all_categories: "All categories"
+        clear_filters: "Clear"
         adjust_stock: "Adjust stock"
+        set_level: "Set reorder level"
         empty: "No low-stock ingredients right now."
+        empty_filtered: "Nothing matches these filters."
       supplier_links:
         heading: "Suppliers"
         assigned:

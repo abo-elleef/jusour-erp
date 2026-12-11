@@ -9,6 +9,8 @@ module Admin
         only: %i[show edit update destroy adjust adjustments batches sync_cost_from_batches]
 
       SORT_COLUMNS = %w[name quantity_on_hand status cost_per_unit_cents selling_price_cents stock_value].freeze
+      LOW_STOCK_LEVELS = %w[out low no_level].freeze
+      LOW_STOCK_SORTS = %w[level name quantity_on_hand reorder_threshold].freeze
 
       def index
         authorize_inventory_index!
@@ -241,7 +243,20 @@ module Admin
 
       def low_stock
         authorize_inventory_index!
-        @ingredients = Ingredient.active.stocked.low_stock.includes(:ingredient_category, :unit_ref, ingredient_units: :unit_ref).order(:name)
+        @level = LOW_STOCK_LEVELS.include?(params[:level]) ? params[:level] : nil
+        @sort = LOW_STOCK_SORTS.include?(params[:sort].to_s) ? params[:sort].to_s : "level"
+        @direction = params[:dir].to_s == "desc" ? "desc" : "asc"
+        @q = Ingredient.ransack(params[:q])
+
+        base = Ingredient.active.stocked.low_stock.merge(@q.result)
+        # Each level chip counts its own rows within the search and category.
+        @level_counts = { all: base.count }
+        LOW_STOCK_LEVELS.each { |level| @level_counts[level.to_sym] = low_stock_level_scope(base, level).count }
+
+        scope = @level ? low_stock_level_scope(base, @level) : base
+        scope = low_stock_sort(scope.includes(:ingredient_category, :unit_ref, ingredient_units: :unit_ref))
+        @pagy, @ingredients = pagy(:offset, scope, limit: 50)
+        @categories = IngredientCategory.ordered
         render :low_stock
       end
 
@@ -467,6 +482,31 @@ module Admin
 
         scoped_here = IngredientLocationAccess.where(location_id: @location_id).select(:ingredient_id)
         scope.where(all_locations: true).or(scope.where(id: scoped_here))
+      end
+
+      # Low-stock levels never overlap: an item with no reorder level set is
+      # neither "out" nor "low" — nobody has said how much of it to keep.
+      def low_stock_level_scope(scope, level)
+        case level
+        when "out" then scope.where("ingredients.reorder_threshold > 0 AND ingredients.quantity_on_hand <= 0")
+        when "low" then scope.where("ingredients.reorder_threshold > 0 AND ingredients.quantity_on_hand > 0")
+        when "no_level" then scope.where(reorder_threshold: 0)
+        end
+      end
+
+      def low_stock_sort(scope)
+        dir = @direction == "desc" ? "DESC" : "ASC"
+        case @sort
+        when "name" then scope.order(Arel.sql("ingredients.name #{dir}"))
+        when "quantity_on_hand" then scope.order(Arel.sql("ingredients.quantity_on_hand #{dir}, ingredients.name ASC"))
+        when "reorder_threshold" then scope.order(Arel.sql("ingredients.reorder_threshold #{dir}, ingredients.name ASC"))
+        else
+          # Most urgent first: out, then low (emptiest share of its level
+          # first), then the items with no reorder level.
+          rank = "CASE WHEN ingredients.reorder_threshold = 0 THEN 2 WHEN ingredients.quantity_on_hand <= 0 THEN 0 ELSE 1 END"
+          share = "CASE WHEN ingredients.reorder_threshold > 0 THEN ingredients.quantity_on_hand / ingredients.reorder_threshold ELSE 0 END"
+          scope.order(Arel.sql("#{rank} #{dir}, #{share} #{dir}, ingredients.name ASC"))
+        end
       end
 
       def apply_sort(scope)

@@ -1,31 +1,220 @@
 <% content_for :title, admin_page_title("low_stock") %>
-<div class="max-w-5xl">
-  <h1 class="text-2xl font-bold mb-1"><span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[bt_t("inventory.tools.ingredients"), admin_inventory_ingredients_path]] %></span><%= admin_page_title("low_stock") %></h1>
-  <p class="text-gray-600 text-sm mb-6"><%= t("inventory.ingredients.low_stock.description") %></p>
+<%
+  scope_t = "inventory.ingredients.low_stock"
+  filter_q = params[:q]&.to_unsafe_h
+  page_params = { q: filter_q, level: @level, sort: (@sort unless @sort == "level"), dir: (@direction unless @direction == "asc") }.compact
+  # [badge classes, bar colour, count colour, selected chip classes]
+  level_styles = {
+    "out" => ["bg-red-100 text-red-800 ring-red-200", "bg-red-500", "text-red-700", "bg-red-600 text-white border-red-600"],
+    "low" => ["bg-amber-100 text-amber-900 ring-amber-200", "bg-amber-500", "text-amber-700", "bg-amber-500 text-white border-amber-500"],
+    "no_level" => ["bg-gray-100 text-gray-700 ring-gray-200", "bg-gray-300", "text-gray-600", "bg-gray-700 text-white border-gray-700"]
+  }
+  row_level = lambda do |ingredient|
+    if !ingredient.reorder_threshold.to_d.positive? then "no_level"
+    elsif ingredient.quantity_on_hand.to_d <= 0 then "out"
+    else "low"
+    end
+  end
+  # Same target as the family stock grid: up to max, else twice the reorder level.
+  # Negative on-hand counts as zero (it waits on end-of-day production), so it
+  # doesn't inflate the order.
+  suggested_order = lambda do |ingredient|
+    threshold = ingredient.reorder_threshold.to_d
+    next 0 unless threshold.positive?
+    target = ingredient.max_quantity.to_d.positive? ? ingredient.max_quantity.to_d : threshold * 2
+    [target - [ingredient.quantity_on_hand.to_d, 0].max, 0].max
+  end
+  category_options_json = [{ value: "", label: t("#{scope_t}.all_categories") }] +
+    @categories.map { |category| { value: category.id, label: category.name } }
+  selected_category_value = @q.ingredient_category_id_eq.to_s
+  selected_category_label = category_options_json.find { |opt| opt[:value].to_s == selected_category_value }&.dig(:label) ||
+    t("#{scope_t}.all_categories")
+  filtered = params[:q].present? || @level.present?
+  sort_opts = { sort: @sort, direction: @direction }
+%>
 
-  <div class="bg-white rounded-lg shadow overflow-hidden">
-    <% if @ingredients.any? %>
+<div class="max-w-6xl">
+  <h1 class="text-xl sm:text-2xl font-bold mb-4"><span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[bt_t("inventory.tools.ingredients"), admin_inventory_ingredients_path]] %></span><%= admin_page_title("low_stock") %></h1>
+
+  <div class="bg-white rounded-lg shadow p-3 sm:p-4 mb-4 space-y-3">
+    <%= search_form_for @q, url: low_stock_admin_inventory_ingredients_path, method: :get do |f| %>
+      <%= hidden_field_tag :level, @level if @level %>
+      <%= hidden_field_tag :sort, @sort unless @sort == "level" %>
+      <%= hidden_field_tag :dir, @direction unless @direction == "asc" %>
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-3 items-end">
+        <div class="sm:col-span-5">
+          <%= f.search_field :name_or_code_cont,
+                placeholder: t("#{scope_t}.search_placeholder"),
+                aria: { label: t("#{scope_t}.search_placeholder") },
+                class: "w-full border border-gray-300 rounded-lg px-3 py-2" %>
+        </div>
+        <div class="sm:col-span-4" data-searchable-select-options="<%= category_options_json.to_json %>">
+          <div class="relative"
+               data-controller="searchable-select"
+               data-searchable-select-clear-on-empty-value="true"
+               data-searchable-select-no-results="<%= t("shared.searchable_select.no_results") %>">
+            <%= hidden_field_tag "q[ingredient_category_id_eq]", selected_category_value,
+                  data: { searchable_select_target: "hidden" } %>
+            <input type="text" autocomplete="off" spellcheck="false" role="combobox"
+                   aria-expanded="false" aria-autocomplete="list"
+                   aria-label="<%= t("#{scope_t}.category") %>"
+                   value="<%= selected_category_label %>"
+                   placeholder="<%= t("#{scope_t}.all_categories") %>"
+                   class="w-full border border-gray-300 rounded-lg px-3 py-2"
+                   data-searchable-select-target="input"
+                   data-action="input->searchable-select#filter focus->searchable-select#open keydown->searchable-select#keydown" />
+            <ul data-searchable-select-target="menu" role="listbox"
+                class="hidden overflow-auto rounded-xl border border-gray-200 bg-white shadow-lg py-1"></ul>
+          </div>
+        </div>
+        <div class="sm:col-span-3">
+          <%= f.submit t("actions.apply_filters"), class: "w-full bg-gray-900 hover:bg-gray-800 text-white px-4 py-2 rounded-lg text-sm font-medium" %>
+        </div>
+      </div>
+    <% end %>
+
+    <%# Level chips: each counts its rows within the search and category;
+        clicking the selected one goes back to all. %>
+    <div class="flex flex-wrap gap-2 text-sm">
+      <% [[nil, t("#{scope_t}.levels.all"), :all, "bg-gray-900 text-white border-gray-900", "text-gray-700"]].concat(
+           %w[out low no_level].map { |lvl| [lvl, t("#{scope_t}.levels.#{lvl}"), lvl.to_sym, level_styles[lvl][3], level_styles[lvl][2]] }
+         ).each do |value, label, key, on_class, count_class| %>
+        <% selected = @level.to_s == value.to_s %>
+        <%= link_to low_stock_admin_inventory_ingredients_path(page_params.except(:level).merge(level: (value unless selected || value.nil?)).compact),
+              class: "shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border font-medium whitespace-nowrap transition-colors #{selected ? on_class : 'border-gray-200 text-gray-700 hover:bg-gray-100'}",
+              aria: { current: (selected ? "true" : nil) } do %>
+          <%= label %>
+          <span class="tabular-nums font-bold <%= selected ? '' : count_class %>"><%= @level_counts[key] %></span>
+        <% end %>
+      <% end %>
+      <% if filtered %>
+        <%= link_to t("#{scope_t}.clear_filters"), low_stock_admin_inventory_ingredients_path,
+              class: "shrink-0 self-center ms-1 text-amber-600 hover:underline font-medium whitespace-nowrap" %>
+      <% end %>
+    </div>
+  </div>
+
+  <% if @ingredients.empty? %>
+    <div class="bg-white rounded-lg shadow p-10 text-center">
+      <p class="text-gray-600 font-medium"><%= t(filtered ? "#{scope_t}.empty_filtered" : "#{scope_t}.empty") %></p>
+      <% if filtered %>
+        <%= link_to t("#{scope_t}.clear_filters"), low_stock_admin_inventory_ingredients_path,
+              class: "inline-block mt-3 text-amber-600 hover:underline text-sm font-medium" %>
+      <% end %>
+    </div>
+  <% else %>
+    <%# Phones: one card per item. %>
+    <div class="md:hidden space-y-2">
+      <% @ingredients.each do |ingredient| %>
+        <% level = row_level.call(ingredient) %>
+        <% badge_class, bar_class, = level_styles[level] %>
+        <% suggested = suggested_order.call(ingredient) %>
+        <div class="bg-white rounded-lg shadow p-3 border-s-4 <%= { "out" => "border-red-500", "low" => "border-amber-500", "no_level" => "border-gray-300" }[level] %>">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <%= link_to ingredient.name, admin_inventory_ingredient_path(ingredient), class: "font-semibold text-blue-600 hover:underline break-words" %>
+              <p class="text-xs text-gray-500"><%= ingredient.ingredient_category.name %></p>
+            </div>
+            <span class="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 <%= badge_class %>"><%= t("#{scope_t}.levels.#{level}") %></span>
+          </div>
+          <dl class="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
+            <div>
+              <dt class="text-xs text-gray-500"><%= t("#{scope_t}.table.on_hand") %></dt>
+              <dd class="font-medium <%= 'text-red-700' if ingredient.quantity_on_hand.to_d.negative? %>"><%= stock_chips(ingredient, ingredient.quantity_on_hand) %></dd>
+            </div>
+            <div>
+              <dt class="text-xs text-gray-500"><%= t("#{scope_t}.table.reorder_at") %></dt>
+              <dd class="text-gray-700">
+                <% if level == "no_level" %>
+                  <span class="text-gray-400">—</span>
+                <% else %>
+                  <%= stock_chips(ingredient, ingredient.reorder_threshold) %>
+                <% end %>
+              </dd>
+            </div>
+            <% if suggested.positive? %>
+              <div class="col-span-2">
+                <dt class="text-xs text-gray-500"><%= t("#{scope_t}.table.suggested") %></dt>
+                <dd class="font-medium text-gray-900"><%= stock_chips(ingredient, suggested) %></dd>
+              </div>
+            <% end %>
+          </dl>
+          <% if level != "no_level" %>
+            <% fill = (ingredient.quantity_on_hand.to_d / ingredient.reorder_threshold.to_d * 100).clamp(0, 100).round(1) %>
+            <div class="mt-3 h-1.5 rounded-full bg-gray-200 overflow-hidden" aria-hidden="true">
+              <div class="h-full rounded-full <%= bar_class %>" style="width: <%= fill %>%"></div>
+            </div>
+          <% end %>
+          <div class="mt-3 flex flex-wrap gap-2">
+            <% if can_manage_inventory_stock? %>
+              <%= link_to t("#{scope_t}.adjust_stock"), admin_inventory_ingredient_path(ingredient, anchor: "adjust"),
+                    class: "flex-1 text-center rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-800 hover:bg-amber-100" %>
+            <% end %>
+            <% if level == "no_level" && can_manage_inventory_settings? %>
+              <%= link_to t("#{scope_t}.set_level"), edit_admin_inventory_ingredient_path(ingredient),
+                    class: "flex-1 text-center rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50" %>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+
+    <%# Tablets and up: a table. %>
+    <div class="hidden md:block bg-white rounded-lg shadow overflow-hidden">
       <table class="w-full text-sm">
         <thead class="bg-gray-50 border-b text-xs font-semibold text-gray-500 uppercase tracking-wide">
           <tr>
-            <th class="p-3 text-left"><%= t("inventory.ingredients.low_stock.table.ingredient") %></th>
-            <th class="p-3 text-left"><%= t("inventory.ingredients.low_stock.table.on_hand") %></th>
-            <th class="p-3 text-left"><%= t("inventory.ingredients.low_stock.table.reorder_at") %></th>
-            <th class="p-3 text-right"><%= t("inventory.ingredients.low_stock.table.actions") %></th>
+            <th class="p-3 ps-4 text-start"><%= sort_header_link(t("#{scope_t}.table.ingredient"), :name, **sort_opts) %></th>
+            <th class="p-3 text-start"><%= sort_header_link(t("#{scope_t}.table.level"), :level, **sort_opts) %></th>
+            <th class="p-3 text-start"><%= sort_header_link(t("#{scope_t}.table.on_hand"), :quantity_on_hand, **sort_opts) %></th>
+            <th class="p-3 text-start"><%= sort_header_link(t("#{scope_t}.table.reorder_at"), :reorder_threshold, **sort_opts) %></th>
+            <th class="p-3 text-start"><%= t("#{scope_t}.table.suggested") %></th>
+            <th class="p-3 pe-4 text-end"><span class="sr-only"><%= t("#{scope_t}.table.actions") %></span></th>
           </tr>
         </thead>
-        <tbody class="divide-y">
+        <tbody class="divide-y divide-gray-100">
           <% @ingredients.each do |ingredient| %>
-            <tr class="bg-red-50/50">
-              <td class="p-3 font-medium">
-                <%= link_to ingredient.name, admin_inventory_ingredient_path(ingredient), class: "text-blue-600 hover:underline" %>
-                <span class="text-xs text-gray-500 block"><%= ingredient.ingredient_category.name %></span>
+            <% level = row_level.call(ingredient) %>
+            <% badge_class, bar_class, = level_styles[level] %>
+            <% suggested = suggested_order.call(ingredient) %>
+            <tr class="hover:bg-gray-50">
+              <td class="p-3 ps-4">
+                <%= link_to ingredient.name, admin_inventory_ingredient_path(ingredient), class: "font-medium text-blue-600 hover:underline" %>
+                <p class="text-xs text-gray-500 mt-0.5"><%= ingredient.ingredient_category.name %></p>
               </td>
-              <td class="p-3 font-medium text-red-700"><%= stock_chips(ingredient, ingredient.quantity_on_hand) %></td>
-              <td class="p-3 text-gray-600"><%= ingredient.reorder_threshold %> <%= ingredient_unit_label(ingredient.unit) %></td>
-              <td class="p-3 text-right">
+              <td class="p-3">
+                <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ring-1 whitespace-nowrap <%= badge_class %>"><%= t("#{scope_t}.levels.#{level}") %></span>
+              </td>
+              <td class="p-3 min-w-[140px]">
+                <div class="font-medium whitespace-nowrap <%= ingredient.quantity_on_hand.to_d.negative? ? 'text-red-700' : 'text-gray-900' %>"><%= stock_chips(ingredient, ingredient.quantity_on_hand) %></div>
+                <% if level != "no_level" %>
+                  <% fill = (ingredient.quantity_on_hand.to_d / ingredient.reorder_threshold.to_d * 100).clamp(0, 100).round(1) %>
+                  <div class="mt-1.5 h-1.5 w-full max-w-[120px] rounded-full bg-gray-200 overflow-hidden" aria-hidden="true">
+                    <div class="h-full rounded-full <%= bar_class %>" style="width: <%= fill %>%"></div>
+                  </div>
+                <% end %>
+              </td>
+              <td class="p-3 text-gray-600 whitespace-nowrap">
+                <% if level == "no_level" %>
+                  <span class="text-gray-400">—</span>
+                <% else %>
+                  <%= stock_chips(ingredient, ingredient.reorder_threshold) %>
+                <% end %>
+              </td>
+              <td class="p-3 whitespace-nowrap">
+                <% if suggested.positive? %>
+                  <span class="font-medium text-gray-900"><%= stock_chips(ingredient, suggested) %></span>
+                <% else %>
+                  <span class="text-gray-400">—</span>
+                <% end %>
+              </td>
+              <td class="p-3 pe-4 text-end whitespace-nowrap">
+                <% if level == "no_level" && can_manage_inventory_settings? %>
+                  <%= link_to t("#{scope_t}.set_level"), edit_admin_inventory_ingredient_path(ingredient),
+                        class: "me-3 text-gray-600 hover:underline text-sm font-medium" %>
+                <% end %>
                 <% if can_manage_inventory_stock? %>
-                  <%= link_to t("inventory.ingredients.low_stock.adjust_stock"), admin_inventory_ingredient_path(ingredient, anchor: "adjust"),
+                  <%= link_to t("#{scope_t}.adjust_stock"), admin_inventory_ingredient_path(ingredient, anchor: "adjust"),
                         class: "text-amber-600 hover:underline text-sm font-medium" %>
                 <% end %>
               </td>
@@ -33,8 +222,10 @@
           <% end %>
         </tbody>
       </table>
-    <% else %>
-      <p class="p-8 text-center text-gray-500"><%= t("inventory.ingredients.low_stock.empty") %></p>
-    <% end %>
-  </div>
+    </div>
+
+    <div class="mt-4">
+      <%= render "admin/accounting/pagination", pagy: @pagy %>
+    </div>
+  <% end %>
 </div>
