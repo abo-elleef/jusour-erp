@@ -63,6 +63,7 @@ class Location < ApplicationRecord
   validate :at_least_one_online_payment_method
   validate :edit_orders_pin_is_six_digits
   validate :void_orders_pin_is_six_digits
+  validate :discount_pin_is_six_digits
   validate :top_seller_pins_within_row
 
   before_validation :generate_slug, if: -> { slug.blank? && name.present? }
@@ -151,6 +152,30 @@ class Location < ApplicationRecord
 
   def verify_void_orders_pin(raw)
     verify_branch_pin(:void_orders, raw)
+  end
+
+  # A third branch PIN, six digits: lets a cashier give a POS discount above the
+  # company's limit (Setting.pos_discount_max_percent). Same lockout rules,
+  # counted separately.
+  attr_reader :discount_pin
+
+  def discount_pin=(raw)
+    return if raw.blank?
+
+    @discount_pin_raw = raw
+    self.discount_pin_digest = BCrypt::Password.create(raw.to_s)
+  end
+
+  def discount_pin_configured?
+    discount_pin_digest.present?
+  end
+
+  def discount_pin_locked?
+    branch_pin_locked?(:discount)
+  end
+
+  def verify_discount_pin(raw)
+    verify_branch_pin(:discount, raw)
   end
 
   # The central kitchen production forms should default to. Falls back to the
@@ -324,7 +349,13 @@ class Location < ApplicationRecord
     errors.add(:void_orders_pin, :invalid) unless @void_orders_pin_raw.to_s.match?(/\A\d{6}\z/)
   end
 
-  # `kind` is :edit_orders or :void_orders: the prefix of that PIN's three columns.
+  def discount_pin_is_six_digits
+    return if @discount_pin_raw.blank?
+
+    errors.add(:discount_pin, :invalid) unless @discount_pin_raw.to_s.match?(/\A\d{6}\z/)
+  end
+
+  # `kind` is :edit_orders, :void_orders or :discount: the prefix of that PIN's three columns.
   def branch_pin_locked?(kind)
     locked_until = self["#{kind}_pin_locked_until"]
     locked_until.present? && locked_until.future?

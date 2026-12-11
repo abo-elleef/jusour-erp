@@ -11,7 +11,7 @@ class Setting
     restrict_stock_transfers_to_source allow_fractional_sales_quantities
     drawer_close_mode require_eleven_digit_phones
     lead_first_follow_up_days lead_follow_up_every_days customer_follow_up_every_days
-    payroll_days_base max_off_days_per_month
+    payroll_days_base max_off_days_per_month pos_discount_max_percent
   ].freeze
 
   INTEGER_COLUMNS = %w[
@@ -129,5 +129,12 @@ class Setting
 
   def self.document_drawer_variance?
     drawer_close_mode == "documented"
+  end
+
+  # The most a cashier may take off a POS order (as a percentage of what its
+  # items cost) without the branch's discount PIN. 0 means every discount
+  # needs the PIN.
+  def self.pos_discount_max_percent
+    get("pos_discount_max_percent", 0).to_d.clamp(0, 100)
   end
 end

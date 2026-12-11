@@ -1292,6 +1292,9 @@ en:
         manage: "Open, comment on and resolve tickets"
         assign: "Assign, close and reopen tickets; see every ticket"
   settings:
+    pos_discount:
+      title: "POS discount"
+      max_percent: "Most a cashier may give without the branch discount PIN"
     title: "System settings"
     description: "Loyalty, tax rates, inventory, and owner-only configuration."
     nav:
@@ -4801,6 +4804,31 @@ en:
       over: "overage"
       short: "shortage"
   pos:
+    discount:
+      button: "Discount"
+      title: "Discount"
+      change: "Change discount"
+      remove: "Remove discount"
+      apply: "Apply"
+      value: "Discount"
+      reason: "Reason"
+      reason_placeholder: "Reason (optional)"
+      description: "Cashier discount"
+      pin_needed: "Above %{limit}% — branch discount PIN"
+      types:
+        percentage: "Percentage"
+        fixed_amount: "Amount"
+      errors:
+        type_invalid: "Choose percentage or amount."
+        value_invalid: "Enter a discount above zero."
+        percent_too_high: "A discount cannot be more than 100%."
+        amount_too_high: "The discount is more than the order's items."
+        nothing_to_discount: "There is nothing on this order to discount."
+        not_editable: "This order has been paid or closed; its discount can no longer change."
+        pin_required: "This discount is above %{limit}%. Enter the branch discount PIN."
+        pin_not_set: "This discount is above the limit, and the branch has no discount PIN. Ask an admin to set one."
+        pin_locked: "Too many wrong PINs. Try again in a few minutes."
+        wrong_pin: "Wrong PIN."
     online_orders:
       payment:
         title: "Payment"
@@ -4937,6 +4965,7 @@ en:
         esc: "Clear the search, close a popup"
         categories: "Pick a category (0 = All)"
         new_order: "New order"
+        discount: "Discount"
         place_order: "Place order (send to kitchen)"
         charge: "Charge — cash amount ready, Enter twice pays"
         help: "This list"
@@ -5037,11 +5066,6 @@ en:
     connection:
       lost: "Live connection lost. Prints and real-time updates may be delayed. Refresh the page if this persists."
       restored: "Connection restored."
-    manager_pin:
-      title: "Manager PIN required"
-      placeholder: "4-digit PIN"
-      confirm: "Confirm"
-      cancel: "Cancel"
     customer:
       search_label: "Find customer"
       search_placeholder: "Name, phone, or email…"
@@ -5690,6 +5714,8 @@ en:
         edit_orders_pin_hint: "6 digits. Typed at the register to change a placed order's items. Shared by the managers of this branch."
         edit_orders_pin_set_hint: "A PIN is set. Type 6 new digits to change it, or leave empty to keep it."
         void_orders_pin: "Void orders PIN"
+        discount_pin: "Discount PIN"
+        discount_pin_hint: "6 digits. Typed at the register to give a discount above the limit in Settings."
         void_orders_pin_hint: "6 digits. Typed at the register to void a placed order. Separate from the edit-orders PIN."
         add_only_edits_without_pin: "Allow adding items without PIN"
         add_only_edits_without_pin_hint: "Cashiers reopen a placed, unpaid order without the edit-orders PIN. The PIN is asked when they update it only if an item already placed was removed, lowered or made cheaper. Order type, promos and delivery fee stay free to change."
@@ -5738,6 +5764,10 @@ en:
       title: "Dashboard"
       description: "Manage menu, discounts, customers, and orders."
     orders:
+      discount:
+        above_limit: "Above limit"
+        given_by: "Given by"
+        reason: "Reason"
       source: "Source"
       all_sources: "All sources"
       title: "Orders"
@@ -6422,6 +6452,7 @@ en:
       sales_performance: "Sales performance"
       delivery_areas: "Delivery areas"
       upsell: "Upsell"
+      pos_discounts: "Cashier discounts"
       treasury_movements: "Treasury movement summary"
       business_days: "Business days"
       audit_log: "Audit log"
@@ -7331,6 +7362,27 @@ en:
       open_drawer: "Open cash drawer: %{name}"
       daily_sales_chart: "Daily net sales (30 days)"
       sales_by_category_chart: "Sales by category (MTD)"
+    pos_discounts:
+      title: "Cashier discounts"
+      description: "Every discount cashiers gave at the register: who, on which order, how much and why."
+      by_orders: "By order"
+      by_cashiers: "By cashier"
+      business_date: "Business day"
+      time: "Time"
+      when: "When"
+      order: "Order"
+      cashier: "Cashier"
+      all_cashiers: "All cashiers"
+      type: "Type"
+      typed: "Given as"
+      percent: "% of items"
+      amount: "Discount"
+      orders: "Orders"
+      above_limit: "Above limit"
+      above_limit_only: "Above limit only"
+      reason: "Reason"
+      total: "Total"
+      empty: "No cashier discounts in this period."
     upsell_reports:
       customer: "Customer (online)"
       channels:
@@ -8883,8 +8935,8 @@ en:
       password_updated: "Your password has been updated."
     pos:
       coupon_applied: "Coupon applied."
-      invalid_manager_pin: "Invalid manager PIN"
       discount_applied: "Discount applied."
+      discount_removed: "Discount removed."
       points_redeemed: "Points redeemed."
       no_active_order: "No active order to send."
       order_placed: "Order %{number} placed. Receipt and kitchen tickets sent to print."

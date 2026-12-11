@@ -87,12 +87,10 @@ class OrderPolicy < ApplicationPolicy
     user.can_access_pos?
   end
 
+  # The cashier's discount. The limit and the branch PIN are checked by
+  # Discounts::CashierDiscountService.
   def apply_discount?
-    user.can_access_pos?
-  end
-
-  def manager_discount?
-    user.owner? || user.manager?
+    user.can_access_pos? && !record.cancelled?
   end
 
   # Any cashier: which payments they may move, and until when, is decided per

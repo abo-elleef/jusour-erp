@@ -6,6 +6,7 @@
 //   discount = promo markdown per unit × quantity
 //   tax      = Σ per line, per active rate of that line's tax category:
 //              round(line × rate)          (rounded half up, rate a decimal)
+//              then, with a discount, round(tax × (subtotal − discount) ÷ subtotal)
 //   total    = subtotal − discount + tax + delivery fee
 //
 // Tax is done in integers: the rate arrives as a decimal string and a float would
@@ -64,6 +65,11 @@ export function computeTotals(lines, taxRates, deliveryFeeCents = 0) {
         tax += taxOn(total, rate.rate)
       })
   })
+
+  if (discount > 0 && subtotal > 0) {
+    const net = BigInt(Math.max(subtotal - discount, 0))
+    tax = Number((BigInt(tax) * net * 2n + BigInt(subtotal)) / (BigInt(subtotal) * 2n))
+  }
 
   const fee = Math.max(0, deliveryFeeCents || 0)
   return { subtotal_cents: subtotal, discount_cents: discount, tax_cents: tax, delivery_fee_cents: fee, total_cents: subtotal - discount + tax + fee }

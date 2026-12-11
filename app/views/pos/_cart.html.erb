@@ -109,7 +109,7 @@
       </div>
       <% if order.discount_cents.positive? %>
         <div class="flex justify-between text-emerald-700">
-          <dt class="font-normal"><%= t("order.labels.discount") %></dt>
+          <dt class="font-normal"><%= order.discount_label %></dt>
           <dd class="tabular-nums font-medium">-<%= format_money(order.discount_cents) %></dd>
         </div>
       <% end %>
@@ -136,5 +136,6 @@
       <span class="text-sm font-medium text-stone-700"><%= t("order.labels.total") %></span>
       <span class="text-xl font-medium text-stone-900 tabular-nums"><%= format_money(order.total_cents) %></span>
     </div>
+    <div class="pt-2"><%= render "pos/discount_control", order: order %></div>
   </div>
 </div>

@@ -10,7 +10,9 @@
   <% end %>
 </table>
 <p>Subtotal: <%= format_money(@order.subtotal_cents) %></p>
-<p>Discount: <%= format_money(@order.discount_cents) %></p>
+<% if @order.discount_cents.positive? %>
+<p><%= @order.discount_label %>: -<%= format_money(@order.discount_cents) %></p>
+<% end %>
 <p>Tax: <%= format_money(@order.tax_cents) %></p>
 <% if @order.delivery_fee_cents.positive? %>
 <p><%= t("order.labels.delivery_fee") %>: <%= format_money(@order.delivery_fee_cents) %></p>

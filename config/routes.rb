@@ -76,7 +76,6 @@ Rails.application.routes.draw do
   get "pos", to: "pos#index"
   post "pos/new_order", to: "pos#new_order", as: :pos_new_order
   patch "pos/apply_coupon", to: "pos#apply_coupon"
-  patch "pos/manager_discount", to: "pos#manager_discount"
   patch "pos/redeem_points", to: "pos#redeem_points"
   patch "pos/location", to: "pos#set_location", as: :pos_set_location
   patch "pos/workstation", to: "pos#set_workstation", as: :pos_set_workstation
@@ -106,8 +105,6 @@ Rails.application.routes.draw do
     get "tables", to: "tables#index", as: :tables
     post "tables/:number/open", to: "tables#open", as: :open_table
 
-    post "verify_manager_pin", to: "manager_pin#verify"
-
     # Offline mode: a cached register that keeps taking cash orders and printing
     # over the LAN while the internet is down, then pushes them here afterwards.
     get "offline", to: "offline#show", as: :offline
@@ -129,6 +126,8 @@ Rails.application.routes.draw do
         patch :update_fulfillment
         patch :change_payment_method
         patch :delivery_fee
+        patch :discount, action: :apply_discount
+        delete :discount, action: :remove_discount
       end
     end
     resources :order_items, only: %i[create update destroy]
@@ -409,6 +408,7 @@ Rails.application.routes.draw do
       resources :sales_performance, only: [:index]
       resources :delivery_area_reports, only: [:index]
       resources :upsell_reports, only: [:index]
+      resources :pos_discounts, only: [:index]
       resources :food_costs, only: [:index]
       resources :menu_engineering, only: [:index]
       resources :menu_trends, only: [:index]

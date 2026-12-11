@@ -168,6 +168,31 @@ module Pos
       redirect_to pos_order_path(@order, from: params[:from]), notice: notice, status: :see_other
     end
 
+    # The cashier's discount, from the register or the order page: a percentage
+    # or an amount off the order, with the branch's discount PIN above the
+    # company's limit.
+    def apply_discount
+      @order = Order.find(params[:id])
+      authorize @order, :apply_discount?
+      ::Discounts::CashierDiscountService.apply(
+        order: @order, user: current_user,
+        discount_type: params[:discount_type], value: params[:value], reason: params[:reason],
+        pin: params[:pin]
+      )
+      redirect_back_or_to pos_order_path(@order), notice: t("flash.pos.discount_applied"), status: :see_other
+    rescue ::Discounts::CashierDiscountService::Error => e
+      redirect_back_or_to pos_order_path(@order), alert: e.message, status: :see_other
+    end
+
+    def remove_discount
+      @order = Order.find(params[:id])
+      authorize @order, :apply_discount?
+      ::Discounts::CashierDiscountService.remove(order: @order, user: current_user)
+      redirect_back_or_to pos_order_path(@order), notice: t("flash.pos.discount_removed"), status: :see_other
+    rescue ::Discounts::CashierDiscountService::Error => e
+      redirect_back_or_to pos_order_path(@order), alert: e.message, status: :see_other
+    end
+
     def update_fulfillment
       @order = Order.find(params[:id])
       authorize @order, :update?

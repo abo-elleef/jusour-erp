@@ -68,7 +68,7 @@
 
   <div class="<%= line %>"><span><%= t("printing.receipt.subtotal") %></span><span class="tabular-nums"><%= format_amount(@order.subtotal_cents) %></span></div>
   <% if @order.discount_cents.positive? %>
-    <div class="<%= line %>"><span><%= t("printing.receipt.discount") %></span><span class="tabular-nums"><%= format_amount(-@order.discount_cents) %></span></div>
+    <div class="<%= line %>"><span><%= @order.discount_label("printing.receipt.discount") %></span><span class="tabular-nums"><%= format_amount(-@order.discount_cents) %></span></div>
   <% end %>
   <% if @order.tip_cents.positive? %>
     <div class="<%= line %>"><span><%= t("printing.receipt.tip") %></span><span class="tabular-nums"><%= format_amount(@order.tip_cents) %></span></div>
