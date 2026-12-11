@@ -4,37 +4,23 @@ module Discounts
   class ApplyDiscountService
     class InvalidDiscount < StandardError; end
 
-    def self.call(order:, code: nil, rule: nil, manager_override_cents: nil, description: nil)
-      new(order: order, code: code, rule: rule,
-          manager_override_cents: manager_override_cents, description: description).call
+    def self.call(order:, code: nil, rule: nil)
+      new(order: order, code: code, rule: rule).call
     end
 
-    def initialize(order:, code: nil, rule: nil, manager_override_cents: nil, description: nil)
+    def initialize(order:, code: nil, rule: nil)
       @order = order
       @code = code
       @rule = rule
-      @manager_override_cents = manager_override_cents
-      @description = description
     end
 
     def call
-      if @manager_override_cents
-        apply_override!
-      else
-        apply_coupon!
-      end
+      apply_coupon!
       @order.recalculate_totals!
       @order
     end
 
     private
-
-    def apply_override!
-      @order.order_discounts.create!(
-        description: @description || "Manager Override",
-        amount_cents: @manager_override_cents
-      )
-    end
 
     def apply_coupon!
       rule = @rule || DiscountRule.valid_now.find_by!(code: @code)

@@ -84,7 +84,7 @@ module Printing
         doc.blank
         doc.row(I18n.t("printing.receipt.subtotal"), format_money(@order.subtotal_cents))
         if @order.discount_cents.positive?
-          doc.row(I18n.t("printing.receipt.discount"), "-#{format_money(@order.discount_cents)}")
+          doc.row(@order.discount_label("printing.receipt.discount"), "-#{format_money(@order.discount_cents)}")
         end
         doc.row(I18n.t("printing.receipt.tip"), format_money(@order.tip_cents)) if @order.tip_cents.positive?
 

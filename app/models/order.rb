@@ -53,6 +53,7 @@ class Order < ApplicationRecord
   belongs_to :delivery_area, optional: true
   has_many :order_items, dependent: :destroy
   has_many :order_discounts, dependent: :destroy
+  has_one :cashier_discount, -> { cashier }, class_name: "OrderDiscount", inverse_of: :order
   has_many :payments, dependent: :destroy
   has_many :order_events, dependent: :destroy
   has_many :upsell_events, dependent: :delete_all
@@ -249,12 +250,40 @@ class Order < ApplicationRecord
     # for all lines instead of one per line, and nothing preloaded is left on the
     # order for later code to read stale.
     subtotal = order_items.includes(:order_item_modifiers).sum(&:line_total_cents)
+    refresh_cashier_discount!(subtotal)
     discount = order_discounts.sum(:amount_cents)
     self.subtotal_cents = subtotal
     self.discount_cents = discount
     Tax::CalculateService.call(self)
     self.total_cents = (subtotal_cents || 0) - discount_cents + (tax_cents || 0) + tip_cents + delivery_fee_cents
     save!
+  end
+
+  # What a cashier discount is taken from: the items, after their promos and
+  # any coupon.
+  def cashier_discount_base_cents(subtotal = subtotal_cents)
+    [subtotal.to_i - order_discounts.not_cashier.sum(:amount_cents), 0].max
+  end
+
+  # A cashier discount can be given, changed or taken off until money reaches
+  # the order: after that the total is what the customer was charged.
+  def cashier_discount_editable?
+    !FINAL_STATUSES.include?(status) && never_paid?
+  end
+
+  # The receipt's discount line names the percentage when the order's only
+  # discount is a cashier percentage.
+  def discount_percent_label
+    cd = cashier_discount
+    return unless cd&.percentage? && cd.amount_cents == discount_cents
+
+    format("%g", cd.percent)
+  end
+
+  # "Discount", or "Discount (10%)" when the discount is one cashier percentage.
+  def discount_label(key = "order.labels.discount")
+    pct = discount_percent_label
+    pct ? "#{I18n.t(key)} (#{pct}%)" : I18n.t(key)
   end
 
   def paid_cents
@@ -504,6 +533,25 @@ class Order < ApplicationRecord
   end
 
   private
+
+  # Keeps a cashier discount in step with the items while the order is open:
+  # a percentage follows the new base; an amount is capped at the base and, when
+  # it went on without the PIN, at the company's limit (so taking items off
+  # cannot push it over). Once money reaches the order it is left alone.
+  def refresh_cashier_discount!(subtotal)
+    cd = order_discounts.cashier.first
+    return unless cd && cashier_discount_editable?
+
+    base = cashier_discount_base_cents(subtotal)
+    amount =
+      if cd.percentage?
+        (base * cd.percent / 100).round
+      else
+        cap = cd.pin_approved? ? base : (base * Setting.pos_discount_max_percent / 100).floor
+        [cd.requested_amount_cents.to_i, base, cap].min
+      end
+    cd.update!(amount_cents: amount) if amount != cd.amount_cents
+  end
 
   # Every order past draft has a placed_at: the reports bucket sales by it. The
   # submit event sets it; an order written straight into a later status (an

@@ -15,6 +15,7 @@ module Admin
       @allow_fractional_sales_quantities = Setting.allow_fractional_sales_quantities?
       @require_eleven_digit_phones = Setting.require_eleven_digit_phones?
       @drawer_close_mode = Setting.drawer_close_mode
+      @pos_discount_max_percent = Setting.pos_discount_max_percent
       @payroll_days_base = Current.company.payroll_days_base
       @max_off_days_per_month = Current.company.max_off_days_per_month
       @lead_first_follow_up_days = Setting.lead_first_follow_up_days
@@ -63,6 +64,10 @@ module Admin
       end
       if params.key?(:max_off_days_per_month)
         Setting.set("max_off_days_per_month", arabic_digits(params[:max_off_days_per_month]).to_i.clamp(0, 31))
+      end
+      if params.key?(:pos_discount_max_percent)
+        percent = arabic_digits(params[:pos_discount_max_percent]).tr("٫", ".").to_d
+        Setting.set("pos_discount_max_percent", percent.clamp(0, 100).round(2))
       end
       if Setting::DRAWER_CLOSE_MODES.include?(params[:drawer_close_mode])
         Setting.set("drawer_close_mode", params[:drawer_close_mode])

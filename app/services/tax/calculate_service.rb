@@ -25,6 +25,14 @@ module Tax
         end
       end
 
+      # Discounts lower what the customer pays, so the tax follows: the line
+      # taxes are scaled by the share of the items left after discounts.
+      subtotal = @order.subtotal_cents.to_i
+      discount = @order.discount_cents.to_i
+      if discount.positive? && subtotal.positive?
+        tax_total = (tax_total.to_d * [subtotal - discount, 0].max / subtotal).round
+      end
+
       @order.update!(tax_cents: tax_total)
       tax_total
     end

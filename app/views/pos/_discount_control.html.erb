@@ -1,0 +1,98 @@
+<%# The cashier's discount on one order: the "Discount" button (or, once given,
+    the discount with Change / Remove) and its popup. Used in the register cart
+    and on the POS order page. Locals: order. %>
+<% cd = order.cashier_discount %>
+<% if order.persisted? && order.order_items.any? && order.cashier_discount_editable? && policy(order).apply_discount? %>
+  <% dialog_id = "cashier-discount-dialog-#{order.id}" %>
+  <% limit = Setting.pos_discount_max_percent %>
+  <% base = order.cashier_discount_base_cents %>
+  <% open_js = "const d=document.getElementById('#{dialog_id}'); if(!d.open) d.showModal()" %>
+  <% if cd %>
+    <div class="flex items-center justify-end gap-1 -mt-1" data-testid="cashier-discount-actions">
+      <button type="button" onclick="<%= open_js %>" data-pos-shortcut="discount"
+              class="text-xs font-medium text-stone-700 hover:bg-stone-100 px-2.5 py-1.5 rounded-full transition-colors">
+        <%= t("pos.discount.change") %>
+      </button>
+      <%= button_to t("pos.discount.remove"), discount_pos_order_path(order), method: :delete,
+            form: { data: { turbo_frame: "_top" } }, class: pos_cart_text_btn_class,
+            data: { testid: "cashier-discount-remove" } %>
+    </div>
+  <% else %>
+    <button type="button" onclick="<%= open_js %>" data-pos-shortcut="discount" data-testid="cashier-discount-open"
+            class="w-full text-sm font-medium text-stone-700 hover:bg-stone-100 active:bg-stone-200 py-2 rounded-full border border-dashed border-stone-300 transition-colors">
+      <%= t("pos.discount.button") %>
+    </button>
+  <% end %>
+
+  <dialog id="<%= dialog_id %>"
+          class="m-auto rounded-[28px] shadow-2xl border-0 p-0 w-[22rem] max-w-[95vw] backdrop:bg-black/50 backdrop:backdrop-blur-sm text-start"
+          onclick="if(event.target===this)this.close()">
+    <%= form_with url: discount_pos_order_path(order), method: :patch, class: "p-6 space-y-4",
+          data: { turbo_frame: "_top", controller: "submit-once cashier-discount", action: "submit->submit-once#guard",
+                  cashier_discount_base_cents_value: base,
+                  cashier_discount_limit_value: limit.to_s,
+                  cashier_discount_total_without_value: order.total_cents.to_i + cd&.amount_cents.to_i,
+                  invalid_message: t("pos.discount.errors.value_invalid"),
+                  percent_too_high_message: t("pos.discount.errors.percent_too_high"),
+                  amount_too_high_message: t("pos.discount.errors.amount_too_high") } do %>
+      <h3 class="text-lg font-bold text-gray-900"><%= t("pos.discount.title") %></h3>
+
+      <% type = cd&.discount_type || "percentage" %>
+      <div class="grid grid-cols-2 gap-1 rounded-full bg-stone-100 p-1" role="radiogroup">
+        <% OrderDiscount::TYPES.each do |kind| %>
+          <label class="cursor-pointer">
+            <%= radio_button_tag :discount_type, kind, type == kind, class: "peer sr-only",
+                  data: { action: "change->cashier-discount#update", cashier_discount_target: "type" } %>
+            <span class="block text-center rounded-full py-2 text-sm font-medium text-stone-600 peer-checked:bg-white peer-checked:text-stone-900 peer-checked:shadow-sm">
+              <%= t("pos.discount.types.#{kind}") %>
+            </span>
+          </label>
+        <% end %>
+      </div>
+
+      <% value = cd && (cd.percentage? ? format("%g", cd.percent) : format("%g", cd.requested_amount_cents.to_i / 100.0)) %>
+      <div class="relative">
+        <%= text_field_tag :value, value, id: "#{dialog_id}-value", required: true, autofocus: true,
+              inputmode: "decimal", autocomplete: "off", dir: "ltr", placeholder: "0",
+              "aria-label": t("pos.discount.value"),
+              class: "#{pos_input_class} text-2xl text-center min-h-14 tabular-nums pe-12",
+              data: { controller: "arabic-numerals", cashier_discount_target: "value",
+                      action: "input->arabic-numerals#normalize input->cashier-discount#update" } %>
+        <span class="absolute inset-y-0 end-4 flex items-center text-lg font-semibold text-stone-500" data-cashier-discount-target="unit">%</span>
+      </div>
+
+      <%= text_field_tag :reason, cd&.reason, id: "#{dialog_id}-reason", maxlength: 200, dir: "auto", autocomplete: "off",
+            placeholder: t("pos.discount.reason_placeholder"), "aria-label": t("pos.discount.reason"),
+            class: pos_input_class %>
+
+      <dl class="rounded-2xl bg-stone-50 px-4 py-3 space-y-1 text-sm">
+        <div class="flex justify-between text-emerald-700">
+          <dt><%= t("order.labels.discount") %></dt>
+          <dd class="tabular-nums font-medium" data-cashier-discount-target="amount">—</dd>
+        </div>
+        <div class="flex justify-between font-semibold text-stone-900">
+          <dt><%= t("order.labels.total") %></dt>
+          <dd class="tabular-nums" data-cashier-discount-target="total">—</dd>
+        </div>
+      </dl>
+      <p class="text-sm font-medium text-red-700 hidden" data-cashier-discount-target="error"></p>
+
+      <%# Shown only when the discount goes above the company's limit. %>
+      <div class="hidden space-y-1.5" data-cashier-discount-target="pinRow">
+        <p class="text-sm font-semibold text-amber-800"><%= t("pos.discount.pin_needed", limit: format("%g", limit)) %></p>
+        <%= pin_field_tag :pin, maxlength: 6, pattern: "[0-9]{6}", inputmode: "numeric",
+              placeholder: t("pos.orders.six_digit_pin_placeholder"),
+              class: "#{pos_input_class} text-center text-2xl tracking-widest min-h-14" %>
+      </div>
+
+      <div class="flex gap-2">
+        <%= submit_tag t("pos.discount.apply"), data: { submit_once_target: "submit", cashier_discount_target: "submit" },
+              class: "flex-1 min-h-11 bg-stone-800 hover:bg-stone-700 text-white font-semibold rounded-xl disabled:opacity-50" %>
+        <button type="button" onclick="this.closest('dialog').close()"
+                class="min-h-11 px-4 rounded-xl border border-gray-200 font-semibold text-gray-700">
+          <%= t("actions.cancel") %>
+        </button>
+      </div>
+    <% end %>
+  </dialog>
+<% end %>

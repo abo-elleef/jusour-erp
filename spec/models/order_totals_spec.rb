@@ -51,8 +51,10 @@ RSpec.describe Order, "#recalculate_totals!" do
     expect(order.discount_cents).to eq(1_111)
     # food: 18822*.14=2635.08→2635, 18822*.0333=626.77→627, 1234*.14=172.76→173,
     # 1234*.0333=41.09→41; beverage: 6654*.105=698.67→699; packaged: none.
-    expect(order.tax_cents).to eq(2_635 + 627 + 173 + 41 + 699)
-    expect(order.total_cents).to eq(29_710 - 1_111 + 4_175 + 0 + 2_500)
+    # = 4175 on the full items; the discount takes its share off the tax too:
+    # 4175 × (29710 − 1111) / 29710 = 4018.9 → 4019.
+    expect(order.tax_cents).to eq(4_019)
+    expect(order.total_cents).to eq(29_710 - 1_111 + 4_019 + 0 + 2_500)
   end
 
   it "picks up a modifier added after an earlier recalculation" do

@@ -79,9 +79,9 @@ RSpec.describe "Voiding an order with the branch PIN", type: :request do
 
     expect(response.body).not_to include('type="password"')
     doc = Nokogiri::HTML(response.body)
-    expect(doc.css('input[name="pin"]').map { |i| i["type"] }).to eq(%w[hidden hidden])
+    expect(doc.css('input[name="pin"]').map { |i| i["type"] }).to eq(%w[hidden hidden hidden])
 
-    # The two dialogs' boxes, plus the layout's manager-PIN popup.
+    # The edit, void and discount dialogs' boxes.
     boxes = doc.css("input.pin-mask")
     expect(boxes.size).to eq(3)
     boxes.each do |box|
@@ -92,7 +92,7 @@ RSpec.describe "Voiding an order with the branch PIN", type: :request do
 
     get pos_order_path(order)
     ids = boxes.map { |b| b["id"] }.compact
-    expect(ids.size).to eq(2)
+    expect(ids.size).to eq(3)
     expect(Nokogiri::HTML(response.body).css("input.pin-mask").map { |b| b["id"] }).not_to include(*ids)
   end
 

@@ -110,7 +110,7 @@
         <div class="flex justify-between text-gray-600"><span><%= t("order.labels.subtotal") %></span><span class="tabular-nums"><%= format_money(@order.subtotal_cents) %></span></div>
         <div class="flex justify-between text-gray-600"><span><%= t("order.labels.tax") %></span><span class="tabular-nums"><%= format_money(@order.tax_cents) %></span></div>
         <% if @order.discount_cents.positive? %>
-          <div class="flex justify-between text-green-700 font-medium"><span><%= t("order.labels.discount") %></span><span class="tabular-nums">-<%= format_money(@order.discount_cents) %></span></div>
+          <div class="flex justify-between text-green-700 font-medium"><span><%= @order.discount_label %></span><span class="tabular-nums">-<%= format_money(@order.discount_cents) %></span></div>
         <% end %>
         <% if @order.delivery_fee_cents.positive? %>
           <div class="flex justify-between text-gray-600"><span><%= t("order.labels.delivery_fee") %></span><span class="tabular-nums"><%= format_money(@order.delivery_fee_cents) %></span></div>
@@ -119,6 +119,7 @@
           <span><%= t("order.labels.total") %></span>
           <span class="tabular-nums"><%= format_money(@order.total_cents) %></span>
         </div>
+        <div class="pt-2"><%= render "pos/discount_control", order: @order %></div>
         <% if @order.paid_cents.positive? %>
           <div class="flex justify-between text-gray-600"><span><%= t("order.labels.paid_amount") %></span><span class="tabular-nums"><%= format_money(@order.paid_cents) %></span></div>
         <% end %>

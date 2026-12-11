@@ -316,6 +316,24 @@ class MoneyPathChecker
                                       tip_cents: 0, user: owner)
     check "POS — cash sale"
 
+    # A cashier discount at the register: the customer pays the discounted total.
+    discounted = Order.create!(company: @company, location: location, user: owner,
+                               order_type: "table", status: "draft")
+    discounted.order_items.create!(menu_item: item, quantity: 1, unit_price_cents: 5_000)
+    discounted.recalculate_totals!
+    # The PIN is needed above the limit by everyone; a throwaway one (rolled back).
+    location.update!(discount_pin: "246810")
+    Discounts::CashierDiscountService.apply(order: discounted, user: owner, discount_type: "percentage",
+                                            value: "10", reason: "verify", pin: "246810")
+    discounted.reload
+    raise "cashier discount: total #{discounted.total_cents}, expected 4500" unless discounted.total_cents == 4_500
+
+    Payments::CashPaymentService.call(order: discounted, amount_cents: discounted.total_cents,
+                                      tip_cents: 0, user: owner)
+    raise "cashier discount: order still owes #{discounted.reload.amount_due_cents}" unless discounted.amount_due_cents.zero?
+
+    check "POS — cash sale with a cashier discount"
+
     # A cash delivery: the customer pays food + fee, and the driver keeps the fee,
     # so it is paid out of this drawer rather than counted into it.
     delivery = Order.create!(company: @company, location: location, user: owner,
@@ -355,9 +373,9 @@ class MoneyPathChecker
 
     reconciler = Accounting::CashReconciliationService.new(session)
     expected = reconciler.compute_expected!
-    # Float + cash sale + delivery food (the fee went to the driver) + offline order + held order,
-    # less the paid-out.
-    counted = 15_000 + 4_000 + offline.order.payments.sum(:amount_cents) + 2_000 - (paid_out ? 700 : 0)
+    # Float + cash sale + discounted sale + delivery food (the fee went to the driver) + offline
+    # order + held order, less the paid-out.
+    counted = 15_000 + 4_500 + 4_000 + offline.order.payments.sum(:amount_cents) + 2_000 - (paid_out ? 700 : 0)
     raise "drawer expected #{expected}, but #{counted} is in it" unless expected == counted
 
     # Counted 5.00 short: the safe takes the expected cash and the gap goes to

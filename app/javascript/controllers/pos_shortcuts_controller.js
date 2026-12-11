@@ -3,7 +3,8 @@ import { Controller } from "@hotwired/stimulus"
 // POS register keyboard shortcuts. F-keys and key *codes* (not characters), so
 // they work the same with the keyboard on Arabic or English.
 //   F1 or ? / ؟   help sheet          F2 or /   menu search
-//   F4            new order           F8        place order (or place again)
+//   F4            new order           F7        discount
+//   F8            place order (or place again)
 //   F9            charge              1–9 / 0   Nth category / All
 //   Esc           closes the payment popup
 // The order buttons are looked up when the key is pressed (the cart is
@@ -11,7 +12,7 @@ import { Controller } from "@hotwired/stimulus"
 // tap, so a disabled one (empty basket) simply does nothing.
 // Nothing fires while another popup owns the keyboard (add item, payment, PIN,
 // any open <dialog>) — those handle their own Enter / Esc.
-const F_KEYS = { F1: "help", F2: "search", F4: "new-order", F8: "place-order", F9: "charge" }
+const F_KEYS = { F1: "help", F2: "search", F4: "new-order", F7: "discount", F8: "place-order", F9: "charge" }
 
 export default class extends Controller {
   connect() {
@@ -105,8 +106,7 @@ export default class extends Controller {
     return Boolean(
       document.querySelector("#modifier_modal form") ||
       this.paymentOpen() ||
-      document.querySelector("dialog[open]") ||
-      document.querySelector('[data-manager-pin-modal-target="modal"]:not(.hidden)')
+      document.querySelector("dialog[open]")
     )
   }
 }

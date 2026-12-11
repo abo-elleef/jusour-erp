@@ -14,7 +14,7 @@ class PosController < ApplicationController
   before_action { require_feature!(:menu) }
   before_action :require_cashier!
   before_action :set_order, except: %i[new_order submit set_location set_workstation]
-  before_action :ensure_order_persisted!, only: %i[update_fulfillment update_notes attach_customer pickup_customer apply_coupon manager_discount split merge]
+  before_action :ensure_order_persisted!, only: %i[update_fulfillment update_notes attach_customer pickup_customer apply_coupon split merge]
   before_action :no_cache, only: :index
 
   def index
@@ -43,23 +43,6 @@ class PosController < ApplicationController
     redirect_to pos_path, notice: t("flash.pos.coupon_applied")
   rescue Discounts::ApplyDiscountService::InvalidDiscount => e
     redirect_to pos_path, alert: e.message
-  end
-
-  def manager_discount
-    authorize @order, :update?
-    pin = params[:pin].presence || ENV.fetch("MANAGER_PIN", "1234")
-    manager = User.active.where(role: %w[owner manager]).find { |u| u.authenticate_pin(pin) }
-    env_fallback = pin == ENV.fetch("MANAGER_PIN", "1234") && current_user.admin_access?
-    unless manager || env_fallback
-      return redirect_to pos_path, alert: t("flash.pos.invalid_manager_pin")
-    end
-
-    Discounts::ApplyDiscountService.call(
-      order: @order,
-      manager_override_cents: params[:amount_cents].to_i,
-      description: "Manager Override"
-    )
-    redirect_to pos_path, notice: t("flash.pos.discount_applied")
   end
 
   def redeem_points

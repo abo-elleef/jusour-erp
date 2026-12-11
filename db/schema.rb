@@ -323,6 +323,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_14_100000) do
     t.boolean "restrict_stock_transfers_to_source", default: true, null: false
     t.boolean "allow_fractional_sales_quantities", default: false, null: false
     t.string "drawer_close_mode", default: "documented", null: false
+    t.decimal "pos_discount_max_percent", precision: 5, scale: 2, default: "0.0", null: false
     t.jsonb "notification_levels", default: {}, null: false
     t.boolean "require_eleven_digit_phones", default: false, null: false
     t.integer "lead_first_follow_up_days", default: 1
@@ -1062,6 +1063,9 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_14_100000) do
     t.string "void_orders_pin_digest"
     t.integer "void_orders_pin_failed_attempts", default: 0, null: false
     t.datetime "void_orders_pin_locked_until"
+    t.string "discount_pin_digest"
+    t.integer "discount_pin_failed_attempts", default: 0, null: false
+    t.datetime "discount_pin_locked_until"
     t.boolean "online_ordering_enabled", default: false, null: false
     t.time "online_open_time"
     t.time "online_close_time"
@@ -1349,6 +1353,13 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_14_100000) do
     t.datetime "updated_at", null: false
     t.uuid "menu_promo_id"
     t.uuid "order_item_id"
+    t.string "discount_type"
+    t.decimal "percent", precision: 5, scale: 2
+    t.integer "requested_amount_cents"
+    t.text "reason"
+    t.uuid "applied_by_id"
+    t.boolean "pin_approved", default: false, null: false
+    t.index ["applied_by_id"], name: "index_order_discounts_on_applied_by_id"
     t.index ["discount_rule_id"], name: "index_order_discounts_on_discount_rule_id"
     t.index ["menu_promo_id"], name: "index_order_discounts_on_menu_promo_id"
     t.index ["order_id"], name: "index_order_discounts_on_order_id"
@@ -2864,6 +2875,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_14_100000) do
   add_foreign_key "online_payment_methods", "locations"
   add_foreign_key "option_presets", "companies"
   add_foreign_key "order_discounts", "discount_rules"
+  add_foreign_key "order_discounts", "users", column: "applied_by_id"
   add_foreign_key "order_discounts", "menu_promos"
   add_foreign_key "order_discounts", "order_items"
   add_foreign_key "order_discounts", "orders"

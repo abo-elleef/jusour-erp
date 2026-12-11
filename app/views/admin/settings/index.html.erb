@@ -162,6 +162,26 @@
     </div>
   </section>
 
+  <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden mb-6" data-testid="settings-pos-discount">
+    <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80">
+      <h2 class="text-sm font-semibold text-gray-900"><%= t("settings.pos_discount.title") %></h2>
+    </div>
+    <div class="p-5">
+      <%= form_with url: admin_settings_path, method: :patch, class: "space-y-4" do %>
+        <div>
+          <%= label_tag :pos_discount_max_percent, t("settings.pos_discount.max_percent"), class: "block text-sm font-semibold text-gray-900 mb-1" %>
+          <div class="flex items-center gap-2">
+            <%= text_field_tag :pos_discount_max_percent, format("%g", @pos_discount_max_percent), inputmode: "decimal", dir: "ltr",
+                  class: "w-24 rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-amber-500 focus:ring-amber-500/40",
+                  data: { controller: "arabic-numerals", action: "input->arabic-numerals#normalize" } %>
+            <span class="text-sm text-gray-600">%</span>
+          </div>
+        </div>
+        <%= submit_tag t("actions.save"), class: "bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold px-5 py-2.5 rounded-xl" %>
+      <% end %>
+    </div>
+  </section>
+
   <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden mb-6" data-testid="settings-notification-levels">
     <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80">
       <h2 class="text-sm font-semibold text-gray-900"><%= t("settings.notifications.title") %></h2>
