@@ -1224,7 +1224,9 @@ module ApplicationHelper
     hints = [customer&.phone, customer&.phone_secondary, customer&.legacy_code].compact_blank
     { value: invoice.id,
       label: [invoice.invoice_number, customer&.display_name, format_amount(invoice.total_cents)].compact.join(" · "),
-      keywords: hints.join(" ") }
+      keywords: hints.join(" "),
+      # The credit note form keeps the invoice list to the picked customer.
+      customer_id: invoice.customer_id }
   end
 
   # Options for a searchable customer picker. Selling to walk-in customers through

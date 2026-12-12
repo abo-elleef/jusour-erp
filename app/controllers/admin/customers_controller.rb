@@ -168,6 +168,8 @@ module Admin
         tabs << "statement"
         tabs << "invoices"
         @tab_counts["invoices"] = @customer.customer_invoices.count
+        tabs << "credit_notes"
+        @tab_counts["credit_notes"] = customer_credit_notes.count
       end
       tabs << "orders" if !sales || @customer.orders.exists?
       tabs << "loyalty" if !sales || @customer.loyalty_transactions.exists?
@@ -213,12 +215,34 @@ module Admin
     # What the customer owes: credit limits, aging buckets, receive payment.
     def load_statement_tab
       @statement = ::Sales::CustomerAgingService.new(@customer).call
+      # Credit notes that reduced the balance (confirmed or historical — never
+      # draft or void), and the drafts still waiting to be confirmed.
+      realized = @customer.credit_notes.where(status: %w[confirmed historical])
+      @credit_note_summary = {
+        count: realized.count,
+        total_cents: realized.sum(:total_cents),
+        last_date: realized.maximum(:credit_note_date),
+        drafts: @customer.credit_notes.where(status: "draft").count
+      }
     end
 
     def load_invoices_tab
       @invoices_pagy, @invoices = pagy(:offset,
         @customer.customer_invoices.includes(:location).order(invoice_date: :desc, created_at: :desc),
         limit: TAB_PAGE_SIZE)
+    end
+
+    # The customer's credit notes, the same ones the credit notes list shows
+    # this user (a rep sees their own), newest first.
+    def load_credit_notes_tab
+      @credit_notes_pagy, @credit_notes = pagy(:offset,
+        customer_credit_notes.includes(:customer_invoice, :user)
+          .order(credit_note_date: :desc, created_at: :desc, id: :desc),
+        limit: TAB_PAGE_SIZE)
+    end
+
+    def customer_credit_notes
+      ::Sales::OwnershipScope.for(current_user).credit_notes(@customer.credit_notes)
     end
 
     # Orders tab columns the user can sort by (?sort=&dir=), newest first by
