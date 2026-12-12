@@ -32,6 +32,7 @@
                   cashier_discount_base_cents_value: base,
                   cashier_discount_limit_value: limit.to_s,
                   cashier_discount_rounding_cents_value: Setting.pos_discount_rounding_cents,
+                  cashier_discount_rounding_direction_value: Setting.pos_discount_rounding_direction,
                   cashier_discount_total_without_value: order.total_cents.to_i + cd&.amount_cents.to_i,
                   invalid_message: t("pos.discount.errors.value_invalid"),
                   percent_too_high_message: t("pos.discount.errors.percent_too_high"),

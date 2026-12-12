@@ -12,7 +12,7 @@ class Setting
     drawer_close_mode require_eleven_digit_phones
     lead_first_follow_up_days lead_follow_up_every_days customer_follow_up_every_days
     payroll_days_base max_off_days_per_month pos_discount_max_percent
-    pos_discount_rounding_cents pos_discount_enabled
+    pos_discount_rounding_cents pos_discount_enabled pos_discount_rounding_direction
   ].freeze
 
   INTEGER_COLUMNS = %w[
@@ -150,5 +150,14 @@ class Setting
   # customer's favour (500 = the nearest 5 pounds). 0 turns rounding off.
   def self.pos_discount_rounding_cents
     [get("pos_discount_rounding_cents", 0).to_i, 0].max
+  end
+
+  # Which way a discounted total goes to the step: down (the customer's
+  # favour), up (the company's), or the nearest one (a tie goes down).
+  POS_DISCOUNT_ROUNDING_DIRECTIONS = %w[down up nearest].freeze
+
+  def self.pos_discount_rounding_direction
+    dir = get("pos_discount_rounding_direction", "down").to_s
+    POS_DISCOUNT_ROUNDING_DIRECTIONS.include?(dir) ? dir : "down"
   end
 end

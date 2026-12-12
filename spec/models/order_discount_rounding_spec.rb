@@ -103,4 +103,45 @@ RSpec.describe Order, "rounding a discounted total" do
 
     expect(order.reload.total_cents).to eq(9_500)
   end
+
+  describe "rounding direction" do
+    it "goes up in the company's favour, shrinking the discount and the percentage" do
+      Setting.set("pos_discount_rounding_direction", "up")
+      discount("percentage", "25") # 97.50 -> 100.00
+
+      expect(order.total_cents).to eq(10_000)
+      expect(order.cashier_discount).to have_attributes(amount_cents: 3_000, rounding_cents: -250)
+      expect(order.discount_label).to eq("#{I18n.t('order.labels.discount')} (23.1%)")
+    end
+
+    it "never takes the discount below nothing when going up" do
+      Setting.set("pos_discount_rounding_direction", "up")
+      discount("percentage", "1") # 128.70 -> 130.00, the whole 1.30 is given back
+
+      expect(order.total_cents).to eq(13_000)
+      expect(order.cashier_discount).to have_attributes(amount_cents: 0, rounding_cents: -130)
+      expect(order.discount_label).to eq(I18n.t("order.labels.discount"))
+    end
+
+    it "goes to the nearest step, a tie going to the customer" do
+      Setting.set("pos_discount_rounding_direction", "nearest")
+
+      discount("fixed_amount", "11") # 119.00 -> 120.00
+      expect(order.total_cents).to eq(12_000)
+      expect(order.cashier_discount.rounding_cents).to eq(-100)
+
+      discount("fixed_amount", "13") # 117.00 -> 115.00
+      expect(order.total_cents).to eq(11_500)
+      expect(order.cashier_discount.rounding_cents).to eq(200)
+
+      discount("percentage", "25") # 97.50, halfway -> 95.00
+      expect(order.total_cents).to eq(9_500)
+    end
+
+    it "falls back to down for an unknown direction" do
+      CompanySetting.current.update_columns(pos_discount_rounding_direction: "sideways")
+
+      expect(Setting.pos_discount_rounding_direction).to eq("down")
+    end
+  end
 end

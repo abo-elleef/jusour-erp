@@ -275,7 +275,7 @@ class Order < ApplicationRecord
   # (25% of 130.00 rounded to 95.00 reads 26.9%).
   def discount_percent_label
     cd = cashier_discount
-    return unless cd&.percentage? && cd.amount_cents == discount_cents
+    return unless cd&.percentage? && cd.amount_cents == discount_cents && cd.amount_cents.positive?
 
     base = cashier_discount_base_cents
     return format("%g", cd.percent) if cd.rounding_cents.zero? || base.zero?
@@ -565,32 +565,44 @@ class Order < ApplicationRecord
     self.total_cents = (subtotal_cents || 0) - discount_cents + (tax_cents || 0) + tip_cents + delivery_fee_cents
   end
 
-  # A discounted order's total goes down to the company's rounding step, in the
-  # customer's favour (97.50 -> 95.00 at a step of 5). The difference is added
-  # to the cashier discount, never past what the items cost. Tax is taken after
-  # discounts, so a bigger discount lowers it too: a few passes settle it, and
-  # the total never ends above the step.
+  # A discounted order's total goes to the company's rounding step, in the
+  # direction Settings picks: down in the customer's favour (97.50 -> 95.00 at a
+  # step of 5, the discount grows), up in the company's (97.50 -> 100.00, the
+  # discount shrinks, never below nothing), or to the nearest step (a tie goes
+  # down). Tax is taken after discounts, so a few passes settle it, and the
+  # total never ends above the step.
   def round_discounted_total!(cd)
     step = Setting.pos_discount_rounding_cents
     return if step <= 0 || cd.amount_cents <= 0
 
-    target = (total_cents / step) * step
+    target = rounding_target(total_cents, step, Setting.pos_discount_rounding_direction)
     return if total_cents == target
 
-    base = cashier_discount_base_cents(subtotal_cents)
     unrounded = cd.amount_cents
+    lo, hi = target < total_cents ? [unrounded, cashier_discount_base_cents(subtotal_cents)] : [0, unrounded]
     amount = unrounded
     5.times do
-      amount = (amount + total_cents - target).clamp(unrounded, base)
+      amount = (amount + total_cents - target).clamp(lo, hi)
       cd.update!(amount_cents: amount)
       apply_discount_and_tax!
       break if total_cents == target
     end
     if total_cents > target # tax rounding left a cent or two over: settle below
-      cd.update!(amount_cents: (amount + total_cents - target).clamp(unrounded, base))
+      cd.update!(amount_cents: (amount + total_cents - target).clamp(lo, hi))
       apply_discount_and_tax!
     end
     cd.update!(rounding_cents: cd.amount_cents - unrounded)
+  end
+
+  def rounding_target(total, step, direction)
+    below = (total / step) * step
+    return below if below == total
+
+    case direction
+    when "up" then below + step
+    when "nearest" then (total - below) * 2 > step ? below + step : below
+    else below
+    end
   end
 
   # Every order past draft has a placed_at: the reports bucket sales by it. The
