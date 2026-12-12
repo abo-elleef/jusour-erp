@@ -60,10 +60,10 @@ module Admin
           { label: t("accounting.treasuries.stats_in_amount"), cents: in_cents, tone: :success },
           { label: t("accounting.treasuries.stats_out_amount"), cents: out_cents, tone: :danger }
         ]
-        listing = @treasury.treasury_transactions
+        listing = @treasury.transactions_with_running_balance
           .includes(:user, :source_record)
           .on_date_range(@start_date, @end_date)
-          .recent
+          .ledger_newest_first
 
         if @group_by_day
           load_week_page(listing)
@@ -74,10 +74,10 @@ module Admin
         respond_to do |format|
           format.html
           format.csv do
-            all_transactions = @treasury.treasury_transactions
+            all_transactions = @treasury.transactions_with_running_balance
               .includes(:user, :source_record)
               .on_date_range(@start_date, @end_date)
-              .recent
+              .ledger_newest_first
             csv_data = build_transactions_csv(all_transactions)
             filename = "#{@treasury.name.parameterize}-#{@start_date}-#{@end_date}.csv"
             send_data csv_data, filename: filename, type: "text/csv; charset=utf-8", disposition: "attachment"
@@ -231,7 +231,7 @@ module Admin
               t("accounting.treasuries.transaction_kinds.#{tx.kind}", default: tx.kind.humanize),
               helpers.treasury_transaction_description(tx, current_user),
               "#{sign}#{tx.amount_cents / 100.0}",
-              (tx.balance_after_cents / 100.0).to_s,
+              (tx.running_balance_cents / 100.0).to_s,
               tx.user.name
             ]
           end
