@@ -1294,6 +1294,7 @@ en:
   settings:
     pos_discount:
       title: "POS discount"
+      enabled: "Cashiers may give a discount on the POS"
       max_percent: "Most a cashier may give without the branch discount PIN"
       rounding: "Round a discounted total down to the nearest (0 = off)"
     title: "System settings"
@@ -4820,6 +4821,7 @@ en:
         percentage: "Percentage"
         fixed_amount: "Amount"
       errors:
+        disabled: "Cashier discounts are turned off in Settings."
         type_invalid: "Choose percentage or amount."
         value_invalid: "Enter a discount above zero."
         percent_too_high: "A discount cannot be more than 100%."

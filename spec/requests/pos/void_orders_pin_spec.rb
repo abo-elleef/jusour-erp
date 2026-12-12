@@ -72,6 +72,8 @@ RSpec.describe "Voiding an order with the branch PIN", type: :request do
   # time; the PIN is posted from a hidden field.
   it "asks for the PINs in boxes no browser can remember" do
     order = place_new_order
+    Current.company = branch.company
+    Setting.set("pos_discount_enabled", true)
     branch.update!(edit_orders_pin: "864213")
     order.update_columns(unlocked_for_edit_at: nil)
 

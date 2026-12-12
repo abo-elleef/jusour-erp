@@ -168,6 +168,12 @@
     </div>
     <div class="p-5">
       <%= form_with url: admin_settings_path, method: :patch, class: "space-y-4" do %>
+        <label class="flex items-start gap-3">
+          <%= hidden_field_tag :pos_discount_enabled, "0", id: nil %>
+          <%= check_box_tag :pos_discount_enabled, "1", @pos_discount_enabled,
+                class: "mt-0.5 rounded border-gray-300 text-amber-600 focus:ring-amber-500/40" %>
+          <span class="block text-sm font-semibold text-gray-900"><%= t("settings.pos_discount.enabled") %></span>
+        </label>
         <div>
           <%= label_tag :pos_discount_max_percent, t("settings.pos_discount.max_percent"), class: "block text-sm font-semibold text-gray-900 mb-1" %>
           <div class="flex items-center gap-2">

@@ -34,6 +34,8 @@ module Discounts
     end
 
     def apply
+      raise Error, t("disabled") unless Setting.pos_discount_enabled?
+
       @order.with_lock do
         ensure_editable!
         raise Error, t("type_invalid") unless OrderDiscount::TYPES.include?(@discount_type)

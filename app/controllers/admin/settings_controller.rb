@@ -15,6 +15,7 @@ module Admin
       @allow_fractional_sales_quantities = Setting.allow_fractional_sales_quantities?
       @require_eleven_digit_phones = Setting.require_eleven_digit_phones?
       @drawer_close_mode = Setting.drawer_close_mode
+      @pos_discount_enabled = Setting.pos_discount_enabled?
       @pos_discount_max_percent = Setting.pos_discount_max_percent
       @pos_discount_rounding_cents = Setting.pos_discount_rounding_cents
       @payroll_days_base = Current.company.payroll_days_base
@@ -65,6 +66,9 @@ module Admin
       end
       if params.key?(:max_off_days_per_month)
         Setting.set("max_off_days_per_month", arabic_digits(params[:max_off_days_per_month]).to_i.clamp(0, 31))
+      end
+      if params.key?(:pos_discount_enabled)
+        Setting.set("pos_discount_enabled", params[:pos_discount_enabled])
       end
       if params.key?(:pos_discount_max_percent)
         percent = arabic_digits(params[:pos_discount_max_percent]).tr("٫", ".").to_d

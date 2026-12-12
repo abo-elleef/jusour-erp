@@ -15,6 +15,7 @@ RSpec.describe Discounts::CashierDiscountService do
 
   before do
     Current.company = company
+    Setting.set("pos_discount_enabled", true)
     Setting.set("pos_discount_max_percent", "20")
     create(:order_item, order: order, menu_item: item, quantity: 2, unit_price_cents: 5000) # 100.00
     order.recalculate_totals!
@@ -55,6 +56,21 @@ RSpec.describe Discounts::CashierDiscountService do
     expect(order.reload.discount_cents).to eq(2500)
     expect(order.cashier_discount.pin_approved).to be(true)
     expect(AuditLogEntry.where(record_id: order.id, action: "order.discount_with_pin")).to exist
+  end
+
+  it "refuses every discount while the switch is off, and keeps one already given" do
+    apply(discount_type: "percentage", value: "10")
+    Setting.set("pos_discount_enabled", false)
+
+    expect { apply(discount_type: "percentage", value: "5") }
+      .to raise_error(described_class::Error, I18n.t("pos.discount.errors.disabled"))
+    expect(order.reload.cashier_discount.percent).to eq(10)
+  end
+
+  it "is off for a company that never turned it on" do
+    CompanySetting.current.update_columns(pos_discount_enabled: false)
+
+    expect(Setting.pos_discount_enabled?).to be(false)
   end
 
   it "refuses above the limit when the branch has no discount PIN" do

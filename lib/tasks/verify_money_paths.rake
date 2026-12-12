@@ -324,6 +324,7 @@ class MoneyPathChecker
     discounted.recalculate_totals!
     # The PIN is needed above the limit by everyone; a throwaway one (rolled back).
     location.update!(discount_pin: "246810")
+    Setting.set("pos_discount_enabled", true)
     Setting.set("pos_discount_rounding_cents", 500)
     Discounts::CashierDiscountService.apply(order: discounted, user: owner, discount_type: "percentage",
                                             value: "15", reason: "verify", pin: "246810")
