@@ -286,8 +286,8 @@
                 <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <span class="font-semibold text-gray-900"><%= t("pos.discount.types.#{cd.discount_type}") %></span>
                   <span class="tabular-nums"><%= cd.percentage? ? "#{format('%g', cd.percent)}%" : format_amount(cd.requested_amount_cents.to_i) %></span>
-                  <% if cd.rounding_cents.positive? %>
-                    <span class="text-gray-500" data-testid="order-discount-rounding"><%= t("admin.orders.discount.rounding", amount: format_amount(cd.rounding_cents)) %></span>
+                  <% unless cd.rounding_cents.zero? %>
+                    <span class="text-gray-500" data-testid="order-discount-rounding"><%= t(cd.rounding_cents.positive? ? "admin.orders.discount.rounding" : "admin.orders.discount.rounding_up", amount: format_amount(cd.rounding_cents.abs)) %></span>
                   <% end %>
                   <% if cd.pin_approved? %>
                     <span class="inline-flex items-center rounded-md bg-amber-100 px-1.5 py-0.5 font-semibold text-amber-800"><%= t("admin.orders.discount.above_limit") %></span>

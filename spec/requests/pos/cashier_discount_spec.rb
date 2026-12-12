@@ -123,6 +123,16 @@ RSpec.describe "POS cashier discount", type: :request do
   describe "settings" do
     before { sign_in owner }
 
+    it "saves the rounding direction and ignores an unknown one" do
+      patch admin_settings_path, params: { pos_discount_rounding_direction: "up" }
+      Current.company = company
+      expect(Setting.pos_discount_rounding_direction).to eq("up")
+
+      patch admin_settings_path, params: { pos_discount_rounding_direction: "sideways" }
+      Current.company = company
+      expect(Setting.pos_discount_rounding_direction).to eq("up")
+    end
+
     it "starts off and turns the cashier discount on and off" do
       Setting.set("pos_discount_enabled", false)
       get admin_settings_path

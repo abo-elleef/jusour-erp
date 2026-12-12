@@ -1296,7 +1296,12 @@ en:
       title: "POS discount"
       enabled: "Cashiers may give a discount on the POS"
       max_percent: "Most a cashier may give without the branch discount PIN"
-      rounding: "Round a discounted total down to the nearest (0 = off)"
+      rounding: "Round a discounted total to a step of (0 = off)"
+      direction: "Rounding direction"
+      directions:
+        down: "Down — in the customer's favour"
+        up: "Up — in the company's favour"
+        nearest: "To the nearest"
     title: "System settings"
     description: "Loyalty, tax rates, inventory, and owner-only configuration."
     nav:
@@ -5778,6 +5783,7 @@ en:
       discount:
         above_limit: "Above limit"
         rounding: "+ %{amount} rounding"
+        rounding_up: "− %{amount} rounding"
         given_by: "Given by"
         reason: "Reason"
       source: "Source"

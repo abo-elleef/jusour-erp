@@ -326,6 +326,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_14_100000) do
     t.decimal "pos_discount_max_percent", precision: 5, scale: 2, default: "0.0", null: false
     t.integer "pos_discount_rounding_cents", default: 0, null: false
     t.boolean "pos_discount_enabled", default: false, null: false
+    t.string "pos_discount_rounding_direction", default: "down", null: false
     t.jsonb "notification_levels", default: {}, null: false
     t.boolean "require_eleven_digit_phones", default: false, null: false
     t.integer "lead_first_follow_up_days", default: 1

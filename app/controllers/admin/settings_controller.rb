@@ -18,6 +18,7 @@ module Admin
       @pos_discount_enabled = Setting.pos_discount_enabled?
       @pos_discount_max_percent = Setting.pos_discount_max_percent
       @pos_discount_rounding_cents = Setting.pos_discount_rounding_cents
+      @pos_discount_rounding_direction = Setting.pos_discount_rounding_direction
       @payroll_days_base = Current.company.payroll_days_base
       @max_off_days_per_month = Current.company.max_off_days_per_month
       @lead_first_follow_up_days = Setting.lead_first_follow_up_days
@@ -73,6 +74,9 @@ module Admin
       if params.key?(:pos_discount_max_percent)
         percent = arabic_digits(params[:pos_discount_max_percent]).tr("٫", ".").to_d
         Setting.set("pos_discount_max_percent", percent.clamp(0, 100).round(2))
+      end
+      if Setting::POS_DISCOUNT_ROUNDING_DIRECTIONS.include?(params[:pos_discount_rounding_direction].to_s)
+        Setting.set("pos_discount_rounding_direction", params[:pos_discount_rounding_direction])
       end
       if params.key?(:pos_discount_rounding)
         pounds = arabic_digits(params[:pos_discount_rounding]).tr("٫", ".").to_d
