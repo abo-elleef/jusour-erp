@@ -2,7 +2,7 @@
 
 <div class="max-w-lg">
   <div class="flex justify-between items-center mb-6">
-    <h1 class="text-2xl font-bold tracking-tight text-gray-900"><%= t("accounting.partners.new_title") %></h1>
+    <h1 class="text-2xl font-bold tracking-tight text-gray-900"><%= render "admin/title_crumbs", crumbs: [[t("accounting.partners.title"), admin_accounting_partners_path]] %><%= t("accounting.partners.new_title") %></h1>
     <%= link_to t("actions.cancel"), admin_accounting_partners_path,
           class: "text-sm text-gray-500 hover:text-gray-800 border border-gray-200 px-4 py-2 rounded-xl hover:bg-gray-50" %>
   </div>
