@@ -16,6 +16,7 @@ RSpec.describe Order, "rounding a discounted total" do
 
   before do
     Current.company = company
+    Setting.set("pos_discount_enabled", true)
     Setting.set("pos_discount_max_percent", "50")
     Setting.set("pos_discount_rounding_cents", 500)
     order.recalculate_totals!

@@ -12,7 +12,7 @@ class Setting
     drawer_close_mode require_eleven_digit_phones
     lead_first_follow_up_days lead_follow_up_every_days customer_follow_up_every_days
     payroll_days_base max_off_days_per_month pos_discount_max_percent
-    pos_discount_rounding_cents
+    pos_discount_rounding_cents pos_discount_enabled
   ].freeze
 
   INTEGER_COLUMNS = %w[
@@ -24,6 +24,7 @@ class Setting
 
   BOOLEAN_COLUMNS = %w[
     restrict_stock_transfers_to_source allow_fractional_sales_quantities require_eleven_digit_phones
+    pos_discount_enabled
   ].freeze
 
   def self.get(key, default = nil)
@@ -130,6 +131,12 @@ class Setting
 
   def self.document_drawer_variance?
     drawer_close_mode == "documented"
+  end
+
+  # Whether cashiers may give a discount on the POS at all. Off by default; an
+  # admin turns it on in Settings.
+  def self.pos_discount_enabled?
+    get_bool("pos_discount_enabled", false)
   end
 
   # The most a cashier may take off a POS order (as a percentage of what its

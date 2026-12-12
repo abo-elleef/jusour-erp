@@ -15,6 +15,7 @@ RSpec.describe "POS cashier discount", type: :request do
 
   before do
     Current.company = company
+    Setting.set("pos_discount_enabled", true)
     Setting.set("pos_discount_max_percent", "20")
     allow_any_instance_of(MenuItem).to receive(:available_at_location?).and_return(true)
   end
@@ -106,8 +107,35 @@ RSpec.describe "POS cashier discount", type: :request do
     expect(response.body).not_to include(%(data-testid="cashier-discount-open"))
   end
 
+  it "hides the Discount button and refuses a discount while the switch is off" do
+    order = start_order
+    Current.company = company
+    Setting.set("pos_discount_enabled", false)
+
+    get pos_order_path(order)
+    expect(response.body).not_to include(%(data-testid="cashier-discount-open"))
+
+    patch discount_pos_order_path(order), params: { discount_type: "percentage", value: "10" }
+    expect(order.reload.discount_cents).to eq(0)
+    expect(flash[:alert]).to eq(I18n.t("pos.discount.errors.disabled"))
+  end
+
   describe "settings" do
     before { sign_in owner }
+
+    it "starts off and turns the cashier discount on and off" do
+      Setting.set("pos_discount_enabled", false)
+      get admin_settings_path
+      expect(response.body).to include(I18n.t("settings.pos_discount.enabled"))
+
+      patch admin_settings_path, params: { pos_discount_enabled: "1" }
+      Current.company = company
+      expect(Setting.pos_discount_enabled?).to be(true)
+
+      patch admin_settings_path, params: { pos_discount_enabled: "0" }
+      Current.company = company
+      expect(Setting.pos_discount_enabled?).to be(false)
+    end
 
     it "saves the company-wide limit, clamped to 0–100" do
       patch admin_settings_path, params: { pos_discount_max_percent: "١٢٫٥" }

@@ -2,7 +2,7 @@
     the discount with Change / Remove) and its popup. Used in the register cart
     and on the POS order page. Locals: order. %>
 <% cd = order.cashier_discount %>
-<% if order.persisted? && order.order_items.any? && order.cashier_discount_editable? && policy(order).apply_discount? %>
+<% if Setting.pos_discount_enabled? && order.persisted? && order.order_items.any? && order.cashier_discount_editable? && policy(order).apply_discount? %>
   <% dialog_id = "cashier-discount-dialog-#{order.id}" %>
   <% limit = Setting.pos_discount_max_percent %>
   <% base = order.cashier_discount_base_cents %>
