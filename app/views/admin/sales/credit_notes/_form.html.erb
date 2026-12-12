@@ -34,7 +34,11 @@
     <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80">
       <h2 class="text-sm font-semibold text-gray-900"><%= t("sales.credit_notes.form.details") %></h2>
     </div>
-    <div class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-5">
+    <%# The invoice list follows the picked customer (credit-note-invoice-filter). %>
+    <div class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-5"
+         data-controller="credit-note-invoice-filter"
+         data-credit-note-invoice-filter-search-url-value="<%= invoice_search_admin_sales_credit_notes_path %>"
+         data-credit-note-invoice-filter-no-invoice-label-value="<%= t("sales.credit_notes.form.no_invoice") %>">
       <%# Same picker as the invoice form: name, phone or legacy code. Its own
           options attribute, so `closest` beats the form-level product list. %>
       <div data-searchable-select-options="<%= customer_search_options(@customers) %>">
@@ -50,7 +54,10 @@
         <%= render "shared/searchable_select",
               form: f, field: :customer_id, selected: credit_note.customer_id,
               placeholder: t("sales.customer_invoices.form.select_customer"),
-              input_class: input_class %>
+              input_class: input_class,
+              html: { data: { credit_note_invoice_filter_target: "customerPicker" } },
+              hidden_data: { credit_note_invoice_filter_target: "customerField",
+                             action: "change->credit-note-invoice-filter#customerChanged" } %>
       </div>
       <div>
         <%= f.label :location_id, t("sales.customer_invoices.form.location"), class: label_class %>
@@ -64,15 +71,19 @@
             server, so any older invoice can be found by number or customer. %>
         <% invoice_options = [{ value: "", label: t("sales.credit_notes.form.no_invoice") }] +
                              @invoices.map { |inv| credit_note_invoice_option(inv) } %>
-        <div data-searchable-select-options="<%= invoice_options.to_json %>">
+        <div data-searchable-select-options="<%= invoice_options.to_json %>" data-credit-note-invoice-filter-target="invoiceOptions">
           <%= render "shared/searchable_select",
                 form: f, field: :customer_invoice_id, selected: credit_note.customer_invoice_id,
                 placeholder: t("sales.credit_notes.form.no_invoice"),
                 input_class: input_class,
                 html: { data: { searchable_select_browse_on_open_value: true,
-                                searchable_select_search_url_value: invoice_search_admin_sales_credit_notes_path } },
+                                searchable_select_search_url_value:
+                                  invoice_search_admin_sales_credit_notes_path(customer_id: credit_note.customer_id),
+                                credit_note_invoice_filter_target: "invoicePicker" } },
                 hidden_data: { customer_invoice_lines_target: "invoiceSelect",
-                               action: "change->customer-invoice-lines#invoiceChanged" } %>
+                               credit_note_invoice_filter_target: "invoiceField",
+                               action: "change->customer-invoice-lines#invoiceChanged " \
+                                       "change->credit-note-invoice-filter#invoiceChanged" } %>
         </div>
         <p class="text-xs text-gray-500 mt-1"><%= t("sales.credit_notes.form.against_invoice_hint") %></p>
       </div>

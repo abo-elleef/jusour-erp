@@ -1,0 +1,75 @@
+<section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
+  <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80 flex flex-wrap items-baseline justify-between gap-2">
+    <h2 class="text-sm font-semibold text-gray-900"><%= t("customers.show.credit_notes") %></h2>
+    <%= link_to new_admin_sales_credit_note_path(customer_id: @customer.id),
+          data: { turbo_frame: "_top", testid: "customer-new-credit-note" },
+          class: "inline-flex items-center gap-1 bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-3 py-1.5 rounded-lg shadow-sm transition-colors" do %>
+      <span aria-hidden="true">+</span><%= t("sales.credit_notes.new_button") %>
+    <% end %>
+  </div>
+  <% if @credit_notes.empty? %>
+    <p class="p-8 text-center text-sm text-gray-500"><%= t("customers.show.no_credit_notes") %></p>
+  <% else %>
+      <%# Phones get one card per credit note instead of a table that scrolls sideways. %>
+      <ul class="sm:hidden divide-y divide-gray-100" data-testid="customer-credit-notes-cards">
+        <% @credit_notes.each do |cn| %>
+          <li>
+            <%= link_to admin_sales_credit_note_path(cn), data: { turbo_frame: "_top" }, class: "block px-4 py-3 hover:bg-gray-50" do %>
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <span class="font-semibold text-amber-700 tabular-nums"><%= cn.credit_note_number %></span>
+                  <% if cn.customer_invoice %>
+                    <span class="block text-xs text-gray-500 tabular-nums truncate"><%= t("sales.credit_notes.for_invoice", number: cn.customer_invoice.invoice_number) %></span>
+                  <% end %>
+                </div>
+                <span class="shrink-0"><%= render "admin/sales/credit_notes/status_badge", credit_note: cn %></span>
+              </div>
+              <div class="mt-1 flex items-center justify-between gap-3 text-xs text-gray-500">
+                <span class="tabular-nums"><%= l(cn.credit_note_date, format: :long) %></span>
+                <span class="tabular-nums text-gray-700"><%= format_amount(cn.total_cents) %></span>
+              </div>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+      <div class="hidden sm:block overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead class="border-b border-gray-100 bg-gray-50/80 text-xs font-semibold text-gray-500 uppercase tracking-wide">
+            <tr>
+              <th class="p-3 ps-5 text-start"><%= t("sales.customer_invoices.table.number") %></th>
+              <th class="p-3 text-start"><%= t("sales.customer_invoices.table.date") %></th>
+              <th class="p-3 text-start"><%= t("sales.credit_notes.table.invoice") %></th>
+              <th class="p-3 text-start"><%= t("sales.credit_notes.table.created_by") %></th>
+              <th class="p-3 text-start"><%= t("sales.customer_invoices.table.status") %></th>
+              <th class="p-3 pe-5 text-end"><%= t("sales.customer_invoices.table.total") %></th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100 table-zebra">
+            <% @credit_notes.each do |cn| %>
+              <tr class="hover:bg-gray-100 transition-colors">
+                <td class="p-3 ps-5 font-medium tabular-nums">
+                  <%= link_to cn.credit_note_number, admin_sales_credit_note_path(cn), data: { turbo_frame: "_top" },
+                        class: "text-amber-700 hover:text-amber-800 hover:underline" %>
+                </td>
+                <td class="p-3 text-gray-600 whitespace-nowrap"><%= l(cn.credit_note_date, format: :long) %></td>
+                <td class="p-3 tabular-nums">
+                  <% if cn.customer_invoice %>
+                    <%= link_to cn.customer_invoice.invoice_number, admin_sales_customer_invoice_path(cn.customer_invoice), data: { turbo_frame: "_top" },
+                          class: "text-amber-700 hover:text-amber-800 hover:underline" %>
+                  <% else %>
+                    <span class="text-gray-400">—</span>
+                  <% end %>
+                </td>
+                <td class="p-3 text-gray-600">
+                  <%= link_to cn.user.name, admin_user_path(cn.user), data: { turbo_frame: "_top" }, class: "hover:text-gray-900 hover:underline" %>
+                </td>
+                <td class="p-3"><%= render "admin/sales/credit_notes/status_badge", credit_note: cn %></td>
+                <td class="p-3 pe-5 text-end tabular-nums font-semibold text-gray-900"><%= format_amount(cn.total_cents) %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+  <% end %>
+  <%= render "admin/accounting/pagination", pagy: @credit_notes_pagy %>
+</section>

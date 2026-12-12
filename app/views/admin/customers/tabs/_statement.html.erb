@@ -68,6 +68,34 @@
   <% end %>
 </div>
 
+<%# Credit notes: what was credited back, and drafts still to confirm. %>
+<% cn = @credit_note_summary %>
+<section class="rounded-2xl border border-gray-200 bg-white mb-6" data-testid="statement-credit-notes">
+  <div class="px-5 py-3 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2">
+    <h2 class="text-sm font-semibold text-gray-900"><%= t("sales.statements.credit_notes.heading") %></h2>
+    <%= link_to t("sales.statements.credit_notes.view"), admin_customer_path(@customer, tab: "credit_notes"),
+          class: "text-xs font-semibold text-amber-700 hover:text-amber-800 hover:underline" %>
+  </div>
+  <dl class="grid grid-cols-2 sm:grid-cols-4 gap-4 px-5 py-4 text-sm">
+    <div>
+      <dt class="text-xs font-semibold text-gray-500"><%= t("sales.statements.credit_notes.confirmed") %></dt>
+      <dd class="mt-1 font-semibold tabular-nums text-gray-900"><%= cn[:count] %></dd>
+    </div>
+    <div>
+      <dt class="text-xs font-semibold text-gray-500"><%= t("sales.statements.credit_notes.total") %></dt>
+      <dd class="mt-1 font-semibold tabular-nums text-gray-900"><%= format_amount(cn[:total_cents]) %></dd>
+    </div>
+    <div>
+      <dt class="text-xs font-semibold text-gray-500"><%= t("sales.statements.credit_notes.last") %></dt>
+      <dd class="mt-1 font-semibold tabular-nums text-gray-900"><%= cn[:last_date] ? l(cn[:last_date], format: :long) : "—" %></dd>
+    </div>
+    <div>
+      <dt class="text-xs font-semibold text-gray-500"><%= t("sales.statements.credit_notes.drafts") %></dt>
+      <dd class="mt-1 font-semibold tabular-nums <%= cn[:drafts].positive? ? 'text-amber-700' : 'text-gray-900' %>"><%= cn[:drafts] %></dd>
+    </div>
+  </dl>
+</section>
+
 <%# Payments are taken only by receipt voucher — oldest invoices first. %>
 <% if policy(Voucher).create? %>
   <section class="rounded-2xl border border-gray-200 bg-white mb-6 px-5 py-4 flex flex-wrap items-center justify-between gap-3">

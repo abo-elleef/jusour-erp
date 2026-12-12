@@ -60,6 +60,12 @@ module Admin
         # Back from "New customer" (Admin::CustomersController#create).
         @credit_note.customer_id = params[:customer_id] if params[:customer_id].present? &&
                                                           ownership.customers.exists?(id: params[:customer_id])
+        # "Return" on a customer's invoice row: that invoice and its customer.
+        if params[:customer_invoice_id].present? &&
+           (invoice = ownership.invoices(CustomerInvoice.confirmed).find_by(id: params[:customer_invoice_id]))
+          @credit_note.customer_invoice_id = invoice.id
+          @credit_note.customer_id = invoice.customer_id
+        end
         @credit_note.credit_note_lines.build
         load_form_data
       end
@@ -121,18 +127,25 @@ module Admin
 
       # The invoice picker's server search, for invoices past the 200 the form
       # ships with: number, or the customer's name, phone or legacy code.
+      # customer_id keeps it to that customer's invoices; with it, a blank q
+      # lists that customer's most recent ones (the form asks when the customer
+      # changes). The picker itself never sends a q under 2 characters.
       def invoice_search
         query = params[:q].to_s.strip
-        return render(json: []) if query.length < 2
+        customer_id = params[:customer_id].presence
+        return render(json: []) if query.length < 2 && !(query.empty? && customer_id)
 
-        like = "%#{CustomerInvoice.sanitize_sql_like(query)}%"
-        matching_customers = Customer.where(
-          "customers.name ILIKE :q OR customers.phone ILIKE :q OR customers.phone_secondary ILIKE :q " \
-          "OR customers.legacy_code ILIKE :q", q: like
-        ).select(:id)
         invoices = ownership.invoices(CustomerInvoice.confirmed)
-          .where("customer_invoices.invoice_number ILIKE :q OR customer_invoices.customer_id IN (#{matching_customers.to_sql})", q: like)
-          .includes(:customer).recent.limit(INVOICE_SEARCH_LIMIT)
+        invoices = invoices.where(customer_id: customer_id) if customer_id
+        if query.present?
+          like = "%#{CustomerInvoice.sanitize_sql_like(query)}%"
+          matching_customers = Customer.where(
+            "customers.name ILIKE :q OR customers.phone ILIKE :q OR customers.phone_secondary ILIKE :q " \
+            "OR customers.legacy_code ILIKE :q", q: like
+          ).select(:id)
+          invoices = invoices.where("customer_invoices.invoice_number ILIKE :q OR customer_invoices.customer_id IN (#{matching_customers.to_sql})", q: like)
+        end
+        invoices = invoices.includes(:customer).recent.limit(INVOICE_SEARCH_LIMIT)
         render json: invoices.map { |invoice| helpers.credit_note_invoice_option(invoice) }
       end
 
@@ -197,7 +210,11 @@ module Admin
         @locations = Location.active.ordered
         # Preloaded for available_units, which the form calls on every product.
         @ingredients = Ingredient.active.stocked.includes(:unit_ref, ingredient_units: :unit_ref).order(:name)
-        @invoices = ownership.invoices(CustomerInvoice.confirmed).includes(:customer).recent.limit(200).to_a
+        # With a customer picked, only that customer's invoices (the form's
+        # credit-note-invoice-filter keeps this in step when the customer changes).
+        invoices = ownership.invoices(CustomerInvoice.confirmed)
+        invoices = invoices.where(customer_id: @credit_note.customer_id) if @credit_note.customer_id
+        @invoices = invoices.includes(:customer).recent.limit(200).to_a
         # A draft being edited keeps its invoice in the list even when older.
         linked = @credit_note.customer_invoice
         @invoices << linked if linked && @invoices.exclude?(linked)
