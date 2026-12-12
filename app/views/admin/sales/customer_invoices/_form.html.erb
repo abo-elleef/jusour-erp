@@ -183,11 +183,13 @@
               placeholder: t("sales.customer_invoices.form.select_shipping_company"),
               input_class: input_class %>
       </div>
-      <div data-sale-fulfillment-target="deliveryFeeWrap" class="grid grid-cols-1 gap-4">
+      <%# Typing one fee fills the other while it is empty or 0 (fill-empty-fields). %>
+      <div data-sale-fulfillment-target="deliveryFeeWrap" data-controller="fill-empty-fields" class="grid grid-cols-1 gap-4">
         <div>
           <%= f.label :standard_delivery_fee_pounds, t("sales.customer_invoices.form.standard_delivery_fee"), class: label_class %>
           <%= f.text_field :standard_delivery_fee_pounds, inputmode: "decimal", autocomplete: "off",
-                data: { controller: "arabic-numerals", action: "input->arabic-numerals#normalize" },
+                data: { controller: "arabic-numerals", fill_empty_fields_target: "field",
+                        action: "input->arabic-numerals#normalize input->fill-empty-fields#fill" },
                 class: input_class %>
           <p class="text-xs text-gray-500 mt-1"><%= t("sales.customer_invoices.form.standard_delivery_fee_hint") %></p>
         </div>
@@ -196,7 +198,8 @@
           <%= f.text_field :delivery_fee_pounds, inputmode: "decimal", autocomplete: "off",
                 data: { controller: "arabic-numerals",
                         customer_invoice_lines_target: "deliveryFeeInput", sale_fulfillment_target: "deliveryFeeAmountInput",
-                        action: "input->arabic-numerals#normalize input->customer-invoice-lines#recalc" },
+                        fill_empty_fields_target: "field",
+                        action: "input->arabic-numerals#normalize input->fill-empty-fields#fill input->customer-invoice-lines#recalc" },
                 class: input_class %>
           <p class="text-xs text-gray-500 mt-1"><%= t("sales.customer_invoices.form.delivery_fee_hint") %></p>
         </div>
