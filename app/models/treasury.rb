@@ -58,6 +58,26 @@ class Treasury < ApplicationRecord
 
   scope :active, -> { where(active: true) }
   scope :ordered, -> { order(:position, :name) }
+
+  # This treasury's transactions, each carrying running_balance_cents: the
+  # opening balance plus every row up to and including it, in date order
+  # (occurred_on, then created_at, then id — TreasuryTransaction::LEDGER_ORDER).
+  #
+  # Use this instead of balance_after_cents for display. balance_after_cents is
+  # the balance at the moment a row was entered, so a back-dated row carries
+  # today's balance and every row after its date misses it.
+  #
+  # The window runs over all of this treasury's rows before any filter, so a
+  # date range or a page still starts from the right balance. Chain where /
+  # order / includes / pagination onto the result as usual.
+  def transactions_with_running_balance
+    running = TreasuryTransaction.sanitize_sql_array([
+      "? + SUM(treasury_transactions.amount_cents) OVER (ORDER BY #{TreasuryTransaction::LEDGER_ORDER_SQL}) AS running_balance_cents",
+      opening_balance_cents.to_i
+    ])
+    windowed = treasury_transactions.unscope(:order).select("treasury_transactions.*", running)
+    TreasuryTransaction.from(windowed, :treasury_transactions)
+  end
   scope :cash_drawers, -> { where(treasury_type: "cash_drawer") }
   scope :safes, -> { where(treasury_type: %w[safe petty_cash]) }
   # Exclude system-managed ledger treasuries (AP/AR) from normal cash-flow selections

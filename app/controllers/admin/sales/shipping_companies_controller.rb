@@ -27,8 +27,8 @@ module Admin
 
       def show
         treasury = @shipping_company.ar_treasury
-        base = treasury ? treasury.treasury_transactions.includes(:user, :source_record) : TreasuryTransaction.none
-        @pagy, @transactions = pagy(:offset, base.recent, limit: 50)
+        base = treasury ? treasury.transactions_with_running_balance.includes(:user, :source_record) : TreasuryTransaction.none
+        @pagy, @transactions = pagy(:offset, base.ledger_newest_first, limit: 50)
 
         respond_to do |format|
           format.html
@@ -36,7 +36,7 @@ module Admin
             # Statement order: oldest first, ending at today's balance — the
             # order a printed/shared statement is read in, not the on-screen
             # most-recent-first list above.
-            csv_data = build_statement_csv(base.order(occurred_on: :asc, created_at: :asc))
+            csv_data = build_statement_csv(base.ledger_oldest_first)
             filename = "#{@shipping_company.name.parameterize}-statement.csv"
             send_data csv_data, filename: filename, type: "text/csv; charset=utf-8", disposition: "attachment"
           end
@@ -121,7 +121,7 @@ module Admin
               helpers.accounting_treasury_transaction_kind(tx.kind),
               helpers.treasury_transaction_description(tx, current_user),
               "#{sign}#{tx.amount_cents / 100.0}",
-              (tx.balance_after_cents / 100.0).to_s
+              (tx.running_balance_cents / 100.0).to_s
             ]
           end
         end

@@ -76,7 +76,7 @@
                   <td class="p-3 text-end font-semibold tabular-nums <%= tx.inflow? ? 'text-emerald-700' : 'text-red-700' %>">
                     <%= tx.inflow? ? "+" : "" %><%= format_money(tx.amount_cents) %>
                   </td>
-                  <td class="p-3 pe-5 text-end tabular-nums"><%= format_money(tx.balance_after_cents) %></td>
+                  <td class="p-3 pe-5 text-end tabular-nums"><%= format_money(tx.running_balance_cents) %></td>
                 </tr>
               <% end %>
             </tbody>

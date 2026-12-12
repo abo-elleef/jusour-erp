@@ -23,7 +23,14 @@ class TreasuryTransaction < ApplicationRecord
   validates :description, :occurred_on, :amount_cents, presence: true
   validates :amount_cents, numericality: { other_than: 0 }
 
+  # The order a treasury's running balance accumulates in. Lists that show
+  # Treasury#transactions_with_running_balance must sort by the same keys
+  # (see .ledger_newest_first) or the balances read out of sequence.
+  LEDGER_ORDER_SQL = "treasury_transactions.occurred_on, treasury_transactions.created_at, treasury_transactions.id"
+
   scope :recent, -> { order(occurred_on: :desc, created_at: :desc) }
+  scope :ledger_newest_first, -> { order(occurred_on: :desc, created_at: :desc, id: :desc) }
+  scope :ledger_oldest_first, -> { order(:occurred_on, :created_at, :id) }
   scope :on_date_range, ->(start_date, end_date) { where(occurred_on: start_date..end_date) }
 
   def inflow?
