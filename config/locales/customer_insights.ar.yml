@@ -85,3 +85,10 @@ ar:
         total: "المبيعات"
         top_10: "نصيب أكبر 10 عملاء"
         top_fifth: "نصيب أكبر 20%% من العملاء (%{count})"
+  customers:
+    at_risk:
+      title: "عملاء معرضون للفقد"
+  nav:
+    customers_menu:
+      all: "كل العملاء"
+      at_risk: "معرضون للفقد"

@@ -10,6 +10,8 @@ module Admin
     # monthly table load into a frame under it (?section=members&kind=&month=),
     # so clicking a number keeps the reader where they were.
     class CustomerInsightsController < BaseController
+      include SalesReportsAccess
+
       SECTIONS = %w[cohorts at_risk top new_clients members].freeze
       DEFAULT_MONTHS = 12
 
@@ -21,8 +23,8 @@ module Admin
 
         ownership = ::Sales::OwnershipScope.for(current_user)
         # A manager can read one salesperson's clients (or the unassigned
-        # ones), as on the customers page. A rep without sales:see_all reads
-        # their own clients only, so gets no choice.
+        # ones), as on the customers page. Reps never get here
+        # (SalesReportsAccess); they use Customers > At risk.
         if ownership.manages_assignment?
           @salespeople = User.where(company_id: Current.company.id).active.order(:name)
           @rep = params[:assigned_user_id].presence

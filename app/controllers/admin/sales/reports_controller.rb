@@ -16,6 +16,8 @@ module Admin
     # Leads funnel/drop-off/rep-performance reporting lives on its own page —
     # see LeadReportsController — since it isn't about sales documents at all.
     class ReportsController < BaseController
+      include SalesReportsAccess
+
       include SessionDateRange
 
       SECTIONS = %w[product family customer salesperson payment_method daily].freeze

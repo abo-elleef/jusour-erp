@@ -3,6 +3,8 @@
 module Admin
   module Sales
     class CustomerStatementsController < BaseController
+      include SalesReportsAccess
+
       before_action :set_customer, only: %i[show]
 
       # Server-side sort keys → SQL. Balances live on each customer's AR treasury

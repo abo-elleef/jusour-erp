@@ -214,14 +214,15 @@ RSpec.describe "Sales ownership (own content only)", type: :request do
       invoice_for(cust_b)
     end
 
-    it "lists and opens only the rep's own customers" do
+    # Reps reach no sales report (SalesReportsAccess); their own clients'
+    # statements are on each customer's page.
+    it "refuses a rep, and lists every customer for a see-all manager" do
       sign_in rep_a
       get admin_sales_customer_statements_path
-      expect(response.body).to include("Alpha Clinic")
-      expect(response.body).not_to include("Bravo Clinic")
+      expect(response).to redirect_to(admin_root_path)
 
       get admin_sales_customer_statement_path(cust_b)
-      expect(response).to have_http_status(:not_found)
+      expect(response).to redirect_to(admin_root_path)
 
       sign_in boss
       get admin_sales_customer_statements_path
@@ -261,12 +262,10 @@ RSpec.describe "Sales ownership (own content only)", type: :request do
       expect(lead_a.reload.customer.assigned_user).to eq(rep_a)
     end
 
-    it "shows a rep only their own numbers in the lead reports" do
+    it "refuses a rep the lead reports, even with leads:reports" do
       sign_in rep_a
       get admin_sales_lead_reports_path
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Rep Alpha")
-      expect(response.body).not_to include("Rep Bravo")
+      expect(response).to redirect_to(admin_root_path)
     end
   end
 
@@ -282,10 +281,10 @@ RSpec.describe "Sales ownership (own content only)", type: :request do
       expect(own.summary[:invoice_count]).to eq(1)
       expect(all.summary[:invoice_count]).to eq(2)
 
+      # The page itself refuses reps (SalesReportsAccess).
       sign_in rep_a
       get admin_sales_reports_path(section: "customer")
-      expect(response.body).to include("Alpha Clinic")
-      expect(response.body).not_to include("Bravo Clinic")
+      expect(response).to redirect_to(admin_root_path)
     end
   end
 

@@ -334,6 +334,10 @@ Rails.application.routes.draw do
     end
     resources :combos
     resources :ticket_categories, except: %i[show]
+    # The signed-in user's own assigned clients who are overdue or recently
+    # lost (Customers > At risk). Before resources :customers so "at_risk" is
+    # not read as a customer id.
+    get "customers/at_risk", to: "customers/at_risk#index", as: :customers_at_risk
     resources :customers do
       member do
         post :block

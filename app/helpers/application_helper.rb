@@ -2013,6 +2013,9 @@ module ApplicationHelper
   # list item-by-item rather than all-or-nothing.
   def sales_report_items
     items = []
+    # Sales reps (limited to their own clients) reach no sales report at all;
+    # they see their at-risk clients under Customers instead.
+    return items unless sales_reports_allowed?
 
     if Current.company&.feature_enabled?(:ar_credit_sales) && current_user.can?("customers:manage")
       items << { label: t("sales.nav.reports"), path: admin_sales_reports_path, description: t("sales.reports.description") }
@@ -2029,6 +2032,26 @@ module ApplicationHelper
 
     items
   end
+
+  # False for a sales rep: someone limited to their own clients
+  # (Sales::OwnershipScope#limited?). The four sales reports refuse them —
+  # see SalesReportsAccess.
+  def sales_reports_allowed?
+    !::Sales::OwnershipScope.for(current_user).limited?
+  end
+
+  # Customers becomes a sub-menu (All customers / At risk) where the
+  # distribution sales area exists; restaurants keep the single link.
+  def customers_at_risk_access?
+    current_user.can?("customers:manage") && Current.company&.feature_enabled?(:ar_credit_sales)
+  end
+
+  CUSTOMERS_SIDEBAR_ITEMS = [
+    { label: "nav.customers_menu.all", path: :admin_customers_path, controller: "admin/customers" },
+    { label: "nav.customers_menu.at_risk", path: :admin_customers_at_risk_path, controller: "admin/customers/at_risk" }
+  ].freeze
+
+  def customers_sidebar_items = CUSTOMERS_SIDEBAR_ITEMS
 
   def reports_hub_sections
     sections = []
@@ -2142,6 +2165,9 @@ module ApplicationHelper
     end
     if current_user.can?("customers:manage")
       items << { label: t("nav.customers"), path: admin_customers_path, group: t("nav.groups.sell_serve") }
+    end
+    if customers_at_risk_access?
+      items << { label: t("customers.at_risk.title"), path: admin_customers_at_risk_path, group: t("nav.customers") }
     end
 
     if tickets_nav_visible?

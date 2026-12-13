@@ -24,7 +24,7 @@
           <td class="p-3 ps-5 text-gray-400" data-index-cell><%= i + 1 %></td>
           <td class="p-3" data-sort-key="name">
             <%= link_to c.name, admin_customer_path(c), data: { turbo_frame: "_top" },
-                  class: "text-gray-800 hover:text-amber-700 hover:underline" %>
+                  class: "font-semibold text-amber-700 hover:text-amber-800" %>
           </td>
           <% columns.each do |col| %>
             <% pe = col == columns.last ? " pe-5" : "" %>
@@ -33,7 +33,7 @@
               <td class="p-3 text-gray-600" data-sort-key="rep">
                 <% if c.assigned_user %>
                   <%= link_to c.assigned_user.name, admin_user_path(c.assigned_user), data: { turbo_frame: "_top" },
-                        class: "hover:text-amber-700 hover:underline" %>
+                        class: "text-amber-700 hover:text-amber-800" %>
                 <% else %>
                   <span class="text-gray-300">—</span>
                 <% end %>
@@ -49,7 +49,14 @@
             <% when :first, :last %>
               <% date = col == :first ? row.first_invoice_date : row.last_invoice_date %>
               <td class="p-3 text-end tabular-nums text-gray-600 whitespace-nowrap<%= pe %>" data-sort-key="<%= col %>"
-                  data-sort-value="<%= date&.jd.to_i %>"><%= date ? l(date) : "—" %></td>
+                  data-sort-value="<%= date&.jd.to_i %>">
+                <% if date && col == :last && row.last_invoice_id %>
+                  <%= link_to l(date), admin_sales_customer_invoice_path(row.last_invoice_id), data: { turbo_frame: "_top" },
+                        class: "text-amber-700 hover:text-amber-800" %>
+                <% else %>
+                  <%= date ? l(date) : "—" %>
+                <% end %>
+              </td>
             <% when :period, :lifetime %>
               <% cents = col == :period ? row.period_cents.to_i : row.lifetime_cents.to_i %>
               <td class="p-3 text-end tabular-nums font-semibold text-gray-900<%= pe %>" data-sort-key="<%= col %>"

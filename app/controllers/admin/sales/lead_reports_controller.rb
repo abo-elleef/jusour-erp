@@ -12,6 +12,8 @@ module Admin
     # dumps), so unlike the general sales reports page they're computed eagerly
     # and switched client-side rather than lazy-loaded per tab.
     class LeadReportsController < Admin::BaseController
+      include SalesReportsAccess
+
       include SessionDateRange
 
       before_action { require_feature!(:leads) }

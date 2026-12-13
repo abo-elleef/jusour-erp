@@ -58,7 +58,7 @@ module Sales
 
     CustomerRow = Struct.new(:customer, :first_invoice_date, :last_invoice_date, :invoice_count,
                              :lifetime_cents, :period_cents, :days_quiet, :usual_gap_days, :share_pct,
-                             :cumulative_pct, :lost, keyword_init: true)
+                             :cumulative_pct, :lost, :last_invoice_id, keyword_init: true)
 
     GroupRow = Struct.new(:key, :name, :count, :sales_cents, keyword_init: true)
 
@@ -338,12 +338,19 @@ module Sales
                Arel.sql("COUNT(*)"), Arel.sql("SUM(total_cents)"))
         .to_h { |id, first, last, count, cents| [id, [first, last, count.to_i, cents.to_i]] }
       returned = CreditNote.realized.where(customer_id: ids).group(:customer_id).sum(:total_cents)
+      # The invoice behind last_invoice_date (latest date, then latest made).
+      last_ids = CustomerInvoice.realized.where(customer_id: ids)
+        .order(:customer_id, invoice_date: :desc, created_at: :desc)
+        .pluck(Arel.sql("DISTINCT ON (customer_invoices.customer_id) customer_invoices.customer_id"),
+               Arel.sql("customer_invoices.id"))
+        .to_h
 
       Customer.where(id: ids).includes(:assigned_user).map do |customer|
         first, last, count, cents = life.fetch(customer.id, [nil, nil, 0, 0])
         CustomerRow.new(customer: customer, first_invoice_date: first, last_invoice_date: last,
                         invoice_count: count, lifetime_cents: cents - returned[customer.id].to_i,
-                        period_cents: period_cents[customer.id], **extra.fetch(customer.id, {}))
+                        period_cents: period_cents[customer.id], last_invoice_id: last_ids[customer.id],
+                        **extra.fetch(customer.id, {}))
       end
     end
 
