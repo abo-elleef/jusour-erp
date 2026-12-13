@@ -11,7 +11,11 @@
       /* receipt-length replaces this with the content's exact height. Margin 0
          leaves Chrome no room for its date/URL headers; the body pads itself. */
       @page { size: 80mm 100mm; margin: 0; }
-      body { width: 72mm; margin: 0 auto; padding: 3mm 0; color: #000; }
+      /* 64mm, not the roll's 72mm printable width: when the printer has no
+         80mm page of this height, Chrome lays the page on the driver's own paper
+         with its own margins, and a full-width receipt lost its left edge on a
+         customer's printer (280.00 printed as "80.00"). */
+      body { width: 64mm; margin: 0 auto; padding: 3mm 0; color: #000; }
       @media screen { body { margin: 16px auto; } }
     </style>
   </head>
