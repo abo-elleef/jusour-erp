@@ -22,8 +22,17 @@
     [t("accounting.shared.party_kinds.staff"), "User"]
   ]
   type_options << [t("accounting.vouchers.counterparty_other"), "__other__"] if other_field
+
+  # A customer found by the server search isn't in the shipped list.
+  if selected.present? && options.none? { |o| o[:value] == selected.to_s }
+    picked = ::Accounting::PartyOptions.selected_option(selected)
+    options = options + [picked] if picked
+  end
 %>
-<div data-controller="party-picker" data-party-picker-options-value="<%= options.to_json %>">
+<div data-controller="party-picker" data-party-picker-options-value="<%= options.to_json %>"
+     data-party-picker-customer-search-url-value="<%= party_search_admin_accounting_vouchers_path %>"
+     data-party-picker-balance-url-value="<%= party_balance_admin_accounting_vouchers_path %>"
+     data-action="change->party-picker#showBalance">
   <%= select_tag "party_kind", options_for_select(type_options, initial_type),
         data: { party_picker_target: "typeSelect", action: "change->party-picker#selectType" },
         class: "#{pos_input_class} mb-2" %>
@@ -33,6 +42,7 @@
           form: form, field: field, selected: selected,
           placeholder: t("accounting.shared.party_placeholder"),
           input_class: pos_input_class %>
+    <p data-party-picker-target="balance" class="text-sm font-semibold mt-1.5" hidden></p>
   </div>
 
   <% if other_field %>

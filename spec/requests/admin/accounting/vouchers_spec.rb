@@ -25,6 +25,67 @@ RSpec.describe "Admin::Accounting::Vouchers", type: :request do
                     expense_date: date)
   end
 
+  describe "GET /admin/accounting/vouchers/party_search" do
+    it "finds a regular customer by name or phone for the party picker" do
+      doctor = create(:customer, company: company, name: "Dr. Search", customer_type: "regular",
+                                 phone: "01055550000")
+
+      get party_search_admin_accounting_vouchers_path(q: "0105555")
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to eq([{ "value" => "Customer:#{doctor.id}", "label" => "Dr. Search",
+                                            "keywords" => "01055550000" }])
+    end
+
+    it "re-renders a form with a picked regular customer's name" do
+      doctor = create(:customer, company: company, name: "Dr. Picked", customer_type: "regular")
+
+      get new_admin_accounting_voucher_path(direction: "receipt")
+      expect(response.body).not_to include("Dr. Picked")
+
+      post admin_accounting_vouchers_path, params: { voucher: { direction: "receipt",
+                                                                party_selection: "Customer:#{doctor.id}" } }
+      expect(response.body).to include("Dr. Picked")
+    end
+  end
+
+  describe "GET /admin/accounting/vouchers/party_balance" do
+    def balance_for(party)
+      get party_balance_admin_accounting_vouchers_path(party: party)
+      response.parsed_body
+    end
+
+    it "says a customer who owes us has it against them (عليه)" do
+      customer = create(:customer, company: company, name: "Dr. Owes")
+      allow_any_instance_of(Customer).to receive(:ar_balance_cents).and_return(150_000)
+
+      expect(balance_for("Customer:#{customer.id}")).to include("side" => "owes_us")
+    end
+
+    it "says a supplier we owe has it for them (له)" do
+      supplier = Supplier.create!(name: "Fresh Farms", lead_time_days: 2, company: company)
+      allow_any_instance_of(Supplier).to receive(:ap_balance_cents).and_return(20_000)
+
+      expect(balance_for("Supplier:#{supplier.id}")).to include("side" => "we_owe")
+    end
+
+    it "says an employee the company owes has it for them, and one who owes has it against" do
+      allow_any_instance_of(User).to receive(:staff_balance_cents).and_return(5_000)
+      expect(balance_for("User:#{owner.id}")).to include("side" => "we_owe")
+
+      allow_any_instance_of(User).to receive(:staff_balance_cents).and_return(-5_000)
+      expect(balance_for("User:#{owner.id}")).to include("side" => "owes_us")
+    end
+
+    it "is settled at zero and not found for an unknown party" do
+      customer = create(:customer, company: company)
+      expect(balance_for("Customer:#{customer.id}")).to include("side" => "settled")
+
+      get party_balance_admin_accounting_vouchers_path(party: "Order:1")
+      expect(response).to have_http_status(:not_found)
+    end
+  end
+
   describe "GET /admin/accounting/vouchers" do
     it "lists vouchers with both directions" do
       cash

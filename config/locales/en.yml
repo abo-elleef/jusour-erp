@@ -7338,6 +7338,10 @@ en:
       all_treasuries: "All treasuries"
       party: "Party"
       party_placeholder: "Search by name…"
+      party_balance:
+        owes_us: "Balance: owes us %{amount}"
+        we_owe: "Balance: we owe %{amount}"
+        settled: "Balance: settled"
       party_hint: "Optional — leave blank and describe who in the description if they're not in the system yet."
       party_kinds:
         choose: "Who is this?"

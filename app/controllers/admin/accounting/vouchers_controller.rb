@@ -42,6 +42,22 @@ module Admin
         @treasuries = Treasury.active.visible_to(current_user).ordered
       end
 
+      # Server search behind the party picker's customer box, on the voucher,
+      # expense and income forms (all three need accounting:transactions).
+      def party_search
+        render json: ::Accounting::PartyOptions.search_customers(params[:q])
+      end
+
+      # The picked party's balance, shown under the party picker.
+      def party_balance
+        cents = ::Accounting::PartyBalance.for_selection(params[:party])
+        return head(:not_found) if cents.nil?
+
+        key = if cents.positive? then "owes_us" elsif cents.negative? then "we_owe" else "settled" end
+        render json: { text: t("accounting.shared.party_balance.#{key}", amount: helpers.format_amount(cents.abs)),
+                       side: key }
+      end
+
       def show
         authorize @voucher
         @journal_entry = JournalEntry.for_source(@voucher).includes(:lines).first
