@@ -13,6 +13,16 @@
     <%= form_with url: admin_customers_at_risk_path, method: :get, local: true,
           data: { controller: "auto-submit", action: "change->auto-submit#submitOnChange" },
           class: "flex flex-wrap items-center gap-3" do %>
+      <% if @salespeople %>
+        <label class="flex items-center gap-2 text-xs font-semibold text-gray-500">
+          <%= t("customers.salesperson.label") %>
+          <%= select_tag :assigned_user_id,
+                options_for_select([[t("customers.salesperson.anyone"), ""],
+                                    [t("customers.salesperson.none"), service::UNASSIGNED]] +
+                                   @salespeople.map { |u| [u.name, u.id] }, @rep),
+                class: "rounded-lg border-gray-300 py-1.5 text-sm focus:border-amber-500 focus:ring-amber-500" %>
+        </label>
+      <% end %>
       <label class="flex items-center gap-2 text-xs font-semibold text-gray-500">
         <%= t("sales.customer_insights.at_risk_period.lost_after") %>
         <%= select_tag :lost_after,
@@ -30,6 +40,6 @@
 
   <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
     <%= render "admin/sales/customer_insights/customer_table", rows: @rows, storage_key: "customers-at-risk",
-          columns: %i[status type last quiet usual lifetime] %>
+          columns: (@salespeople ? %i[status rep type last quiet usual lifetime] : %i[status type last quiet usual lifetime]) %>
   </section>
 </div>
