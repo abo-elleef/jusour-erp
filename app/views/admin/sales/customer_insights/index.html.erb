@@ -1,0 +1,135 @@
+<% content_for :title, t("sales.customer_insights.title") %>
+<% base_params = request.query_parameters.except("section", "kind", "month") %>
+<% members_link = lambda do |count, kind, month|
+     next tag.span("0", class: "text-gray-300") if count.zero?
+
+     link_to count, admin_sales_customer_insights_path(base_params.merge(section: "members", kind: kind, month: month.strftime("%Y-%m"))),
+       data: { turbo_frame: "customer-insights-members" },
+       class: "text-amber-700 hover:underline font-medium"
+   end %>
+
+<div class="max-w-full">
+  <div class="mb-4">
+    <h1 class="text-2xl font-bold tracking-tight text-gray-900"><span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[t("reports_hub.title"), admin_reports_path]] %></span><%= t("sales.customer_insights.title") %></h1>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-3 mb-6">
+    <div class="flex items-center gap-1 rounded-xl border border-gray-200 bg-white p-1 w-fit">
+      <% [[t("actions.all"), nil],
+          [t("customers.form.types.commercial"), "commercial"],
+          [t("customers.form.types.regular"), "regular"]].each do |label, value| %>
+        <% active = @customer_type == value %>
+        <%= link_to label, base_params.merge("customer_type" => value).compact,
+              class: "px-3.5 py-1.5 text-sm font-medium rounded-lg transition-colors " \
+                     "#{active ? 'bg-amber-600 text-white' : 'text-gray-600 hover:bg-gray-50'}" %>
+      <% end %>
+    </div>
+
+    <%= form_with url: admin_sales_customer_insights_path, method: :get, local: true,
+          class: "flex flex-wrap items-end gap-2" do %>
+      <%= hidden_field_tag :customer_type, @customer_type if @customer_type %>
+      <label class="text-xs font-semibold text-gray-500">
+        <%= t("sales.customer_insights.from") %>
+        <%= month_field_tag :start_month, @start_month.strftime("%Y-%m"),
+              class: "block mt-1 rounded-lg border-gray-300 text-sm focus:border-amber-500 focus:ring-amber-500" %>
+      </label>
+      <label class="text-xs font-semibold text-gray-500">
+        <%= t("sales.customer_insights.to") %>
+        <%= month_field_tag :end_month, @end_month.strftime("%Y-%m"),
+              class: "block mt-1 rounded-lg border-gray-300 text-sm focus:border-amber-500 focus:ring-amber-500" %>
+      </label>
+      <%= submit_tag t("actions.apply"), name: nil,
+            class: "px-4 py-2 rounded-lg bg-amber-600 text-white text-sm font-medium hover:bg-amber-700" %>
+    <% end %>
+  </div>
+
+  <%# One tab bar, as on the other reports. The monthly table is computed with
+      the page; every other tab is a lazy frame. %>
+  <% sections = %w[cohorts new_clients at_risk top] %>
+  <div data-controller="tabs" data-tabs-storage-key-value="customer-insights">
+    <div class="flex flex-wrap gap-1 mb-6 border-b border-gray-200">
+      <% ["monthly", *sections].each do |section| %>
+        <button type="button" data-tabs-target="tab" data-action="tabs#switch" data-tabs-name-param="<%= section %>"
+                class="px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors">
+          <%= t("sales.customer_insights.tabs.#{section}") %>
+        </button>
+      <% end %>
+    </div>
+
+    <div data-tabs-target="panel" data-tab-panel="monthly">
+      <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden mb-4">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="border-b border-gray-100 text-xs font-semibold text-gray-500 uppercase tracking-wide">
+              <tr>
+                <th class="p-3 ps-5 text-start"><%= t("sales.customer_insights.month") %></th>
+                <% %w[active new returning won_back lost].each do |col| %>
+                  <th class="p-3 text-end whitespace-nowrap">
+                    <%= t("sales.customer_insights.columns.#{col}") %>
+                    <%= info_tooltip_icon(t("sales.customer_insights.columns.#{col}_tooltip", months: Sales::CustomerInsightsService::LOST_AFTER_MONTHS)) %>
+                  </th>
+                <% end %>
+                <th class="p-3 text-end whitespace-nowrap">
+                  <%= t("sales.customer_insights.columns.new_sales") %>
+                  <%= info_tooltip_icon(t("sales.customer_insights.columns.sales_tooltip")) %>
+                </th>
+                <th class="p-3 text-end whitespace-nowrap"><%= t("sales.customer_insights.columns.existing_sales") %></th>
+                <th class="p-3 text-end whitespace-nowrap"><%= t("sales.customer_insights.columns.new_share") %></th>
+                <th class="p-3 pe-5 text-end whitespace-nowrap"><%= t("sales.customer_insights.columns.average_invoice") %></th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+              <% @rows.each do |row| %>
+                <% running = row.month == @service.current_month %>
+                <tr class="hover:bg-gray-50 transition-colors <%= 'text-gray-500' if running %>">
+                  <td class="p-3 ps-5 whitespace-nowrap font-medium text-gray-800">
+                    <%= l(row.month, format: "%b %Y") %>
+                    <% if running %><span class="ms-1 text-xs font-normal text-amber-700"><%= t("sales.customer_insights.in_progress") %></span><% end %>
+                  </td>
+                  <td class="p-3 text-end tabular-nums font-semibold text-gray-900"><%= row.active %></td>
+                  <td class="p-3 text-end tabular-nums"><%= members_link.call(row.new_count, "new", row.month) %></td>
+                  <td class="p-3 text-end tabular-nums"><%= members_link.call(row.returning, "returning", row.month) %></td>
+                  <td class="p-3 text-end tabular-nums"><%= members_link.call(row.won_back, "won_back", row.month) %></td>
+                  <td class="p-3 text-end tabular-nums"><%= members_link.call(row.lost, "lost", row.month) %></td>
+                  <td class="p-3 text-end tabular-nums text-gray-700"><%= format_amount(row.new_sales_cents) %></td>
+                  <td class="p-3 text-end tabular-nums text-gray-700"><%= format_amount(row.existing_sales_cents) %></td>
+                  <%= share_pct_cell(row.new_sales_cents, row.sales_cents, css: "p-3 text-end") %>
+                  <td class="p-3 pe-5 text-end tabular-nums text-gray-700"><%= format_amount(row.average_invoice_cents) %></td>
+                </tr>
+              <% end %>
+            </tbody>
+            <tfoot class="border-t-2 border-gray-200 bg-gray-50 font-semibold text-gray-900">
+              <% totals = @totals %>
+              <tr>
+                <td class="p-3 ps-5"><%= t("sales.customer_insights.total") %></td>
+                <td class="p-3 text-end tabular-nums"><%= totals[:active] %></td>
+                <td class="p-3 text-end tabular-nums"><%= totals[:new_count] %></td>
+                <td class="p-3"></td>
+                <td class="p-3 text-end tabular-nums"><%= totals[:won_back] %></td>
+                <td class="p-3 text-end tabular-nums"><%= totals[:lost] %></td>
+                <td class="p-3 text-end tabular-nums"><%= format_amount(totals[:new_sales_cents]) %></td>
+                <td class="p-3 text-end tabular-nums"><%= format_amount(totals[:existing_sales_cents]) %></td>
+                <%= share_pct_cell(totals[:new_sales_cents], totals[:new_sales_cents] + totals[:existing_sales_cents], css: "p-3 text-end") %>
+                <td class="p-3 pe-5 text-end tabular-nums">
+                  <%= format_amount(totals[:invoice_count].positive? ? totals[:invoiced_cents] / totals[:invoice_count] : 0) %>
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </section>
+
+      <%= turbo_frame_tag "customer-insights-members", class: "block" %>
+    </div>
+
+    <% sections.each do |section| %>
+      <div data-tabs-target="panel" data-tab-panel="<%= section %>" hidden>
+        <%= turbo_frame_tag "customer-insights-#{section}",
+              src: admin_sales_customer_insights_path(base_params.merge(section: section)),
+              loading: :lazy do %>
+          <%= render "admin/sales/reports/loading" %>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+</div>

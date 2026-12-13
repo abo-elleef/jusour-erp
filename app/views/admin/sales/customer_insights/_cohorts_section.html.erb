@@ -1,0 +1,48 @@
+<%= turbo_frame_tag "customer-insights-cohorts" do %>
+  <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead class="border-b border-gray-100 text-xs font-semibold text-gray-500 uppercase tracking-wide">
+          <tr>
+            <th class="p-3 ps-5 text-start whitespace-nowrap">
+              <%= t("sales.customer_insights.cohorts.first_month") %>
+              <%= info_tooltip_icon(t("sales.customer_insights.cohorts.tooltip")) %>
+            </th>
+            <th class="p-3 text-end"><%= t("sales.customer_insights.cohorts.clients") %></th>
+            <% Sales::CustomerInsightsService::COHORT_MONTHS.times do |offset| %>
+              <th class="p-2 text-center whitespace-nowrap <%= 'pe-5' if offset == Sales::CustomerInsightsService::COHORT_MONTHS - 1 %>">
+                <%= t("sales.customer_insights.cohorts.month_n", n: offset) %>
+              </th>
+            <% end %>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          <% if rows.empty? %>
+            <tr><td colspan="<%= Sales::CustomerInsightsService::COHORT_MONTHS + 2 %>" class="p-8 text-center text-gray-500"><%= t("sales.customer_insights.none") %></td></tr>
+          <% end %>
+          <% rows.each do |row| %>
+            <tr>
+              <td class="p-3 ps-5 whitespace-nowrap font-medium text-gray-800"><%= l(row.month, format: "%b %Y") %></td>
+              <td class="p-3 text-end tabular-nums font-semibold text-gray-900"><%= row.size %></td>
+              <% Sales::CustomerInsightsService::COHORT_MONTHS.times do |offset| %>
+                <% if offset < row.active_counts.size %>
+                  <% pct = row.pct(offset) %>
+                  <%# Darker = more of the group still buying. %>
+                  <% shade = pct >= 60 ? "bg-amber-500 text-white" : pct >= 30 ? "bg-amber-300 text-gray-900" : pct >= 10 ? "bg-amber-100 text-gray-900" : pct.positive? ? "bg-amber-50 text-gray-700" : "text-gray-300" %>
+                  <td class="p-1">
+                    <div class="rounded-md px-2 py-1.5 text-center tabular-nums text-xs font-medium <%= shade %>"
+                         title="<%= t("sales.customer_insights.cohorts.cell_title", count: row.active_counts[offset], size: row.size) %>">
+                      <%= number_with_precision(pct, precision: 0) %>%
+                    </div>
+                  </td>
+                <% else %>
+                  <td class="p-1"></td>
+                <% end %>
+              <% end %>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+<% end %>

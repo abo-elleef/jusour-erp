@@ -1,0 +1,49 @@
+<%= turbo_frame_tag "customer-insights-new_clients" do %>
+  <div class="grid gap-4 lg:grid-cols-3">
+    <% { by_rep: "rep", by_type: "type", by_source: "source" }.each do |key, label| %>
+      <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
+        <table class="w-full text-sm">
+          <thead class="border-b border-gray-100 text-xs font-semibold text-gray-500 uppercase tracking-wide">
+            <tr>
+              <th class="p-3 ps-5 text-start"><%= t("sales.customer_insights.breakdown.#{label}") %></th>
+              <th class="p-3 text-end"><%= t("sales.customer_insights.breakdown.count") %></th>
+              <th class="p-3 pe-5 text-end"><%= t("sales.customer_insights.breakdown.sales") %></th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100">
+            <% rows = data[key] %>
+            <% if rows.empty? %>
+              <tr><td colspan="3" class="p-6 text-center text-gray-500"><%= t("sales.customer_insights.none") %></td></tr>
+            <% end %>
+            <% rows.each do |row| %>
+              <tr>
+                <td class="p-3 ps-5 text-gray-800">
+                  <% if row.key.nil? %>
+                    <span class="text-gray-400"><%= t("sales.customer_insights.breakdown.none_#{label}") %></span>
+                  <% elsif label == "rep" %>
+                    <%= link_to row.name, admin_user_path(row.key), data: { turbo_frame: "_top" }, class: "hover:text-amber-700 hover:underline" %>
+                  <% elsif label == "type" %>
+                    <%= t("customers.form.types.#{row.key}") %>
+                  <% else %>
+                    <%= t("sales.leads.sources.#{row.key}", default: row.key.humanize) %>
+                  <% end %>
+                </td>
+                <td class="p-3 text-end tabular-nums font-semibold text-gray-900"><%= row.count %></td>
+                <td class="p-3 pe-5 text-end tabular-nums text-gray-700"><%= format_amount(row.sales_cents) %></td>
+              </tr>
+            <% end %>
+          </tbody>
+          <% if rows.any? %>
+            <tfoot class="border-t-2 border-gray-200 bg-gray-50 font-semibold text-gray-900">
+              <tr>
+                <td class="p-3 ps-5"><%= t("sales.customer_insights.total") %></td>
+                <td class="p-3 text-end tabular-nums"><%= rows.sum(&:count) %></td>
+                <td class="p-3 pe-5 text-end tabular-nums"><%= format_amount(rows.sum(&:sales_cents)) %></td>
+              </tr>
+            </tfoot>
+          <% end %>
+        </table>
+      </section>
+    <% end %>
+  </div>
+<% end %>

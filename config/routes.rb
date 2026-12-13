@@ -262,6 +262,8 @@ Rails.application.routes.draw do
         resources :lead_activities, only: %i[create]
       end
       resources :lead_reports, only: %i[index]
+      # How the client base moves month to month (new, returning, lost...).
+      resources :customer_insights, only: %i[index]
       # Every logged contact across customers / leads, by day and rep.
       resources :activities, only: %i[index]
       # The comment thread under one lead or customer activity (coaching).
