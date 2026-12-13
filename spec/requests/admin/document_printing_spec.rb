@@ -53,7 +53,7 @@ RSpec.describe "Printing documents in 80mm and A4", type: :request do
 
   def expect_size(response, size)
     expect(response).to have_http_status(:ok)
-    css = size == "80mm" ? "size: 80mm auto" : "size: A4"
+    css = size == "80mm" ? "size: 80mm 100mm; margin: 0" : "size: A4"
     expect(response.body).to include(css)
     expect(page_for(response).at_css("[data-controller='auto-print']")).to be_present
     # 80mm: the page height is measured to the content, so the roll stops with the text.
