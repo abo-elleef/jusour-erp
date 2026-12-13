@@ -30,4 +30,10 @@ RSpec.describe "80mm thermal print stays portrait" do
 
     expect(width).to be_between(1, 66)
   end
+
+  it "prints everything in solid black (a thermal head has no grey)" do
+    layout = Rails.root.join("app/views/layouts/print_receipt.html.erb").read
+
+    expect(layout).to include("body, body * { color: #000 !important;")
+  end
 end
