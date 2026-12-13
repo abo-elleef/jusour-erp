@@ -1,0 +1,38 @@
+<%# locals: invoice:, size: %>
+<%# The invoice on paper, 80 mm or A4: the same facts, lines and totals as the
+    Details tab, without links, banners or actions. %>
+<% seller = invoice.salesperson || invoice.user %>
+<% payment = t("sales.customer_invoices.payment_methods.#{invoice.payment_method}") %>
+<% payment = "#{payment} · #{invoice.sales_payment_method.name}" if invoice.sales_payment_method %>
+<%= render "admin/print/letterhead", title: t("printing.document.titles.sales_invoice"),
+      number: invoice.invoice_number, size: size, location: invoice.location %>
+<%= render "admin/print/status_mark", kind: sales_print_mark(invoice) %>
+<%= render "admin/sales/print/facts", size: size, facts: [
+      [t("sales.customer_invoices.table.date"), l(invoice.invoice_date, format: :long)],
+      [t("sales.customer_invoices.table.customer"), invoice.customer.display_name],
+      [t("printing.document.phone"), invoice.customer.contact_phones.join(" / ")],
+      [t("sales.customer_invoices.show.salesperson"), seller&.name],
+      [t("sales.customer_invoices.form.payment_method"), payment],
+      [t("sales.customer_invoices.form.fulfillment_method"), t("sales.customer_invoices.fulfillment_methods.#{invoice.fulfillment_method}")],
+      [t("sales.customer_invoices.show.shipping_company"), (invoice.shipping_company&.name if invoice.delivery?)],
+      [t("sales.customer_invoices.form.delivery_address"), (invoice.delivery_address if invoice.delivery?)]
+    ] %>
+<%= render "admin/sales/print/lines_#{size}", rows: sales_print_rows(invoice) %>
+<% show_fee = invoice.delivery? && invoice.standard_delivery_fee_cents.positive? %>
+<% totals = [] %>
+<% totals << [t("sales.customer_invoices.form.subtotal"), invoice.subtotal_cents, false] if show_fee || invoice.discounted? %>
+<% totals << [customer_invoice_discount_label(invoice), -invoice.discount_cents, false] if invoice.discounted? %>
+<% totals << [t("sales.customer_invoices.form.delivery_fee"), invoice.delivery_fee_cents, false] if show_fee %>
+<% totals << [t("sales.customer_invoices.form.total"), invoice.total_cents, true] %>
+<% if invoice.confirmed? && !invoice.cash_on_delivery? && !invoice.paid_on_issue? %>
+  <% totals << [t("sales.customer_invoices.show.amount_paid"), invoice.amount_paid_cents, false] %>
+  <% totals << [t("sales.customer_invoices.show.balance_due"), invoice.balance_due_cents, true] %>
+<% end %>
+<%= render "admin/sales/print/totals", rows: totals, size: size %>
+<% if invoice.notes.present? %>
+  <p class="mt-2" dir="auto"><span class="text-gray-700"><%= t("sales.customer_invoices.form.notes") %>:</span> <%= invoice.notes %></p>
+<% end %>
+<% if size == "a4" %>
+  <%= render "admin/print/signatures", labels: [t("printing.document.signature_issuer"), t("printing.document.signature_customer")] %>
+<% end %>
+<%= render "admin/print/printed_by" %>

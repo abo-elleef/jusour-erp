@@ -1,0 +1,4 @@
+<% content_for :title, @invoice.invoice_number %>
+<div data-controller="auto-print" data-testid="invoice-print-a4">
+  <%= render "print_body", invoice: @invoice, size: "a4" %>
+</div>

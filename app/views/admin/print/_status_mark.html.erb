@@ -1,0 +1,7 @@
+<%# locals: kind: %>
+<%# A loud line on a document that is not a final one: :draft or :void. %>
+<% if kind %>
+  <p class="text-center font-black border-2 border-black py-1 my-2" data-testid="print-status-mark">
+    <%= t("printing.document.marks.#{kind}") %>
+  </p>
+<% end %>

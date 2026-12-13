@@ -3,7 +3,9 @@
 module Admin
   module Sales
     class CreditNotesController < BaseController
-      before_action :set_credit_note, only: %i[show edit update confirm void]
+      include PrintableDocument
+
+      before_action :set_credit_note, only: %i[show print edit update confirm void]
       before_action :require_draft_for_edit, only: %i[edit update]
 
       # Index columns the user can sort by (?sort=&dir=), as on the invoices
@@ -89,6 +91,11 @@ module Admin
       end
 
       def show; end
+
+      # The credit note on paper, 80 mm or A4 (?size=).
+      def print
+        render_print_document
+      end
 
       def edit
         load_form_data

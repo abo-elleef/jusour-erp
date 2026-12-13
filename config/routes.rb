@@ -227,6 +227,7 @@ Rails.application.routes.draw do
           patch :void
           patch :attach_payment_proof_image
           patch :update_shipping_proof
+          get :print
         end
       end
       resources :payment_methods, controller: "payment_methods", except: %i[show]
@@ -243,6 +244,7 @@ Rails.application.routes.draw do
         member do
           post :confirm
           patch :void
+          get :print
         end
       end
       resources :price_tiers, except: %i[show]
@@ -428,6 +430,7 @@ Rails.application.routes.draw do
       resources :vouchers, except: %i[edit update] do
         get :party_search, on: :collection
         get :party_balance, on: :collection
+        get :print, on: :member
       end
       resources :discount_rules, except: [:show]
       resources :treasuries do

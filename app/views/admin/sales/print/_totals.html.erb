@@ -1,0 +1,27 @@
+<%# locals: rows:, size: %>
+<%# rows: [label, cents, emphasis] — the last row with emphasis is a total.
+    The total names the currency once (format_money): paper has no column
+    header to say it; everything else is a bare number. %>
+<% if size == "80mm" %>
+  <div data-testid="print-totals">
+    <% rows.each do |label, cents, strong| %>
+      <div class="flex justify-between gap-2 <%= "text-sm font-bold" if strong %>">
+        <span><%= label %></span>
+        <span class="tabular-nums" dir="ltr"><%= strong ? format_money(cents) : format_amount(cents) %></span>
+      </div>
+    <% end %>
+  </div>
+<% else %>
+  <div class="flex justify-end mb-6">
+    <table class="w-1/2 border-collapse" data-testid="print-totals">
+      <tbody>
+        <% rows.each do |label, cents, strong| %>
+          <tr class="<%= strong ? "border-t-2 border-gray-800 font-bold text-base" : "border-b border-gray-200" %>">
+            <td class="py-1.5 px-2"><%= label %></td>
+            <td class="py-1.5 px-2 text-end tabular-nums whitespace-nowrap" dir="ltr"><%= strong ? format_money(cents) : format_amount(cents) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>

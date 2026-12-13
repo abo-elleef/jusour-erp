@@ -1,0 +1,20 @@
+<%# locals: rows: %>
+<%# One line per product name, then quantity × price and the line total under
+    it: no table, so long product names wrap inside the 72mm roll. %>
+<% rule = "border-t border-dashed border-black my-1.5" %>
+<div data-testid="print-lines">
+  <div class="<%= rule %>"></div>
+  <% rows.each do |row| %>
+    <div data-testid="print-line">
+      <p class="font-bold"><%= row.name %></p>
+      <div class="flex justify-between gap-2 tabular-nums">
+        <span><%= row.quantity %><% if row.unit_price_cents %> × <%= format_amount(row.unit_price_cents) %><% end %></span>
+        <span class="font-bold"><%= format_amount(row.total_cents) %></span>
+      </div>
+      <% row.children.each do |child| %>
+        <p class="ps-2 text-[11px]">- <%= child.name %> · <span class="tabular-nums"><%= child.quantity %></span></p>
+      <% end %>
+    </div>
+    <div class="<%= rule %>"></div>
+  <% end %>
+</div>

@@ -1,0 +1,9 @@
+<%# locals: path: %>
+<%# Print in either size: each opens the print page in a new tab, where the
+    print dialog comes up on its own. `path` takes a size and returns the URL. %>
+<% button = "inline-flex items-center gap-1.5 text-sm font-medium text-gray-700 border border-gray-300 bg-white hover:bg-gray-50 px-3 py-2 rounded-xl transition-colors" %>
+<div class="inline-flex items-center gap-1.5 print-hide" data-testid="print-size-buttons">
+  <span class="text-sm text-gray-500"><%= t("printing.document.print") %></span>
+  <%= link_to t("printing.document.size_80mm"), path.call("80mm"), target: "_blank", rel: "noopener", class: button, data: { testid: "print-80mm" } %>
+  <%= link_to t("printing.document.size_a4"), path.call("a4"), target: "_blank", rel: "noopener", class: button, data: { testid: "print-a4" } %>
+</div>

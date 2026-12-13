@@ -1,0 +1,19 @@
+<%# locals: facts:, size: %>
+<%# facts: [label, value] pairs, blank values skipped. %>
+<% facts = facts.reject { |_, value| value.blank? } %>
+<% if size == "80mm" %>
+  <div class="mt-2 space-y-0.5" data-testid="print-facts">
+    <% facts.each do |label, value| %>
+      <p><span class="text-gray-700"><%= label %>:</span> <span class="font-bold" dir="auto"><%= value %></span></p>
+    <% end %>
+  </div>
+<% else %>
+  <dl class="grid grid-cols-2 gap-x-8 gap-y-2 mb-6" data-testid="print-facts">
+    <% facts.each do |label, value| %>
+      <div class="flex gap-2">
+        <dt class="text-gray-600 shrink-0"><%= label %>:</dt>
+        <dd class="font-semibold whitespace-pre-line" dir="auto"><%= value %></dd>
+      </div>
+    <% end %>
+  </dl>
+<% end %>

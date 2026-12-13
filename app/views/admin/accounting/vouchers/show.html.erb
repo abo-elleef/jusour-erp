@@ -1,8 +1,5 @@
 <% receipt = @voucher.receipt? %>
 <% content_for :title, @voucher.number %>
-<div class="print:hidden">
-</div>
-
 <div class="max-w-3xl print:max-w-none">
   <%# ── Screen header ───────────────────────────────────────────── %>
   <div class="flex flex-wrap justify-between items-start gap-4 mb-6 print:hidden">
@@ -24,10 +21,7 @@
       </p>
     </div>
     <div class="flex items-center gap-2">
-      <button onclick="window.print()"
-              class="inline-flex items-center gap-1.5 text-sm font-medium text-gray-700 border border-gray-300 bg-white hover:bg-gray-50 px-4 py-2 rounded-xl transition-colors cursor-pointer">
-        <%= t("accounting.vouchers.actions.print") %>
-      </button>
+      <%= render "admin/print/size_buttons", path: ->(size) { print_admin_accounting_voucher_path(@voucher, size: size) } %>
       <% if policy(@voucher).destroy? %>
         <%= button_to t("accounting.vouchers.actions.void"), admin_accounting_voucher_path(@voucher),
               method: :delete,

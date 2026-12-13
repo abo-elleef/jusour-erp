@@ -1,0 +1,32 @@
+<%# locals: rows: %>
+<table class="w-full border-collapse mb-4" data-testid="print-lines">
+  <thead>
+    <tr class="border-y-2 border-gray-800 text-xs font-bold">
+      <th class="py-2 px-2 text-start w-8">#</th>
+      <th class="py-2 px-2 text-start"><%= t("sales.customer_invoices.form.product") %></th>
+      <th class="py-2 px-2 text-end"><%= t("sales.customer_invoices.form.quantity") %></th>
+      <th class="py-2 px-2 text-end"><%= t("sales.customer_invoices.form.unit_price") %></th>
+      <th class="py-2 px-2 text-end"><%= t("sales.customer_invoices.form.line_total") %></th>
+    </tr>
+  </thead>
+  <tbody>
+    <% rows.each_with_index do |row, index| %>
+      <tr class="border-b border-gray-300" data-testid="print-line">
+        <td class="py-1.5 px-2 tabular-nums text-gray-600"><%= index + 1 %></td>
+        <td class="py-1.5 px-2 font-semibold">
+          <%= row.name %>
+          <% if row.children.any? %>
+            <ul class="font-normal text-xs text-gray-700 mt-0.5 ps-3">
+              <% row.children.each do |child| %>
+                <li><%= child.name %> · <span class="tabular-nums"><%= child.quantity %></span></li>
+              <% end %>
+            </ul>
+          <% end %>
+        </td>
+        <td class="py-1.5 px-2 text-end tabular-nums whitespace-nowrap align-top"><%= row.quantity %></td>
+        <td class="py-1.5 px-2 text-end tabular-nums whitespace-nowrap align-top"><%= format_amount(row.unit_price_cents) if row.unit_price_cents %></td>
+        <td class="py-1.5 px-2 text-end tabular-nums whitespace-nowrap align-top font-semibold"><%= format_amount(row.total_cents) %></td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

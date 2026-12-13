@@ -3,12 +3,14 @@
 module Admin
   module Sales
     class CustomerInvoicesController < BaseController
+      include PrintableDocument
+
       TAB_FRAME = "customer_invoice_tab"
       TABS = %w[details tickets timeline].freeze
 
-      before_action :set_invoice, only: %i[show edit update confirm approve_payment reject_payment mark_dispatched complete_shipping void attach_payment_proof_image update_shipping_proof]
+      before_action :set_invoice, only: %i[show print edit update confirm approve_payment reject_payment mark_dispatched complete_shipping void attach_payment_proof_image update_shipping_proof]
       before_action :require_own_invoice, except: %i[index new create customer_addresses customer_credit]
-      before_action :require_stage_visible, only: %i[show edit update update_shipping_proof]
+      before_action :require_stage_visible, only: %i[show print edit update update_shipping_proof]
       before_action :require_draft_for_edit, only: %i[edit update]
       before_action :require_payment_approver, only: %i[approve_payment reject_payment]
       before_action -> { require_sales_permission("sales:dispatch") }, only: :mark_dispatched
@@ -165,6 +167,11 @@ module Admin
 
       def confirm
         confirm_now
+      end
+
+      # The invoice on paper, 80 mm or A4 (?size=).
+      def print
+        render_print_document
       end
 
       # Approving a pending online payment re-enters ConfirmCustomerInvoiceService —
