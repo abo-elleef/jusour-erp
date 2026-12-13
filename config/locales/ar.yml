@@ -1278,6 +1278,7 @@ ar:
         transactions: "المعاملات"
         day_close: "الأدراج وإغلاق اليوم"
         reassign_shortage: "نقل عجز الأدراج بين الموظفين"
+        void_documents: "إلغاء السندات والمصروفات والإيرادات"
         reports: "التقارير"
         setup: "الإعدادات"
         audit: "سجل التدقيق"
