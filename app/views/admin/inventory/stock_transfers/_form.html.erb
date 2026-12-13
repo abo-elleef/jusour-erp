@@ -17,7 +17,7 @@
     <section class="rounded-2xl border border-amber-200 bg-amber-50/40 overflow-hidden">
       <div class="px-5 py-4 border-b border-amber-100">
         <h2 class="text-sm font-semibold text-gray-900"><%= t("inventory.stock_transfers.form.template") %></h2>
-        <p class="text-xs text-gray-600 mt-0.5"><%= t("inventory.stock_transfers.form.template_hint") %></p>
+        <p class="text-xs text-gray-600 mt-0.5"><%= transfer_count_t("inventory.stock_transfers.form.template_hint") %></p>
       </div>
       <div class="p-5 flex flex-wrap items-end gap-3">
         <div class="flex-1 min-w-[14rem]">
@@ -39,7 +39,7 @@
       </div>
       <% if @applied_template %>
         <p class="px-5 pb-4 text-xs text-amber-900">
-          <%= t("inventory.stock_transfers.form.template_applied", name: @applied_template.name, count: stock_transfer.stock_transfer_lines.size) %>
+          <%= transfer_count_t("inventory.stock_transfers.form.template_applied", name: @applied_template.name, count: stock_transfer.stock_transfer_lines.size) %>
         </p>
       <% end %>
     </section>
@@ -96,7 +96,9 @@
                 data-stock-transfer-lines-target="lineCount"></span>
         </div>
         <p class="text-xs text-gray-500 mt-0.5"><%= t("inventory.stock_transfers.form.line_items_hint") %></p>
-        <p class="text-xs text-gray-400 mt-0.5"><%= t("inventory.stock_transfers.form.recommend_hint") %></p>
+        <% if Current.company.stock_transfer_count_columns? %>
+          <p class="text-xs text-gray-400 mt-0.5"><%= t("inventory.stock_transfers.form.recommend_hint") %></p>
+        <% end %>
         <p class="text-xs text-gray-400 mt-0.5"><%= t("inventory.shared.drag_to_reorder_hint") %></p>
       </div>
       <div class="flex items-center gap-2 flex-wrap">
@@ -124,12 +126,15 @@
       </div>
     </div>
     <div class="overflow-y-auto max-h-[min(70vh,52rem)] overscroll-y-contain">
-      <div class="hidden sm:grid sm:grid-cols-[2.5rem_auto_1fr_6.5rem_6.5rem_7rem_7rem_auto] gap-4 px-5 py-3 bg-white/95 backdrop-blur-sm text-xs font-semibold text-gray-500 uppercase tracking-wide border-b border-gray-100 sticky top-0 z-20">
+      <% count_columns = Current.company.stock_transfer_count_columns? %>
+      <div class="hidden sm:grid <%= count_columns ? "sm:grid-cols-[2.5rem_auto_1fr_6.5rem_6.5rem_7rem_7rem_auto]" : "sm:grid-cols-[2.5rem_auto_1fr_7rem_7rem_auto]" %> gap-4 px-5 py-3 bg-white/95 backdrop-blur-sm text-xs font-semibold text-gray-500 uppercase tracking-wide border-b border-gray-100 sticky top-0 z-20">
         <div class="text-center"><%= t("shared.row_index") %></div>
         <div class="w-8" aria-hidden="true"></div>
         <div><%= t("inventory.stock_transfers.ingredient") %></div>
-        <div><%= t("inventory.stock_transfers.order_limit") %></div>
-        <div><%= t("inventory.stock_transfers.counted_quantity") %></div>
+        <% if count_columns %>
+          <div><%= t("inventory.stock_transfers.order_limit") %></div>
+          <div><%= t("inventory.stock_transfers.counted_quantity") %></div>
+        <% end %>
         <div><%= t("inventory.stock_transfers.quantity_requested") %></div>
         <div><%= t("inventory.ingredients.alternate_units.unit") %></div>
         <div></div>
@@ -156,7 +161,8 @@
     <%# Primary action always submits the request; "save as draft" is the escape
         hatch that keeps blank quantities. Named submits so the controller can
         tell the two apart. %>
-    <%= f.submit draftable ? t("inventory.stock_transfers.submit_request") : t("actions.save"),
+    <% submit_label = Current.company.direct_stock_transfers? ? t("inventory.stock_transfers.submit_direct") : t("inventory.stock_transfers.submit_request") %>
+    <%= f.submit draftable ? submit_label : t("actions.save"),
           class: "bg-amber-600 hover:bg-amber-700 text-white px-5 py-2.5 rounded-xl text-sm font-semibold" %>
     <% if draftable %>
       <%= f.submit t("inventory.stock_transfers.save_draft"), name: "save_draft",

@@ -295,6 +295,20 @@ module ApplicationHelper
   end
 
   # The line's (fixed) unit label — for a dedicated Unit column.
+  # Transfer wording that mentions the order limit / counted balance has a
+  # plain twin for companies that do not use those columns (distribution).
+  def transfer_count_t(key, **opts)
+    key = "#{key}_plain" unless Current.company.stock_transfer_count_columns?
+    t(key, **opts)
+  end
+
+  # A template line's quantity is the order limit where transfers count stock,
+  # and simply the quantity to transfer where they do not.
+  def transfer_template_quantity_label
+    key = Current.company.stock_transfer_count_columns? ? "order_limit" : "quantity"
+    t("inventory.stock_transfer_templates.#{key}")
+  end
+
   def transfer_line_unit_label(line)
     ingredient_unit_label(line.unit.presence || line.ingredient.unit)
   end

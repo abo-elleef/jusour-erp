@@ -1,5 +1,6 @@
 <% content_for :title, @stock_transfer.transfer_number %>
 
+<% count_columns = Current.company.stock_transfer_count_columns? %>
 <% status_label, status_class = stock_transfer_status_badge(@stock_transfer.status) %>
 
 <div class="max-w-5xl">
@@ -465,8 +466,10 @@
             <th class="sticky top-0 z-10 bg-white/95 backdrop-blur-sm p-3 text-start w-12 text-gray-400 border-b border-gray-200"><%= t("shared.row_index") %></th>
             <th class="sticky top-0 z-10 bg-white/95 backdrop-blur-sm p-3 text-start border-b border-gray-200"><%= t("inventory.stock_transfers.ingredient") %></th>
             <th class="sticky top-0 z-10 bg-white/95 backdrop-blur-sm p-3 text-start border-b border-gray-200"><%= t("inventory.stock_transfers.unit") %></th>
+            <% if count_columns %>
             <th class="sticky top-0 z-10 bg-white/95 backdrop-blur-sm p-3 text-end border-b border-gray-200"><%= t("inventory.stock_transfers.order_limit") %></th>
             <th class="sticky top-0 z-10 bg-white/95 backdrop-blur-sm p-3 text-end border-b border-gray-200"><%= t("inventory.stock_transfers.counted_quantity") %></th>
+            <% end %>
             <th class="sticky top-0 z-10 bg-white/95 backdrop-blur-sm p-3 text-end border-b border-gray-200"><%= t("inventory.stock_transfers.quantity_requested") %></th>
             <th class="sticky top-0 z-10 bg-white/95 backdrop-blur-sm p-3 text-end print-hide border-b border-gray-200"><%= t("inventory.stock_transfers.quantity_sent_total") %></th>
             <th class="sticky top-0 z-10 bg-white/95 backdrop-blur-sm p-3 text-end print-hide border-b border-gray-200"><%= t("inventory.stock_transfers.quantity_received_total") %></th>
@@ -477,7 +480,7 @@
         <tbody class="divide-y divide-gray-100 table-zebra">
           <% progress_row_number = 0 %>
           <% display_lines.each do |category_name, lines| %>
-            <%= render "category_header", name: category_name, count: lines.size, tag: :tr, colspan: 10 if category_name %>
+            <%= render "category_header", name: category_name, count: lines.size, tag: :tr, colspan: (count_columns ? 10 : 8) if category_name %>
             <% lines.each do |line| %>
               <% progress_row_number += 1 %>
               <% short_at_source = line.short_at_source? %>
@@ -490,12 +493,14 @@
                   <% end %>
                 </td>
                 <td class="p-3 text-gray-700"><%= transfer_line_unit_label(line) %></td>
+                <% if count_columns %>
                 <td class="p-3 text-end tabular-nums text-gray-700">
                   <%= number_with_precision(line.order_limit, precision: 3, strip_insignificant_zeros: true).presence || "—" %>
                 </td>
                 <td class="p-3 text-end tabular-nums text-gray-700">
                   <%= number_with_precision(line.counted_quantity, precision: 3, strip_insignificant_zeros: true).presence || "—" %>
                 </td>
+                <% end %>
                 <td class="p-3 text-end tabular-nums"><%= transfer_line_amount(line, line.quantity_requested) %></td>
                 <td class="p-3 text-end tabular-nums text-gray-600 print-hide"><%= transfer_line_amount(line, line.quantity_sent) %></td>
                 <td class="p-3 text-end tabular-nums text-gray-600 print-hide"><%= transfer_line_amount(line, line.quantity_received) %></td>
@@ -538,8 +543,10 @@
           <th class="<%= print_cell %> bg-gray-100 text-gray-800 font-bold text-sm w-12"><%= t("shared.row_index") %></th>
           <th class="<%= print_th_item %>"><%= t("inventory.stock_transfers.ingredient") %></th>
           <th class="<%= print_th_unit %> w-[14%]"><%= t("inventory.stock_transfers.unit") %></th>
+          <% if count_columns %>
           <th class="<%= print_th_limit %> w-[14%]"><%= t("inventory.stock_transfers.order_limit") %></th>
           <th class="<%= print_th_counted %> w-[14%]"><%= t("inventory.stock_transfers.counted_quantity") %></th>
+          <% end %>
           <th class="<%= print_th_qty %> w-[16%]"><%= t("inventory.stock_transfers.quantity_requested") %></th>
         </tr>
       </thead>
@@ -548,7 +555,7 @@
         <% display_lines.each do |category_name, lines| %>
           <% if category_name %>
             <tr>
-              <td colspan="6" class="<%= print_cell %> bg-gray-200 text-gray-800 text-xs font-bold uppercase tracking-wide text-start">
+              <td colspan="<%= count_columns ? 6 : 4 %>" class="<%= print_cell %> bg-gray-200 text-gray-800 text-xs font-bold uppercase tracking-wide text-start">
                 <%= category_name %>
                 <span class="font-normal normal-case tracking-normal">(<%= lines.size %>)</span>
               </td>
@@ -562,12 +569,14 @@
                 <%= render "ingredient_name", ingredient: line.ingredient, category_name: category_name, subtitle_class: "text-emerald-800" %>
               </td>
               <td class="<%= print_cell %> bg-amber-50/60 text-gray-800"><%= transfer_line_unit_label(line) %></td>
+              <% if count_columns %>
               <td class="<%= print_cell %> bg-sky-50/70 text-sky-950 tabular-nums text-end font-semibold">
                 <%= number_with_precision(line.order_limit, precision: 3, strip_insignificant_zeros: true).presence || "—" %>
               </td>
               <td class="<%= print_cell %> bg-orange-50/70 text-orange-950 tabular-nums text-end font-semibold">
                 <%= number_with_precision(line.counted_quantity, precision: 3, strip_insignificant_zeros: true).presence || "—" %>
               </td>
+              <% end %>
               <td class="<%= print_cell %> bg-rose-50/50 text-gray-900 tabular-nums text-end font-bold text-base">
                 <%= transfer_line_amount(line, line.quantity_requested) %>
               </td>
