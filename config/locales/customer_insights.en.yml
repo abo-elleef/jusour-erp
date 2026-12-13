@@ -52,7 +52,11 @@ en:
         usual: "Usual gap"
         share: "Share"
         cumulative: "Cumulative"
-      at_risk_tooltip: "As of today. Clients with %{purchases}+ purchase days whose time since their last invoice is over %{factor}× their usual gap, and not yet lost (%{months} months)."
+        status: "Status"
+      at_risk_tooltip: "As of today. Clients with %{purchases}+ purchase days whose time since their last invoice is over %{factor}× their usual gap. At risk = not lost yet; lost = %{months}+ months without buying, last bought within %{within} months."
+      status:
+        at_risk: "At risk"
+        lost: "Lost"
       breakdown:
         rep: "Salesperson"
         type: "Type"

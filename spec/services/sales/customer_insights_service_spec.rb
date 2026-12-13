@@ -159,6 +159,20 @@ RSpec.describe Sales::CustomerInsightsService do
       expect(rows.map { |r| r.customer.name }).to eq(["Regular"])
       expect(rows.first.days_quiet).to eq(75)
       expect(rows.first.usual_gap_days).to eq(10)
+      expect(rows.first.lost).to be(false)
+    end
+
+    it "also lists regulars lost in the last six months, marked lost, but not older ones" do
+      lapsed = client("Lapsed")
+      [Date.new(2026, 1, 1), Date.new(2026, 1, 11), Date.new(2026, 1, 21)].each { |d| invoice(lapsed, d, 1_000) }
+      gone = client("Gone")
+      [Date.new(2025, 10, 1), Date.new(2025, 10, 11), Date.new(2025, 11, 21)].each { |d| invoice(gone, d, 1_000) }
+      one_off = client("One-off")
+      invoice(one_off, Date.new(2026, 2, 1), 9_000)
+
+      rows = service.at_risk
+      expect(rows.map { |r| r.customer.name }).to eq(["Lapsed"])
+      expect(rows.first.lost).to be(true)
     end
   end
 

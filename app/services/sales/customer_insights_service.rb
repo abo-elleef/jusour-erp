@@ -36,6 +36,9 @@ module Sales
     # on) and quiet for more than AT_RISK_FACTOR × that usual gap.
     AT_RISK_MIN_PURCHASES = 3
     AT_RISK_FACTOR = 2
+    # ...and those already lost too, if their last purchase is this recent:
+    # regulars who stopped, still worth a call.
+    AT_RISK_LOST_WITHIN_MONTHS = 6
     KINDS = %w[new returning won_back lost].freeze
 
     MonthRow = Struct.new(:month, :active, :new_count, :returning, :won_back, :lost,
@@ -51,7 +54,7 @@ module Sales
 
     CustomerRow = Struct.new(:customer, :first_invoice_date, :last_invoice_date, :invoice_count,
                              :lifetime_cents, :period_cents, :days_quiet, :usual_gap_days, :share_pct,
-                             :cumulative_pct, keyword_init: true)
+                             :cumulative_pct, :lost, keyword_init: true)
 
     GroupRow = Struct.new(:key, :name, :count, :sales_cents, keyword_init: true)
 
@@ -137,8 +140,9 @@ module Sales
     end
 
     # As of today, not the range: clients who usually buy regularly but are
-    # overdue by more than AT_RISK_FACTOR × their usual gap, and not yet lost.
-    # Most valuable first.
+    # overdue by more than AT_RISK_FACTOR × their usual gap: not yet lost, or
+    # lost but last bought within AT_RISK_LOST_WITHIN_MONTHS (row.lost says
+    # which). Most valuable first.
     def at_risk
       dates = CustomerInvoice.realized.where(customer_id: population.select(:id))
         .distinct.pluck(:customer_id, :invoice_date)
@@ -146,16 +150,17 @@ module Sales
 
       flagged = dates.filter_map do |id, days|
         next if days.size < AT_RISK_MIN_PURCHASES
-        next if month_diff(days.last.beginning_of_month, current_month) >= LOST_AFTER_MONTHS
+        next if days.last < @today.advance(months: -AT_RISK_LOST_WITHIN_MONTHS)
 
         usual = median(days.each_cons(2).map { |a, b| (b - a).to_i })
         quiet = (@today - days.last).to_i
         next unless usual.positive? && quiet > usual * AT_RISK_FACTOR
 
-        [id, quiet, usual]
+        lost = month_diff(days.last.beginning_of_month, current_month) >= LOST_AFTER_MONTHS
+        [id, { days_quiet: quiet, usual_gap_days: usual, lost: lost }]
       end
 
-      extra = flagged.to_h { |id, quiet, usual| [id, { days_quiet: quiet, usual_gap_days: usual }] }
+      extra = flagged.to_h
       customer_rows(extra.keys, extra: extra).sort_by { |r| -r.lifetime_cents }
     end
 
