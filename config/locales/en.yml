@@ -1756,6 +1756,7 @@ en:
         no_batches: "No stock left to average — the current cost is kept."
         not_manufactured: "This ingredient is not produced by a manufacturing template."
       show:
+        active_switch: "Active"
         more_actions: "More actions"
         tabs:
           label: "Ingredient sections"
@@ -9217,6 +9218,8 @@ en:
       updated: "Ingredient updated."
       removed: "Ingredient removed."
       adjusted: "Stock adjusted."
+      activated: "%{name} is active again."
+      deactivated: "%{name} is now inactive."
     vendor_invoice:
       draft_saved: "Draft saved. Nothing has been received yet."
       created: "Vendor invoice recorded and stock received."
