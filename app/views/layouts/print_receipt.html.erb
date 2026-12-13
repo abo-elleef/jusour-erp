@@ -9,14 +9,20 @@
     <%= javascript_importmap_tags %>
     <style>
       /* receipt-length replaces this with the content's exact height. Margin 0
-         leaves Chrome no room for its date/URL headers; the body pads itself. */
+         leaves Chrome no room for its date/URL headers. No top padding: a
+         printer with a cutter already starts each receipt with the 10-15mm
+         between its head and its cutter. 3mm at the bottom so the cut misses
+         the last line. */
       @page { size: 80mm 100mm; margin: 0; }
       /* 64mm, not the roll's 72mm printable width: when the printer has no
          80mm page of this height, Chrome lays the page on the driver's own paper
          with its own margins, and a full-width receipt lost its left edge on a
          customer's printer (280.00 printed as "80.00"). */
-      body { width: 64mm; margin: 0 auto; padding: 3mm 0; color: #000; }
+      body { width: 64mm; margin: 0 auto; padding: 0 0 3mm; color: #000; }
       @media screen { body { margin: 16px auto; } }
+      /* A thermal head prints black or nothing: grey text comes out as faint,
+         broken dots. Everything on the roll is solid black. */
+      body, body * { color: #000 !important; border-color: #000 !important; }
     </style>
   </head>
   <body class="bg-white text-[12px] leading-snug" data-controller="receipt-length">
