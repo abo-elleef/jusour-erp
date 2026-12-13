@@ -1244,6 +1244,7 @@ en:
         transactions: "Transactions"
         day_close: "Drawers & day close"
         reassign_shortage: "Move drawer shortages between staff"
+        void_documents: "Void vouchers, expenses and incomes"
         reports: "Reports"
         setup: "Setup"
         audit: "Audit log"
