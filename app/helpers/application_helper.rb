@@ -2015,6 +2015,8 @@ module ApplicationHelper
       items << { label: t("sales.nav.reports"), path: admin_sales_reports_path, description: t("sales.reports.description") }
       items << { label: t("sales.statements.title"), path: admin_sales_customer_statements_path,
                  description: t("sales.statements.description") }
+      items << { label: t("sales.customer_insights.title"), path: admin_sales_customer_insights_path,
+                 description: t("sales.customer_insights.description") }
     end
 
     if Current.company&.feature_enabled?(:leads) && current_user.can?("leads:reports")

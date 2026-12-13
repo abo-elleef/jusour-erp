@@ -1,0 +1,65 @@
+<%# Shared client table. `columns` picks from: rep type first last period
+    lifetime quiet usual share cumulative. %>
+<div class="overflow-x-auto">
+  <table class="w-full text-sm" data-controller="sortable-table" data-sortable-table-storage-key-value="<%= storage_key %>">
+    <thead class="border-b border-gray-100 text-xs font-semibold text-gray-500 uppercase tracking-wide">
+      <tr>
+        <th class="p-3 ps-5 text-start w-10">#</th>
+        <%= sortable_report_th t("sales.customer_insights.client"), "name", align: :start %>
+        <% columns.each do |col| %>
+          <% numeric = %i[period lifetime quiet usual share cumulative].include?(col) %>
+          <%= sortable_report_th t("sales.customer_insights.table.#{col}"), col.to_s,
+                type: (numeric || %i[first last].include?(col)) ? :number : :string,
+                align: numeric || %i[first last].include?(col) ? :end : :start, pe: col == columns.last %>
+        <% end %>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-gray-100" data-sortable-table-target="body">
+      <% if rows.empty? %>
+        <tr><td colspan="<%= columns.size + 2 %>" class="p-8 text-center text-gray-500"><%= t("sales.customer_insights.none") %></td></tr>
+      <% end %>
+      <% rows.each_with_index do |row, i| %>
+        <% c = row.customer %>
+        <tr class="hover:bg-gray-50 transition-colors">
+          <td class="p-3 ps-5 text-gray-400" data-index-cell><%= i + 1 %></td>
+          <td class="p-3" data-sort-key="name">
+            <%= link_to c.name, admin_customer_path(c), data: { turbo_frame: "_top" },
+                  class: "text-gray-800 hover:text-amber-700 hover:underline" %>
+          </td>
+          <% columns.each do |col| %>
+            <% pe = col == columns.last ? " pe-5" : "" %>
+            <% case col
+               when :rep %>
+              <td class="p-3 text-gray-600" data-sort-key="rep">
+                <% if c.assigned_user %>
+                  <%= link_to c.assigned_user.name, admin_user_path(c.assigned_user), data: { turbo_frame: "_top" },
+                        class: "hover:text-amber-700 hover:underline" %>
+                <% else %>
+                  <span class="text-gray-300">—</span>
+                <% end %>
+              </td>
+            <% when :type %>
+              <td class="p-3 text-gray-600" data-sort-key="type"><%= t("customers.form.types.#{c.customer_type}") %></td>
+            <% when :first, :last %>
+              <% date = col == :first ? row.first_invoice_date : row.last_invoice_date %>
+              <td class="p-3 text-end tabular-nums text-gray-600 whitespace-nowrap<%= pe %>" data-sort-key="<%= col %>"
+                  data-sort-value="<%= date&.jd.to_i %>"><%= date ? l(date) : "—" %></td>
+            <% when :period, :lifetime %>
+              <% cents = col == :period ? row.period_cents.to_i : row.lifetime_cents.to_i %>
+              <td class="p-3 text-end tabular-nums font-semibold text-gray-900<%= pe %>" data-sort-key="<%= col %>"
+                  data-sort-value="<%= cents %>"><%= format_amount(cents) %></td>
+            <% when :quiet, :usual %>
+              <% days = col == :quiet ? row.days_quiet : row.usual_gap_days %>
+              <td class="p-3 text-end tabular-nums text-gray-700<%= pe %>" data-sort-key="<%= col %>"
+                  data-sort-value="<%= days %>"><%= t("sales.customer_insights.days", count: days.round) %></td>
+            <% when :share, :cumulative %>
+              <% value = col == :share ? row.share_pct : row.cumulative_pct %>
+              <td class="p-3 text-end tabular-nums text-gray-700<%= pe %>" data-sort-key="<%= col %>"
+                  data-sort-value="<%= value %>"><%= number_with_precision(value, precision: 1) %>%</td>
+            <% end %>
+          <% end %>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>

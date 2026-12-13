@@ -1,0 +1,15 @@
+<%= turbo_frame_tag "customer-insights-at_risk" do %>
+  <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
+    <div class="px-5 py-3 border-b border-gray-100">
+      <h2 class="text-sm font-semibold text-gray-900">
+        <%= t("sales.customer_insights.tabs.at_risk") %> <span class="text-gray-400 font-normal">(<%= rows.size %>)</span>
+        <%= info_tooltip_icon(t("sales.customer_insights.at_risk_tooltip",
+              purchases: Sales::CustomerInsightsService::AT_RISK_MIN_PURCHASES,
+              factor: Sales::CustomerInsightsService::AT_RISK_FACTOR,
+              months: Sales::CustomerInsightsService::LOST_AFTER_MONTHS)) %>
+      </h2>
+    </div>
+    <%= render "customer_table", rows: rows, storage_key: "customer-insights-at-risk",
+          columns: %i[rep last quiet usual lifetime] %>
+  </section>
+<% end %>
