@@ -23,4 +23,11 @@ RSpec.describe "80mm thermal print stays portrait" do
 
     expect(height).to be > width
   end
+
+  it "keeps the receipt well inside the roll's 72mm printable width" do
+    layout = Rails.root.join("app/views/layouts/print_receipt.html.erb").read
+    width = layout[/body \{ width: (\d+)mm;/, 1].to_i
+
+    expect(width).to be_between(1, 66)
+  end
 end
