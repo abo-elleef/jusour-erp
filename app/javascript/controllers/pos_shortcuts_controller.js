@@ -4,6 +4,7 @@ import { Controller } from "@hotwired/stimulus"
 // they work the same with the keyboard on Arabic or English.
 //   F1 or ? / ؟   help sheet          F2 or /   menu search
 //   F4            new order           F7        discount
+//   F6            customer phone (also inside the payment popup)
 //   F8            place order (or place again)
 //   F9            charge              1–9 / 0   Nth category / All
 //   Esc           closes the payment popup
@@ -28,7 +29,18 @@ export default class extends Controller {
     if (event.isComposing || event.defaultPrevented) return
     if (event.ctrlKey || event.metaKey || event.altKey) return
 
-    if (event.key === "Escape" && this.paymentOpen()) {
+    // F6 also works with the payment popup open: the customer is often given
+    // while the money is being counted.
+    if (event.key === "F6") {
+      event.preventDefault()
+      if (event.repeat || document.querySelector("dialog[open]") || document.querySelector("#modifier_modal form")) return
+      const scope = this.paymentOpen() ? "#payment-modal " : "#cart-chips "
+      const button = document.querySelector(`${scope}[data-pos-shortcut="customer-phone"]`)
+      if (button && !button.disabled) button.click()
+      return
+    }
+
+    if (event.key === "Escape" && this.paymentOpen() && !document.querySelector("dialog[open]")) {
       event.preventDefault()
       return this.closePayment()
     }

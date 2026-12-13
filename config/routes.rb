@@ -81,7 +81,7 @@ Rails.application.routes.draw do
   patch "pos/workstation", to: "pos#set_workstation", as: :pos_set_workstation
   patch "pos/submit", to: "pos#submit"
   patch "pos/attach_customer", to: "pos#attach_customer"
-  patch "pos/pickup_customer", to: "pos#pickup_customer"
+  patch "pos/customer_phone", to: "pos#customer_phone"
   post "pos/upsell", to: "pos/upsells#create", as: :pos_upsell
   patch "pos/fulfillment", to: "pos#update_fulfillment", as: :pos_update_fulfillment
   patch "pos/notes", to: "pos#update_notes", as: :pos_update_notes
@@ -123,6 +123,7 @@ Rails.application.routes.draw do
         post :unlock_edit
         post :void
         post :complete
+        patch :link_customer
         patch :update_fulfillment
         patch :change_payment_method
         patch :delivery_fee

@@ -31,6 +31,12 @@ class OrderPolicy < ApplicationPolicy
     user.can_access_pos?
   end
 
+  # A customer linked to an order with none, from the register's order page
+  # (Pos::OrdersController#link_customer), until its drawer closes.
+  def link_customer?
+    user.can_access_pos? && record.customer_linkable?
+  end
+
   def update?
     return false if record.cancelled?
     return false if record.completed? && record.fully_paid?

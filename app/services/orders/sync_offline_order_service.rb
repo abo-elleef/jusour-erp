@@ -339,12 +339,12 @@ module Orders
     # same minute; the loser of that race finds the winner's record instead of failing
     # an order the customer has already paid for.
     #
-    # Delivery always has a phone (validate_delivery!). A pickup order brings one
-    # only when its branch asks for the customer and the cashier typed it; a blank
+    # Delivery always has a phone (validate_delivery!). A pickup or dine-in order
+    # brings one only when the cashier typed it (the offline register offers the
+    # field unless the branch turned the customer off for that type); a blank
     # phone stays a customer-less order (offline never blocks on it).
     def order_customer
-      return if order_type == "table"
-      return if order_type == "pickup" && (customer_phone.blank? || !location&.pickup_customer_prompt?)
+      return if order_type != "delivery" && customer_phone.blank?
 
       customer = Customer.find_by(phone: customer_phone) || Customer.find_by(phone_secondary: customer_phone)
       customer ||= create_customer

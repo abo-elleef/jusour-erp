@@ -1086,6 +1086,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_14_100000) do
     t.boolean "add_only_edits_without_pin", default: false, null: false
     t.decimal "food_cost_target_pct", precision: 5, scale: 2, default: "30.0", null: false
     t.boolean "storefront_orders_enabled", default: false, null: false
+    t.string "pickup_customer_mode", default: "optional", null: false
+    t.string "table_customer_mode", default: "optional", null: false
     t.index ["active"], name: "index_locations_on_active"
     t.index ["cash_over_income_category_id"], name: "index_locations_on_cash_over_income_category_id"
     t.index ["cash_over_treasury_id"], name: "index_locations_on_cash_over_treasury_id"

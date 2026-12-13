@@ -13,7 +13,7 @@ export default class extends Controller {
     this.openPaymentFromUrl()
   }
 
-  // Back from the pickup phone popup on the Charge path: open the payment modal
+  // Back from the customer phone popup on the Charge path: open the payment modal
   // through the Charge button, so the amounts are synced as on a normal F9.
   openPaymentFromUrl() {
     const url = new URL(window.location.href)
@@ -66,14 +66,14 @@ export default class extends Controller {
   }
 
   openPayment(event) {
-    // A pickup order at a branch that asks for the customer: the phone popup comes
-    // first, and the register reopens on this modal afterwards (?open_payment=1).
-    const pickupDialog = document.getElementById("pickup-customer-dialog")
-    if (pickupDialog) {
-      this.application.getControllerForElementAndIdentifier(pickupDialog, "pickup-customer")?.open("charge")
+    const btn = event?.currentTarget
+    // A pickup or dine-in order at a branch that asks for the customer: the phone
+    // popup comes first, and the register reopens on this modal afterwards
+    // (?open_payment=1).
+    if (btn?.dataset.customerGate === "true" && window.openCustomerPhone) {
+      window.openCustomerPhone("charge", { gate: true })
       return
     }
-    const btn = event?.currentTarget
     if (btn) {
       const amountCents = parseInt(btn.dataset.amountCents, 10)
       const totalCents = parseInt(btn.dataset.totalCents, 10)

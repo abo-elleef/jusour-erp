@@ -50,6 +50,19 @@ RSpec.describe "Collecting outstanding orders in cash", type: :request do
       )
     end
 
+    it "leaves an order still waiting for its customer, and says so" do
+      branch.update!(table_customer_mode: "required")
+      waiting = outstanding(order_type: "table")
+      waiting.update_columns(table_number: "3", source: "pos")
+      paid = outstanding(total_cents: 3_000)
+
+      post collect_all_cash_pos_orders_path
+
+      expect(waiting.reload.amount_due_cents).to be_positive
+      expect(paid.reload.amount_due_cents).to eq(0)
+      expect(flash[:alert]).to eq(I18n.t("flash.pos.collect_missing_customer", count: 1))
+    end
+
     it "takes only the remainder of a part-paid order" do
       order = outstanding(total_cents: 5_000)
       create(:payment, order: order, amount_cents: 2_000, status: "completed",

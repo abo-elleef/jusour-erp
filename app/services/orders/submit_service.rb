@@ -27,13 +27,13 @@ module Orders
       if order.needs_delivery_area?
         raise InvalidFulfillment, I18n.t("order.submit.errors.delivery_area_required")
       end
-      # Branches that ask for the customer on pickup (Location#pickup_customer_prompt):
+      # Branches that ask for the customer on pickup (Location#customer_mode_for):
       # the register's phone popup normally gets there first; this is the safety
-      # net. Register orders only, and only before they are first placed: offline,
-      # online and call-center orders bring their own customer details, and an
-      # order placed before the branch switched this on is not held up on re-place.
-      if order.source == "pos" && order.draft? && order.needs_pickup_customer?
-        raise InvalidFulfillment, I18n.t("order.submit.errors.pickup_customer_required")
+      # net. Register orders only, and only before they are first placed
+      # (Order#needs_customer_before_place?): an order placed before the branch
+      # switched this on is not held up on re-place.
+      if order.needs_customer_before_place?
+        raise InvalidFulfillment, I18n.t("order.submit.errors.#{order.customer_skippable? ? "customer_or_skip_required" : "customer_required"}")
       end
     end
 

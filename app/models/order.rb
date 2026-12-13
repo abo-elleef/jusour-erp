@@ -14,9 +14,11 @@ class Order < ApplicationRecord
   # Where the order was keyed in: the register, the offline register (synced
   # later), or a customer's self-order from the public menu.
   SOURCES = %w[pos offline online call_center].freeze
-  # Why a pickup order went out with no customer, when its branch asks for one
-  # (Location#pickup_customer_prompt). Picked by the cashier on the phone popup.
-  CUSTOMER_SKIP_REASONS = %w[refused in_a_hurry other].freeze
+  # Why a pickup or dine-in order went out with no customer, when its branch asks
+  # for one (Location#customer_mode_for "prompt"). Skip on the phone popup records
+  # "skipped" in one press; the other three come from the older two-step popup and
+  # stay valid for the orders that carry them.
+  CUSTOMER_SKIP_REASONS = %w[skipped refused in_a_hurry other].freeze
 
   # Advisory-lock namespace, so order numbering can never contend with another
   # part of the app that reaches for an advisory lock of its own.
@@ -454,11 +456,50 @@ class Order < ApplicationRecord
     order_type == "table"
   end
 
-  # A pickup order at a branch that asks for the customer, with neither a
-  # customer nor a skip reason yet: the cashier is asked for the phone before it
-  # is placed or charged (Orders::SubmitService.validate_fulfillment!).
-  def needs_pickup_customer?
-    pickup? && customer_id.nil? && customer_skip_reason.blank? && location&.pickup_customer_prompt?
+  # How this order's branch asks for the customer (Location::CUSTOMER_MODES);
+  # "off" for delivery, which has its own rules.
+  def customer_mode
+    location&.customer_mode_for(order_type) || "off"
+  end
+
+  # A register order whose branch asks for the customer ("prompt" or "required")
+  # and that has none yet — nor, under "prompt", a skip. The phone popup opens by
+  # itself for it, and the server holds it back (#needs_customer_before_place?,
+  # #needs_customer_before_payment?). Offline, online and call-center orders bring
+  # their own customer details and are never held up.
+  def customer_prompt_pending?
+    return false unless source == "pos" && customer_id.nil?
+
+    case customer_mode
+    when "required" then true
+    when "prompt" then customer_skip_reason.blank?
+    else false
+    end
+  end
+
+  # Pickup asks when the order is first placed (Orders::SubmitService); dine-in
+  # never does, so a table order goes to the kitchen at once and is asked at the bill.
+  def needs_customer_before_place?
+    pickup? && draft? && customer_prompt_pending?
+  end
+
+  # Both ask before money is taken (Pos::PaymentsController#require_submittable_order!).
+  def needs_customer_before_payment?
+    customer_prompt_pending?
+  end
+
+  # Skip is offered only under "prompt"; "required" has none.
+  def customer_skippable?
+    customer_mode == "prompt"
+  end
+
+  # A customer can still be linked to an order with none until the drawer that
+  # took its money is closed — at the door, after paying, or later in the shift
+  # (Pos::OrdersController#link_customer). A closed drawer's orders are settled.
+  def customer_linkable?
+    return false if cancelled? || customer_id.present? || delivery?
+
+    !payments.joins(:cash_drawer_session).where.not(cash_drawer_sessions: { status: "open" }).exists?
   end
 
   # A register delivery order with no delivery area, at a branch that makes the
@@ -678,8 +719,8 @@ class Order < ApplicationRecord
 
   def clear_fulfillment_fields_for_type
     self.table_number = nil unless table?
-    # A skip reason only means something on a customer-less pickup order.
-    self.customer_skip_reason = nil if customer_id.present? || !pickup?
+    # A skip reason only means something on a customer-less pickup or dine-in order.
+    self.customer_skip_reason = nil if customer_id.present? || delivery?
     return if delivery?
 
     self.delivery_address = nil
