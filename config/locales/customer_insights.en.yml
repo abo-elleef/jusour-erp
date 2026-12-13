@@ -77,3 +77,10 @@ en:
         total: "Sales"
         top_10: "Top 10 clients' share"
         top_fifth: "Top 20%% of clients' share (%{count})"
+  customers:
+    at_risk:
+      title: "At-risk clients"
+  nav:
+    customers_menu:
+      all: "All customers"
+      at_risk: "At risk"

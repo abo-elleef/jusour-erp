@@ -213,7 +213,7 @@
       <% if current_user.can?("customers:manage") %>
         <%= link_to t("nav.customers"), admin_customers_path, class: "p-4 bg-white rounded-2xl border border-gray-200 hover:border-gray-300 text-center text-sm font-semibold transition-colors" %>
       <% end %>
-      <% if current_user.can?("customers:manage") && tab_feature_enabled?(feature: :ar_credit_sales) %>
+      <% if current_user.can?("customers:manage") && tab_feature_enabled?(feature: :ar_credit_sales) && sales_reports_allowed? %>
         <%= link_to t("sales.reports.title"), admin_sales_reports_path, class: "p-4 bg-white rounded-2xl border border-gray-200 hover:border-gray-300 text-center text-sm font-semibold transition-colors" %>
       <% end %>
       <% if current_user.can?("accounting:transactions") %>

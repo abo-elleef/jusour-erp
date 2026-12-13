@@ -1,0 +1,35 @@
+<% content_for :title, t("customers.at_risk.title") %>
+<% service = Sales::CustomerInsightsService %>
+
+<div class="max-w-full">
+  <div class="flex flex-wrap items-end justify-between gap-3 mb-4">
+    <h1 class="text-2xl font-bold tracking-tight text-gray-900">
+      <span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[t("nav.customers"), admin_customers_path]] %></span><%= t("customers.at_risk.title") %>
+      <span class="text-base font-normal text-gray-400">(<%= @rows.size %>)</span>
+      <%= info_tooltip_icon(t("sales.customer_insights.at_risk_tooltip",
+            purchases: service::AT_RISK_MIN_PURCHASES, factor: service::AT_RISK_FACTOR)) %>
+    </h1>
+
+    <%= form_with url: admin_customers_at_risk_path, method: :get, local: true,
+          data: { controller: "auto-submit", action: "change->auto-submit#submitOnChange" },
+          class: "flex flex-wrap items-center gap-3" do %>
+      <label class="flex items-center gap-2 text-xs font-semibold text-gray-500">
+        <%= t("sales.customer_insights.at_risk_period.lost_after") %>
+        <%= select_tag :lost_after,
+              options_for_select(service::AT_RISK_LOST_AFTER_CHOICES.map { |m| [t("sales.customer_insights.at_risk_period.months", count: m), m] }, @lost_after),
+              class: "rounded-lg border-gray-300 py-1.5 text-sm focus:border-amber-500 focus:ring-amber-500" %>
+      </label>
+      <label class="flex items-center gap-2 text-xs font-semibold text-gray-500">
+        <%= t("sales.customer_insights.at_risk_period.within") %>
+        <%= select_tag :within,
+              options_for_select(service::AT_RISK_WITHIN_CHOICES.map { |m| [t("sales.customer_insights.at_risk_period.months", count: m), m] }, @within),
+              class: "rounded-lg border-gray-300 py-1.5 text-sm focus:border-amber-500 focus:ring-amber-500" %>
+      </label>
+    <% end %>
+  </div>
+
+  <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
+    <%= render "admin/sales/customer_insights/customer_table", rows: @rows, storage_key: "customers-at-risk",
+          columns: %i[status type last quiet usual lifetime] %>
+  </section>
+</div>

@@ -35,7 +35,17 @@
           item_label_proc: ->(tab) { t(tab[:label]) },
           item_path_proc: ->(tab) { public_send(tab[:path]) } %>
   <% end %>
-  <% if current_user.can?("customers:manage") %>
+  <% if customers_at_risk_access? %>
+    <%= render "admin/flat_module_nav",
+          module_key: "customers",
+          label: t("nav.customers"),
+          icon: :customers,
+          active: admin_nav_active?("admin/customers"),
+          items: customers_sidebar_items,
+          item_active_proc: ->(tab) { controller_path == tab[:controller] },
+          item_label_proc: ->(tab) { t(tab[:label]) },
+          item_path_proc: ->(tab) { public_send(tab[:path]) } %>
+  <% elsif current_user.can?("customers:manage") %>
     <%= link_to admin_customers_path, class: admin_nav_link_class(admin_nav_active?("admin/customers")) do %>
       <%= admin_nav_icon(:customers) %><span><%= t("nav.customers") %></span>
     <% end %>
