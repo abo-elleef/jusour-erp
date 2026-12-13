@@ -1,0 +1,40 @@
+<%# The voucher on an 80mm roll: the A4 document's facts, one per line.
+    Never the party's balance: that is shown on the form only. %>
+<% content_for :title, @voucher.number %>
+<% receipt = @voucher.receipt? %>
+<% rule = "border-t border-dashed border-black my-1.5" %>
+<div data-controller="auto-print" data-testid="voucher-print-80mm">
+  <%= render "admin/print/letterhead", title: t("accounting.vouchers.directions.#{@voucher.direction}"),
+        number: @voucher.number, size: "80mm" %>
+  <%= render "admin/print/status_mark", kind: (:void if @voucher.voided?) %>
+  <div class="<%= rule %>"></div>
+  <%= render "admin/sales/print/facts", size: "80mm", facts: [
+        [t("accounting.shared.day"), l(@voucher.voucher_date, format: :long)],
+        [receipt ? t("accounting.vouchers.received_from") : t("accounting.vouchers.paid_to"), voucher_party_label(@voucher)],
+        [receipt ? t("accounting.vouchers.into_treasury") : t("accounting.vouchers.from_treasury"), @voucher.treasury&.name]
+      ] %>
+  <div class="<%= rule %>"></div>
+  <%= render "admin/sales/print/totals", size: "80mm",
+        rows: [[t("accounting.shared.amount"), @voucher.amount_cents, true]] %>
+  <% if @allocations.any? %>
+    <div class="<%= rule %>"></div>
+    <div data-testid="voucher-print-settles">
+      <p><%= t("accounting.vouchers.settles") %>:</p>
+      <% @allocations.each do |allocation| %>
+        <div class="flex justify-between gap-2 ps-2"><span class="font-bold"><%= settled_label(allocation.settles) %></span><span class="tabular-nums"><%= format_amount(allocation.amount_cents) %></span></div>
+      <% end %>
+      <% if @voucher.unallocated_cents.positive? %>
+        <div class="flex justify-between gap-2 ps-2"><span class="font-bold"><%= t("accounting.vouchers.on_account") %></span><span class="tabular-nums"><%= format_amount(@voucher.unallocated_cents) %></span></div>
+      <% end %>
+    </div>
+  <% end %>
+  <% if @voucher.notes.present? %>
+    <div class="<%= rule %>"></div>
+    <p dir="auto"><span><%= t("accounting.vouchers.notes") %>:</span> <%= @voucher.notes %></p>
+  <% end %>
+  <div class="mt-8 space-y-6 text-[11px]">
+    <div class="border-t border-black pt-1 text-center"><%= t("accounting.vouchers.signature_issuer") %></div>
+    <div class="border-t border-black pt-1 text-center"><%= receipt ? t("accounting.vouchers.signature_payer") : t("accounting.vouchers.signature_recipient") %></div>
+  </div>
+  <%= render "admin/print/printed_by" %>
+</div>

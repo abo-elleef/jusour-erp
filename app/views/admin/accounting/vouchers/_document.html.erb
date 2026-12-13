@@ -1,15 +1,16 @@
-<%# locals: voucher: %>
-<%# The printed voucher: the single show page and batch prints (e.g. a payroll
-    month's salary vouchers) share it so they always look the same. %>
+<%# locals: voucher:, allocations: nil, mark: nil %>
+<%# The printed voucher: the single show page, its A4 print page and batch
+    prints (e.g. a payroll month's salary vouchers) share it so they always look
+    the same. `allocations` (what it settled) and `mark` (:void) are for the
+    print page; the show page has its own voided banner.
+    Never the party's balance: that is shown on the form only. %>
 <% receipt = voucher.receipt? %>
+<% allocations = local_assigns[:allocations] %>
+<% mark = local_assigns[:mark] %>
 <section class="rounded-2xl border border-gray-200 bg-white p-8 mb-6 print:border-0 print:p-0">
-  <div class="text-center border-b border-gray-200 pb-5 mb-6">
-    <p class="text-lg font-bold text-gray-900"><%= Current.company.name %></p>
-    <p class="text-xl font-black text-gray-900 mt-2">
-      <%= t("accounting.vouchers.directions.#{voucher.direction}") %>
-    </p>
-    <p class="font-mono text-sm text-gray-500 mt-1"><%= voucher.number %></p>
-  </div>
+  <%= render "admin/print/letterhead", title: t("accounting.vouchers.directions.#{voucher.direction}"),
+        number: voucher.number, size: "a4" %>
+  <%= render "admin/print/status_mark", kind: mark %>
 
   <dl class="space-y-4 text-sm">
     <div class="flex justify-between gap-4">
@@ -38,6 +39,24 @@
       </div>
     <% end %>
   </dl>
+
+  <% if allocations.present? %>
+    <div class="border-t border-gray-200 pt-4 mt-4 text-sm" data-testid="voucher-print-settles">
+      <p class="text-gray-500 mb-1"><%= t("accounting.vouchers.settles") %></p>
+      <% allocations.each do |allocation| %>
+        <div class="flex justify-between gap-4">
+          <span class="font-semibold"><%= settled_label(allocation.settles) %></span>
+          <span class="tabular-nums"><%= format_amount(allocation.amount_cents) %></span>
+        </div>
+      <% end %>
+      <% if voucher.unallocated_cents.positive? %>
+        <div class="flex justify-between gap-4">
+          <span class="font-semibold"><%= t("accounting.vouchers.on_account") %></span>
+          <span class="tabular-nums"><%= format_amount(voucher.unallocated_cents) %></span>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
 
   <div class="grid grid-cols-2 gap-8 mt-12 pt-6 text-xs text-gray-500">
     <div class="border-t border-gray-400 pt-2 text-center"><%= t("accounting.vouchers.signature_issuer") %></div>

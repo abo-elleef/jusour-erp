@@ -528,6 +528,20 @@ ar:
       edit: "تعديل الكاشير"
 
   printing:
+    document:
+      print: "طباعة"
+      size_80mm: "80 مم"
+      size_a4: "A4"
+      printed_by: "طبعه %{name} · %{at}"
+      phone: "الهاتف"
+      signature_issuer: "أصدره"
+      signature_customer: "استلمه (العميل)"
+      titles:
+        sales_invoice: "فاتورة مبيعات"
+        credit_note: "فاتورة مرتجع"
+      marks:
+        draft: "مسودة — ليست مستنداً نهائياً"
+        void: "*** ملغاة ***"
     drawer_close:
       title: "إغلاق الدرج"
       reprint: "إعادة طباعة"
@@ -8337,7 +8351,6 @@ ar:
       payroll_payout_note: "هذا السند صرف راتب %{employee} عن %{month}. لا يمكن إلغاؤه وحده؛ لتصحيحه تراجع عن تسجيل الشهر من صفحة الرواتب."
       payroll_payout_link: "فتح رواتب %{month}"
       actions:
-        print: "طباعة"
         void: "إلغاء"
       errors:
         invalid_direction: "يجب أن يكون السند سند قبض أو سند صرف."

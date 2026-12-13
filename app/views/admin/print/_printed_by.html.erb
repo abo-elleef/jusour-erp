@@ -1,0 +1,4 @@
+<%# The last line of every printed document: who printed it and when. %>
+<p class="text-center text-[10px] text-gray-600 mt-4" data-testid="print-printed-by">
+  <%= t("printing.document.printed_by", name: current_user.name, at: l(Time.current, format: :short)) %>
+</p>

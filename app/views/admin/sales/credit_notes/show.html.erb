@@ -21,6 +21,7 @@
       </p>
     </div>
     <div class="flex items-center gap-2">
+      <%= render "admin/print/size_buttons", path: ->(size) { print_admin_sales_credit_note_path(@credit_note, size: size) } %>
       <%= edit_button(edit_admin_sales_credit_note_path(@credit_note), blocked_reason: customer_credit_note_edit_blocked_message(@credit_note)) %>
     </div>
   </div>

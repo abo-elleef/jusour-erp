@@ -8,12 +8,14 @@
     <%= stylesheet_link_tag "tailwind", "data-turbo-track": "reload" %>
     <%= javascript_importmap_tags %>
     <style>
+      /* receipt-length replaces this with the content's exact height. */
       @page { size: 80mm auto; margin: 3mm; }
       body { width: 72mm; margin: 0 auto; color: #000; }
       @media screen { body { margin: 16px auto; } }
+      @media print { body { margin: 0; } }
     </style>
   </head>
-  <body class="bg-white text-[12px] leading-snug">
+  <body class="bg-white text-[12px] leading-snug" data-controller="receipt-length">
     <%= yield %>
   </body>
 </html>

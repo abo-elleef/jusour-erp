@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<%# A bare A4 page printed from the browser; print_receipt is its 80mm sibling. %>
+<html lang="<%= html_lang %>" dir="<%= html_dir %>">
+  <head>
+    <title><%= content_for?(:title) ? yield(:title) : t("app.name") %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <%= csp_meta_tag %>
+    <%= stylesheet_link_tag "tailwind", "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+    <style>
+      @page { size: A4; margin: 14mm; }
+      body { max-width: 182mm; margin: 0 auto; color: #111; }
+      @media screen { body { margin: 24px auto; } }
+      @media print { body { max-width: none; } }
+      thead { display: table-header-group; }
+      tr { break-inside: avoid; }
+    </style>
+  </head>
+  <body class="bg-white text-[13px] leading-normal">
+    <%= yield %>
+  </body>
+</html>

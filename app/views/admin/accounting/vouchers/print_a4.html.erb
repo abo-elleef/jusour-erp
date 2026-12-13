@@ -1,0 +1,5 @@
+<% content_for :title, @voucher.number %>
+<div data-controller="auto-print" data-testid="voucher-print-a4">
+  <%= render "document", voucher: @voucher, allocations: @allocations, mark: (:void if @voucher.voided?) %>
+  <%= render "admin/print/printed_by" %>
+</div>

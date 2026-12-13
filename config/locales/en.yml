@@ -507,6 +507,20 @@ en:
       edit: "Edit register"
 
   printing:
+    document:
+      print: "Print"
+      size_80mm: "80 mm"
+      size_a4: "A4"
+      printed_by: "Printed by %{name} · %{at}"
+      phone: "Phone"
+      signature_issuer: "Issued by"
+      signature_customer: "Received by (customer)"
+      titles:
+        sales_invoice: "Sales invoice"
+        credit_note: "Credit note"
+      marks:
+        draft: "DRAFT — not a final document"
+        void: "*** VOID ***"
     drawer_close:
       title: "Drawer closing"
       reprint: "REPRINT"
@@ -8095,7 +8109,6 @@ en:
       payroll_payout_note: "This voucher pays %{employee}'s salary for %{month}. It can't be voided on its own; to correct it, undo the month on the payroll page."
       payroll_payout_link: "Open %{month} payroll"
       actions:
-        print: "Print"
         void: "Void"
       errors:
         invalid_direction: "A voucher must be a receipt or a payment."

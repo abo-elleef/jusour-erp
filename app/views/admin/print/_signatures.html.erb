@@ -1,0 +1,6 @@
+<%# locals: labels: (two of them) %>
+<div class="grid grid-cols-2 gap-8 mt-14 text-xs text-gray-600" data-testid="print-signatures">
+  <% labels.each do |label| %>
+    <div class="border-t border-gray-500 pt-2 text-center"><%= label %></div>
+  <% end %>
+</div>

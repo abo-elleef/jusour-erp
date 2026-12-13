@@ -1,0 +1,22 @@
+<%# locals: credit_note:, size: %>
+<%# The credit note (return) on paper, 80 mm or A4: the show page's lines and
+    total, without banners or actions. %>
+<%= render "admin/print/letterhead", title: t("printing.document.titles.credit_note"),
+      number: credit_note.credit_note_number, size: size, location: credit_note.location %>
+<%= render "admin/print/status_mark", kind: sales_print_mark(credit_note) %>
+<%= render "admin/sales/print/facts", size: size, facts: [
+      [t("sales.customer_invoices.table.date"), l(credit_note.credit_note_date, format: :long)],
+      [t("sales.customer_invoices.table.customer"), credit_note.customer.display_name],
+      [t("printing.document.phone"), credit_note.customer.contact_phones.join(" / ")],
+      [t("sales.credit_notes.table.invoice"), credit_note.customer_invoice&.invoice_number]
+    ] %>
+<%= render "admin/sales/print/lines_#{size}", rows: sales_print_rows(credit_note) %>
+<%= render "admin/sales/print/totals", size: size,
+      rows: [[t("sales.customer_invoices.form.total"), credit_note.total_cents, true]] %>
+<% if credit_note.notes.present? %>
+  <p class="mt-2" dir="auto"><span class="text-gray-700"><%= t("sales.customer_invoices.form.notes") %>:</span> <%= credit_note.notes %></p>
+<% end %>
+<% if size == "a4" %>
+  <%= render "admin/print/signatures", labels: [t("printing.document.signature_issuer"), t("printing.document.signature_customer")] %>
+<% end %>
+<%= render "admin/print/printed_by" %>

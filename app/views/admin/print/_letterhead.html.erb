@@ -1,0 +1,28 @@
+<%# locals: title:, number:, size:, location: nil %>
+<%# The top of a printed document: logo, the company's receipt name, what the
+    document is and its number. Same logo rule as the order receipt; `location`
+    picks the logo only. The name is the company's, not the branch's: an
+    invoice is from the company, not from "Main warehouse". %>
+<% company = Current.company %>
+<% location = local_assigns[:location] %>
+<% logo = Printing::ReceiptLogo.attachment_for(location: location, company: company) %>
+<% logo_url = logo ? url_for(logo) : Printing::Config.receipt_logo_url.presence %>
+<% if size == "80mm" %>
+  <div class="text-center" data-testid="print-letterhead">
+    <% if logo_url %><%= image_tag logo_url, alt: "", class: "mx-auto max-h-16 mb-1" %><% end %>
+    <p class="font-bold"><%= company.receipt_name %></p>
+    <p class="text-base font-bold mt-1"><%= title %></p>
+    <p class="font-bold tabular-nums" dir="ltr"><%= number %></p>
+  </div>
+<% else %>
+  <div class="flex items-center justify-between gap-6 border-b-2 border-gray-800 pb-4 mb-6" data-testid="print-letterhead">
+    <div class="flex items-center gap-4">
+      <% if logo_url %><%= image_tag logo_url, alt: "", class: "max-h-20 max-w-[45mm] object-contain" %><% end %>
+      <p class="text-xl font-bold"><%= company.receipt_name %></p>
+    </div>
+    <div class="text-end">
+      <p class="text-2xl font-black"><%= title %></p>
+      <p class="font-mono text-base font-semibold" dir="ltr"><%= number %></p>
+    </div>
+  </div>
+<% end %>

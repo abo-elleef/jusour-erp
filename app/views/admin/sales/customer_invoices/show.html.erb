@@ -37,6 +37,7 @@
       <%= render "shipping_proof_summary", invoice: @invoice %>
     </div>
     <div class="flex items-center gap-2 shrink-0">
+      <%= render "admin/print/size_buttons", path: ->(size) { print_admin_sales_customer_invoice_path(@invoice, size: size) } %>
       <%= edit_button(edit_admin_sales_customer_invoice_path(@invoice),
             blocked_reason: customer_invoice_edit_blocked_message(@invoice)) %>
     </div>

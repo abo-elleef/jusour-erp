@@ -10,10 +10,12 @@ module Admin
     # is wrong the document is voided, which takes the cash back, and a new one
     # is issued with its own number.
     class VouchersController < BaseController
+      include PrintableDocument
+
       # `settles` value for "spread across the party's open invoices".
       OLDEST_FIRST = "oldest_first"
 
-      before_action :set_voucher, only: %i[show destroy]
+      before_action :set_voucher, only: %i[show print destroy]
 
       def index
         parse_date_range(default_start: Date.current.beginning_of_month)
@@ -62,6 +64,14 @@ module Admin
         authorize @voucher
         @journal_entry = JournalEntry.for_source(@voucher).includes(:lines).first
         @allocations = @voucher.payment_allocations.includes(:settles)
+      end
+
+      # The voucher on paper, 80 mm or A4 (?size=). Never the party's balance:
+      # that is shown on the form only.
+      def print
+        authorize @voucher, :show?
+        @allocations = @voucher.payment_allocations.includes(:settles)
+        render_print_document
       end
 
       def new
