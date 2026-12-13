@@ -174,6 +174,36 @@ RSpec.describe Sales::CustomerInsightsService do
       expect(rows.map { |r| r.customer.name }).to eq(["Lapsed"])
       expect(rows.first.lost).to be(true)
     end
+
+    it "lets the reader pick when a client counts as lost and how far back the list goes" do
+      regular = client("Regular")
+      [Date.new(2026, 3, 1), Date.new(2026, 3, 11), Date.new(2026, 3, 21), Date.new(2026, 4, 1)].each do |d|
+        invoice(regular, d, 1_000)
+      end
+      gone = client("Gone")
+      [Date.new(2025, 10, 1), Date.new(2025, 10, 11), Date.new(2025, 10, 21)].each { |d| invoice(gone, d, 1_000) }
+
+      # Regular last bought in April: lost after 2 months, not after 3.
+      expect(service.at_risk(lost_after: 2).map { |r| [r.customer.name, r.lost] }).to eq([["Regular", true]])
+      expect(service.at_risk(lost_after: 3).map { |r| [r.customer.name, r.lost] }).to eq([["Regular", false]])
+      # Gone last bought in October 2025: only once the list reaches back 12 months.
+      expect(service.at_risk(within: 12).map { |r| r.customer.name }).to contain_exactly("Regular", "Gone")
+      expect(service.at_risk(within: 3).map { |r| r.customer.name }).to eq(["Regular"])
+      # Anything else falls back to the defaults.
+      expect(service.at_risk(lost_after: 99, within: 99).map { |r| r.customer.name }).to eq(["Regular"])
+    end
+
+    it "narrows to one salesperson's assigned clients, or the unassigned ones" do
+      mine = client("Mine", assigned_user: rep)
+      theirs = client("Theirs")
+      [mine, theirs].each do |c|
+        [Date.new(2026, 3, 1), Date.new(2026, 3, 11), Date.new(2026, 3, 21), Date.new(2026, 4, 1)].each { |d| invoice(c, d, 1_000) }
+      end
+
+      expect(service(rep: rep.id).at_risk.map { |r| r.customer.name }).to eq(["Mine"])
+      expect(service(rep: described_class::UNASSIGNED).at_risk.map { |r| r.customer.name }).to eq(["Theirs"])
+      expect(service.at_risk.map { |r| r.customer.name }).to contain_exactly("Mine", "Theirs")
+    end
   end
 
   describe "#concentration" do

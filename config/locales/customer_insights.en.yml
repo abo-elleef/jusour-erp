@@ -53,7 +53,13 @@ en:
         share: "Share"
         cumulative: "Cumulative"
         status: "Status"
-      at_risk_tooltip: "As of today. Clients with %{purchases}+ purchase days whose time since their last invoice is over %{factor}× their usual gap. At risk = not lost yet; lost = %{months}+ months without buying, last bought within %{within} months."
+      at_risk_tooltip: "As of today. Clients with %{purchases}+ purchase days whose time since their last invoice is over %{factor}× their usual gap. Lost = no purchase for the chosen number of months."
+      at_risk_period:
+        lost_after: "Lost after"
+        within: "Last bought within"
+        months:
+          one: "1 month"
+          other: "%{count} months"
       status:
         at_risk: "At risk"
         lost: "Lost"
