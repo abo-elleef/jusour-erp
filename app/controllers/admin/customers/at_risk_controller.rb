@@ -2,11 +2,12 @@
 
 module Admin
   module Customers
-    # Customers > At risk: the signed-in user's OWN assigned clients who usually
-    # buy regularly but are overdue, or stopped recently — the same list as the
-    # At risk tab of Client insights (Sales::CustomerInsightsService#at_risk),
-    # narrowed to the clients assigned to them. Sales reps reach no reports, so
-    # this is where they see it; managers get it for their own clients too.
+    # Customers > At risk: clients who usually buy regularly but are overdue, or
+    # stopped recently — the same list as the At risk tab of Client insights
+    # (Sales::CustomerInsightsService#at_risk). A sales rep sees only the
+    # clients assigned to them (they reach no reports, so this is where they
+    # see it); the owner and see-all managers see every client and can pick
+    # one salesperson, or the unassigned ones.
     class AtRiskController < Admin::BaseController
       before_action { require_feature!(:ar_credit_sales) }
       before_action :require_customers_access
@@ -18,8 +19,17 @@ module Admin
         @within = params[:within].to_i
         @within = service::AT_RISK_WITHIN_MONTHS unless service::AT_RISK_WITHIN_CHOICES.include?(@within)
 
+        if ::Sales::OwnershipScope.for(current_user).manages_assignment?
+          @salespeople = User.where(company_id: Current.company.id).active.order(:name)
+          @rep = params[:assigned_user_id].presence
+          @rep = nil unless @rep == service::UNASSIGNED || @salespeople.exists?(id: @rep)
+          rep = @rep
+        else
+          rep = current_user.id
+        end
+
         today = Date.current
-        @rows = service.new(today, today, rep: current_user.id).at_risk(lost_after: @lost_after, within: @within)
+        @rows = service.new(today, today, rep: rep).at_risk(lost_after: @lost_after, within: @within)
       end
 
       private

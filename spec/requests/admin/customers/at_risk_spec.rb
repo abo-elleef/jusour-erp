@@ -67,12 +67,32 @@ RSpec.describe "Customers > At risk, and no sales reports for reps", type: :requ
       expect(response.body).to include(%(href="#{admin_sales_customer_invoice_path(last)}"))
     end
 
-    it "shows a manager their own assigned clients too" do
-      sign_in boss
-      get admin_customers_at_risk_path(locale: "en")
+    it "shows the owner and a see-all manager every client, with a salesperson filter" do
+      [owner, boss].each do |user|
+        sign_in user
+        get admin_customers_at_risk_path(locale: "en")
 
-      expect(response.body).to include("Boss Clinic")
+        expect(response.body).to include("Alpha Clinic", "Bravo Clinic", "Boss Clinic")
+        expect(response.body).to include(%(name="assigned_user_id"))
+      end
+    end
+
+    it "narrows a manager's list to one salesperson" do
+      sign_in boss
+      get admin_customers_at_risk_path(locale: "en", assigned_user_id: other_rep.id)
+
+      expect(response.body).to include("Bravo Clinic")
       expect(response.body).not_to include("Alpha Clinic")
+      expect(response.body).not_to include("Boss Clinic")
+    end
+
+    it "gives a rep no salesperson filter and ignores one in the URL" do
+      sign_in rep
+      get admin_customers_at_risk_path(locale: "en", assigned_user_id: other_rep.id)
+
+      expect(response.body).not_to include(%(name="assigned_user_id"))
+      expect(response.body).to include("Alpha Clinic")
+      expect(response.body).not_to include("Bravo Clinic")
     end
 
     it "keeps the chosen periods" do
