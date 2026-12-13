@@ -31,7 +31,19 @@
             <%= @ingredient.product_family.name %><% if @ingredient.variant_label.present? %> · <bdi><%= @ingredient.variant_label %></bdi><% end %>
           <% end %>
         <% end %>
-        <% unless @ingredient.active? %>
+        <%# Settings editors flip Active here in one click instead of opening the form. %>
+        <% if can_manage_inventory_settings? %>
+          <% on = @ingredient.active? %>
+          <%= button_to toggle_active_admin_inventory_ingredient_path(@ingredient), method: :patch,
+                form_class: "inline-flex", data: { active_switch: @ingredient.id },
+                role: "switch", "aria-checked": on.to_s,
+                class: "inline-flex items-center gap-2 text-xs font-semibold px-2.5 py-1 rounded-full border transition-colors #{on ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100' : 'bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-200'}" do %>
+            <span class="relative inline-flex h-4 w-7 shrink-0 rounded-full transition-colors <%= on ? 'bg-emerald-500' : 'bg-gray-400' %>">
+              <span class="absolute top-0.5 h-3 w-3 rounded-full bg-white shadow transition-all <%= on ? 'end-0.5' : 'start-0.5' %>"></span>
+            </span>
+            <%= on ? t("inventory.ingredients.show.active_switch") : t("inventory.inactive_badge") %>
+          <% end %>
+        <% elsif !@ingredient.active? %>
           <span class="text-xs font-semibold uppercase tracking-wide px-2.5 py-1 rounded-full bg-gray-200 text-gray-700 border border-gray-300"
                 data-inactive-ingredient="<%= @ingredient.id %>"><%= t("inventory.inactive_badge") %></span>
         <% end %>

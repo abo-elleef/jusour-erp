@@ -6,7 +6,7 @@ module Admin
   module Inventory
     class IngredientsController < BaseController
       before_action :set_ingredient,
-        only: %i[show edit update destroy adjust adjustments batches sync_cost_from_batches]
+        only: %i[show edit update destroy adjust adjustments batches sync_cost_from_batches toggle_active]
 
       SORT_COLUMNS = %w[name quantity_on_hand status cost_per_unit_cents selling_price_cents stock_value].freeze
       LOW_STOCK_LEVELS = %w[out low no_level].freeze
@@ -173,6 +173,18 @@ module Admin
           load_form_data
           load_supplier_links_data
           render :edit, status: :unprocessable_entity
+        end
+      end
+
+      # The Active switch on the show page: flips the flag without opening the form.
+      def toggle_active
+        authorize_inventory!(:manage_settings)
+        if @ingredient.update(active: !@ingredient.active?)
+          key = @ingredient.active? ? "activated" : "deactivated"
+          redirect_to admin_inventory_ingredient_path(@ingredient), notice: t("flash.ingredient.#{key}", name: @ingredient.name)
+        else
+          redirect_to admin_inventory_ingredient_path(@ingredient),
+                      alert: @ingredient.errors.full_messages.to_sentence
         end
       end
 

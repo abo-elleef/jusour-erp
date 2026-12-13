@@ -1790,6 +1790,7 @@ ar:
         no_batches: "لا يوجد مخزون متبقٍ لحساب المتوسط — تم الاحتفاظ بالتكلفة الحالية."
         not_manufactured: "هذا المكون غير مُنتَج من قالب تصنيع."
       show:
+        active_switch: "نشط"
         more_actions: "إجراءات أخرى"
         tabs:
           label: "أقسام المكون"
@@ -9476,6 +9477,8 @@ ar:
       updated: "تم تحديث المكون."
       removed: "تم حذف المكون."
       adjusted: "تم تعديل المخزون."
+      activated: "تم تفعيل %{name} مرة أخرى."
+      deactivated: "تم إيقاف %{name}."
     vendor_invoice:
       draft_saved: "تم حفظ المسودة. لم يُستلم شيء بعد."
       created: "تم تسجيل فاتورة المورد واستلام المخزون."

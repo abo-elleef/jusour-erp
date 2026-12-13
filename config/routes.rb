@@ -608,6 +608,7 @@ Rails.application.routes.draw do
           get :adjustments
           get :batches
           post :sync_cost_from_batches
+          patch :toggle_active
         end
         collection do
           get :low_stock
