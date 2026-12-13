@@ -3,7 +3,7 @@
 <% members_link = lambda do |count, kind, month|
      next tag.span("0", class: "text-gray-300") if count.zero?
 
-     link_to count, admin_sales_customer_insights_path(base_params.merge(section: "members", kind: kind, month: month.strftime("%Y-%m"))),
+     link_to count, insights_path(base_params.merge(section: "members", kind: kind, month: month.strftime("%Y-%m"))),
        data: { turbo_frame: "customer-insights-members" },
        class: "text-amber-700 hover:underline font-medium"
    end %>
@@ -15,19 +15,23 @@
 
   <div class="flex flex-wrap items-center gap-3 mb-6">
     <div class="flex items-center gap-1 rounded-xl border border-gray-200 bg-white p-1 w-fit">
-      <% [[t("actions.all"), nil],
-          [t("customers.form.types.commercial"), "commercial"],
-          [t("customers.form.types.regular"), "regular"]].each do |label, value| %>
-        <% active = @customer_type == value %>
-        <%= link_to label, base_params.merge("customer_type" => value).compact,
+      <% filter_key, current, choices = if @restaurant
+           ["order_type", @order_type, Order::ORDER_TYPES.map { |type| [order_type_label(type), type] }]
+         else
+           ["customer_type", @customer_type, [[t("customers.form.types.commercial"), "commercial"], [t("customers.form.types.regular"), "regular"]]]
+         end %>
+      <% [[t("actions.all"), nil], *choices].each do |label, value| %>
+        <% active = current == value %>
+        <%= link_to label, base_params.merge(filter_key => value).compact,
               class: "px-3.5 py-1.5 text-sm font-medium rounded-lg transition-colors " \
                      "#{active ? 'bg-amber-600 text-white' : 'text-gray-600 hover:bg-gray-50'}" %>
       <% end %>
     </div>
 
-    <%= form_with url: admin_sales_customer_insights_path, method: :get, local: true,
+    <%= form_with url: insights_path, method: :get, local: true,
           class: "flex flex-wrap items-end gap-2" do %>
       <%= hidden_field_tag :customer_type, @customer_type if @customer_type %>
+      <%= hidden_field_tag :order_type, @order_type if @order_type %>
       <% if @salespeople %>
         <label class="text-xs font-semibold text-gray-500">
           <%= t("customers.salesperson.label") %>
@@ -76,16 +80,16 @@
                 <% %w[active new returning won_back lost].each do |col| %>
                   <th class="p-3 text-end whitespace-nowrap">
                     <%= t("sales.customer_insights.columns.#{col}") %>
-                    <%= info_tooltip_icon(t("sales.customer_insights.columns.#{col}_tooltip", months: Sales::CustomerInsightsService::LOST_AFTER_MONTHS)) %>
+                    <%= info_tooltip_icon(ci_t("columns.#{col}_tooltip", months: Sales::CustomerInsightsService::LOST_AFTER_MONTHS)) %>
                   </th>
                 <% end %>
                 <th class="p-3 text-end whitespace-nowrap">
                   <%= t("sales.customer_insights.columns.new_sales") %>
-                  <%= info_tooltip_icon(t("sales.customer_insights.columns.sales_tooltip")) %>
+                  <%= info_tooltip_icon(ci_t("columns.sales_tooltip")) %>
                 </th>
                 <th class="p-3 text-end whitespace-nowrap"><%= t("sales.customer_insights.columns.existing_sales") %></th>
                 <th class="p-3 text-end whitespace-nowrap"><%= t("sales.customer_insights.columns.new_share") %></th>
-                <th class="p-3 pe-5 text-end whitespace-nowrap"><%= t("sales.customer_insights.columns.average_invoice") %></th>
+                <th class="p-3 pe-5 text-end whitespace-nowrap"><%= ci_t("columns.average_invoice") %></th>
               </tr>
             </thead>
             <tbody class="divide-y divide-gray-100">
@@ -135,7 +139,7 @@
     <% sections.each do |section| %>
       <div data-tabs-target="panel" data-tab-panel="<%= section %>" hidden>
         <%= turbo_frame_tag "customer-insights-#{section}",
-              src: admin_sales_customer_insights_path(base_params.merge(section: section)),
+              src: insights_path(base_params.merge(section: section)),
               loading: :lazy do %>
           <%= render "admin/sales/reports/loading" %>
         <% end %>

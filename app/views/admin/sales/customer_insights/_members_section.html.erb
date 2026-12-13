@@ -5,13 +5,13 @@
         <%= t("sales.customer_insights.columns.#{kind}") %> · <%= l(month, format: "%b %Y") %>
         <span class="text-gray-400 font-normal">(<%= rows.size %>)</span>
       </h2>
-      <%= link_to admin_sales_customer_insights_path(request.query_parameters.except("section", "kind", "month")),
+      <%= link_to insights_path(request.query_parameters.except("section", "kind", "month")),
             data: { turbo_frame: "_top" }, class: "w-8 h-8 inline-flex items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-600",
             title: t("actions.close"), aria: { label: t("actions.close") } do %>
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
       <% end %>
     </div>
-    <%= render "customer_table", rows: rows, storage_key: "customer-insights-members",
+    <%= render "admin/sales/customer_insights/customer_table", rows: rows, storage_key: "customer-insights-members",
           columns: (kind == "lost" ? %i[rep type first last lifetime] : %i[rep type first last period lifetime]) %>
   </section>
 <% end %>

@@ -6,7 +6,7 @@
           <tr>
             <th class="p-3 ps-5 text-start whitespace-nowrap">
               <%= t("sales.customer_insights.cohorts.first_month") %>
-              <%= info_tooltip_icon(t("sales.customer_insights.cohorts.tooltip")) %>
+              <%= info_tooltip_icon(ci_t("cohorts.tooltip")) %>
             </th>
             <th class="p-3 text-end"><%= t("sales.customer_insights.cohorts.clients") %></th>
             <% Sales::CustomerInsightsService::COHORT_MONTHS.times do |offset| %>

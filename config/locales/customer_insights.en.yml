@@ -3,6 +3,26 @@ en:
     customer_insights:
       title: "Client insights"
       description: "New, returning, won-back and lost clients by month, retention, at-risk clients and top clients."
+      restaurant_description: "New, returning, won-back and lost customers by month from their orders, retention, at-risk regulars and top customers."
+      restaurant:
+        columns:
+          active_tooltip: "Customers with at least one completed order this month."
+          new_tooltip: "Customers whose first order ever is in this month."
+          sales_tooltip: "Completed orders (subtotal less discount, no delivery fee) less refunds, by business day."
+          average_invoice: "Avg. order"
+        cohorts:
+          tooltip: "Customers grouped by the month of their first order: the share of the group that ordered again N months later."
+        table:
+          first: "First order"
+          last: "Last order"
+        at_risk_tooltip: "As of today. Customers with %{purchases}+ order days whose time since their last order is over %{factor}× their usual gap. Lost = no order for the chosen period."
+        at_risk_period:
+          within: "Last ordered within"
+        breakdown:
+          order_type: "First order type"
+          branch: "First order branch"
+          none_order_type: "—"
+          none_branch: "—"
       from: "From"
       to: "To"
       month: "Month"
@@ -57,6 +77,9 @@ en:
       at_risk_period:
         lost_after: "Lost after"
         within: "Last bought within"
+        weeks:
+          one: "1 week"
+          other: "%{count} weeks"
         months:
           one: "1 month"
           other: "%{count} months"

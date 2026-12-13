@@ -4,12 +4,12 @@
     <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-b border-gray-100">
       <h2 class="text-sm font-semibold text-gray-900">
         <%= t("sales.customer_insights.tabs.at_risk") %> <span class="text-gray-400 font-normal">(<%= rows.size %>)</span>
-        <%= info_tooltip_icon(t("sales.customer_insights.at_risk_tooltip",
+        <%= info_tooltip_icon(ci_t("at_risk_tooltip",
               purchases: service::AT_RISK_MIN_PURCHASES, factor: service::AT_RISK_FACTOR)) %>
       </h2>
 
       <%# Reloads this tab only (it is the form's frame), keeping the page filters. %>
-      <%= form_with url: admin_sales_customer_insights_path, method: :get,
+      <%= form_with url: insights_path, method: :get,
             data: { controller: "auto-submit", action: "change->auto-submit#submitOnChange" },
             class: "flex flex-wrap items-center gap-3" do %>
         <% request.query_parameters.except("section", "lost_after", "within").each do |key, value| %>
@@ -19,18 +19,18 @@
         <label class="flex items-center gap-2 text-xs font-semibold text-gray-500">
           <%= t("sales.customer_insights.at_risk_period.lost_after") %>
           <%= select_tag :lost_after,
-                options_for_select(service::AT_RISK_LOST_AFTER_CHOICES.map { |m| [t("sales.customer_insights.at_risk_period.months", count: m), m] }, lost_after),
+                options_for_select(@service.lost_after_choices.map { |m| [ci_lost_after_label(m), m] }, lost_after),
                 class: "rounded-lg border-gray-300 py-1.5 text-sm focus:border-amber-500 focus:ring-amber-500" %>
         </label>
         <label class="flex items-center gap-2 text-xs font-semibold text-gray-500">
-          <%= t("sales.customer_insights.at_risk_period.within") %>
+          <%= ci_t("at_risk_period.within") %>
           <%= select_tag :within,
-                options_for_select(service::AT_RISK_WITHIN_CHOICES.map { |m| [t("sales.customer_insights.at_risk_period.months", count: m), m] }, within),
+                options_for_select(@service.within_choices.map { |m| [t("sales.customer_insights.at_risk_period.months", count: m), m] }, within),
                 class: "rounded-lg border-gray-300 py-1.5 text-sm focus:border-amber-500 focus:ring-amber-500" %>
         </label>
       <% end %>
     </div>
-    <%= render "customer_table", rows: rows, storage_key: "customer-insights-at-risk",
+    <%= render "admin/sales/customer_insights/customer_table", rows: rows, storage_key: "customer-insights-at-risk",
           columns: %i[status rep last quiet usual lifetime] %>
   </section>
 <% end %>

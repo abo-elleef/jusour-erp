@@ -28,6 +28,13 @@ module Sales
   # All grouping is done in SQL down to one row per client per month, then
   # classified in Ruby: that is (clients × months they bought in), small even
   # for years of invoices.
+  #
+  # source: :orders reads a restaurant's customers instead: completed POS orders
+  # that carry a customer (the ones the Sales report counts), each on its
+  # business_date, worth subtotal less discount (no delivery fee, no tax), less
+  # payment refunds on those orders in the order's month. Same classification;
+  # the At risk "lost" choices are days rather than months, because people
+  # order food weekly.
   class CustomerInsightsService
     LOST_AFTER_MONTHS = 3
     COHORT_MONTHS = 12
@@ -42,6 +49,13 @@ module Sales
     AT_RISK_LOST_AFTER_CHOICES = [1, 2, 3, 6].freeze
     AT_RISK_WITHIN_CHOICES = [3, 6, 12, 24].freeze
     AT_RISK_WITHIN_MONTHS = 6
+    # Restaurants (source: :orders): lost after 2 weeks / 1 / 2 / 3 months of
+    # no orders; last ordered within 1 / 3 / 6 months.
+    ORDERS_LOST_AFTER_DAYS = [14, 30, 60, 90].freeze
+    ORDERS_LOST_AFTER_DEFAULT = 30
+    ORDERS_WITHIN_CHOICES = [1, 3, 6].freeze
+    ORDERS_WITHIN_DEFAULT = 3
+    SOURCES = %i[invoices orders].freeze
     UNASSIGNED = "none"
     KINDS = %w[new returning won_back lost].freeze
 
@@ -67,9 +81,14 @@ module Sales
     # clients that user owns; nil = every client of the company.
     # `rep:` narrows it further to one salesperson's assigned clients (a user
     # id), or to clients with nobody assigned (UNASSIGNED).
-    def initialize(start_month, end_month, customer_type: nil, ownership: nil, rep: nil, today: Date.current)
+    # `source:` :invoices (distribution, the default) or :orders (restaurants);
+    # `order_type:` narrows :orders to delivery, pickup or table orders.
+    def initialize(start_month, end_month, customer_type: nil, ownership: nil, rep: nil, today: Date.current,
+                   source: :invoices, order_type: nil)
       @start_month = start_month.beginning_of_month
       @end_month = end_month.beginning_of_month
+      @source = SOURCES.include?(source) ? source : :invoices
+      @order_type = order_type if orders? && Order::ORDER_TYPES.include?(order_type)
       @customer_type = customer_type if Customer::CUSTOMER_TYPES.include?(customer_type)
       @ownership = ownership
       @rep = rep
@@ -77,6 +96,14 @@ module Sales
     end
 
     attr_reader :start_month, :end_month
+
+    def orders? = @source == :orders
+
+    # The At risk period choices and defaults for this source.
+    def lost_after_choices = orders? ? ORDERS_LOST_AFTER_DAYS : AT_RISK_LOST_AFTER_CHOICES
+    def within_choices = orders? ? ORDERS_WITHIN_CHOICES : AT_RISK_WITHIN_CHOICES
+    def default_lost_after = orders? ? ORDERS_LOST_AFTER_DEFAULT : LOST_AFTER_MONTHS
+    def default_within = orders? ? ORDERS_WITHIN_DEFAULT : AT_RISK_WITHIN_MONTHS
 
     def months
       @months ||= begin
@@ -149,14 +176,15 @@ module Sales
     # As of today, not the range: clients who usually buy regularly but are
     # overdue by more than AT_RISK_FACTOR × their usual gap, whose last purchase
     # is within the last `within` months. row.lost: `lost_after` months or more
-    # without buying (same month counting as the monthly table). Most valuable
-    # first. Unknown period choices fall back to the defaults.
-    def at_risk(lost_after: LOST_AFTER_MONTHS, within: AT_RISK_WITHIN_MONTHS)
-      lost_after = LOST_AFTER_MONTHS unless AT_RISK_LOST_AFTER_CHOICES.include?(lost_after)
-      within = AT_RISK_WITHIN_MONTHS unless AT_RISK_WITHIN_CHOICES.include?(within)
+    # without buying (same month counting as the monthly table) — for :orders,
+    # `lost_after` days or more since the last order. Most valuable first.
+    # Unknown period choices fall back to the defaults.
+    def at_risk(lost_after: default_lost_after, within: default_within)
+      lost_after = default_lost_after unless lost_after_choices.include?(lost_after)
+      within = default_within unless within_choices.include?(within)
 
-      dates = CustomerInvoice.realized.where(customer_id: population.select(:id))
-        .distinct.pluck(:customer_id, :invoice_date)
+      dates = documents.where(customer_id: population.select(:id))
+        .distinct.pluck(:customer_id, Arel.sql(document_date))
         .group_by(&:first).transform_values { |pairs| pairs.map(&:last).sort }
 
       flagged = dates.filter_map do |id, days|
@@ -167,7 +195,9 @@ module Sales
         quiet = (@today - days.last).to_i
         next unless usual.positive? && quiet > usual * AT_RISK_FACTOR
 
-        lost = month_diff(days.last.beginning_of_month, current_month) >= lost_after
+        lost = if orders? then quiet >= lost_after
+               else month_diff(days.last.beginning_of_month, current_month) >= lost_after
+               end
         [id, { days_quiet: quiet, usual_gap_days: usual, lost: lost }]
       end
 
@@ -203,6 +233,8 @@ module Sales
     def new_client_breakdowns
       classify
       ids = months.flat_map { |m| @members[["new", m]] }
+      return order_breakdowns(ids) if orders?
+
       customers = Customer.where(id: ids).includes(:assigned_user, :originating_lead).to_a
       sales = ids.to_h { |id| [id, sales_in(id, months)] }
 
@@ -215,14 +247,63 @@ module Sales
 
     private
 
+    # Restaurants: new customers by the type and branch of their first order.
+    def order_breakdowns(ids)
+      firsts = documents.where(customer_id: ids)
+        .order(:customer_id, :business_date, :created_at)
+        .pluck(Arel.sql("DISTINCT ON (orders.customer_id) orders.customer_id"), :order_type, :location_id)
+      branches = Location.where(id: firsts.map(&:last).compact.uniq).pluck(:id, :name).to_h
+      sales = ids.to_h { |id| [id, sales_in(id, months)] }
+      group = lambda do |pick|
+        firsts.group_by(&pick).map do |(key, name), rows|
+          GroupRow.new(key: key, name: name, count: rows.size, sales_cents: rows.sum { |r| sales[r.first] })
+        end.sort_by { |r| [-r.count, -r.sales_cents] }
+      end
+
+      {
+        by_order_type: group.call(->(r) { [r[1], r[1]] }),
+        by_branch: group.call(->(r) { [r[2], branches[r[2]]] })
+      }
+    end
+
+    # The documents a purchase is read from: realized invoices, or for
+    # restaurants completed orders with a customer (of one type, if picked).
+    def documents
+      return CustomerInvoice.realized unless orders?
+
+      scope = Order.where(status: "completed").where.not(customer_id: nil)
+      @order_type ? scope.where(order_type: @order_type) : scope
+    end
+
+    def document_date = orders? ? "orders.business_date" : "customer_invoices.invoice_date"
+
+    def document_amount = orders? ? ::Accounting::RevenueCalculator::ORDER_NET_SALES : "customer_invoices.total_cents"
+
+    # [customer_id, month, cents] given back: realized credit notes by their
+    # date, or refunds on counted orders in the order's month.
+    def credit_rows(customer_ids)
+      if orders?
+        month = Arel.sql("DATE_TRUNC('month', orders.business_date)::date")
+        Payment.joins(:order).merge(documents.where(customer_id: customer_ids))
+          .where(status: %w[refunded partially_refunded])
+          .group("orders.customer_id", month)
+          .pluck(Arel.sql("orders.customer_id"), month, Arel.sql("SUM(payments.refunded_amount_cents)"))
+      else
+        month = Arel.sql("DATE_TRUNC('month', credit_notes.credit_note_date)::date")
+        CreditNote.realized.where(customer_id: customer_ids)
+          .group(:customer_id, month)
+          .pluck(:customer_id, month, Arel.sql("SUM(credit_notes.total_cents)"))
+      end
+    end
+
     # { customer_id => { month => { count:, invoiced: } } } over all history.
     def activity
       @activity ||= begin
-        month = Arel.sql("DATE_TRUNC('month', customer_invoices.invoice_date)::date")
+        month = Arel.sql("DATE_TRUNC('month', #{document_date})::date")
         data = Hash.new { |h, k| h[k] = {} }
-        CustomerInvoice.realized.where(customer_id: population.select(:id))
+        documents.where(customer_id: population.select(:id))
           .group(:customer_id, month)
-          .pluck(:customer_id, month, Arel.sql("COUNT(*)"), Arel.sql("SUM(customer_invoices.total_cents)"))
+          .pluck(:customer_id, month, Arel.sql("COUNT(*)"), Arel.sql("SUM(#{document_amount})"))
           .each { |id, m, count, cents| data[id][m.to_date] = { count: count.to_i, invoiced: cents.to_i } }
         data.default_proc = nil # dig on a missing client must not add one
         data
@@ -232,11 +313,8 @@ module Sales
     # { customer_id => { month => credited cents } } over all history.
     def credits
       @credits ||= begin
-        month = Arel.sql("DATE_TRUNC('month', credit_notes.credit_note_date)::date")
         data = Hash.new { |h, k| h[k] = {} }
-        CreditNote.realized.where(customer_id: population.select(:id))
-          .group(:customer_id, month)
-          .pluck(:customer_id, month, Arel.sql("SUM(credit_notes.total_cents)"))
+        credit_rows(population.select(:id))
           .each { |id, m, cents| data[id][m.to_date] = cents.to_i }
         data.default = {}.freeze # also drops the default proc
         data
@@ -333,16 +411,16 @@ module Sales
     def customer_rows(ids, period_cents: {}, extra: {})
       return [] if ids.empty?
 
-      life = CustomerInvoice.realized.where(customer_id: ids).group(:customer_id)
-        .pluck(:customer_id, Arel.sql("MIN(invoice_date)"), Arel.sql("MAX(invoice_date)"),
-               Arel.sql("COUNT(*)"), Arel.sql("SUM(total_cents)"))
+      life = documents.where(customer_id: ids).group(:customer_id)
+        .pluck(:customer_id, Arel.sql("MIN(#{document_date})"), Arel.sql("MAX(#{document_date})"),
+               Arel.sql("COUNT(*)"), Arel.sql("SUM(#{document_amount})"))
         .to_h { |id, first, last, count, cents| [id, [first, last, count.to_i, cents.to_i]] }
-      returned = CreditNote.realized.where(customer_id: ids).group(:customer_id).sum(:total_cents)
-      # The invoice behind last_invoice_date (latest date, then latest made).
-      last_ids = CustomerInvoice.realized.where(customer_id: ids)
-        .order(:customer_id, invoice_date: :desc, created_at: :desc)
-        .pluck(Arel.sql("DISTINCT ON (customer_invoices.customer_id) customer_invoices.customer_id"),
-               Arel.sql("customer_invoices.id"))
+      returned = credit_rows(ids).each_with_object(Hash.new(0)) { |(id, _, cents), h| h[id] += cents.to_i }
+      # The document behind last_invoice_date (latest date, then latest made).
+      table = documents.table_name
+      last_ids = documents.where(customer_id: ids)
+        .order(Arel.sql("#{table}.customer_id, #{document_date} DESC, #{table}.created_at DESC"))
+        .pluck(Arel.sql("DISTINCT ON (#{table}.customer_id) #{table}.customer_id"), Arel.sql("#{table}.id"))
         .to_h
 
       Customer.where(id: ids).includes(:assigned_user).map do |customer|
