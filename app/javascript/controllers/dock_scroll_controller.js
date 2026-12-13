@@ -9,7 +9,14 @@ import { Controller } from "@hotwired/stimulus"
 // at the top of the page area; only then does the box itself scroll. Going
 // up, the browser's own behaviour already fits: the box scrolls back to its
 // top, then the page follows.
+//
+// With hold (data-dock-scroll-hold-value="true"), once the box is docked and
+// scrolled to its end, further scrolling down no longer moves the page past it,
+// so pinned headings stay on screen. Use it only when nothing below the box
+// needs reaching.
 export default class extends Controller {
+  static values = { hold: Boolean }
+
   connect() {
     this.scroller = this.#scrollParent(this.element.parentElement)
     this.onWheel = this.#wheel.bind(this)
@@ -27,7 +34,11 @@ export default class extends Controller {
     if (deltaY <= 0 || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return
 
     const gap = this.element.getBoundingClientRect().top - this.#scrollerTop()
-    if (gap <= 0.5) return // docked: let the box scroll
+    if (gap <= 0.5) { // docked: let the box scroll
+      const boxRoom = this.element.scrollHeight - this.element.clientHeight - this.element.scrollTop
+      if (this.holdValue && boxRoom <= 0.5) event.preventDefault() // box at its end: keep the page still
+      return
+    }
 
     const room = this.scroller.scrollHeight - this.scroller.clientHeight - this.scroller.scrollTop
     if (room <= 0.5) return // page can't move further: let the box scroll
