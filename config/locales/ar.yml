@@ -7559,6 +7559,10 @@ ar:
       all_treasuries: "كل الخزائن"
       party: "الطرف"
       party_placeholder: "ابحث بالاسم…"
+      party_balance:
+        owes_us: "رصيده: عليه %{amount}"
+        we_owe: "رصيده: له %{amount}"
+        settled: "رصيده: صفر"
       party_hint: "اختياري — اتركه فارغًا واذكر الطرف في الوصف إذا لم يكن مسجلاً في النظام بعد."
       party_kinds:
         choose: "من هو الطرف؟"
