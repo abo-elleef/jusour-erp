@@ -28,6 +28,16 @@
     <%= form_with url: admin_sales_customer_insights_path, method: :get, local: true,
           class: "flex flex-wrap items-end gap-2" do %>
       <%= hidden_field_tag :customer_type, @customer_type if @customer_type %>
+      <% if @salespeople %>
+        <label class="text-xs font-semibold text-gray-500">
+          <%= t("customers.salesperson.label") %>
+          <%= select_tag :assigned_user_id,
+                options_for_select([[t("customers.salesperson.anyone"), ""],
+                                    [t("customers.salesperson.none"), Sales::CustomerInsightsService::UNASSIGNED]] +
+                                   @salespeople.map { |u| [u.name, u.id] }, @rep),
+                class: "block mt-1 rounded-lg border-gray-300 text-sm focus:border-amber-500 focus:ring-amber-500" %>
+        </label>
+      <% end %>
       <label class="text-xs font-semibold text-gray-500">
         <%= t("sales.customer_insights.from") %>
         <%= month_field_tag :start_month, @start_month.strftime("%Y-%m"),

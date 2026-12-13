@@ -19,9 +19,18 @@ module Admin
         @start_month, @end_month = @end_month, @start_month if @start_month > @end_month
         @customer_type = params[:customer_type] if Customer::CUSTOMER_TYPES.include?(params[:customer_type])
 
-        # A rep without sales:see_all reads their own clients only.
+        ownership = ::Sales::OwnershipScope.for(current_user)
+        # A manager can read one salesperson's clients (or the unassigned
+        # ones), as on the customers page. A rep without sales:see_all reads
+        # their own clients only, so gets no choice.
+        if ownership.manages_assignment?
+          @salespeople = User.where(company_id: Current.company.id).active.order(:name)
+          @rep = params[:assigned_user_id].presence
+          @rep = nil unless @rep == ::Sales::CustomerInsightsService::UNASSIGNED || @salespeople.exists?(id: @rep)
+        end
+
         @service = ::Sales::CustomerInsightsService.new(@start_month, @end_month,
-          customer_type: @customer_type, ownership: ::Sales::OwnershipScope.for(current_user))
+          customer_type: @customer_type, ownership: ownership, rep: @rep)
 
         if SECTIONS.include?(params[:section])
           render_section(params[:section])
@@ -36,7 +45,15 @@ module Admin
       def render_section(section)
         case section
         when "cohorts" then render partial: "cohorts_section", locals: { rows: @service.cohorts }
-        when "at_risk" then render partial: "at_risk_section", locals: { rows: @service.at_risk }
+        when "at_risk"
+          lost_after = params[:lost_after].to_i
+          lost_after = ::Sales::CustomerInsightsService::LOST_AFTER_MONTHS unless
+            ::Sales::CustomerInsightsService::AT_RISK_LOST_AFTER_CHOICES.include?(lost_after)
+          within = params[:within].to_i
+          within = ::Sales::CustomerInsightsService::AT_RISK_WITHIN_MONTHS unless
+            ::Sales::CustomerInsightsService::AT_RISK_WITHIN_CHOICES.include?(within)
+          render partial: "at_risk_section",
+            locals: { rows: @service.at_risk(lost_after: lost_after, within: within), lost_after: lost_after, within: within }
         when "top" then render partial: "top_section", locals: { data: @service.concentration }
         when "new_clients" then render partial: "new_clients_section", locals: { data: @service.new_client_breakdowns }
         when "members"

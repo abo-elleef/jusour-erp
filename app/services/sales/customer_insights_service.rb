@@ -36,9 +36,13 @@ module Sales
     # on) and quiet for more than AT_RISK_FACTOR × that usual gap.
     AT_RISK_MIN_PURCHASES = 3
     AT_RISK_FACTOR = 2
-    # ...and those already lost too, if their last purchase is this recent:
-    # regulars who stopped, still worth a call.
-    AT_RISK_LOST_WITHIN_MONTHS = 6
+    # The At risk tab lets the reader pick both of its periods (see #at_risk);
+    # these are the choices and the defaults. The monthly table always uses
+    # LOST_AFTER_MONTHS.
+    AT_RISK_LOST_AFTER_CHOICES = [1, 2, 3, 6].freeze
+    AT_RISK_WITHIN_CHOICES = [3, 6, 12, 24].freeze
+    AT_RISK_WITHIN_MONTHS = 6
+    UNASSIGNED = "none"
     KINDS = %w[new returning won_back lost].freeze
 
     MonthRow = Struct.new(:month, :active, :new_count, :returning, :won_back, :lost,
@@ -61,11 +65,14 @@ module Sales
     # start_month / end_month: any date inside the first and last month shown.
     # `ownership:` (a Sales::OwnershipScope) narrows the client base to the
     # clients that user owns; nil = every client of the company.
-    def initialize(start_month, end_month, customer_type: nil, ownership: nil, today: Date.current)
+    # `rep:` narrows it further to one salesperson's assigned clients (a user
+    # id), or to clients with nobody assigned (UNASSIGNED).
+    def initialize(start_month, end_month, customer_type: nil, ownership: nil, rep: nil, today: Date.current)
       @start_month = start_month.beginning_of_month
       @end_month = end_month.beginning_of_month
       @customer_type = customer_type if Customer::CUSTOMER_TYPES.include?(customer_type)
       @ownership = ownership
+      @rep = rep
       @today = today
     end
 
@@ -140,23 +147,27 @@ module Sales
     end
 
     # As of today, not the range: clients who usually buy regularly but are
-    # overdue by more than AT_RISK_FACTOR × their usual gap: not yet lost, or
-    # lost but last bought within AT_RISK_LOST_WITHIN_MONTHS (row.lost says
-    # which). Most valuable first.
-    def at_risk
+    # overdue by more than AT_RISK_FACTOR × their usual gap, whose last purchase
+    # is within the last `within` months. row.lost: `lost_after` months or more
+    # without buying (same month counting as the monthly table). Most valuable
+    # first. Unknown period choices fall back to the defaults.
+    def at_risk(lost_after: LOST_AFTER_MONTHS, within: AT_RISK_WITHIN_MONTHS)
+      lost_after = LOST_AFTER_MONTHS unless AT_RISK_LOST_AFTER_CHOICES.include?(lost_after)
+      within = AT_RISK_WITHIN_MONTHS unless AT_RISK_WITHIN_CHOICES.include?(within)
+
       dates = CustomerInvoice.realized.where(customer_id: population.select(:id))
         .distinct.pluck(:customer_id, :invoice_date)
         .group_by(&:first).transform_values { |pairs| pairs.map(&:last).sort }
 
       flagged = dates.filter_map do |id, days|
         next if days.size < AT_RISK_MIN_PURCHASES
-        next if days.last < @today.advance(months: -AT_RISK_LOST_WITHIN_MONTHS)
+        next if days.last < @today.advance(months: -within)
 
         usual = median(days.each_cons(2).map { |a, b| (b - a).to_i })
         quiet = (@today - days.last).to_i
         next unless usual.positive? && quiet > usual * AT_RISK_FACTOR
 
-        lost = month_diff(days.last.beginning_of_month, current_month) >= LOST_AFTER_MONTHS
+        lost = month_diff(days.last.beginning_of_month, current_month) >= lost_after
         [id, { days_quiet: quiet, usual_gap_days: usual, lost: lost }]
       end
 
@@ -235,6 +246,7 @@ module Sales
     def population
       relation = Customer.all
       relation = relation.where(customer_type: @customer_type) if @customer_type
+      relation = relation.where(assigned_user_id: @rep == UNASSIGNED ? nil : @rep) if @rep.present?
       @ownership ? @ownership.customers(relation) : relation
     end
 
