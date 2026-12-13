@@ -416,6 +416,7 @@ Rails.application.routes.draw do
       resources :sales_performance, only: [:index]
       resources :delivery_area_reports, only: [:index]
       resources :upsell_reports, only: [:index]
+      resources :customer_insights, only: [:index]
       resources :pos_discounts, only: [:index]
       resources :food_costs, only: [:index]
       resources :menu_engineering, only: [:index]

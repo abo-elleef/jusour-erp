@@ -1,11 +1,12 @@
 <%= turbo_frame_tag "customer-insights-new_clients" do %>
-  <div class="grid gap-4 lg:grid-cols-3">
-    <% { by_rep: "rep", by_type: "type", by_source: "source" }.each do |key, label| %>
+  <div class="grid gap-4 <%= @restaurant ? "lg:grid-cols-2" : "lg:grid-cols-3" %>">
+    <% groups = @restaurant ? { by_order_type: "order_type", by_branch: "branch" } : { by_rep: "rep", by_type: "type", by_source: "source" } %>
+    <% groups.each do |key, label| %>
       <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
         <table class="w-full text-sm">
           <thead class="border-b border-gray-100 text-xs font-semibold text-gray-500 uppercase tracking-wide">
             <tr>
-              <th class="p-3 ps-5 text-start"><%= t("sales.customer_insights.breakdown.#{label}") %></th>
+              <th class="p-3 ps-5 text-start"><%= ci_t("breakdown.#{label}") %></th>
               <th class="p-3 text-end"><%= t("sales.customer_insights.breakdown.count") %></th>
               <th class="p-3 pe-5 text-end"><%= t("sales.customer_insights.breakdown.sales") %></th>
             </tr>
@@ -19,11 +20,15 @@
               <tr>
                 <td class="p-3 ps-5 text-gray-800">
                   <% if row.key.nil? %>
-                    <span class="text-gray-400"><%= t("sales.customer_insights.breakdown.none_#{label}") %></span>
+                    <span class="text-gray-400"><%= ci_t("breakdown.none_#{label}") %></span>
                   <% elsif label == "rep" %>
                     <%= link_to row.name, admin_user_path(row.key), data: { turbo_frame: "_top" }, class: "hover:text-amber-700 hover:underline" %>
                   <% elsif label == "type" %>
                     <%= t("customers.form.types.#{row.key}") %>
+                  <% elsif label == "order_type" %>
+                    <%= order_type_label(row.key) %>
+                  <% elsif label == "branch" %>
+                    <%= row.name %>
                   <% else %>
                     <%= t("sales.leads.sources.#{row.key}", default: row.key.humanize) %>
                   <% end %>

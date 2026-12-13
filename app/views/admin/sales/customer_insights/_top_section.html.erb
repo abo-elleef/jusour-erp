@@ -22,7 +22,7 @@
     </table>
   </section>
   <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
-    <%= render "customer_table", rows: data[:rows], storage_key: "customer-insights-top",
+    <%= render "admin/sales/customer_insights/customer_table", rows: data[:rows], storage_key: "customer-insights-top",
           columns: %i[rep period share cumulative] %>
   </section>
 <% end %>
