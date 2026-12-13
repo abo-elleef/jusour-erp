@@ -78,7 +78,7 @@
           <tr>
             <th class="p-3 ps-5 text-start w-12 text-gray-400"><%= t("shared.row_index") %></th>
             <th class="p-3 text-start"><%= sort_header_link(t("inventory.stock_transfers.ingredient"), :ingredient, **sort_opts) %></th>
-            <th class="p-3 text-end"><%= sort_header_link(t("inventory.stock_transfer_templates.order_limit"), :order_limit, **sort_opts) %></th>
+            <th class="p-3 text-end"><%= sort_header_link(transfer_template_quantity_label, :order_limit, **sort_opts) %></th>
             <th class="p-3 pe-5 text-start"><%= t("inventory.ingredients.alternate_units.unit") %></th>
           </tr>
         </thead>

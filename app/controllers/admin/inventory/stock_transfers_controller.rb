@@ -77,8 +77,10 @@ module Admin
         authorize_inventory!(:create)
 
         if save_transfer_with_lines
+          return redirect_after_request if @stock_transfer.requested?
+
           redirect_to admin_inventory_stock_transfer_path(@stock_transfer),
-            notice: t(save_as_draft? ? "flash.stock_transfer.draft_saved" : "flash.stock_transfer.requested")
+            notice: t("flash.stock_transfer.draft_saved")
         else
           build_line_items
           load_form_data
@@ -147,6 +149,7 @@ module Admin
           rescue ActiveRecord::RecordInvalid
             return render_edit_with_errors
           end
+          return redirect_after_request
         end
 
         redirect_to admin_inventory_stock_transfer_path(@stock_transfer),
@@ -156,8 +159,7 @@ module Admin
       def submit
         authorize_inventory!(:update)
         ::Inventory::SubmitStockTransferService.new(@stock_transfer, current_user).call
-        redirect_to admin_inventory_stock_transfer_path(@stock_transfer),
-          notice: t("flash.stock_transfer.requested")
+        redirect_after_request
       rescue ActiveRecord::RecordInvalid => e
         redirect_to admin_inventory_stock_transfer_path(@stock_transfer),
           alert: e.record.errors.full_messages.to_sentence
@@ -282,6 +284,35 @@ module Admin
 
       private
 
+      # A transfer has just become a request. Normally it now waits for the
+      # source to send it. A company with one-step transfers sends and receives
+      # it in full here instead; if that fails (say, not enough stock at the
+      # source) nothing moves, and the transfer is left as a request so the
+      # send and receive steps on its page can still finish it.
+      def redirect_after_request
+        path = admin_inventory_stock_transfer_path(@stock_transfer)
+        unless Current.company.direct_stock_transfers?
+          return redirect_to(path, notice: t("flash.stock_transfer.requested"))
+        end
+
+        error = complete_directly
+        if error
+          redirect_to path, alert: t("flash.stock_transfer.direct_failed", error: error)
+        else
+          redirect_to path, notice: t("flash.stock_transfer.completed_directly")
+        end
+      end
+
+      # Returns nil on success, otherwise the message to show.
+      def complete_directly
+        ::Inventory::CompleteStockTransferDirectlyService.new(@stock_transfer, current_user).call
+        nil
+      rescue ActiveRecord::RecordInvalid => e
+        e.record.errors.full_messages.to_sentence
+      rescue ::Inventory::ConfirmStockTransferService::InsufficientStockError => e
+        e.message
+      end
+
       # Several shipments can be open at once, so receive and void name the one they
       # act on. Scoped through the transfer, and an id that does not resolve is an
       # error — falling back to "whichever is current" would let a wrong or foreign
@@ -374,16 +405,20 @@ module Admin
           @stock_transfer.notes = template.notes
         end
 
+        # Where transfers carry no limit/counted columns, the template's
+        # quantity is simply what to transfer, so it fills the requested amount.
+        count_columns = Current.company.stock_transfer_count_columns?
         template.stock_transfer_template_lines
           .includes(:ingredient)
           .ordered
           .each_with_index do |line, index|
-            @stock_transfer.stock_transfer_lines.build(
-              ingredient: line.ingredient,
-              unit: line.unit.presence || line.ingredient.unit,
-              order_limit: line.default_quantity,
-              position: index
-            )
+            attrs = { ingredient: line.ingredient, unit: line.unit.presence || line.ingredient.unit, position: index }
+            if count_columns
+              attrs[:order_limit] = line.default_quantity
+            elsif line.default_quantity.to_d.positive?
+              attrs[:quantity_requested_input] = line.default_quantity
+            end
+            @stock_transfer.stock_transfer_lines.build(attrs)
           end
       end
 

@@ -109,6 +109,13 @@ class Company < ApplicationRecord
     business_type == "distribution"
   end
 
+  # Transfer lines carry an order limit and a counted balance so a branch can
+  # work out what to ask the kitchen for (requested = limit - counted). That is
+  # a restaurant restocking habit; a distributor just types the quantity.
+  def stock_transfer_count_columns?
+    !distribution?
+  end
+
   # The name printed on a receipt. The branch's own name when the slip belongs
   # to a branch, otherwise this company's name — never the product's.
   def receipt_name(location: nil)

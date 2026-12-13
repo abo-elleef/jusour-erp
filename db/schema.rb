@@ -298,6 +298,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_14_100000) do
     t.date "paid_until"
     t.string "plan_name"
     t.date "day_summary_sent_on"
+    t.boolean "direct_stock_transfers", default: false, null: false
     t.index ["paid_until"], name: "index_companies_on_paid_until"
     t.index ["slug"], name: "index_companies_on_slug", unique: true
   end

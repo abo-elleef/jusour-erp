@@ -31,6 +31,16 @@ RSpec.describe "SuperAdmin company feature control", type: :request do
     expect(company.feature_enabled?(:attendance)).to be(false)
   end
 
+  it "turns one-step stock transfers on from the edit form" do
+    patch super_admin_company_path(company), params: {
+      company: { name: company.name, slug: company.slug, timezone: company.timezone,
+                 currency: company.currency, locale: company.locale, active: "1",
+                 business_type: "restaurant", direct_stock_transfers: "1" }
+    }
+
+    expect(company.reload.direct_stock_transfers).to be(true)
+  end
+
   it "clears an override back to inherit" do
     company.update!(feature_overrides: { "ar_credit_sales" => true })
 
