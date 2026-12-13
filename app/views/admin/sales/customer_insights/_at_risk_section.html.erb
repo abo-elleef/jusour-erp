@@ -6,10 +6,11 @@
         <%= info_tooltip_icon(t("sales.customer_insights.at_risk_tooltip",
               purchases: Sales::CustomerInsightsService::AT_RISK_MIN_PURCHASES,
               factor: Sales::CustomerInsightsService::AT_RISK_FACTOR,
-              months: Sales::CustomerInsightsService::LOST_AFTER_MONTHS)) %>
+              months: Sales::CustomerInsightsService::LOST_AFTER_MONTHS,
+              within: Sales::CustomerInsightsService::AT_RISK_LOST_WITHIN_MONTHS)) %>
       </h2>
     </div>
     <%= render "customer_table", rows: rows, storage_key: "customer-insights-at-risk",
-          columns: %i[rep last quiet usual lifetime] %>
+          columns: %i[status rep last quiet usual lifetime] %>
   </section>
 <% end %>

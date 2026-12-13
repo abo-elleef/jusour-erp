@@ -572,10 +572,13 @@ module ApplicationHelper
       # A <span>, not a <div>: this icon sits inside a <p> title, and a <div>
       # there would implicitly close the <p> per the HTML5 parsing rules,
       # hoisting the panel out of this wrapper and breaking the target lookup.
+      # The panel resets what a table header passes down (nowrap, end-aligned,
+      # wide letter spacing), or its text runs out of the bubble.
       panel = tag.span text,
         role: "tooltip",
         class: "hidden absolute z-20 top-full mt-2 start-0 w-64 max-w-[80vw] rounded-xl border " \
-               "border-gray-200 bg-white p-3 text-xs leading-relaxed text-gray-600 shadow-lg normal-case font-normal",
+               "border-gray-200 bg-white p-3 text-xs leading-relaxed text-gray-600 shadow-lg normal-case font-normal " \
+               "whitespace-normal text-start tracking-normal",
         data: { tooltip_target: "panel" }
       button + panel
     end
