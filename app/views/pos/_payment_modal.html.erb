@@ -21,6 +21,28 @@
   </div>
   <p class="text-2xl font-bold text-green-700 mb-4 tabular-nums" data-payment-due data-payment-target="due"><%= t("payment.due", amount: format_money(due)) %></p>
 
+  <%# Pickup and dine-in: the customer, or a way to add one (F6) while the money is
+      counted. On the order page (checkout) the page's own popup links it there. %>
+  <% if !order.delivery? && order.customer_mode != "off" %>
+    <% if order.customer %>
+      <p class="text-sm text-stone-600 mb-4" data-testid="payment-customer"><%= t("order.labels.customer") %>: <span class="font-semibold text-stone-900"><%= order.customer.display_name %></span></p>
+    <% elsif local_assigns[:checkout] ? policy(order).link_customer? : pos_customer_phone_dialog?(order) %>
+      <% pending = order.needs_customer_before_payment? %>
+      <div class="flex items-center justify-between gap-3 rounded-2xl border <%= pending ? "border-red-300 bg-red-50/60" : "border-stone-200 bg-stone-50" %> px-4 py-2.5 mb-4">
+        <% if pending %>
+          <p class="text-sm font-semibold text-red-700" role="alert" data-testid="payment-customer-required">
+            <%= t("order.submit.errors.#{order.customer_skippable? ? "customer_or_skip_required" : "customer_required"}") %>
+          </p>
+        <% end %>
+        <button type="button" data-pos-shortcut="customer-phone" data-testid="payment-customer-phone"
+                onclick="window.openCustomerPhone && window.openCustomerPhone('charge', { gate: <%= pending %> })"
+                class="ms-auto shrink-0 inline-flex items-center gap-1.5 rounded-full border border-stone-300 bg-white px-3 py-1.5 text-sm font-medium text-stone-700 hover:bg-stone-100 transition-colors">
+          <%= t("pos.pickup_customer.title") %> <kbd class="pos-key-hint">F6</kbd>
+        </button>
+      </div>
+    <% end %>
+  <% end %>
+
   <% if order.delivery? %>
     <%# Delivery fees vary order to order, so the cashier types this one's here.
         Every payment form carries it (see payment#addDeliveryFee). The branch's

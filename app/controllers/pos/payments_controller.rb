@@ -110,6 +110,12 @@ module Pos
       if @order.needs_delivery_area?
         return refuse_unsubmittable_order(t("order.submit.errors.delivery_area_required"))
       end
+      # Pickup and dine-in at a branch that asks for the customer: the Charge
+      # button opens the phone popup first; this catches every other way in.
+      if @order.needs_customer_before_payment?
+        key = @order.customer_skippable? ? "customer_or_skip_required" : "customer_required"
+        return refuse_unsubmittable_order(t("order.submit.errors.#{key}"))
+      end
       return unless @order.draft?
 
       Orders::SubmitService.validate_fulfillment!(@order)

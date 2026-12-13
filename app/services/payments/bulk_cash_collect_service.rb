@@ -13,7 +13,10 @@ module Payments
     # missing_area: delivery orders left alone because their branch makes the
     # delivery area compulsory and none was picked (Order#needs_delivery_area?).
     # Also counted in skipped.
-    Result = Struct.new(:settled, :skipped, :missing_area, :collected_cents, keyword_init: true) do
+    # missing_customer: pickup / dine-in orders whose branch asks for the customer
+    # and that have neither one nor a skip (Order#needs_customer_before_payment?).
+    # Also counted in skipped.
+    Result = Struct.new(:settled, :skipped, :missing_area, :missing_customer, :collected_cents, keyword_init: true) do
       def any?
         settled.any?
       end
@@ -32,6 +35,7 @@ module Payments
       settled = []
       skipped = []
       missing_area = []
+      missing_customer = []
       collected = 0
 
       @orders.each do |order|
@@ -41,6 +45,12 @@ module Payments
         if order.needs_delivery_area?
           skipped << order
           missing_area << order
+          next
+        end
+
+        if order.needs_customer_before_payment?
+          skipped << order
+          missing_customer << order
           next
         end
 
@@ -54,7 +64,8 @@ module Payments
         end
       end
 
-      Result.new(settled: settled, skipped: skipped, missing_area: missing_area, collected_cents: collected)
+      Result.new(settled: settled, skipped: skipped, missing_area: missing_area,
+                 missing_customer: missing_customer, collected_cents: collected)
     end
 
     private

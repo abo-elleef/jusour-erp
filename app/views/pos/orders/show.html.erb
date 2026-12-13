@@ -82,8 +82,22 @@
   <div class="flex-1 min-h-0 overflow-y-auto">
   <div class="p-5 max-w-6xl mx-auto w-full grid grid-cols-1 <%= @order.amount_due_cents.positive? && !@from_shift ? "lg:grid-cols-2" : "" %> gap-6 pb-8">
     <div class="space-y-6 min-w-0">
+    <% can_link_customer = @order.customer_mode != "off" && policy(@order).link_customer? %>
     <% if @order.customer.present? %>
       <%= render "pos/orders/customer_details", order: @order %>
+    <% elsif can_link_customer %>
+      <%# No customer yet: one can still be linked until the drawer that took the
+          money closes (Order#customer_linkable?) — at the door, or later. %>
+      <section class="rounded-2xl border border-gray-200 bg-white px-5 py-4 flex items-center justify-between gap-3" data-testid="order-link-customer">
+        <h2 class="text-sm font-semibold text-gray-900"><%= t("order.labels.customer") %></h2>
+        <button type="button" onclick="window.openCustomerPhone && window.openCustomerPhone('stay')"
+                class="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-colors">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/>
+          </svg>
+          <%= t("pos.pickup_customer.title") %>
+        </button>
+      </section>
     <% end %>
     <section class="rounded-2xl border border-gray-200 bg-white overflow-visible">
       <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80">
@@ -168,6 +182,10 @@
   </div>
   </div>
 </div>
+
+<% if can_link_customer %>
+  <%= render "pos/customer_phone_dialog", order: @order, url: link_customer_pos_order_path(@order, from: params[:from]) %>
+<% end %>
 
 <%# ── Edit fulfillment dialog ──────────────────────────────────────────── %>
 <% unless @order.cancelled? %>

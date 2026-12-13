@@ -1,44 +1,43 @@
 import { Controller } from "@hotwired/stimulus"
 
-// The pickup phone popup (pos/_pickup_customer_dialog). Opened by Place (F8) or
-// Charge (F9) through open(next); Enter on the phone submits, Skip shows the
-// reasons and keys 1-3 pick one.
+// The customer phone popup (pos/_customer_phone_dialog), on pickup and dine-in
+// orders. Opened three ways through open(next, { gate }):
+// - as a gate by Place (F8) or Charge (F9), when the branch asks for the customer
+//   (Order#needs_customer_before_place? / #needs_customer_before_payment?);
+// - by the Customer phone button or F6, when the cashier chooses to (gate false).
+// Enter on the phone goes on with it. Enter on an EMPTY phone is the fast way
+// past: a skip on a gate the branch lets the cashier skip, a close when nobody
+// asked, and nothing at all when the branch requires the customer.
 export default class extends Controller {
-  static targets = ["form", "next", "skipReason", "customerId", "phone", "name", "matchLine", "results", "phoneStep", "skipStep"]
-  static values = { lookupUrl: String, matchedLabel: String, newLabel: String }
+  static targets = ["form", "next", "skip", "customerId", "phone", "name", "matchLine", "results", "skipButton"]
+  static values = { lookupUrl: String, matchedLabel: String, newLabel: String, skippable: Boolean }
 
   connect() {
     this.searchHint // remember the hint text before any lookup replaces it
+    window.openCustomerPhone = (next, options) => this.open(next, options)
   }
 
-  open(next) {
+  disconnect() {
+    if (window.openCustomerPhone) delete window.openCustomerPhone
+  }
+
+  open(next = "stay", { gate = false } = {}) {
+    this.gate = gate
     this.nextTarget.value = next
-    this.showPhone()
+    this.skipTarget.value = ""
+    this.skipButtonTarget.classList.toggle("hidden", !this.canSkip)
+    this.skipButtonTarget.classList.toggle("inline-flex", this.canSkip)
     if (!this.element.open) this.element.showModal()
     this.phoneTarget.focus()
   }
 
-  showPhone() {
-    this.skipReasonTarget.value = ""
-    this.skipStepTarget.classList.add("hidden")
-    this.phoneStepTarget.classList.remove("hidden")
-    this.phoneTarget.focus()
+  get canSkip() {
+    return this.gate && this.skippableValue
   }
 
-  showSkip() {
-    this.phoneStepTarget.classList.add("hidden")
-    this.skipStepTarget.classList.remove("hidden")
-    // Focus stays inside the dialog, so keys 1-3 reach keydown (and Enter picks
-    // the first reason).
-    this.skipStepTarget.querySelector("[data-reason]")?.focus()
-  }
-
-  skip(event) {
-    this.submitSkip(event.currentTarget.dataset.reason)
-  }
-
-  submitSkip(reason) {
-    this.skipReasonTarget.value = reason
+  skipOrder() {
+    if (!this.canSkip) return
+    this.skipTarget.value = "1"
     this.customerIdTarget.value = ""
     this.phoneTarget.value = ""
     this.nameTarget.value = ""
@@ -46,14 +45,8 @@ export default class extends Controller {
     this.formTarget.requestSubmit()
   }
 
-  keydown(event) {
-    if (this.skipStepTarget.classList.contains("hidden")) return
-    const buttons = this.skipStepTarget.querySelectorAll("[data-reason]")
-    const index = parseInt(event.key, 10) - 1
-    if (index >= 0 && index < buttons.length) {
-      event.preventDefault()
-      this.submitSkip(buttons[index].dataset.reason)
-    }
+  close() {
+    this.element.close()
   }
 
   // Search as the cashier types (4+ digits or 2+ letters, see
@@ -140,6 +133,10 @@ export default class extends Controller {
     } else if (event.key === "Enter" && this.highlighted >= 0) {
       event.preventDefault()
       this.pick(this.highlighted)
+    } else if (event.key === "Enter" && this.phoneTarget.value.trim() === "") {
+      event.preventDefault()
+      if (this.canSkip) return this.skipOrder()
+      if (!this.gate) this.close()
     }
   }
 

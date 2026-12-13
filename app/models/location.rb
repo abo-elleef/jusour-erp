@@ -12,6 +12,16 @@ class Location < ApplicationRecord
   # A drawer over/short larger than this alerts owners and managers at close (1,000 EGP).
   DEFAULT_CASH_VARIANCE_ALERT_CENTS = 100_000
   DEFAULT_FOOD_COST_TARGET_PCT = 30
+  # How the register asks for the customer on pickup and dine-in orders (delivery
+  # always needs one): off — nothing; optional — a Customer phone button and the
+  # F6 key, never in the way; prompt — the phone popup opens by itself (pickup on
+  # Place or Charge, dine-in on Charge) and Skip goes on in one press; required —
+  # the popup has no Skip, and the order is not placed or charged without one.
+  CUSTOMER_MODES = %w[off optional prompt required].freeze
+  CUSTOMER_MODE_ORDER_TYPES = %w[pickup table].freeze
+
+  # Replaced by pickup_customer_mode; dropped by a later migration.
+  self.ignored_columns += ["pickup_customer_prompt"]
 
   belongs_to :company
   # Where this branch's drawers are banked when a shift closes. Set by an admin,
@@ -50,6 +60,7 @@ class Location < ApplicationRecord
   validates :slug, presence: true, uniqueness: { scope: :company_id },
     format: { with: /\A[a-z0-9\-]+\z/ }
   validates :location_type, presence: true, inclusion: { in: TYPES }
+  validates :pickup_customer_mode, :table_customer_mode, inclusion: { in: CUSTOMER_MODES }
   validates :business_day_start_hour,
             numericality: { only_integer: true, in: 0..23, allow_nil: true }
   validates :table_count, numericality: { only_integer: true, in: 1..200, allow_nil: true }
@@ -188,6 +199,13 @@ class Location < ApplicationRecord
   # branch, then any active location, when none is flagged.
   def self.default_sales_location
     active.default_sales.ordered.first || active.branches.ordered.first || active.ordered.first
+  end
+
+  # "off" for delivery and anything else outside CUSTOMER_MODE_ORDER_TYPES.
+  def customer_mode_for(order_type)
+    return "off" unless CUSTOMER_MODE_ORDER_TYPES.include?(order_type)
+
+    public_send(:"#{order_type}_customer_mode")
   end
 
   def central_kitchen?

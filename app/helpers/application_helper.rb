@@ -1414,6 +1414,20 @@ module ApplicationHelper
   # was switched off since. Searchable by English and Arabic name; `fee` is what
   # the browser puts into the fee box. Empty when the branch has no areas, and
   # then the picker is not shown at all.
+  # The register's cart carries the customer phone popup (pos/_customer_phone_dialog)
+  # for a saved pickup or dine-in order with items and no customer, at a branch
+  # that has not turned the customer off for that order type.
+  def pos_customer_phone_dialog?(order)
+    pos_customer_phone_button?(order) && order.persisted? && !order.editing_placed? && order.order_items.any?
+  end
+
+  # The F6 button beside the cart chips. The chips sit outside the cart frame and
+  # are not re-rendered when items change, so the button shows whenever the order
+  # type allows it and simply does nothing until the popup exists (an empty cart).
+  def pos_customer_phone_button?(order)
+    order.customer_id.nil? && !order.delivery? && order.customer_mode != "off"
+  end
+
   def pos_delivery_area_options(order)
     areas = (order.location || @pos_location)&.delivery_areas&.active&.ordered.to_a || []
     areas |= [order.delivery_area] if order.delivery_area

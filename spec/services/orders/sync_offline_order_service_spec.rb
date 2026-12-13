@@ -309,16 +309,20 @@ RSpec.describe Orders::SyncOfflineOrderService do
       expect(negative.delivery_fee_cents).to eq(0)
     end
 
-    it "does not attach a customer to table or pickup orders" do
-      order = described_class.call(user: cashier, payload: payload(customer_phone: "01012345678", delivery_address: "x")).order
+    it "keeps a table or pickup order with no phone customer-less" do
+      order = described_class.call(user: cashier, payload: payload(customer_phone: "", delivery_address: "x")).order
 
       expect(order.customer).to be_nil
       expect(order.delivery_address).to be_nil
     end
 
-    context "when the branch asks for the customer on pickup" do
-      before { branch.update!(pickup_customer_prompt: true) }
+    it "attaches a dine-in order's customer by phone" do
+      order = described_class.call(user: cashier, payload: payload(order_type: "table", table_number: "3",
+                                                                   customer_phone: "01055554444")).order
+      expect(order.customer).to have_attributes(phone: "01055554444")
+    end
 
+    context "when the cashier typed a phone on a pickup order" do
       it "attaches a pickup order's customer by phone, without saving an address" do
         existing = create(:customer, company: company, phone: "01012345678")
         order = described_class.call(user: cashier, payload: payload(customer_phone: "010 1234-5678", delivery_address: "x")).order

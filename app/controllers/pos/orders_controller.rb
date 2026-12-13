@@ -47,16 +47,21 @@ module Pos
 
       # Delivery orders with no area (where the branch makes it compulsory) are
       # left for the cashier to open and pick the area.
-      missing_area = (t("flash.pos.collect_missing_area", count: result.missing_area.size) if result.missing_area.any?)
+      # So are pickup / dine-in orders still waiting for their customer (or a skip).
+      missing = [
+        (t("flash.pos.collect_missing_area", count: result.missing_area.size) if result.missing_area.any?),
+        (t("flash.pos.collect_missing_customer", count: result.missing_customer.size) if result.missing_customer.any?)
+      ].compact
+      left_out = missing.join(" ").presence
       if result.any?
         redirect_to pos_orders_path(order_type: @filter_type),
                     notice: t("flash.pos.cash_collected",
                               count: result.settled.size,
                               amount: helpers.format_money(result.collected_cents)),
-                    **(missing_area ? { alert: missing_area } : {})
+                    **(left_out ? { alert: left_out } : {})
       else
         redirect_to pos_orders_path(order_type: @filter_type),
-                    alert: missing_area || t("flash.pos.nothing_to_collect")
+                    alert: left_out || t("flash.pos.nothing_to_collect")
       end
     end
 
@@ -133,6 +138,25 @@ module Pos
       session.delete(:pending_order_params)
       session[:current_order_id] = @order.id
       redirect_to pos_path, notice: t("flash.pos.order_unlocked", number: @order.order_number), status: :see_other
+    end
+
+    # Links a customer to an order that has none, from the order page — after it
+    # was placed or paid, until the drawer that took its money closes
+    # (Order#customer_linkable?). Same phone popup as the cart, Skip included.
+    def link_customer
+      @order = Order.find(params[:id])
+      authorize @order, :link_customer?
+
+      # Skip, from the payment side's gate (Order#needs_customer_before_payment?).
+      if params[:skip].present?
+        @order.update!(customer_skip_reason: "skipped") if @order.customer_skippable?
+        return redirect_to pos_order_path(@order, from: params[:from]), status: :see_other
+      end
+
+      result = ::Orders::LinkCustomerService.call(order: @order, customer_id: params[:customer_id],
+                                                  phone: params[:phone], name: params[:name])
+      message = result.success? ? { notice: t("flash.pos.customer_linked", name: result.customer.display_name) } : { alert: result.error }
+      redirect_to pos_order_path(@order, from: params[:from]), status: :see_other, **message
     end
 
     # Voids a placed order from the register after the branch's void-orders PIN

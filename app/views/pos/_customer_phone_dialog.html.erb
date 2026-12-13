@@ -1,0 +1,57 @@
+<%# locals: order, url: pos_customer_phone_path
+    The customer phone popup on pickup and dine-in orders (customer_phone_controller.js):
+    the register's cart (PosController#customer_phone) or an order page
+    (Pos::OrdersController#link_customer, given as url). Opened as a gate by Place
+    (F8) / Charge (F9) at a branch that asks, or by the Customer phone button / F6.
+    Skip is shown only on a gate the branch lets the cashier skip. %>
+<dialog id="customer-phone-dialog"
+        class="m-auto rounded-[28px] shadow-2xl border-0 p-0 w-[22rem] max-w-[90vw] backdrop:bg-black/50 backdrop:backdrop-blur-sm"
+        data-controller="customer-phone"
+        data-customer-phone-lookup-url-value="<%= customers_search_path(format: :json) %>"
+        data-customer-phone-matched-label-value="<%= t("pos.pickup_customer.matched") %>"
+        data-customer-phone-new-label-value="<%= t("pos.pickup_customer.new_customer") %>"
+        data-customer-phone-skippable-value="<%= order.customer_skippable? %>"
+        data-testid="customer-phone-dialog"
+        onclick="if(event.target===this)this.close()">
+  <%= form_with url: local_assigns.fetch(:url) { pos_customer_phone_path }, method: :patch,
+        data: { turbo_frame: "_top", controller: "submit-once", action: "submit->submit-once#guard", customer_phone_target: "form" } do %>
+    <%= hidden_field_tag :next, "stay", data: { customer_phone_target: "next" } %>
+    <%= hidden_field_tag :skip, "", data: { customer_phone_target: "skip" } %>
+    <%= hidden_field_tag :customer_id, "", id: "customer_phone_customer_id", data: { customer_phone_target: "customerId" } %>
+
+    <div class="px-6 pt-6 pb-4">
+      <h3 class="text-base font-semibold text-stone-900"><%= t("pos.pickup_customer.title") %></h3>
+      <p class="text-sm text-stone-500 mt-0.5"><%= t("pos.pickup_customer.hint") %></p>
+    </div>
+    <div class="px-6 pb-3">
+      <%= label_tag :customer_phone_field, t("pos.pickup_customer.phone"), class: "block text-xs font-semibold text-gray-600 mb-1.5" %>
+      <%= text_field_tag :phone, "", id: "customer_phone_field", inputmode: "tel", autocomplete: "off",
+            class: "#{pos_input_class} text-2xl text-center min-h-14 tabular-nums", dir: "ltr",
+            data: { controller: "arabic-numerals", customer_phone_target: "phone", testid: "customer-phone",
+                    action: "input->arabic-numerals#normalize input->customer-phone#lookup keydown->customer-phone#phoneKeydown" } %>
+      <p class="text-xs mt-1.5 min-h-4 text-stone-500" data-customer-phone-target="matchLine"><%= t("pos.pickup_customer.search_hint") %></p>
+      <%# Search results: filled by customer_phone_controller.js. %>
+      <ul class="hidden mt-1 rounded-2xl border border-stone-200 divide-y divide-stone-100 overflow-hidden"
+          role="listbox" data-customer-phone-target="results" data-testid="customer-phone-results"></ul>
+    </div>
+    <div class="px-6 pb-4">
+      <%= label_tag :customer_phone_name, t("pos.pickup_customer.name"), class: "block text-xs font-semibold text-gray-600 mb-1.5" %>
+      <%= text_field_tag :name, "", id: "customer_phone_name", autocomplete: "off", class: pos_input_class,
+            data: { customer_phone_target: "name", testid: "customer-phone-name", action: "input->customer-phone#nameTyped" } %>
+    </div>
+    <div class="flex justify-between gap-2 px-6 pb-6">
+      <button type="button" data-action="customer-phone#skipOrder" data-customer-phone-target="skipButton" data-testid="customer-phone-skip"
+              class="hidden items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium text-stone-700 border border-stone-300 hover:bg-stone-100 transition-colors">
+        <%= t("pos.pickup_customer.skip") %> <kbd class="pos-key-hint">Enter</kbd>
+      </button>
+      <button type="button" data-action="customer-phone#close"
+              class="rounded-full px-5 py-2 text-sm font-medium text-stone-700 hover:bg-stone-100 transition-colors">
+        <%= t("actions.cancel") %>
+      </button>
+      <button type="submit" data-submit-once-target="submit" data-testid="customer-phone-continue"
+              class="rounded-full px-5 py-2 text-sm font-medium bg-stone-800 text-white hover:bg-stone-700 transition-colors cursor-pointer">
+        <%= t("pos.pickup_customer.continue") %>
+      </button>
+    </div>
+  <% end %>
+</dialog>

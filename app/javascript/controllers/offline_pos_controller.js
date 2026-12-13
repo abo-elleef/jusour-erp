@@ -342,11 +342,14 @@ export default class extends Controller {
     if (changed && holder) this.toast(this.t("table_busy_warning", { table: value, number: holder }), "alert")
   }
 
-  // A pickup order at a branch that asks for the customer online
-  // (Location#pickup_customer_prompt) offers the same name + phone fields here,
-  // but never requires them: an outage must not hold up the queue.
+  // Pickup and dine-in offer the same name + phone fields here unless the branch
+  // turned the customer off for that type (Location#customer_mode_for), but never
+  // require them, whatever the branch's mode: an outage must not hold up the queue.
   pickupCustomerFields() {
-    return this.cart.order_type === "pickup" && this.snapshot.location?.pickup_customer_prompt === true
+    const type = this.cart.order_type
+    if (type !== "pickup" && type !== "table") return false
+    const mode = this.snapshot.location?.[`${type}_customer_mode`]
+    return mode !== undefined && mode !== "off"
   }
 
   customerFieldsHtml() {
@@ -1155,8 +1158,8 @@ export default class extends Controller {
     const { snapshot, cart } = this
     // Every register counts from 1, so the register's code keeps the numbers apart.
     const register = snapshot.workstation?.code || (await deviceCode())
-    // Delivery always carries the customer; pickup only when the branch asks and a
-    // phone was typed (Orders::SyncOfflineOrderService#order_customer).
+    // Delivery always carries the customer; pickup and dine-in only when the
+    // field is offered and a phone was typed (Orders::SyncOfflineOrderService#order_customer).
     const withCustomer = cart.order_type === "delivery" || (this.pickupCustomerFields() && !!this.cleanPhone())
 
     const order = {

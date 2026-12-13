@@ -815,6 +815,7 @@ en:
 
   order:
     customer_skip_reasons:
+      skipped: "Skipped"
       refused: "Refused to give a number"
       in_a_hurry: "Walk-in, in a hurry"
       other: "Other"
@@ -880,7 +881,8 @@ en:
         table_number_required: "Table number is required for table orders."
         delivery_address_required: "Delivery address is required for delivery orders."
         delivery_area_required: "Pick the delivery area for this delivery order."
-        pickup_customer_required: "Enter the customer's phone, or skip with a reason."
+        customer_or_skip_required: "Enter the customer's phone, or press Skip."
+        customer_required: "This branch needs the customer's phone on this order."
 
   user:
     roles:
@@ -4999,6 +5001,7 @@ en:
       rows:
         search: "Search the menu"
         arrows: "Move between items"
+        customer_phone: "Customer phone"
         open: "Open the highlighted item / next step / confirm"
         esc: "Clear the search, close a popup"
         categories: "Pick a category (0 = All)"
@@ -5137,7 +5140,6 @@ en:
       name: "Name (optional)"
       continue: "Continue"
       skip: "Skip"
-      skip_title: "Why no customer?"
       matched: "Existing customer"
       new_customer: "New customer"
     delivery:
@@ -5742,6 +5744,11 @@ en:
       empty_title: "No locations yet"
       empty_description: "Add your first location to start tracking per-branch inventory and menus."
       confirm_delete: "Delete location %{name}? This cannot be undone."
+      customer_modes:
+        "off": "Off"
+        optional: "Optional — F6 / phone button"
+        prompt: "Ask — popup, Skip allowed"
+        required: "Required — no Skip"
       fields:
         name: "Name"
         slug: "Public URL slug"
@@ -5763,8 +5770,8 @@ en:
         table_service_hint: "Table orders stay open and unpaid while customers sit. Adds the Tables screen and allows only one open order per table. Needs a table count. Leave off for pay-first branches."
         free_table_on_payment: "Free the table when the order is fully paid"
         free_table_on_payment_hint: "Table service only. On: paying the whole order frees its table right away; the order stays open for the kitchen and is completed as usual. Off: the table stays busy until the cashier completes the order."
-        pickup_customer_prompt: "Ask for the customer on pickup orders"
-        pickup_customer_prompt_hint: "On: Place order and Charge ask for the customer's phone on a pickup order with no customer. The cashier can skip with a reason; skips show on the Sales performance report."
+        pickup_customer_mode: "Customer on pickup orders"
+        table_customer_mode: "Customer on dine-in orders"
         require_delivery_area: "Delivery orders must have a delivery area"
         require_delivery_area_hint: "On: the register will not place or take money for a delivery order until the cashier picks its area. Only applies once the branch has active delivery areas. Offline orders are never held up."
         public_menu_enabled: "Public menu"
@@ -7480,14 +7487,16 @@ en:
         branch: "Branch & order type"
         cashier: "Cashiers"
         exceptions: "Voids & refunds"
-        pickup: "Pickup customers"
+        customers: "Customers"
+      customers:
+        all_types: "All types"
+        skipped: "Skipped"
       pickup:
-        orders: "Pickup orders"
+        orders: "Orders"
         captured: "With customer"
         capture_rate: "Capture"
         no_reason: "No reason"
         total: "Total"
-        hint: "Completed pickup orders by cashier. Skips come from the phone popup on branches that ask for the customer; \"No reason\" is an order taken before the branch asked, or offline with no phone."
       all_branches: "All branches"
       branch: "Branch"
       no_branch: "No branch"
@@ -9029,6 +9038,9 @@ en:
       collect_missing_area:
         one: "%{count} delivery order was not collected: it has no delivery area. Open it and pick the area."
         other: "%{count} delivery orders were not collected: they have no delivery area. Open each and pick the area."
+      collect_missing_customer:
+        one: "%{count} order was not collected: its branch needs the customer. Open it and add the phone."
+        other: "%{count} orders were not collected: their branch needs the customer. Open each and add the phone."
       collect_drafts_first:
         one: "Finish your draft first: open it to charge it, or delete it."
         other: "Finish your %{count} drafts first: open each to charge it, or delete it."
@@ -9048,8 +9060,8 @@ en:
       already_paid: "This order is already paid in full."
       customer_required: "Enter a phone or email for the new customer."
       customer_not_found: "Customer not found."
-      pickup_phone_required: "Pick a customer from the list, type their full phone number, or press Skip."
-      pickup_skip_reason_invalid: "Pick a reason to skip."
+      pickup_phone_required: "Pick a customer from the list or type their full phone number."
+      customer_linked: "Linked to %{name}."
       shift:
         closing_slip_queued: "Closing slip sent to the printer."
         closing_slip_unavailable: "The closing slip is only available for a drawer that has been counted."
