@@ -4,6 +4,8 @@ class MenuPromo < ApplicationRecord
   include Tenantable
   include MoneyInputs
 
+  audited associated_with: :company, except: %i[company_id]
+
   money_input :promo_price_cents
 
   belongs_to :menu_item

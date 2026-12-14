@@ -245,6 +245,9 @@ module Training
     # one gets NULL there instead of a reference into the source company.
     def collect_skipped_ids!
       (SKIP_TABLES & tenant_tables_in_db).each do |table|
+        # Only uuid rows can be pointed at by a copied row (audits have bigint ids).
+        next unless has_uuid_id?(table)
+
         conn.execute(<<~SQL)
           INSERT INTO _copy_skip (old_id)
           SELECT t.id FROM #{conn.quote_table_name(table)} t WHERE t.company_id = #{quote(@source.id)}

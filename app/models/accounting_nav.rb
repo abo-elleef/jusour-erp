@@ -34,6 +34,8 @@ module AccountingNav
       tabs: [
         { controller: "dashboard",            label: "accounting.nav.dashboard",     path: :admin_accounting_root_path,                                permission: "accounting:reports",
           description: "accounting.dashboard.description" },
+        { controller: "day_review",           label: "accounting.nav.day_review",    path: :admin_accounting_day_review_path,                          permission: "accounting:reports",
+          description: "accounting.day_review.description" },
         { controller: "sales_reports",        label: "accounting.nav.sales",         path: :admin_accounting_sales_reports_path,                       permission: "accounting:reports", feature: :menu,
           description: "accounting.sales_reports.description" },
         { controller: "sales_performance",   label: "accounting.nav.sales_performance", path: :admin_accounting_sales_performance_index_path, permission: "accounting:reports", feature: :menu,

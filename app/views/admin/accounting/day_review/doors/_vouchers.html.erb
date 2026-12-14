@@ -1,0 +1,63 @@
+<%# locals: door, rows, totals, filter, sort_opts %>
+<% scope = "accounting.day_review.doors.vouchers" %>
+<% back_dated = filter == "back_dated" %>
+<% window = BusinessDay.range(door.date) %>
+
+<div class="overflow-x-auto">
+  <table class="w-full text-sm">
+    <thead class="border-y border-gray-100 text-xs font-semibold uppercase tracking-wide text-gray-500">
+      <tr>
+        <th class="p-3 ps-5 text-start"><%= t("#{scope}.columns.number") %></th>
+        <th class="p-3 text-start"><%= sort_header_link(t("accounting.day_review.columns.entered"), :time, **sort_opts) %></th>
+        <% if back_dated || filter == "voided" %><th class="p-3 text-start"><%= t("accounting.day_review.columns.dated") %></th><% end %>
+        <th class="p-3 text-start"><%= t("#{scope}.columns.party") %></th>
+        <th class="p-3 text-start"><%= t("accounting.shared.treasury") %></th>
+        <th class="p-3 text-start"><%= t("accounting.day_review.columns.by") %></th>
+        <th class="p-3 pe-5 text-end"><%= sort_header_link(t("accounting.shared.amount"), :amount, **sort_opts) %></th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-gray-100 table-zebra">
+      <% rows.each do |voucher| %>
+        <tr class="<%= 'opacity-60' if voucher.voided? && filter != 'voided' %>">
+          <td class="p-3 ps-5 whitespace-nowrap">
+            <%= link_to voucher.number, admin_accounting_voucher_path(voucher), class: "font-mono font-semibold text-amber-700 hover:text-amber-800", data: { turbo_frame: "_top" } %>
+            <% if voucher.voided? %>
+              <span class="ms-1 rounded-md bg-gray-100 px-1.5 py-0.5 text-xs font-semibold text-gray-600"><%= t("accounting.vouchers.voided") %></span>
+            <% end %>
+            <% if voucher.backfilled? %>
+              <span class="ms-1 rounded-md bg-gray-50 px-1.5 py-0.5 text-xs font-semibold text-gray-500"><%= t("accounting.vouchers.backfilled_badge") %></span>
+            <% end %>
+          </td>
+          <% entered = filter == "voided" ? voucher.voided_at : voucher.created_at %>
+          <%# Time alone when it was entered during this business day; otherwise the date too (e.g. a backfilled voucher). %>
+          <td class="p-3 whitespace-nowrap tabular-nums text-gray-600"><%= l(entered, format: (window.cover?(entered) ? "%H:%M" : :short)) %></td>
+          <% if back_dated || filter == "voided" %>
+            <td class="p-3 whitespace-nowrap tabular-nums <%= voucher.voucher_date == door.date ? 'text-gray-600' : 'font-semibold text-amber-700' %>"><%= l(voucher.voucher_date, format: :long) %></td>
+          <% end %>
+          <td class="p-3 text-gray-700"><%= voucher_party_link(voucher) || "—" %></td>
+          <td class="p-3 text-gray-600"><%= voucher.treasury&.name %></td>
+          <td class="p-3 text-gray-600"><%= voucher.user ? link_to(voucher.user.name, admin_user_path(voucher.user), class: "hover:text-gray-900 hover:underline", data: { turbo_frame: "_top" }) : "—" %></td>
+          <td class="p-3 pe-5 text-end tabular-nums font-semibold <%= voucher.receipt? ? 'text-emerald-700' : 'text-rose-700' %>">
+            <%= voucher.receipt? ? "+" : "−" %><%= format_amount(voucher.amount_cents) %>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+    <% if rows.any? %>
+      <% span = back_dated || filter == "voided" ? 6 : 5 %>
+      <tfoot class="border-t border-gray-200 font-semibold">
+        <tr>
+          <td class="p-3 ps-5 text-gray-600" colspan="<%= span %>"><%= t("#{scope}.received") %></td>
+          <td class="p-3 pe-5 text-end tabular-nums text-emerald-700">+<%= format_amount(totals[:received_cents]) %></td>
+        </tr>
+        <tr>
+          <td class="p-3 ps-5 text-gray-600" colspan="<%= span %>"><%= t("#{scope}.paid") %></td>
+          <td class="p-3 pe-5 text-end tabular-nums text-rose-700">−<%= format_amount(totals[:paid_cents]) %></td>
+        </tr>
+      </tfoot>
+    <% end %>
+  </table>
+</div>
+<% if rows.empty? %>
+  <p class="p-8 text-center text-sm text-gray-500"><%= t("accounting.day_review.empty") %></p>
+<% end %>

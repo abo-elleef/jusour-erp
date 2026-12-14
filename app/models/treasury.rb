@@ -4,6 +4,11 @@ class Treasury < ApplicationRecord
   include Tenantable
   include Accountable
 
+  # Setup changes (Day Review). The running balance moves with every voucher and
+  # the AP/AR/courier ledger treasuries are made by the system, so neither is audited.
+  audited associated_with: :company, except: %i[balance_cents company_id updated_at],
+          unless: :ledger_treasury?
+
   TYPES = %w[cash_drawer bank safe petty_cash mobile_wallet other supplier_ap customer_ar shipping_company_ar].freeze
 
   # System-managed ledger treasuries that must not be picked as normal cash sources.
@@ -154,6 +159,10 @@ class Treasury < ApplicationRecord
 
   def account_treasury_id = id
 
+
+  def ledger_treasury?
+    LEDGER_TYPES.include?(treasury_type)
+  end
   private
 
   # Stable per-company-per-type account code, assigned once at creation and

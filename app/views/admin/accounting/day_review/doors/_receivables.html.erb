@@ -1,0 +1,18 @@
+<%# locals: door, rows, totals, filter, sort_opts %>
+<% scope = "accounting.day_review.doors.receivables" %>
+<% describe = lambda do |doc|
+     party = doc.customer
+     base = { party: party&.display_name, party_path: (party && admin_customer_path(party)),
+              status: t("sales.customer_invoices.statuses.#{doc.status}"), cents: doc.total_cents.to_i,
+              entered_at: doc.confirmed_at || doc.created_at }
+     if doc.is_a?(CreditNote)
+       base.merge(number: doc.credit_note_number, path: admin_sales_credit_note_path(doc), kind: t("#{scope}.kinds.credit_note"),
+                  dated_on: doc.credit_note_date, credit: true)
+     else
+       base.merge(number: doc.invoice_number, path: admin_sales_customer_invoice_path(doc), kind: t("#{scope}.kinds.invoice"),
+                  dated_on: doc.invoice_date, credit: false,
+                  entered_at: (filter == "voided" ? doc.voided_at : base[:entered_at]))
+     end
+   end %>
+<%= render "admin/accounting/day_review/documents_table", rows: rows, totals: totals, sort_opts: sort_opts, date: door.date,
+      show_dated: %w[back_dated voided].include?(filter), describe: describe %>
