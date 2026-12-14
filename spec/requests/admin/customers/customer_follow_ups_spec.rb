@@ -31,30 +31,41 @@ RSpec.describe "Customer follow-ups (admin)", type: :request do
       expect(response.body).not_to include("Due Bravo")
     end
 
-    it "has a toggle beside the title that keeps the active search" do
+    it "has switches beside the title that keep the active search" do
       sign_in rep_a
       get admin_customers_path(q: { name_or_email_or_phone_or_phone_secondary_or_legacy_code_cont: "Alpha" })
 
-      toggle = Nokogiri::HTML(response.body).at_css('[data-testid="customers-due-only"]')
+      toggle = Nokogiri::HTML(response.body).at_css('[data-testid="customers-due-overdue"]')
       expect(toggle["aria-checked"]).to eq("false")
-      expect(CGI.unescape(toggle["href"])).to include("due_only=1").and include("Alpha")
+      expect(CGI.unescape(toggle["href"])).to include("due_overdue=1").and include("Alpha")
 
       get toggle["href"]
-      toggle = Nokogiri::HTML(response.body).at_css('[data-testid="customers-due-only"]')
+      toggle = Nokogiri::HTML(response.body).at_css('[data-testid="customers-due-overdue"]')
       expect(toggle["aria-checked"]).to eq("true")
-      expect(toggle["href"]).not_to include("due_only")
-      # Searching again keeps the toggle on.
-      expect(response.body).to include('name="due_only"')
+      expect(toggle["href"]).not_to include("due_overdue")
+      # Searching again keeps the switch on.
+      expect(response.body).to include('name="due_overdue"')
     end
 
-    it "splits the due count into today and earlier days" do
+    it "counts and filters today and overdue on separate switches" do
       sign_in owner
       get admin_customers_path
 
       html = Nokogiri::HTML(response.body)
-      expect(html.at_css('[data-testid="customers-due-only-today"]').text).to include("1")
-      expect(html.at_css('[data-testid="customers-due-only-overdue"]').text).to include("1")
-      expect(html.at_css('[data-testid="customers-due-only"]').text).to include("2")
+      expect(html.at_css('[data-testid="customers-due-today"]').text).to include("1")
+      expect(html.at_css('[data-testid="customers-due-overdue"]').text).to include("1")
+
+      get admin_customers_path(due_today: 1)
+      expect(response.body).to include("Due Bravo")
+      expect(response.body).not_to include("Due Alpha")
+
+      get admin_customers_path(due_overdue: 1)
+      expect(response.body).to include("Due Alpha")
+      expect(response.body).not_to include("Due Bravo")
+
+      get admin_customers_path(due_today: 1, due_overdue: 1)
+      expect(response.body).to include("Due Alpha").and include("Due Bravo")
+      expect(response.body).not_to include("Later Alpha")
     end
 
     it "sorts by next follow-up, customers without one last" do
@@ -83,7 +94,7 @@ RSpec.describe "Customer follow-ups (admin)", type: :request do
       company.update!(business_type: "restaurant", feature_overrides: {})
       sign_in owner
       get admin_customers_path
-      expect(response.body).not_to include('data-testid="customers-due-only"')
+      expect(response.body).not_to include('data-testid="customers-due-today"')
     end
   end
 

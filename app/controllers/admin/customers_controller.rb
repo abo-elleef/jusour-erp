@@ -4,6 +4,8 @@ require "csv"
 
 module Admin
   class CustomersController < BaseController
+    include DueFollowUpFilter
+
     TAB_FRAME = "customer_tab"
 
     before_action :set_customer, only: %i[show edit update destroy block unblock]
@@ -27,13 +29,12 @@ module Admin
       scope = filter_by_salesperson(scope)
       @show_follow_up = ::Sales::OwnershipScope.applies_to?(Current.company)
       if @show_follow_up
-        # Counted before the due filter itself, so ticking it doesn't make the
-        # number look like it changed.
-        @due_only = ActiveModel::Type::Boolean.new.cast(params[:due_only])
-        @due_today_count = scope.where(next_follow_up_at: Date.current).count
-        @due_overdue_count = scope.where(next_follow_up_at: ...Date.current).count
-        @due_count = @due_today_count + @due_overdue_count
-        scope = scope.due_for_follow_up if @due_only
+        # Counted before the due filter itself, so ticking a switch doesn't make
+        # the numbers look like they changed.
+        @due_today, @due_overdue = due_follow_up_switches
+        @due_today_count = filter_due_follow_ups(scope, today: true, overdue: false).count
+        @due_overdue_count = filter_due_follow_ups(scope, today: false, overdue: true).count
+        scope = filter_due_follow_ups(scope, today: @due_today, overdue: @due_overdue)
       end
       scope = with_order_stats(scope)
 
@@ -44,7 +45,7 @@ module Admin
       end
 
       @date_filtered = @joined_from.present? || @joined_to.present?
-      @filtered = @date_filtered || @orders_filtered || @salesperson_filter.present? || @due_only ||
+      @filtered = @date_filtered || @orders_filtered || @salesperson_filter.present? || @due_today || @due_overdue ||
         (params[:q].present? && params[:q].to_unsafe_h.values.any?(&:present?))
       @show_salesperson = ::Sales::OwnershipScope.applies_to?(Current.company)
       @salespeople = salespeople if ownership.manages_assignment?

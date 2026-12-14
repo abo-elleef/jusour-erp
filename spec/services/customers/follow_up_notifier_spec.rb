@@ -29,7 +29,7 @@ RSpec.describe Customers::FollowUpNotifier do
     expect(note.recipient_id).to eq(rep.id)
     expect(note.params["message_params"]).to eq("count" => 2, "overdue_count" => 1)
     expect(note.target_path).to start_with(Rails.application.routes.url_helpers.admin_customers_path)
-    expect(note.target_path).to include("due_only=1")
+    expect(note.target_path).to include("due_today=1").and include("due_overdue=1")
   end
 
   it "does not send twice on the same day" do

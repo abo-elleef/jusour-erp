@@ -8,8 +8,8 @@
       <h1 class="text-xl font-bold tracking-tight text-gray-900" title="<%= t("sales.leads.description") %>">
         <%= t("sales.leads.title") %>
       </h1>
-      <%= render "admin/follow_up_toggle", active: @due_only, count: @due_today_count + @due_overdue_count,
-            today: @due_today_count, overdue: @due_overdue_count, testid: "leads-due-only",
+      <%= render "admin/follow_up_due_toggles", today: @due_today, overdue: @due_overdue,
+            today_count: @due_today_count, overdue_count: @due_overdue_count, testid_prefix: "leads",
             path_for: ->(query) { admin_sales_leads_path(query) } %>
     </div>
     <% if current_user.can?("leads:manage") %>
@@ -26,7 +26,8 @@
   <% filtered = @search.present? || @stage.present? || @assigned_user_id.present? %>
   <%= form_with url: admin_sales_leads_path, method: :get,
         class: "grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-3 mb-4", data: { testid: "leads-filters" } do %>
-    <%= hidden_field_tag :due_only, 1 if @due_only %>
+    <%= hidden_field_tag :due_today, 1 if @due_today %>
+    <%= hidden_field_tag :due_overdue, 1 if @due_overdue %>
     <%= hidden_field_tag :sort, @sort %>
     <%= hidden_field_tag :dir, @direction %>
     <div class="relative col-span-2 sm:flex-1 sm:min-w-[14rem]">
@@ -55,7 +56,7 @@
     <%= submit_tag t("sales.leads.filters.apply"), name: nil,
           class: "hidden sm:inline-flex h-10 items-center bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold px-4 rounded-xl transition-colors" %>
     <% if filtered %>
-      <%= link_to t("actions.clear"), admin_sales_leads_path(due_only: (1 if @due_only)),
+      <%= link_to t("actions.clear"), admin_sales_leads_path(due_today: (1 if @due_today), due_overdue: (1 if @due_overdue)),
             class: "col-span-2 text-center text-sm font-medium text-gray-700 hover:bg-gray-100 px-3 py-2 rounded-xl transition-colors" %>
     <% end %>
   <% end %>

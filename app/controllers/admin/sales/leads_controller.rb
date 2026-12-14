@@ -8,6 +8,8 @@ module Admin
     # permissions rather than BaseController's ar_credit_sales/customers:manage,
     # since a company could reasonably want a pipeline without full credit sales.
     class LeadsController < Admin::BaseController
+      include DueFollowUpFilter
+
       before_action { require_feature!(:leads) }
       before_action :require_leads_view
       before_action :require_leads_manage, only: %i[new create edit update destroy convert mark_lost]
@@ -15,7 +17,7 @@ module Admin
 
       def index
         @stage = params[:stage].presence_in(Lead::STAGES)
-        @due_only = ActiveModel::Type::Boolean.new.cast(params[:due_only])
+        @due_today, @due_overdue = due_follow_up_switches
         @assigned_user_id = params[:assigned_user_id].presence
         @sort = params[:sort].presence_in(Lead::INDEX_SORTABLE_COLUMNS) || Lead::INDEX_DEFAULT_SORT
         @direction = params[:dir].presence_in(%w[asc desc]) || Lead::INDEX_DEFAULT_SORT_DIRECTION
@@ -30,17 +32,17 @@ module Admin
         # the stage/due-only selection itself, so switching them doesn't look like
         # data vanished.
         @all_count = base.count
-        @due_today_count = base.due_for_follow_up.where(next_follow_up_at: Date.current).count
-        @due_overdue_count = base.due_for_follow_up.where(next_follow_up_at: ...Date.current).count
+        @due_today_count = filter_due_follow_ups(base, today: true, overdue: false).count
+        @due_overdue_count = filter_due_follow_ups(base, today: false, overdue: true).count
         @stage_counts = base.group(:stage).count
 
         scope = base.includes(:assigned_user, :location)
         scope = scope.where(stage: @stage) if @stage
         # Independent of stage — "due for follow-up" is a date condition, not a
         # pipeline status, so it can narrow whichever stage (or "All") is active.
-        # Same open-leads rule as the count beside the checkbox and the morning
+        # Same open-leads rule as the counts beside the switches and the morning
         # notification (Lead.due_for_follow_up).
-        scope = scope.due_for_follow_up if @due_only
+        scope = filter_due_follow_ups(scope, today: @due_today, overdue: @due_overdue)
         scope = apply_sort(scope)
 
         @pagy, @leads = pagy(:offset, scope, limit: 50)
