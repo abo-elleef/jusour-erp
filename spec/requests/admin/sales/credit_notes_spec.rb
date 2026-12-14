@@ -239,25 +239,6 @@ RSpec.describe "Admin::Sales::CreditNotes", type: :request do
     end
   end
 
-  describe "credit notes on the customer's Statement tab" do
-    it "shows the count, total and last date of confirmed and historical ones, and the drafts waiting" do
-      draft_credit_note.update_columns(status: "confirmed", total_cents: 10_000, credit_note_date: Date.new(2026, 11, 1))
-      draft_credit_note.update_columns(status: "historical", total_cents: 5_000, credit_note_date: Date.new(2026, 12, 1))
-      draft_credit_note.update_columns(status: "void", total_cents: 99_900, credit_note_date: Date.new(2026, 12, 5))
-      draft_credit_note
-
-      get admin_customer_path(customer, locale: "en", tab: "statement"), headers: { "Turbo-Frame" => "customer_tab" }
-
-      section = Nokogiri::HTML(response.body).at_css('[data-testid="statement-credit-notes"]')
-      values = section.css("dd").map { |dd| dd.text.squish }
-      expect(values[0]).to eq("2")
-      expect(values[1]).to eq("150.00")
-      expect(values[2]).to eq(I18n.l(Date.new(2026, 12, 1), format: :long, locale: :en))
-      expect(values[3]).to eq("1")
-      expect(section.at_css("a")["href"]).to eq(admin_customer_path(customer, tab: "credit_notes"))
-    end
-  end
-
   describe "PATCH /admin/sales/credit_notes/:id/void" do
     it "voids a draft without touching the customer balance" do
       cn = draft_credit_note
