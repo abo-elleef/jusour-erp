@@ -151,6 +151,10 @@ module Printing
         push kind: :logo, source: source, png_b64: png
       end
 
+      def qr(data)
+        push kind: :qr, content: data, svg: QrRaster.svg(data)
+      end
+
       def cut; end
 
       def to_bytes

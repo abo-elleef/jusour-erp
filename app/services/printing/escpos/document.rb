@@ -176,6 +176,11 @@ module Printing
         @buffer << bytes.b if bytes
       end
 
+      # Print a QR code (Escpos::QrRaster), centred.
+      def qr(data)
+        @buffer << QrRaster.escpos(data, doc_width: @width).b
+      end
+
       # Extra paper fed past the cutting position before the cut, in dots (8 dots/mm).
       # GS V 66 n already moves the last printed line to the cutter on its own and
       # only then feeds n more, so anything here is blank paper at the bottom of the

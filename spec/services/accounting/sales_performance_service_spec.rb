@@ -189,6 +189,17 @@ RSpec.describe Accounting::SalesPerformanceService do
       expect(totals.skipped).to eq(2)
     end
 
+    it "counts the orders the guest claimed from the receipt QR" do
+      sale(user: cashier, location: branch_a).update_columns(customer_id: customer.id, customer_claimed_at: Time.current)
+      sale(user: cashier, location: branch_a).update_columns(customer_id: customer.id)
+      sale(user: cashier, location: branch_a)
+
+      rows, totals = service.customer_capture
+      expect(rows.sole.captured).to eq(2)
+      expect(rows.sole.claimed).to eq(1)
+      expect(totals.claimed).to eq(1)
+    end
+
     it "covers every order type when none is given" do
       sale(user: cashier, location: branch_a)
       sale(user: cashier, location: branch_a, type: "table").update_columns(customer_id: customer.id)

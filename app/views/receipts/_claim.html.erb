@@ -1,0 +1,48 @@
+<%# The guest links this order to their phone (ReceiptsController#claim), reached
+    by the QR on the printed receipt. %>
+<% if claimed_phone %>
+  <div class="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-center font-sans" data-testid="receipt-claimed">
+    <p class="font-semibold text-emerald-800"><%= t("receipts.claim.done", phone: claimed_phone) %></p>
+    <%# Shown once, right after the claim; later visits hide the balance (receipts/show). %>
+    <% earned = order.loyalty_transactions.find_by(transaction_type: "earned") %>
+    <dl class="mt-3 grid grid-cols-2 gap-2 text-emerald-900">
+      <div class="rounded-lg bg-white/70 p-2">
+        <dt class="text-xs text-emerald-700"><%= t("receipts.claim.order_points") %></dt>
+        <dd class="text-xl font-bold tabular-nums" data-testid="receipt-claim-order-points"><%= earned ? earned.points : Loyalty::AwardPointsService.points_for(order) %></dd>
+      </div>
+      <div class="rounded-lg bg-white/70 p-2">
+        <dt class="text-xs text-emerald-700"><%= t("receipts.claim.balance") %></dt>
+        <dd class="text-xl font-bold tabular-nums" data-testid="receipt-claim-balance"><%= order.customer.loyalty_points %></dd>
+      </div>
+    </dl>
+    <% unless earned %>
+      <p class="mt-2 text-sm text-emerald-700"><%= t("receipts.claim.points_later") %></p>
+    <% end %>
+  </div>
+<% elsif order.receipt_claimable? %>
+  <div class="mt-6 rounded-xl border border-stone-200 bg-stone-50 p-4 font-sans" data-testid="receipt-claim">
+    <h2 class="text-base font-bold text-stone-900"><%= t("receipts.claim.title") %></h2>
+    <% if flash[:alert] %>
+      <p class="mt-2 text-sm text-red-700" role="alert"><%= flash[:alert] %></p>
+    <% end %>
+    <%= form_with url: receipt_claim_path(token: order.receipt_token), method: :post, class: "mt-3 space-y-3" do |f| %>
+      <div>
+        <%= f.label :phone, t("receipts.claim.phone"), class: "block text-sm font-medium text-stone-700 mb-1" %>
+        <%= f.telephone_field :phone, required: true, autocomplete: "tel", inputmode: "tel", dir: "ltr",
+              class: "w-full rounded-lg border border-stone-300 px-3 py-2 text-base" %>
+      </div>
+      <div>
+        <%= f.label :name, t("receipts.claim.name"), class: "block text-sm font-medium text-stone-700 mb-1" %>
+        <%= f.text_field :name, autocomplete: "name",
+              class: "w-full rounded-lg border border-stone-300 px-3 py-2 text-base" %>
+      </div>
+      <%= f.submit t("receipts.claim.submit"),
+            class: "w-full rounded-lg bg-stone-900 px-4 py-2.5 text-base font-semibold text-white hover:bg-stone-800" %>
+    <% end %>
+  </div>
+<% elsif order.receipt_claim_offered? %>
+  <p class="mt-6 text-center text-stone-500 font-sans" data-testid="receipt-claim-expired"><%= t("receipts.claim.expired") %></p>
+<% elsif flash[:alert] %>
+  <%# A claim sent from a page opened before someone else claimed it. %>
+  <p class="mt-6 text-center text-red-700 font-sans" role="alert" data-testid="receipt-claim-refused"><%= flash[:alert] %></p>
+<% end %>

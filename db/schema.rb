@@ -1088,6 +1088,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_14_100000) do
     t.boolean "storefront_orders_enabled", default: false, null: false
     t.string "pickup_customer_mode", default: "optional", null: false
     t.string "table_customer_mode", default: "optional", null: false
+    t.boolean "receipt_claim_qr", default: false, null: false
     t.index ["active"], name: "index_locations_on_active"
     t.index ["cash_over_income_category_id"], name: "index_locations_on_cash_over_income_category_id"
     t.index ["cash_over_treasury_id"], name: "index_locations_on_cash_over_treasury_id"
@@ -1446,6 +1447,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_14_100000) do
     t.uuid "delivery_area_id"
     t.string "customer_skip_reason"
     t.jsonb "edit_baseline"
+    t.datetime "customer_claimed_at"
     t.datetime "upsell_offered_at"
     t.index "company_id, COALESCE(location_id, '00000000-0000-0000-0000-000000000000'::uuid), business_date, order_number", name: "index_orders_on_branch_day_order_number", unique: true, where: "(business_date IS NOT NULL)"
     t.index ["company_id", "business_date"], name: "index_orders_on_company_id_and_business_date"

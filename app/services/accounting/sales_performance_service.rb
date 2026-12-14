@@ -23,7 +23,7 @@ module Accounting
 
     BRANCH_SORTS = %w[name orders net_sales avg_ticket items_per_order].freeze
     CASHIER_SORTS = %w[name orders net_sales avg_ticket discount_rate voids refunds].freeze
-    CAPTURE_SORTS = %w[name orders captured capture_rate skipped].freeze
+    CAPTURE_SORTS = %w[name orders captured capture_rate claimed skipped].freeze
     EXCEPTION_SORTS = {
       "created_at" => "order_events.created_at",
       "kind"       => "order_events.event_type",
@@ -55,10 +55,11 @@ module Accounting
       def discount_rate = gross_cents.positive? ? discount_cents * 100.0 / gross_cents : 0.0
     end
 
-    # skipped: { reason => count } for Order::CUSTOMER_SKIP_REASONS. no_reason:
+    # claimed: the part of captured the guest linked themselves from the receipt
+    # QR (Order#customer_claimed_at). skipped: { reason => count } for Order::CUSTOMER_SKIP_REASONS. no_reason:
     # neither a customer nor a reason (the branch was not asking yet, or an offline
     # order with no phone).
-    CaptureRow = Struct.new(:user_id, :name, :orders, :captured, :skipped, :no_reason, keyword_init: true) do
+    CaptureRow = Struct.new(:user_id, :name, :orders, :captured, :claimed, :skipped, :no_reason, keyword_init: true) do
       def capture_rate = orders.positive? ? captured * 100.0 / orders : nil
     end
 
@@ -128,16 +129,17 @@ module Accounting
       scope = scope.where(order_type: order_type) if ORDER_TYPES.include?(order_type)
       grouped = scope.group(:user_id).pluck(
         :user_id, Arel.sql("COUNT(*)"), Arel.sql("COUNT(orders.customer_id)"),
+        Arel.sql("COUNT(*) FILTER (WHERE orders.customer_id IS NOT NULL AND orders.customer_claimed_at IS NOT NULL)"),
         Arel.sql("COUNT(*) FILTER (WHERE orders.customer_id IS NULL AND orders.customer_skip_reason IS NOT NULL)")
       )
 
       names = User.where(id: grouped.map(&:first).compact).pluck(:id, :name).to_h
-      rows = grouped.map do |user_id, orders, captured, skipped|
+      rows = grouped.map do |user_id, orders, captured, claimed, skipped|
         CaptureRow.new(user_id: user_id, name: names[user_id], orders: orders.to_i, captured: captured.to_i,
-                       skipped: skipped.to_i, no_reason: orders.to_i - captured.to_i - skipped.to_i)
+                       claimed: claimed.to_i, skipped: skipped.to_i, no_reason: orders.to_i - captured.to_i - skipped.to_i)
       end
       totals = CaptureRow.new(orders: rows.sum(&:orders), captured: rows.sum(&:captured),
-                              skipped: rows.sum(&:skipped), no_reason: rows.sum(&:no_reason))
+                              claimed: rows.sum(&:claimed), skipped: rows.sum(&:skipped), no_reason: rows.sum(&:no_reason))
 
       [sort_rows(rows, sort, direction, CAPTURE_SORTS, capture_sort_value, default: "capture_rate"), totals]
     end
@@ -220,7 +222,7 @@ module Accounting
     def capture_sort_value
       { "name" => :name.to_proc >> ->(v) { v.to_s.downcase }, "orders" => :orders.to_proc,
         "captured" => :captured.to_proc, "capture_rate" => ->(row) { row.capture_rate || -1 },
-        "skipped" => :skipped.to_proc }
+        "claimed" => :claimed.to_proc, "skipped" => :skipped.to_proc }
     end
 
     def sort_rows(rows, sort, direction, allowed, extractors, default: "net_sales")

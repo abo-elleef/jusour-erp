@@ -1,8 +1,9 @@
 <!DOCTYPE html>
-<html>
+<html lang="<%= I18n.locale %>" dir="<%= I18n.locale == :ar ? "rtl" : "ltr" %>">
   <head>
-    <title>Receipt <%= @order.order_number %></title>
+    <title><%= t("receipts.title", number: @order.order_number) %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
+    <%= csrf_meta_tags %>
     <%= stylesheet_link_tag "tailwind", "data-turbo-track": "reload" %>
   </head>
   <body class="bg-white p-6 max-w-md mx-auto font-mono text-sm">

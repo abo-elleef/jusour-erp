@@ -131,6 +131,8 @@ module Printing
           doc.text(I18n.t("printing.receipt.loyalty", points: @order.customer.loyalty_points))
         end
 
+        compose_claim_qr(doc)
+
         doc.blank
         doc.align(:center)
         footer = Printing::Config.receipt_footer_text.presence || I18n.t("printing.receipt.thank_you")
@@ -154,6 +156,18 @@ module Printing
 
       def format_money(cents)
         Money.new(cents.to_i).format(symbol: false)
+      end
+
+      # The guest scans it to link the order to their phone on the online receipt
+      # (ReceiptsController#claim). Only on an order with no customer yet.
+      def compose_claim_qr(doc)
+        return unless @order.receipt_claim_offered? && @order.receipt_token.present?
+        return unless Receipts::PublicUrl.available?
+
+        doc.blank
+        doc.align(:center)
+        doc.text(I18n.t("printing.receipt.claim_qr"), bold: true)
+        doc.qr(Receipts::PublicUrl.for(@order))
       end
 
       def compose_payments(doc)

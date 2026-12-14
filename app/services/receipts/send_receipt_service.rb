@@ -36,11 +36,7 @@ module Receipts
         ENV.fetch("TWILIO_ACCOUNT_SID"),
         ENV.fetch("TWILIO_AUTH_TOKEN")
       )
-      url = Rails.application.routes.url_helpers.receipt_url(
-        token: @order.receipt_token,
-        host: ENV.fetch("APP_HOST", "localhost:3000"),
-        protocol: Rails.env.production? ? "https" : "http"
-      )
+      url = Receipts::PublicUrl.for(@order)
       body = "Thanks! #{@order.order_number} total: $#{@order.total_cents / 100.0}. " \
              "Receipt: #{url}"
       client.messages.create(

@@ -502,6 +502,25 @@ class Order < ApplicationRecord
     !payments.joins(:cash_drawer_session).where.not(cash_drawer_sessions: { status: "open" }).exists?
   end
 
+  # How long a printed receipt's QR stays good for (ReceiptsController#claim).
+  RECEIPT_CLAIM_WINDOW = 7.days
+
+  # The printed receipt carries a QR the guest scans to link the order to their
+  # phone (Escpos::ReceiptBuilder), at a branch that turned it on.
+  def receipt_claim_offered?
+    !cancelled? && !delivery? && customer_id.nil? && !!location&.receipt_claim_qr?
+  end
+
+  # The guest can still claim it from the online receipt: offered, and no older
+  # than the window. Unlike the cashier's link, a closed drawer does not stop it.
+  def receipt_claimable?
+    receipt_claim_offered? && !receipt_claim_expired?
+  end
+
+  def receipt_claim_expired?
+    (placed_at || created_at) < RECEIPT_CLAIM_WINDOW.ago
+  end
+
   # A register delivery order with no delivery area, at a branch that makes the
   # area compulsory (Location#require_delivery_area) and has areas to pick from:
   # it cannot be placed or charged until the cashier picks one

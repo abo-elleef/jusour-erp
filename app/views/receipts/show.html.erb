@@ -42,6 +42,8 @@
     </div>
   <% end %>
 <% end %>
-<% if @order.customer %>
+<%# A guest-claimed order may carry a stranger's number: its balance stays hidden. %>
+<% if @order.customer && @order.customer_claimed_at.nil? %>
   <p class="text-center mt-4 text-gray-600"><%= t("printing.receipt.loyalty", points: @order.customer.loyalty_points) %></p>
 <% end %>
+<%= render "receipts/claim", order: @order, claimed_phone: @claimed_phone %>
