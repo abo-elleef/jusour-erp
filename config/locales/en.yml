@@ -9057,8 +9057,8 @@ en:
         one: "%{count} delivery order was not collected: it has no delivery area. Open it and pick the area."
         other: "%{count} delivery orders were not collected: they have no delivery area. Open each and pick the area."
       collect_missing_customer:
-        one: "%{count} order was not collected: its branch needs the customer. Open it and add the phone."
-        other: "%{count} orders were not collected: their branch needs the customer. Open each and add the phone."
+        one: "%{count} order was not collected: its branch needs the customer. Open it and add the phone, or press Skip where the branch allows it."
+        other: "%{count} orders were not collected: their branch needs the customer. Open each and add the phone, or press Skip where the branch allows it."
       collect_drafts_first:
         one: "Finish your draft first: open it to charge it, or delete it."
         other: "Finish your %{count} drafts first: open each to charge it, or delete it."

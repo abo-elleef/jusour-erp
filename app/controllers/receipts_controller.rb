@@ -17,7 +17,9 @@ class ReceiptsController < ApplicationController
     if result.success?
       redirect_to receipt_path(token: @order.receipt_token), flash: { claimed_phone: masked(result.customer.phone) }
     else
-      redirect_to receipt_path(token: @order.receipt_token), alert: result.error
+      # Back with what they typed, so a small mistake is fixed, not retyped.
+      redirect_to receipt_path(token: @order.receipt_token), alert: result.error,
+                  flash: { claim_phone: params[:phone].to_s.first(20), claim_name: params[:name].to_s.first(60) }
     end
   end
 
