@@ -173,6 +173,7 @@
               <th class="<%= th %>"><%= sort_link.call(t("accounting.sales_performance.pickup.orders"), "orders") %></th>
               <th class="<%= th %>"><%= sort_link.call(t("accounting.sales_performance.pickup.captured"), "captured") %></th>
               <th class="<%= th %>"><%= sort_link.call(t("accounting.sales_performance.pickup.capture_rate"), "capture_rate", default_dir: "asc") %></th>
+              <th class="<%= th %>"><%= sort_link.call(t("accounting.sales_performance.customers.claimed"), "claimed") %></th>
               <th class="<%= th %>"><%= sort_link.call(t("accounting.sales_performance.customers.skipped"), "skipped") %></th>
               <th class="<%= th %> pe-5 text-gray-500"><%= t("accounting.sales_performance.pickup.no_reason") %></th>
             </tr>
@@ -184,12 +185,13 @@
                 <td class="<%= th %> tabular-nums"><%= row.orders %></td>
                 <td class="<%= th %> tabular-nums"><%= row.captured %></td>
                 <td class="<%= th %> tabular-nums font-semibold"><%= pct.call(row) %></td>
+                <td class="<%= th %> tabular-nums"><%= row.claimed %></td>
                 <td class="<%= th %> tabular-nums"><%= row.skipped %></td>
                 <td class="<%= th %> pe-5 tabular-nums text-gray-500"><%= row.no_reason %></td>
               </tr>
             <% end %>
             <% if @rows.empty? %>
-              <tr><td colspan="6" class="p-6 text-center text-sm text-gray-500"><%= t("accounting.sales_performance.empty") %></td></tr>
+              <tr><td colspan="7" class="p-6 text-center text-sm text-gray-500"><%= t("accounting.sales_performance.empty") %></td></tr>
             <% end %>
           </tbody>
           <% if @rows.any? %>
@@ -199,6 +201,7 @@
                 <td class="<%= th %> tabular-nums"><%= @totals.orders %></td>
                 <td class="<%= th %> tabular-nums"><%= @totals.captured %></td>
                 <td class="<%= th %> tabular-nums"><%= pct.call(@totals) %></td>
+                <td class="<%= th %> tabular-nums"><%= @totals.claimed %></td>
                 <td class="<%= th %> tabular-nums"><%= @totals.skipped %></td>
                 <td class="<%= th %> pe-5 tabular-nums"><%= @totals.no_reason %></td>
               </tr>

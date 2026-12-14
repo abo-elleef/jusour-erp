@@ -186,6 +186,9 @@
                   <div class="r-line r-center r-fail">[logo not rendered]</div>
                 <% end %>
 
+              <% elsif entry[:kind] == :qr %>
+                <div class="r-line r-center" title="<%= entry[:content] %>"><%= entry[:svg].html_safe %></div>
+
               <% end %>
             <% end %>
           </div>

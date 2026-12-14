@@ -74,6 +74,9 @@ group :development, :test do
   gem "shoulda-matchers"
 end
 
+# QR codes on printed receipts (Printing::Escpos::QrRaster), pure Ruby.
+gem "rqrcode_core", "~> 2.1"
+
 group :development do
   gem "web-console"
 end

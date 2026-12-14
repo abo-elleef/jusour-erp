@@ -186,4 +186,41 @@ RSpec.describe Printing::Escpos::ReceiptBuilder do
       expect(text).to include(I18n.t("printing.receipt.refunded"))
     end
   end
+
+  # The guest scans it to link the order on the online receipt (ReceiptsController#claim).
+  describe "claim QR" do
+    def qr_entries
+      described_class.new(order.reload, printer: printer).build_debug.entries.select { |e| e[:kind] == :qr }
+    end
+
+    before { order.update_columns(order_type: "pickup", customer_id: nil) }
+
+    it "prints the receipt link as a QR at a branch that turned it on" do
+      branch.update!(receipt_claim_qr: true)
+      entry = qr_entries.sole
+      expect(entry[:content]).to end_with("/receipts/#{order.receipt_token}")
+      expect(entry[:svg]).to start_with("<svg")
+      qr_bytes = Printing::Escpos::QrRaster.escpos(entry[:content], doc_width: 42)
+      expect(described_class.new(order.reload, printer: printer).build.b).to include(qr_bytes)
+    end
+
+    it "prints none in production until APP_HOST is set" do
+      branch.update!(receipt_claim_qr: true)
+      allow(Rails.env).to receive(:production?).and_return(true)
+      allow(ENV).to receive(:[]).and_call_original
+      allow(ENV).to receive(:[]).with("APP_HOST").and_return(nil)
+      expect(qr_entries).to be_empty
+    end
+
+    it "prints none when the branch has it off, or the order has a customer, or is delivery" do
+      expect(qr_entries).to be_empty
+
+      branch.update!(receipt_claim_qr: true)
+      order.update_columns(customer_id: create(:customer, company: company, phone: "01000000001").id)
+      expect(qr_entries).to be_empty
+
+      order.update_columns(customer_id: nil, order_type: "delivery")
+      expect(qr_entries).to be_empty
+    end
+  end
 end

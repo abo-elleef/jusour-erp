@@ -506,6 +506,21 @@ en:
       new: "New register"
       edit: "Edit register"
 
+  receipts:
+    title: "Receipt %{number}"
+    claim:
+      title: "Collect your points for this order"
+      phone: "Mobile number"
+      name: "Name (optional)"
+      submit: "Add to my account"
+      done: "Added to %{phone}."
+      order_points: "Points from this order"
+      balance: "Your points balance"
+      points_later: "Points from this order are added to your balance once it is completed."
+      expired: "This receipt can no longer be claimed."
+      errors:
+        phone: "Enter your full mobile number."
+        unavailable: "This receipt can no longer be claimed."
   printing:
     document:
       print: "Print"
@@ -559,6 +574,7 @@ en:
       payments: "Payments:"
       change: "Change"
       loyalty: "Loyalty: %{points} pts"
+      claim_qr: "Scan to collect your points"
       order_notes: "Order notes:"
       voided: "*** VOIDED ***"
       void_reason: "Reason: %{reason}"
@@ -5772,6 +5788,7 @@ en:
         free_table_on_payment_hint: "Table service only. On: paying the whole order frees its table right away; the order stays open for the kitchen and is completed as usual. Off: the table stays busy until the cashier completes the order."
         pickup_customer_mode: "Customer on pickup orders"
         table_customer_mode: "Customer on dine-in orders"
+        receipt_claim_qr: "Points QR on the receipt"
         require_delivery_area: "Delivery orders must have a delivery area"
         require_delivery_area_hint: "On: the register will not place or take money for a delivery order until the cashier picks its area. Only applies once the branch has active delivery areas. Offline orders are never held up."
         public_menu_enabled: "Public menu"
@@ -7491,6 +7508,7 @@ en:
       customers:
         all_types: "All types"
         skipped: "Skipped"
+        claimed: "By guest QR"
       pickup:
         orders: "Orders"
         captured: "With customer"

@@ -183,6 +183,7 @@ Rails.application.routes.draw do
   end
 
   get "receipts/:token", to: "receipts#show", as: :receipt
+  post "receipts/:token/claim", to: "receipts#claim", as: :receipt_claim
 
   scope module: :public, path: "m" do
     get ":company_slug", to: "menus#index", as: :public_menus
