@@ -620,6 +620,8 @@ module ApplicationHelper
     "category_id" => [Category, :name],
     "ingredient_category_id" => [IngredientCategory, :name],
     "unit_id" => [Unit, :name],
+    "count_unit_id" => [Unit, :name],
+    "product_family_id" => [ProductFamily, :name],
     "yield_unit_id" => [Unit, :name],
     "output_ingredient_id" => [Ingredient, :name],
     "main_ingredient_id" => [Ingredient, :name],

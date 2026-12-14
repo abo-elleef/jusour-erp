@@ -1,0 +1,91 @@
+<%# locals: door, rows, totals, filter, sort_opts %>
+<% scope = "accounting.day_review.doors.sales" %>
+<% link_cls = "font-semibold text-amber-700 hover:text-amber-800" %>
+<% person = ->(user) { user ? link_to(user.name, admin_user_path(user), class: "hover:text-gray-900 hover:underline", data: { turbo_frame: "_top" }) : "—" } %>
+
+<div class="overflow-x-auto">
+  <table class="w-full text-sm">
+    <% if door.exceptions?(filter) %>
+      <thead class="border-y border-gray-100 text-xs font-semibold uppercase tracking-wide text-gray-500">
+        <tr>
+          <th class="p-3 ps-5 text-start"><%= sort_header_link(t("#{scope}.columns.time"), :time, **sort_opts) %></th>
+          <th class="p-3 text-start"><%= t("#{scope}.columns.kind") %></th>
+          <th class="p-3 text-start"><%= t("#{scope}.columns.order") %></th>
+          <th class="p-3 text-start"><%= t("accounting.sales_reports.branch") %></th>
+          <th class="p-3 text-start"><%= t("#{scope}.columns.cashier") %></th>
+          <th class="p-3 text-start"><%= t("#{scope}.columns.done_by") %></th>
+          <th class="p-3 text-end"><%= sort_header_link(t("#{scope}.columns.amount"), :total, **sort_opts) %></th>
+          <th class="p-3 pe-5 text-start"><%= t("#{scope}.columns.reason") %></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100 table-zebra">
+        <% rows.each do |event| %>
+          <% order = event.order %>
+          <tr>
+            <td class="p-3 ps-5 whitespace-nowrap tabular-nums text-gray-600"><%= l(event.created_at, format: "%H:%M") %></td>
+            <td class="p-3"><%= t("accounting.sales_performance.kinds.#{event.event_type}") %></td>
+            <td class="p-3 whitespace-nowrap"><%= link_to order.display_reference, admin_order_path(order), class: link_cls, data: { turbo_frame: "_top" } %></td>
+            <td class="p-3 text-gray-600"><%= order.location&.name || "—" %></td>
+            <td class="p-3 text-gray-600"><%= person.call(order.user) %></td>
+            <td class="p-3 text-gray-600"><%= person.call(event.user) %></td>
+            <td class="p-3 text-end tabular-nums text-red-700"><%= format_amount(event.amount_cents) %></td>
+            <td class="p-3 pe-5 text-gray-600" dir="auto"><%= event.description.to_s.sub(/\ARefunded \d+ cents:\s*/, "") %></td>
+          </tr>
+        <% end %>
+      </tbody>
+      <% if rows.any? %>
+        <tfoot class="border-t border-gray-200 font-semibold">
+          <tr>
+            <td class="p-3 ps-5" colspan="6"><%= t("#{scope}.total") %></td>
+            <td class="p-3 text-end tabular-nums text-red-700"><%= format_amount(totals[:cents]) %></td>
+            <td></td>
+          </tr>
+        </tfoot>
+      <% end %>
+    <% else %>
+      <thead class="border-y border-gray-100 text-xs font-semibold uppercase tracking-wide text-gray-500">
+        <tr>
+          <th class="p-3 ps-5 text-start"><%= sort_header_link(t("#{scope}.columns.time"), :time, **sort_opts) %></th>
+          <th class="p-3 text-start"><%= t("#{scope}.columns.order") %></th>
+          <th class="p-3 text-start"><%= t("accounting.sales_reports.branch") %></th>
+          <th class="p-3 text-start"><%= t("#{scope}.columns.cashier") %></th>
+          <th class="p-3 text-start"><%= t("#{scope}.columns.type") %></th>
+          <th class="p-3 text-start"><%= t("#{scope}.columns.status") %></th>
+          <th class="p-3 text-end"><%= t("#{scope}.columns.discount") %></th>
+          <th class="p-3 pe-5 text-end"><%= sort_header_link(t("#{scope}.columns.net"), :total, **sort_opts) %></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100 table-zebra">
+        <% rows.each do |order| %>
+          <tr>
+            <td class="p-3 ps-5 whitespace-nowrap tabular-nums text-gray-600"><%= order.placed_at ? l(order.placed_at, format: "%H:%M") : "—" %></td>
+            <td class="p-3 whitespace-nowrap">
+              <%= link_to order.display_reference, admin_order_path(order), class: link_cls, data: { turbo_frame: "_top" } %>
+              <% if order.edit_count.positive? %>
+                <span class="ms-1 rounded-md bg-amber-50 px-1.5 py-0.5 text-xs font-semibold text-amber-700"><%= t("#{scope}.edited", count: order.edit_count) %></span>
+              <% end %>
+            </td>
+            <td class="p-3 text-gray-600"><%= order.location ? link_to(order.location.name, admin_location_path(order.location), class: "hover:text-gray-900 hover:underline", data: { turbo_frame: "_top" }) : "—" %></td>
+            <td class="p-3 text-gray-600"><%= person.call(order.user) %></td>
+            <td class="p-3 text-gray-600"><%= order_type_label(order.order_type) %></td>
+            <td class="p-3"><span class="text-xs uppercase font-semibold px-2.5 py-1 rounded-full <%= order_status_class(order.status) %>"><%= order_status_label(order.status) %></span></td>
+            <td class="p-3 text-end tabular-nums text-gray-600"><%= order.discount_cents.positive? ? format_amount(order.discount_cents) : "—" %></td>
+            <td class="p-3 pe-5 text-end tabular-nums font-semibold text-gray-900"><%= format_amount(order.subtotal_cents.to_i - order.discount_cents) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+      <% if rows.any? %>
+        <tfoot class="border-t border-gray-200 font-semibold">
+          <tr>
+            <td class="p-3 ps-5" colspan="6"><%= t("#{scope}.total") %></td>
+            <td class="p-3 text-end tabular-nums"><%= format_amount(totals[:discount_cents]) %></td>
+            <td class="p-3 pe-5 text-end tabular-nums"><%= format_amount(totals[:cents]) %></td>
+          </tr>
+        </tfoot>
+      <% end %>
+    <% end %>
+  </table>
+</div>
+<% if rows.empty? %>
+  <p class="p-8 text-center text-sm text-gray-500"><%= t("accounting.day_review.empty") %></p>
+<% end %>

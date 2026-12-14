@@ -5,6 +5,9 @@ class CompanySetting < ApplicationRecord
 
   belongs_to :company
 
+  # The print agent token is a secret: never copy it into the audit trail.
+  audited associated_with: :company, except: %i[company_id print_agent_token updated_at]
+
   validates :company, presence: true
 
   def self.current

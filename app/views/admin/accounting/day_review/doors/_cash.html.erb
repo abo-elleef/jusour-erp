@@ -1,0 +1,54 @@
+<%# locals: door, rows, totals, filter, sort_opts %>
+<% scope = "accounting.day_review.doors.cash" %>
+<% outcome_cls = { "short" => "bg-red-50 text-red-700", "over" => "bg-sky-50 text-sky-700", "balanced" => "bg-emerald-50 text-emerald-700",
+                   "open" => "bg-amber-50 text-amber-700", "uncounted" => "bg-gray-100 text-gray-600" } %>
+
+<div class="overflow-x-auto">
+  <table class="w-full text-sm">
+    <thead class="border-y border-gray-100 text-xs font-semibold uppercase tracking-wide text-gray-500">
+      <tr>
+        <th class="p-3 ps-5 text-start"><%= sort_header_link(t("#{scope}.columns.opened"), :time, **sort_opts) %></th>
+        <th class="p-3 text-start"><%= t("#{scope}.columns.closed") %></th>
+        <th class="p-3 text-start"><%= t("accounting.sales_reports.branch") %></th>
+        <th class="p-3 text-start"><%= t("#{scope}.columns.cashier") %></th>
+        <th class="p-3 text-start"><%= t("#{scope}.columns.outcome") %></th>
+        <th class="p-3 text-end"><%= t("#{scope}.columns.expected") %></th>
+        <th class="p-3 text-end"><%= t("#{scope}.columns.counted") %></th>
+        <th class="p-3 pe-5 text-end"><%= sort_header_link(t("#{scope}.columns.variance"), :variance, **sort_opts) %></th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-gray-100 table-zebra">
+      <% rows.each do |session| %>
+        <% row = door.present(session) %>
+        <tr>
+          <td class="p-3 ps-5 whitespace-nowrap tabular-nums">
+            <%= link_to l(row.opened_at, format: "%H:%M"), admin_accounting_cash_drawer_path(session),
+                  class: "font-semibold text-amber-700 hover:text-amber-800", data: { turbo_frame: "_top" } %>
+          </td>
+          <td class="p-3 whitespace-nowrap tabular-nums text-gray-600"><%= row.closed_at ? l(row.closed_at, format: "%H:%M") : "—" %></td>
+          <td class="p-3 text-gray-600"><%= row.location ? link_to(row.location.name, admin_location_path(row.location), class: "hover:text-gray-900 hover:underline", data: { turbo_frame: "_top" }) : "—" %></td>
+          <td class="p-3 text-gray-600"><%= row.cashier ? link_to(row.cashier.name, admin_user_path(row.cashier), class: "hover:text-gray-900 hover:underline", data: { turbo_frame: "_top" }) : "—" %></td>
+          <td class="p-3"><span class="rounded-md px-2 py-0.5 text-xs font-semibold <%= outcome_cls[row.outcome] %>"><%= t("#{scope}.outcomes.#{row.outcome}") %></span></td>
+          <td class="p-3 text-end tabular-nums text-gray-600"><%= row.open? || session.expected_cash_cents.nil? ? "—" : format_amount(session.expected_cash_cents) %></td>
+          <td class="p-3 text-end tabular-nums text-gray-600"><%= session.counted_cash_cents.nil? ? "—" : format_amount(session.counted_cash_cents) %></td>
+          <td class="p-3 pe-5 text-end tabular-nums font-semibold <%= row.variance_cents.to_i.negative? ? 'text-red-700' : (row.variance_cents.to_i.positive? ? 'text-sky-700' : 'text-gray-900') %>">
+            <%= row.variance_cents.nil? ? "—" : format_amount(row.variance_cents) %>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+    <% if rows.any? %>
+      <tfoot class="border-t border-gray-200 font-semibold">
+        <tr>
+          <td class="p-3 ps-5" colspan="5"><%= t("#{scope}.total") %></td>
+          <td class="p-3 text-end tabular-nums"><%= format_amount(totals[:expected_cents]) %></td>
+          <td class="p-3 text-end tabular-nums"><%= format_amount(totals[:counted_cents]) %></td>
+          <td class="p-3 pe-5 text-end tabular-nums"><%= format_amount(totals[:variance_cents]) %></td>
+        </tr>
+      </tfoot>
+    <% end %>
+  </table>
+</div>
+<% if rows.empty? %>
+  <p class="p-8 text-center text-sm text-gray-500"><%= t("accounting.day_review.empty") %></p>
+<% end %>

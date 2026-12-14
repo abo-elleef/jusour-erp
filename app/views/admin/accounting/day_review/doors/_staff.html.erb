@@ -1,0 +1,78 @@
+<%# locals: door, rows, totals, filter, sort_opts %>
+<% scope = "accounting.day_review.doors.staff" %>
+<% th = "p-3 text-start" %>
+<% person = ->(user) { user ? link_to(user.name, admin_user_path(user), class: "font-semibold text-amber-700 hover:text-amber-800", data: { turbo_frame: "_top" }) : "—" } %>
+
+<% case filter %>
+<% when "vouchers", "shortages" %>
+  <%# Staff vouchers read exactly like the Vouchers door's table. %>
+  <%= render "admin/accounting/day_review/doors/vouchers", door: door, rows: rows, totals: totals, filter: filter, sort_opts: sort_opts %>
+<% when "adjustments", "back_dated" %>
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="border-y border-gray-100 text-xs font-semibold uppercase tracking-wide text-gray-500">
+        <tr>
+          <th class="<%= th %> ps-5"><%= t("#{scope}.columns.staff") %></th>
+          <th class="<%= th %>"><%= t("#{scope}.columns.kind") %></th>
+          <th class="<%= th %>"><%= sort_header_link(t("accounting.day_review.columns.entered"), :time, **sort_opts) %></th>
+          <% if filter == "back_dated" %><th class="<%= th %>"><%= t("accounting.day_review.columns.dated") %></th><% end %>
+          <th class="<%= th %>"><%= t("accounting.day_review.columns.by") %></th>
+          <th class="<%= th %>"><%= t("#{scope}.columns.notes") %></th>
+          <th class="p-3 pe-5 text-end"><%= sort_header_link(t("accounting.shared.amount"), :amount, **sort_opts) %></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100 table-zebra">
+        <% rows.each do |adj| %>
+          <tr>
+            <td class="p-3 ps-5"><%= person.call(adj.user) %></td>
+            <td class="p-3"><span class="rounded-md px-2 py-0.5 text-xs font-semibold <%= adj.kind == 'penalty' ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-700' %>"><%= t("#{scope}.kinds.#{adj.kind}") %></span></td>
+            <td class="p-3 whitespace-nowrap tabular-nums text-gray-600"><%= l(adj.created_at, format: :short) %></td>
+            <% if filter == "back_dated" %>
+              <td class="p-3 whitespace-nowrap tabular-nums font-semibold text-amber-700"><%= l(adj.happened_at, format: :long) %></td>
+            <% end %>
+            <td class="p-3 text-gray-600"><%= adj.recorded_by&.name || "—" %></td>
+            <td class="p-3 text-gray-600" dir="auto"><%= adj.notes.presence || "—" %></td>
+            <td class="p-3 pe-5 text-end tabular-nums font-semibold <%= adj.kind == 'penalty' ? 'text-red-700' : 'text-emerald-700' %>"><%= format_amount(adj.amount_cents) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+      <% if rows.any? %>
+        <tfoot class="border-t border-gray-200 font-semibold">
+          <tr>
+            <td class="p-3 ps-5" colspan="<%= filter == "back_dated" ? 6 : 5 %>"><%= t("#{scope}.kinds.penalty") %></td>
+            <td class="p-3 pe-5 text-end tabular-nums text-red-700"><%= format_amount(totals[:penalty_cents]) %></td>
+          </tr>
+          <tr>
+            <td class="p-3 ps-5" colspan="<%= filter == "back_dated" ? 6 : 5 %>"><%= t("#{scope}.kinds.bonus") %></td>
+            <td class="p-3 pe-5 text-end tabular-nums text-emerald-700"><%= format_amount(totals[:bonus_cents]) %></td>
+          </tr>
+        </tfoot>
+      <% end %>
+    </table>
+  </div>
+  <% if rows.empty? %><p class="p-8 text-center text-sm text-gray-500"><%= t("accounting.day_review.empty") %></p><% end %>
+<% else %>
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="border-y border-gray-100 text-xs font-semibold uppercase tracking-wide text-gray-500">
+        <tr>
+          <th class="<%= th %> ps-5"><%= t("#{scope}.columns.staff") %></th>
+          <th class="<%= th %>"><%= t("#{scope}.columns.mark") %></th>
+          <th class="<%= th %>"><%= t("accounting.day_review.columns.by") %></th>
+          <th class="<%= th %> pe-5"><%= t("#{scope}.columns.notes") %></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100 table-zebra">
+        <% rows.each do |mark| %>
+          <tr>
+            <td class="p-3 ps-5"><%= person.call(mark.user) %></td>
+            <td class="p-3"><span class="rounded-md bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-700"><%= mark.attendance_status&.label_with_symbol %></span></td>
+            <td class="p-3 text-gray-600"><%= mark.recorded_by&.name || "—" %></td>
+            <td class="p-3 pe-5 text-gray-600" dir="auto"><%= mark.notes.presence || "—" %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+  <% if rows.empty? %><p class="p-8 text-center text-sm text-gray-500"><%= t("accounting.day_review.empty") %></p><% end %>
+<% end %>

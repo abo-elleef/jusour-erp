@@ -1,0 +1,90 @@
+<%# locals: door, rows, totals, filter, sort_opts %>
+<% scope = "accounting.day_review.doors.setup" %>
+<% th = "p-3 text-start" %>
+<% link_cls = "font-semibold text-amber-700 hover:text-amber-800" %>
+<%# Where a record (or, for a line, its parent) has a page. %>
+<% pages = {
+     "MenuItem" => ->(r) { admin_menu_item_path(r) },
+     "Ingredient" => ->(r) { admin_inventory_ingredient_path(r) },
+     "User" => ->(r) { admin_user_path(r) },
+     "Treasury" => ->(r) { admin_accounting_treasury_path(r) },
+     "ManufacturingTemplate" => ->(r) { admin_inventory_manufacturing_template_path(r) },
+     "Category" => ->(r) { admin_category_path(r) },
+     "IngredientCategory" => ->(r) { admin_inventory_ingredient_category_path(r) },
+     "ExpenseCategory" => ->(r) { admin_accounting_expense_category_path(r) },
+     "IncomeCategory" => ->(r) { admin_accounting_income_category_path(r) },
+     "CompanySetting" => ->(_r) { admin_settings_path }
+   } %>
+
+<div class="overflow-x-auto">
+  <table class="w-full text-sm">
+    <thead class="border-y border-gray-100 text-xs font-semibold uppercase tracking-wide text-gray-500">
+      <tr>
+        <th class="<%= th %> ps-5 w-20"><%= sort_header_link(t("accounting.day_review.columns.entered"), :time, **sort_opts) %></th>
+        <th class="<%= th %>"><%= t("accounting.day_review.columns.by") %></th>
+        <th class="<%= th %>"><%= t("#{scope}.columns.record") %></th>
+        <th class="<%= th %>"><%= t("accounting.audit_history.action") %></th>
+        <th class="<%= th %> pe-5"><%= t("accounting.audit_history.changes") %></th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-gray-100 table-zebra">
+      <% rows.each do |audit| %>
+        <% type = audit.auditable_type %>
+        <% record = audit.auditable %>
+        <% target, target_type = pages.key?(type) ? [record, type] : [audit.associated, audit.associated_type] %>
+        <% name = record.try(:name).presence || audit_recorded_value(audit, "name").presence %>
+        <% name ||= target.try(:name) if target_type != "Company" %>
+        <% path = pages[target_type]&.call(target) if target && pages.key?(target_type) %>
+        <% detail = %w[create destroy].include?(audit.action.to_s) ? [] : audit_history_rows(audit) %>
+        <tr class="align-top">
+          <td class="p-3 ps-5 whitespace-nowrap tabular-nums text-gray-600"><%= l(audit.created_at, format: "%H:%M") %></td>
+          <td class="p-3 text-gray-700"><%= audit.user&.try(:name) || audit.username.presence || "—" %></td>
+          <td class="p-3">
+            <span class="block text-[11px] font-semibold text-gray-500"><%= t("#{scope}.types.#{type}", default: type.titleize) %></span>
+            <% if path %>
+              <%= link_to (name || t("#{scope}.types.#{target_type}", default: target_type.to_s.titleize)), path, class: link_cls, data: { turbo_frame: "_top" } %>
+            <% else %>
+              <span class="font-semibold text-gray-900" dir="auto"><%= name || "—" %></span>
+            <% end %>
+            <% if (subject = audit_subject(audit)) %>
+              <span class="block text-[11px] text-gray-500 mt-0.5"><%= subject %></span>
+            <% end %>
+          </td>
+          <td class="p-3">
+            <span class="inline-flex whitespace-nowrap text-xs font-semibold px-2 py-0.5 rounded-full border
+              <%= case audit.action.to_s
+                  when "create", "supplier_linked", "unit_added" then "bg-emerald-50 text-emerald-700 border-emerald-200"
+                  when "destroy", "supplier_unlinked", "unit_removed" then "bg-red-50 text-red-700 border-red-200"
+                  else "bg-amber-50 text-amber-800 border-amber-200"
+                  end %>"><%= t("accounting.audit_history.actions.#{audit.action}", default: audit.action.to_s.humanize) %></span>
+          </td>
+          <td class="p-3 pe-5 text-gray-700">
+            <% if detail.empty? %>
+              <span class="text-gray-400">—</span>
+            <% else %>
+              <ul class="space-y-1">
+                <% detail.each do |row| %>
+                  <li class="leading-snug">
+                    <span class="font-medium text-gray-900"><%= row[:label] %></span><span class="text-gray-500">:</span>
+                    <% if row[:kind] == :update %>
+                      <span class="inline-flex flex-wrap items-baseline gap-x-1" dir="ltr">
+                        <bdi class="text-gray-500 line-through decoration-gray-300"><%= row[:from] %></bdi>
+                        <span class="text-gray-400" aria-hidden="true">→</span>
+                        <bdi class="text-gray-900"><%= row[:to] %></bdi>
+                      </span>
+                    <% else %>
+                      <bdi class="text-gray-800" dir="ltr"><%= row[:value] %></bdi>
+                    <% end %>
+                  </li>
+                <% end %>
+              </ul>
+            <% end %>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>
+<% if rows.empty? %>
+  <p class="p-8 text-center text-sm text-gray-500"><%= t("accounting.day_review.empty") %></p>
+<% end %>

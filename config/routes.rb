@@ -416,6 +416,7 @@ Rails.application.routes.draw do
 
       resources :sales_reports, only: [:index]
       resources :order_notes, only: [:index]
+      get "day_review", to: "day_review#index", as: :day_review
       resources :sales_performance, only: [:index]
       resources :delivery_area_reports, only: [:index]
       resources :upsell_reports, only: [:index]

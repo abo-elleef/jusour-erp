@@ -6504,6 +6504,7 @@ en:
   accounting:
     nav_label: "Accounting"
     nav:
+      day_review: "Day review"
       profit_loss_by_branch: "P&L by branch"
       dashboard: "Dashboard"
       sales: "Sales"
@@ -7572,6 +7573,312 @@ en:
       share_of_gross: "Voids + refunds as % of gross sales"
       count_value: "%{count} · %{amount}"
       showing: "%{count} records"
+    day_review:
+      title: "Day review"
+      description: "Everything that happened in one business day: what needs attention, then each area in turn."
+      business_day: "Business day"
+      previous_day: "Previous day"
+      next_day: "Next day"
+      all_branches: "All branches"
+      loading: "Loading…"
+      needs_attention: "Needs attention"
+      nothing_needs_attention: "Nothing needs attention on this day."
+      no_doors: "No areas of this day are available to you."
+      empty: "Nothing here on this day."
+      columns:
+        entered: "Entered"
+        dated: "Dated"
+        by: "By"
+        party: "Party"
+        document: "Document"
+        status: "Status"
+        total: "Total"
+      flags:
+        price_changes:
+          one: "price changed"
+          other: "prices changed"
+        recipe_changes:
+          one: "recipe change"
+          other: "recipe changes"
+        main_unit_changes:
+          one: "ingredient main unit changed"
+          other: "ingredient main units changed"
+        staff_access_changes:
+          one: "staff access change"
+          other: "staff access changes"
+        records_deleted:
+          one: "setup record deleted"
+          other: "setup records deleted"
+        back_dated_adjustments:
+          one: "penalty or bonus dated another day"
+          other: "penalties or bonuses dated another day"
+        count_deficits:
+          one: "stock count short"
+          other: "stock counts short"
+        manual_adjustments:
+          one: "manual stock adjustment"
+          other: "manual stock adjustments"
+        transfers_closed_short:
+          one: "transfer closed short"
+          other: "transfers closed short"
+        reversed_runs:
+          one: "production run reversed"
+          other: "production runs reversed"
+        staff_shortages:
+          one: "drawer shortage charged to staff"
+          other: "drawer shortages charged to staff"
+        staff_vouchers_voided:
+          one: "staff voucher voided"
+          other: "staff vouchers voided"
+        voided_vouchers:
+          one: "voucher voided"
+          other: "vouchers voided"
+        back_dated_vouchers:
+          one: "voucher dated another day"
+          other: "vouchers dated another day"
+        voided_invoices:
+          one: "invoice voided"
+          other: "invoices voided"
+        pending_invoices:
+          one: "invoice awaiting payment approval"
+          other: "invoices awaiting payment approval"
+        back_dated_documents:
+          one: "document dated another day"
+          other: "documents dated another day"
+        voided_vendor_notes:
+          one: "supplier credit note voided"
+          other: "supplier credit notes voided"
+        draft_vendor_invoices:
+          one: "supplier invoice left as draft"
+          other: "supplier invoices left as draft"
+        voids:
+          one: "void"
+          other: "voids"
+        refunds:
+          one: "refund"
+          other: "refunds"
+        open_orders:
+          one: "order left open"
+          other: "orders left open"
+        edited_orders:
+          one: "order edited after placing"
+          other: "orders edited after placing"
+        short_drawers:
+          one: "drawer short"
+          other: "drawers short"
+        over_drawers:
+          one: "drawer over"
+          other: "drawers over"
+        open_drawers:
+          one: "drawer still open"
+          other: "drawers still open"
+      doors:
+        setup:
+          title: "Setup changes"
+          figures:
+            changes: "Changes"
+            created: "New records"
+            people: "People"
+          filters:
+            all: "All"
+            items: "Items & prices"
+            recipes: "Recipes"
+            ingredients: "Ingredients"
+            staff: "Staff"
+            categories: "Categories"
+            settings: "Settings & treasuries"
+            storefront: "Storefront"
+          columns:
+            record: "Record"
+          types:
+            MenuItem: "Menu item"
+            MenuPromo: "Promo"
+            Bundle: "Bundle"
+            BundleItem: "Bundle item"
+            ProductFamily: "Product"
+            ProductOption: "Product option"
+            ProductOptionValue: "Option value"
+            OptionPreset: "Option preset"
+            Recipe: "Recipe line"
+            ModifierRecipe: "Modifier recipe"
+            CombinationRecipe: "Combination recipe"
+            CombinationRecipeLine: "Combination recipe line"
+            ManufacturingTemplate: "Production recipe"
+            ManufacturingTemplateLine: "Production recipe line"
+            Ingredient: "Ingredient"
+            IngredientLocation: "Branch stock settings"
+            StockBatch: "Stock batch cost"
+            User: "Staff account"
+            Category: "Menu category"
+            IngredientCategory: "Ingredient category"
+            ExpenseCategory: "Expense category"
+            IncomeCategory: "Income category"
+            CompanySetting: "Company settings"
+            Treasury: "Treasury"
+            Storefront: "Storefront"
+            StorefrontSection: "Storefront section"
+            StorefrontListing: "Storefront listing"
+            StorefrontPage: "Storefront page"
+            StorefrontCategory: "Storefront category"
+        inventory:
+          title: "Inventory"
+          figures:
+            waste: "Waste"
+            corrections: "Count corrections"
+            transfers: "Transfers"
+            production_runs: "Production runs"
+          filters:
+            corrections: "Corrections"
+            waste: "Waste"
+            transfers: "Transfers"
+            manufacturing: "Production"
+            stock_takes: "Stock takes"
+          columns:
+            item: "Item"
+            type: "Type"
+            reason: "Reason"
+            quantity: "Quantity"
+            value: "Value"
+            transfer: "Transfer"
+            from: "From"
+            to: "To"
+            run: "Run"
+            recipe: "Recipe"
+            runs: "Runs"
+            stock_take: "Stock take"
+          closed_short: "Closed short"
+          reversed: "Reversed"
+        staff:
+          title: "Staff & payroll"
+          figures:
+            paid_to_staff: "Paid to staff"
+            received_from_staff: "Received from staff"
+            penalties: "Penalties"
+            bonuses: "Bonuses"
+            attendance_marks: "Attendance marks"
+          filters:
+            back_dated: "Dated another day"
+            vouchers: "Staff vouchers"
+            adjustments: "Penalties & bonuses"
+            shortages: "Drawer shortages"
+            attendance: "Attendance"
+          columns:
+            staff: "Staff"
+            kind: "Kind"
+            notes: "Notes"
+            mark: "Mark"
+          kinds:
+            penalty: "Penalty"
+            bonus: "Bonus"
+        vouchers:
+          title: "Vouchers"
+          figures:
+            received: "Received"
+            paid: "Paid"
+            vouchers: "Vouchers"
+          filters:
+            all: "All vouchers"
+            receipts: "Receipts"
+            payments: "Payments"
+            voided: "Voided"
+            back_dated: "Dated another day"
+          columns:
+            number: "Voucher"
+            party: "Party"
+          received: "Received"
+          paid: "Paid"
+        receivables:
+          title: "Invoicing & AR"
+          figures:
+            invoiced: "Invoiced"
+            invoices: "Invoices"
+            credit_notes: "Credit notes"
+            collected: "Collected"
+          filters:
+            invoices: "Invoices"
+            credit_notes: "Credit notes"
+            pending: "Awaiting approval"
+            voided: "Voided"
+            back_dated: "Dated another day"
+          kinds:
+            invoice: "Invoice"
+            credit_note: "Credit note"
+        payables:
+          title: "Purchasing & AP"
+          figures:
+            purchased: "Purchased"
+            invoices: "Invoices"
+            credit_notes: "Credit notes"
+            paid: "Paid"
+          filters:
+            invoices: "Invoices"
+            credit_notes: "Credit notes"
+            drafts: "Drafts"
+            voided: "Voided notes"
+            back_dated: "Dated another day"
+          kinds:
+            invoice: "Invoice"
+            credit_note: "Credit note"
+          draft: "Draft"
+        sales:
+          title: "Sales"
+          figures:
+            net_sales: "Net sales"
+            orders: "Orders"
+            avg_ticket: "Avg ticket"
+            discounts: "Discounts"
+          filters:
+            all: "All orders"
+            completed: "Completed"
+            open: "Left open"
+            cancelled: "Voided"
+            discounted: "Discounted"
+            edited: "Edited"
+            exceptions: "Voids & refunds"
+          columns:
+            time: "Time"
+            order: "Order"
+            cashier: "Cashier"
+            type: "Type"
+            status: "Status"
+            net: "Net"
+            discount: "Discount"
+            total: "Total"
+            kind: "Kind"
+            done_by: "Done by"
+            amount: "Amount"
+            reason: "Reason"
+          edited:
+            one: "edited"
+            other: "edited ×%{count}"
+          total: "Total"
+        cash:
+          title: "Cash & drawers"
+          figures:
+            drawers: "Drawers"
+            expected: "Expected"
+            counted: "Counted"
+            variance: "Over / short"
+          filters:
+            all: "All drawers"
+            short: "Short"
+            over: "Over"
+            open: "Still open"
+          columns:
+            opened: "Opened"
+            closed: "Closed"
+            cashier: "Cashier"
+            outcome: "Result"
+            expected: "Expected"
+            counted: "Counted"
+            variance: "Over / short"
+          outcomes:
+            open: "Open"
+            uncounted: "Not counted"
+            balanced: "Balanced"
+            over: "Over"
+            short: "Short"
+          total: "Total (closed drawers)"
     order_notes:
       title: "Order notes"
       description: "Notes cashiers typed on orders — for the whole order or for one item — from the orders the Sales report counts."
@@ -8740,6 +9047,7 @@ en:
       recipe_title: "Recipe history"
       combination: "Combination: %{options}"
       actions:
+        main_unit_changed: "Main unit changed"
         create: "Created"
         update: "Updated"
         destroy: "Deleted"
@@ -8755,6 +9063,32 @@ en:
         "true": "Yes"
         "false": "No"
       fields:
+        unit: "Unit"
+        per_old_unit: "Per old unit"
+        from: "From"
+        to: "To"
+        product_family_id: "Product"
+        menu_visibility: "Shown on"
+        settings: "Settings"
+        featured: "Featured"
+        accent_color: "Accent color"
+        count_unit_id: "Count unit"
+        requires_location: "Needs a branch"
+        employment_end_on: "Employment end"
+        primary_color: "Primary color"
+        font: "Font"
+        base_units_per_unit: "Base units per unit"
+        selling_price_cents: "Selling price"
+        title_ar: "Title (Arabic)"
+        about: "About"
+        header_style: "Header style"
+        announcement_text_ar: "Announcement (Arabic)"
+        map_url: "Map link"
+        custom_domain: "Custom domain"
+        announcement_enabled: "Announcement on"
+        announcement_text: "Announcement"
+        tagline_ar: "Tagline (Arabic)"
+        cost_source: "Cost source"
         number: "Number"
         subject: "Subject"
         priority: "Priority"

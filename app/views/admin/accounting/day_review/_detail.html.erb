@@ -1,0 +1,19 @@
+<%# The opened door's table: filter chips, then the door's own partial. %>
+<% door = @open_door %>
+<% base = { date: @date, location_id: @location&.id, door: door.key }.compact %>
+
+<%= turbo_frame_tag Admin::Accounting::DayReviewController::DETAIL_FRAME do %>
+  <div class="flex flex-wrap gap-2 px-5 py-3 bg-gray-50/60">
+    <% door.filters.each do |filter| %>
+      <% active = filter == @filter %>
+      <%= link_to t("accounting.day_review.doors.#{door.key}.filters.#{filter}"),
+            admin_accounting_day_review_path(base.merge(filter: filter)),
+            class: "rounded-full px-3 py-1 text-sm font-semibold #{active ? 'bg-gray-900 text-white' : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-100'}",
+            aria: { current: (active ? "true" : nil) } %>
+    <% end %>
+  </div>
+
+  <% sort_opts = { sort: @sort, direction: @direction, path: admin_accounting_day_review_path, base_params: base.merge(filter: @filter) } %>
+  <%= render "admin/accounting/day_review/doors/#{door.key}", door: door, rows: @rows, totals: @totals, filter: @filter, sort_opts: sort_opts %>
+  <%= render "admin/accounting/pagination", pagy: @pagy if @pagy %>
+<% end %>
