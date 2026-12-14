@@ -30,7 +30,9 @@ module Admin
         # Counted before the due filter itself, so ticking it doesn't make the
         # number look like it changed.
         @due_only = ActiveModel::Type::Boolean.new.cast(params[:due_only])
-        @due_count = scope.due_for_follow_up.count
+        @due_today_count = scope.where(next_follow_up_at: Date.current).count
+        @due_overdue_count = scope.where(next_follow_up_at: ...Date.current).count
+        @due_count = @due_today_count + @due_overdue_count
         scope = scope.due_for_follow_up if @due_only
       end
       scope = with_order_stats(scope)

@@ -30,7 +30,8 @@ module Admin
         # the stage/due-only selection itself, so switching them doesn't look like
         # data vanished.
         @all_count = base.count
-        @due_today_count = base.due_for_follow_up.count
+        @due_today_count = base.due_for_follow_up.where(next_follow_up_at: Date.current).count
+        @due_overdue_count = base.due_for_follow_up.where(next_follow_up_at: ...Date.current).count
         @stage_counts = base.group(:stage).count
 
         scope = base.includes(:assigned_user, :location)

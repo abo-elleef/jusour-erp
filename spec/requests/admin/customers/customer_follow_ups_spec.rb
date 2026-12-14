@@ -47,6 +47,16 @@ RSpec.describe "Customer follow-ups (admin)", type: :request do
       expect(response.body).to include('name="due_only"')
     end
 
+    it "splits the due count into today and earlier days" do
+      sign_in owner
+      get admin_customers_path
+
+      html = Nokogiri::HTML(response.body)
+      expect(html.at_css('[data-testid="customers-due-only-today"]').text).to include("1")
+      expect(html.at_css('[data-testid="customers-due-only-overdue"]').text).to include("1")
+      expect(html.at_css('[data-testid="customers-due-only"]').text).to include("2")
+    end
+
     it "sorts by next follow-up, customers without one last" do
       create(:customer, company: company, name: "No Date", assigned_user: rep_a)
       sign_in owner
