@@ -1078,7 +1078,6 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_14_100000) do
     t.boolean "pos_top_sellers_enabled", default: false, null: false
     t.boolean "free_table_on_payment", default: true, null: false
     t.boolean "call_center_enabled", default: false, null: false
-    t.boolean "pickup_customer_prompt", default: false, null: false
     t.boolean "online_top_sellers_enabled", default: false, null: false
     t.uuid "top_seller_pinned_item_ids", default: [], null: false, array: true
     t.boolean "require_delivery_area", default: false, null: false

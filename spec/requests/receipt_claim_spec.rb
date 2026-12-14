@@ -83,9 +83,13 @@ RSpec.describe "Claiming an order from the receipt", type: :request do
 
   it "refuses a phone that is not a full number, and never takes a customer id" do
     other = create(:customer, company: company, phone: "01009990000")
-    claim!(phone: "Hassan", customer_id: other.id)
+    claim!(phone: "0100", name: "Mona", customer_id: other.id)
     expect(order.reload.customer).to be_nil
     expect(flash[:alert]).to eq(I18n.t("receipts.claim.errors.phone", locale: company.locale))
+
+    follow_redirect!
+    expect(response.body).to include('value="0100"')
+    expect(response.body).to include('value="Mona"')
   end
 
   it "closes after seven days" do

@@ -28,12 +28,12 @@
     <%= form_with url: receipt_claim_path(token: order.receipt_token), method: :post, class: "mt-3 space-y-3" do |f| %>
       <div>
         <%= f.label :phone, t("receipts.claim.phone"), class: "block text-sm font-medium text-stone-700 mb-1" %>
-        <%= f.telephone_field :phone, required: true, autocomplete: "tel", inputmode: "tel", dir: "ltr",
+        <%= f.telephone_field :phone, value: flash[:claim_phone], required: true, autocomplete: "tel", inputmode: "tel", dir: "ltr",
               class: "w-full rounded-lg border border-stone-300 px-3 py-2 text-base" %>
       </div>
       <div>
         <%= f.label :name, t("receipts.claim.name"), class: "block text-sm font-medium text-stone-700 mb-1" %>
-        <%= f.text_field :name, autocomplete: "name",
+        <%= f.text_field :name, value: flash[:claim_name], autocomplete: "name",
               class: "w-full rounded-lg border border-stone-300 px-3 py-2 text-base" %>
       </div>
       <%= f.submit t("receipts.claim.submit"),

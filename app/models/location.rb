@@ -20,9 +20,6 @@ class Location < ApplicationRecord
   CUSTOMER_MODES = %w[off optional prompt required].freeze
   CUSTOMER_MODE_ORDER_TYPES = %w[pickup table].freeze
 
-  # Replaced by pickup_customer_mode; dropped by a later migration.
-  self.ignored_columns += ["pickup_customer_prompt"]
-
   belongs_to :company
   # Where this branch's drawers are banked when a shift closes. Set by an admin,
   # not chosen at the till — see #deposit_treasury_or_default.
