@@ -11,7 +11,8 @@
     <div class="flex flex-wrap items-center gap-x-3 gap-y-2 min-w-0">
       <h1 class="text-2xl font-bold tracking-tight text-gray-900"><%= admin_page_title %></h1>
       <% if @show_follow_up %>
-        <%= render "admin/follow_up_toggle", active: @due_only, count: @due_count, testid: "customers-due-only",
+        <%= render "admin/follow_up_toggle", active: @due_only, count: @due_count,
+              today: @due_today_count, overdue: @due_overdue_count, testid: "customers-due-only",
               path_for: ->(query) { admin_customers_path(query) } %>
       <% end %>
     </div>

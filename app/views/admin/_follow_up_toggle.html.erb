@@ -3,10 +3,13 @@
     filter already in the URL. Locals: active, count, path_for (a lambda that
     turns query params into the list's URL), testid. Optional: param (default
     "due_only"), label (default "Follow-ups due"), count (nil = no chip) —
-    tickets use it as the "My tickets" switch. %>
+    tickets use it as the "My tickets" switch. today / overdue (optional):
+    the count split into due today and due on an earlier day. %>
 <% param = local_assigns.fetch(:param, "due_only") %>
 <% label = local_assigns[:label] || t("customers.follow_up.due_only") %>
 <% count = local_assigns[:count] %>
+<% today = local_assigns[:today] %>
+<% overdue = local_assigns[:overdue] %>
 <% toggle_params = request.query_parameters.except("page", param).merge(active ? {} : { param => "1" }) %>
 <%= link_to path_for.call(toggle_params), role: "switch", aria: { checked: (active ? "true" : "false") },
       data: { testid: testid },
@@ -19,5 +22,11 @@
   <span><%= label %></span>
   <% unless count.nil? %>
   <span class="min-w-[1.5rem] rounded-full px-1.5 text-center text-xs font-semibold tabular-nums leading-5 <%= active ? "bg-gray-900 text-white" : "bg-gray-100 text-gray-700" %>"><%= count.to_i %></span>
+  <% end %>
+  <% unless today.nil? || overdue.nil? %>
+  <span class="inline-flex items-center gap-1 text-xs font-medium tabular-nums">
+    <span class="rounded-full bg-amber-50 px-1.5 leading-5 text-amber-800" data-testid="<%= testid %>-today"><%= t("customers.follow_up.today") %> <%= today.to_i %></span>
+    <span class="rounded-full bg-red-50 px-1.5 leading-5 text-red-700" data-testid="<%= testid %>-overdue"><%= t("customers.follow_up.overdue") %> <%= overdue.to_i %></span>
+  </span>
   <% end %>
 <% end %>

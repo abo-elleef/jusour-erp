@@ -8,7 +8,8 @@
       <h1 class="text-xl font-bold tracking-tight text-gray-900" title="<%= t("sales.leads.description") %>">
         <%= t("sales.leads.title") %>
       </h1>
-      <%= render "admin/follow_up_toggle", active: @due_only, count: @due_today_count, testid: "leads-due-only",
+      <%= render "admin/follow_up_toggle", active: @due_only, count: @due_today_count + @due_overdue_count,
+            today: @due_today_count, overdue: @due_overdue_count, testid: "leads-due-only",
             path_for: ->(query) { admin_sales_leads_path(query) } %>
     </div>
     <% if current_user.can?("leads:manage") %>
