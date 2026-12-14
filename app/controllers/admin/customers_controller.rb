@@ -63,6 +63,10 @@ module Admin
       authorize @customer
       @tabs = visible_tabs
       @tab = @tabs.include?(params[:tab]) ? params[:tab] : @tabs.first
+      # The "Confirmed lost" badge: an at-risk decision newer than the last purchase.
+      if turbo_frame_request_id != TAB_FRAME && ::Sales::OwnershipScope.applies_to?(Current.company)
+        @lost_decision = ::Sales::AtRiskWork.lost_decision_for(@customer)
+      end
 
       if turbo_frame_request_id == TAB_FRAME
         send(:"load_#{@tab}_tab")

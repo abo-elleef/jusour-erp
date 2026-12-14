@@ -1,7 +1,10 @@
 <%# Shared client table. `columns` picks from: rep type first last period
-    lifetime quiet usual share cumulative status. A restaurant's customers
-    have no salesperson or client type. %>
+    lifetime quiet usual share cumulative status, and on Customers > At risk
+    work last_contact follow_up actions (those need `work`, a
+    Sales::AtRiskWork map). A restaurant's customers have no salesperson or
+    client type. %>
 <% columns = columns - %i[rep type] if @restaurant %>
+<% work = local_assigns[:work] || {} %>
 <div class="overflow-x-auto">
   <table class="w-full text-sm" data-controller="sortable-table" data-sortable-table-storage-key-value="<%= storage_key %>">
     <thead class="border-b border-gray-100 text-xs font-semibold text-gray-500 uppercase tracking-wide">
@@ -9,9 +12,13 @@
         <th class="p-3 ps-5 text-start w-10">#</th>
         <%= sortable_report_th t("sales.customer_insights.client"), "name", align: :start %>
         <% columns.each do |col| %>
+          <% if col == :actions %>
+            <th class="p-3 pe-5"></th>
+            <% next %>
+          <% end %>
           <% numeric = %i[period lifetime quiet usual share cumulative].include?(col) %>
           <%= sortable_report_th ci_t("table.#{col}"), col.to_s,
-                type: (numeric || %i[first last].include?(col)) ? :number : :string,
+                type: (numeric || %i[first last last_contact follow_up].include?(col)) ? :number : :string,
                 align: numeric || %i[first last].include?(col) ? :end : :start, pe: col == columns.last %>
         <% end %>
       </tr>
@@ -67,6 +74,32 @@
               <% days = col == :quiet ? row.days_quiet : row.usual_gap_days %>
               <td class="p-3 text-end tabular-nums text-gray-700<%= pe %>" data-sort-key="<%= col %>"
                   data-sort-value="<%= days %>"><%= t("sales.customer_insights.days", count: days.round) %></td>
+            <% when :work %>
+              <% w = work[c.id] %>
+              <td class="p-3" data-sort-key="work" data-sort-value="<%= Sales::AtRiskWork::STATES.index(w.state) %>">
+                <%= render "admin/customers/at_risk/state_chip", work: w %>
+              </td>
+            <% when :last_contact %>
+              <% contact = work[c.id].last_contact %>
+              <td class="p-3 text-gray-600 whitespace-nowrap<%= pe %>" data-sort-key="last_contact"
+                  data-sort-value="<%= contact&.occurred_at.to_i %>">
+                <% if contact %>
+                  <span class="text-xs font-semibold text-gray-500"><%= t("sales.leads.activity_types.#{contact.activity_type}") %></span>
+                  <%= l(contact.occurred_at.to_date) %>
+                  <span class="text-xs text-gray-400">· <%= contact.user&.name || "—" %></span>
+                <% else %>
+                  <span class="text-gray-300">—</span>
+                <% end %>
+              </td>
+            <% when :follow_up %>
+              <td class="p-3 whitespace-nowrap text-gray-700<%= pe %>" data-sort-key="follow_up"
+                  data-sort-value="<%= c.next_follow_up_at&.jd.to_i %>">
+                <%= render "admin/customers/follow_up_date", customer: c %>
+              </td>
+            <% when :actions %>
+              <td class="p-3 pe-5 text-end whitespace-nowrap">
+                <%= render "admin/customers/at_risk/row_actions", customer: c %>
+              </td>
             <% when :share, :cumulative %>
               <% value = col == :share ? row.share_pct : row.cumulative_pct %>
               <td class="p-3 text-end tabular-nums text-gray-700<%= pe %>" data-sort-key="<%= col %>"

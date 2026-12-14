@@ -8,6 +8,19 @@
       <%# A ticket opened/resolved/closed — link to it (Bazzar slice G1). %>
       <p class="text-gray-800"><%= link_to activity.note, admin_sales_ticket_path(activity.ticket_id), data: { turbo_frame: "_top" },
             class: "text-amber-700 hover:text-amber-800 hover:underline font-medium" %></p>
+    <% elsif activity.respond_to?(:decision?) && activity.decision? %>
+      <%# An at-risk decision (Customers > At risk): the outcome, then its date or reason. %>
+      <p class="text-gray-900 font-medium">
+        <%= t("customers.at_risk.outcomes.#{activity.outcome}") %>
+        <% if activity.lost? %>
+          · <%= t("customers.at_risk.lost_reasons.#{activity.lost_reason}") %>
+        <% elsif activity.next_follow_up_on %>
+          · <%= l(activity.next_follow_up_on, format: :long) %>
+        <% end %>
+      </p>
+      <% if activity.note.present? %>
+        <p class="text-gray-700 whitespace-pre-wrap"><%= activity.note %></p>
+      <% end %>
     <% else %>
       <p class="text-gray-800 whitespace-pre-wrap"><%= activity.note %></p>
     <% end %>

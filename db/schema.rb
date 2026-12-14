@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_14_100000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_14_155848) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pgcrypto"
   enable_extension "plpgsql"
@@ -409,6 +409,9 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_14_100000) do
     t.datetime "updated_at", null: false
     t.uuid "ticket_id"
     t.date "next_follow_up_on"
+    t.string "outcome"
+    t.string "lost_reason"
+    t.index ["customer_id", "activity_type", "occurred_at"], name: "index_customer_activities_on_customer_type_occurred"
     t.index ["customer_id", "occurred_at"], name: "index_customer_activities_on_customer_id_and_occurred_at"
     t.index ["customer_id"], name: "index_customer_activities_on_customer_id"
     t.index ["occurred_at"], name: "index_customer_activities_on_occurred_at"

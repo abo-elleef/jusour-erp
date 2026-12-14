@@ -73,6 +73,9 @@ en:
         share: "Share"
         cumulative: "Cumulative"
         status: "Status"
+        work: "Follow-up state"
+        last_contact: "Last contact"
+        follow_up: "Next follow-up"
       at_risk_tooltip: "As of today. Clients with %{purchases}+ purchase days whose time since their last invoice is over %{factor}× their usual gap. Lost = no purchase for the chosen number of months."
       at_risk_period:
         lost_after: "Lost after"
@@ -103,6 +106,43 @@ en:
   customers:
     at_risk:
       title: "At-risk clients"
+      tabs:
+        all: "All"
+        not_contacted: "Not contacted"
+        in_progress: "In progress"
+        decided: "Decided"
+        lost: "Confirmed lost"
+        by_rep: "By salesperson"
+      states:
+        not_contacted: "Not contacted"
+        in_progress: "In progress"
+        decided: "Decided"
+        lost: "Confirmed lost"
+      outcomes:
+        will_order_again: "Will order again"
+        paused: "Paused"
+        lost: "Confirmed lost"
+      lost_reasons:
+        price: "Price"
+        competitor: "Went to a competitor"
+        product_quality: "Product / quality problem"
+        service_delivery: "Service / delivery problem"
+        closed_down: "Closed down / stopped the business"
+        no_longer_needed: "No longer needs our products"
+        not_responding: "Not responding"
+        other: "Other"
+      lost_table:
+        lost_on: "Marked on"
+        by: "By"
+      all_reasons: "All reasons"
+      log_contact: "Log a contact"
+      decide: "Decision"
+      contact_type: "Contact"
+      note: "Note"
+      decision_date: "Date"
+      lost_reason: "Reason"
+      decision_saved: "Decision saved."
+      lost_badge: "Confirmed lost: %{reason}"
   nav:
     customers_menu:
       all: "All customers"
