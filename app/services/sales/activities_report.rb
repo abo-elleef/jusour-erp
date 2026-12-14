@@ -22,11 +22,13 @@ module Sales
     DEFAULT_SORT = "occurred_at"
     TYPES = TimelineActivity::LOGGABLE_TYPES
 
-    # One row of the per-rep summary. due_now: the rep's customers / open
-    # leads whose next follow-up is today or earlier — a live count, not tied
-    # to the date range, so a rep with nothing logged but work waiting still
-    # shows up.
-    RepRow = Struct.new(:user_id, :name, :total, :by_type, :subjects, :due_now, keyword_init: true)
+    # One row of the per-rep summary. Follow-ups still waiting (the rep's
+    # customers / open leads whose next follow-up is today or earlier), split
+    # by the date range: due_in_range — dated inside it; due_before — dated
+    # before it starts. A rep with nothing logged but work waiting still shows
+    # up. Waiting follow-ups dated after the range are in neither.
+    RepRow = Struct.new(:user_id, :name, :total, :by_type, :subjects, :due_in_range, :due_before,
+                        keyword_init: true)
 
     attr_reader :kind, :from, :to, :rep_id, :activity_type, :search, :sort, :direction
 
@@ -71,10 +73,11 @@ module Sales
       totals = filtered.group(:user_id).count
       types = filtered.group(:user_id, :activity_type).count
       subjects = filtered.group(:user_id).distinct.count(subject_key)
-      due = due_now_by_rep
+      in_range = due_by_rep(from..[to, Date.current].min)
+      before = due_by_rep(nil...from)
       # A search or type filter asks about matching contacts; reps with only
       # follow-ups waiting join the list when the page is about the whole day.
-      ids = search || activity_type ? totals.keys : (totals.keys + due.keys).uniq
+      ids = search || activity_type ? totals.keys : (totals.keys + in_range.keys + before.keys).uniq
       names = User.unscoped.where(id: ids.compact).pluck(:id, :name).to_h
 
       ids.map do |id|
@@ -83,9 +86,10 @@ module Sales
           total: totals[id].to_i,
           by_type: TYPES.index_with { |type| types[[id, type]].to_i },
           subjects: subjects[id].to_i,
-          due_now: due[id].to_i
+          due_in_range: in_range[id].to_i,
+          due_before: before[id].to_i
         )
-      end.sort_by { |row| [-row.total, -row.due_now, row.name.to_s] }
+      end.sort_by { |row| [-row.total, -(row.due_in_range + row.due_before), row.name.to_s] }
     end
 
     private
@@ -131,8 +135,11 @@ module Sales
       scope.joins(subject_association).where(conditions.join(" OR "), like: like, digits: "%#{digits}%")
     end
 
-    def due_now_by_rep
-      due = visible_subjects.due_for_follow_up
+    # Waiting follow-ups (due_for_follow_up: today or earlier) dated in dates.
+    def due_by_rep(dates)
+      return {} if dates.begin && dates.end && dates.begin > dates.end
+
+      due = visible_subjects.due_for_follow_up.where(next_follow_up_at: dates)
       due = due.where(assigned_user_id: rep_id) if rep_id
       due.group(:assigned_user_id).count
     end

@@ -82,15 +82,30 @@ RSpec.describe "Admin::Sales::Activities", type: :request do
     expect(response.body).not_to include('data-testid="activities-rep"')
   end
 
-  it "counts each rep's follow-ups due now, even with no contacts in the range" do
+  it "splits each rep's waiting follow-ups into in the range and before it, even with no contacts" do
     cust_b.update_column(:next_follow_up_at, Date.current - 1)
+    create(:customer, company: company, name: "Dr Today", assigned_user: rep_b, next_follow_up_at: Date.current)
+    create(:customer, company: company, name: "Dr Old", assigned_user: rep_b, next_follow_up_at: Date.current - 9)
+    create(:customer, company: company, name: "Dr Later", assigned_user: rep_b, next_follow_up_at: Date.current + 2)
     sign_in owner
 
+    # Today: due today vs overdue.
     get admin_sales_activities_path(locale: "en")
-
     row = Nokogiri::HTML(response.body).css("[data-testid=activities-rep-row]").sole
     expect(row.text).to include("Rep Bravo")
-    expect(row.css("td").last.text.strip).to eq("1")
+    in_range, before = row.css("td").to_a.last(2)
+    expect([in_range.text.strip, before.text.strip]).to eq(%w[1 2])
+    expect(before.at_css("a")["href"]).to include("due_overdue=1").and(exclude("due_today"))
+
+    # The last 3 days: today and yesterday fall inside, the 9-day-old one before.
+    get admin_sales_activities_path(from: (Date.current - 2).iso8601, to: Date.current.iso8601, locale: "en")
+    row = Nokogiri::HTML(response.body).css("[data-testid=activities-rep-row]").sole
+    expect(row.css("td").to_a.last(2).map { |td| td.text.strip }).to eq(%w[2 1])
+
+    # A past range leaves out what came due after it.
+    get admin_sales_activities_path(from: (Date.current - 1).iso8601, to: (Date.current - 1).iso8601, locale: "en")
+    row = Nokogiri::HTML(response.body).css("[data-testid=activities-rep-row]").sole
+    expect(row.css("td").to_a.last(2).map { |td| td.text.strip }).to eq(%w[1 1])
   end
 
   it "lists lead contacts on the Leads switch" do

@@ -4050,8 +4050,10 @@ en:
         contacts: "Contacts"
         reached_customers: "Customers reached"
         reached_leads: "Leads reached"
-        due_now: "Due now"
-        due_now_tip: "Customers or open leads assigned to this rep whose follow-up date is today or earlier. A live count, not limited to the dates above."
+        due_in_range: "Due in period"
+        due_in_range_tip: "Follow-ups still waiting whose date falls in the selected dates."
+        due_before: "Older"
+        due_before_tip: "Follow-ups still waiting whose date is before the selected dates."
         total: "Total"
       table:
         when: "When"

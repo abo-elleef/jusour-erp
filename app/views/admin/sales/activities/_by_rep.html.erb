@@ -1,5 +1,6 @@
 <%# Per-rep summary of the filtered contacts. Clicking a rep narrows the page
-    to them; "Due now" opens that rep's due list. %>
+    to them; the two follow-up columns open that rep's list with the matching
+    follow-up switches. %>
 <% types = ::Sales::ActivitiesReport::TYPES %>
 <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden mb-6" data-testid="activities-by-rep">
   <% if rows.empty? %>
@@ -16,10 +17,12 @@
               <%= sortable_report_th t("sales.leads.activity_types.#{type}"), type, type: :number %>
             <% end %>
             <%= sortable_report_th t("sales.activities.by_rep.#{leads ? 'reached_leads' : 'reached_customers'}"), "subjects", type: :number %>
-            <th class="p-3 pe-5 text-end cursor-pointer select-none hover:text-gray-700" title="<%= t("sales.activities.by_rep.due_now_tip") %>"
-                data-sortable-table-target="header" data-action="click->sortable-table#sort" data-sort-key="due" data-sort-type="number">
-              <%= t("sales.activities.by_rep.due_now") %><span class="inline-block w-3 text-[10px] align-middle" data-sort-indicator></span>
-            </th>
+            <% %w[due_in_range due_before].each_with_index do |key, i| %>
+              <th class="p-3 <%= "pe-5" if i == 1 %> text-end cursor-pointer select-none hover:text-gray-700" title="<%= t("sales.activities.by_rep.#{key}_tip") %>"
+                  data-sortable-table-target="header" data-action="click->sortable-table#sort" data-sort-key="<%= key %>" data-sort-type="number">
+                <%= t("sales.activities.by_rep.#{key}") %><span class="inline-block w-3 text-[10px] align-middle" data-sort-indicator></span>
+              </th>
+            <% end %>
           </tr>
         </thead>
         <tbody class="divide-y divide-gray-100" data-sortable-table-target="body">
@@ -39,15 +42,21 @@
                 <td class="p-3 text-end tabular-nums <%= n.zero? ? 'text-gray-300' : 'text-gray-700' %>" data-sort-key="<%= type %>" data-sort-value="<%= n %>"><%= n %></td>
               <% end %>
               <td class="p-3 text-end tabular-nums text-gray-700" data-sort-key="subjects" data-sort-value="<%= row.subjects %>"><%= row.subjects %></td>
-              <td class="p-3 pe-5 text-end tabular-nums" data-sort-key="due" data-sort-value="<%= row.due_now %>">
-                <% if row.due_now.positive? && row.user_id %>
-                  <% due_path = leads ? admin_sales_leads_path(assigned_user_id: row.user_id, due_today: 1, due_overdue: 1) :
-                                       admin_customers_path(assigned_user_id: row.user_id, due_today: 1, due_overdue: 1) %>
-                  <%= link_to row.due_now, due_path, class: "font-semibold text-red-600 hover:underline" %>
-                <% else %>
-                  <span class="text-gray-300"><%= row.due_now %></span>
-                <% end %>
-              </td>
+              <%# Links: in range → both switches (the range may reach back past
+                  today); before → overdue only. Sorted oldest follow-up first. %>
+              <% [[:due_in_range, { due_today: 1, due_overdue: 1 }, "text-amber-700"],
+                  [:due_before, { due_overdue: 1 }, "text-red-600"]].each_with_index do |(key, switches, color), i| %>
+                <% n = row.public_send(key) %>
+                <td class="p-3 <%= "pe-5" if i == 1 %> text-end tabular-nums" data-sort-key="<%= key %>" data-sort-value="<%= n %>">
+                  <% if n.positive? && row.user_id %>
+                    <% list_query = switches.merge(assigned_user_id: row.user_id, sort: "next_follow_up_at", dir: "asc") %>
+                    <%= link_to n, leads ? admin_sales_leads_path(list_query) : admin_customers_path(list_query),
+                          class: "font-semibold #{color} hover:underline" %>
+                  <% else %>
+                    <span class="text-gray-300"><%= n %></span>
+                  <% end %>
+                </td>
+              <% end %>
             </tr>
           <% end %>
         </tbody>
@@ -59,7 +68,8 @@
               <td class="p-3 text-end tabular-nums"><%= rows.sum { |r| r.by_type[type] } %></td>
             <% end %>
             <td class="p-3 text-end tabular-nums"><%= reached %></td>
-            <td class="p-3 pe-5 text-end tabular-nums"><%= rows.sum(&:due_now) %></td>
+            <td class="p-3 text-end tabular-nums"><%= rows.sum(&:due_in_range) %></td>
+            <td class="p-3 pe-5 text-end tabular-nums"><%= rows.sum(&:due_before) %></td>
           </tr>
         </tfoot>
       </table>
