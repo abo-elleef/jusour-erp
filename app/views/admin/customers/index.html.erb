@@ -11,8 +11,8 @@
     <div class="flex flex-wrap items-center gap-x-3 gap-y-2 min-w-0">
       <h1 class="text-2xl font-bold tracking-tight text-gray-900"><%= admin_page_title %></h1>
       <% if @show_follow_up %>
-        <%= render "admin/follow_up_toggle", active: @due_only, count: @due_count,
-              today: @due_today_count, overdue: @due_overdue_count, testid: "customers-due-only",
+        <%= render "admin/follow_up_due_toggles", today: @due_today, overdue: @due_overdue,
+              today_count: @due_today_count, overdue_count: @due_overdue_count, testid_prefix: "customers",
               path_for: ->(query) { admin_customers_path(query) } %>
       <% end %>
     </div>
@@ -57,8 +57,9 @@
                   class: "#{pos_input_class} appearance-none" %>
           </div>
         <% end %>
-        <%# Keeps the follow-up toggle (beside the title) on when searching. %>
-        <%= hidden_field_tag :due_only, 1 if @due_only %>
+        <%# Keeps the follow-up switches (beside the title) on when searching. %>
+        <%= hidden_field_tag :due_today, 1 if @due_today %>
+        <%= hidden_field_tag :due_overdue, 1 if @due_overdue %>
         <% dates_used = @date_filtered || @orders_filtered %>
         <input type="checkbox" id="customers-more-filters" class="peer hidden" <%= "checked" if dates_used %>>
         <label for="customers-more-filters"

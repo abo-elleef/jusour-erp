@@ -6328,6 +6328,8 @@ en:
       overdue: "Overdue"
       today: "Today"
       due_only: "Follow-ups due"
+      due_today_switch: "Due today"
+      due_overdue_switch: "Overdue"
       next_on: "Next follow-up"
       form_hint: "When the assigned rep should next contact this customer. Logging a contact or a sale moves it automatically."
     salesperson:

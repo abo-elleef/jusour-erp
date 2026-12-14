@@ -1,0 +1,12 @@
+<%# The two follow-up switches (due today, overdue) beside the Customers and
+    Leads titles. Each flips its own param and keeps the other's state and
+    every other filter; the old ?due_only=1 is dropped once either is used.
+    Locals: today, overdue (on/off), today_count, overdue_count, path_for,
+    testid_prefix. %>
+<% base = request.query_parameters.except("page", "due_only", "due_today", "due_overdue") %>
+<% state = { "due_today" => today, "due_overdue" => overdue } %>
+<% query_for = ->(key) { base.merge(state.merge(key => !state[key]).select { |_, on| on }.transform_values { "1" }) } %>
+<%= render "admin/follow_up_toggle", active: today, count: today_count, label: t("customers.follow_up.due_today_switch"),
+      query: query_for.call("due_today"), path_for: path_for, testid: "#{testid_prefix}-due-today" %>
+<%= render "admin/follow_up_toggle", active: overdue, count: overdue_count, label: t("customers.follow_up.due_overdue_switch"),
+      query: query_for.call("due_overdue"), path_for: path_for, testid: "#{testid_prefix}-due-overdue" %>

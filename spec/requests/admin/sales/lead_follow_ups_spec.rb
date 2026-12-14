@@ -71,16 +71,39 @@ RSpec.describe "Lead follow-up cadence (admin)", type: :request do
     expect(response.body).not_to include("Later Pharmacy")
   end
 
-  it "has a due toggle beside the title that keeps the stage and rep filters" do
+  it "has today and overdue switches that filter on their own and keep the stage and rep filters" do
+    create(:lead, created_by: owner, assigned_user: owner, name: "Today Pharmacy", next_follow_up_at: Date.current)
+    create(:lead, created_by: owner, assigned_user: owner, name: "Old Pharmacy", next_follow_up_at: Date.current - 2)
     get admin_sales_leads_path(stage: "new", assigned_user_id: owner.id)
 
-    toggle = Nokogiri::HTML(response.body).at_css('[data-testid="leads-due-only"]')
-    expect(toggle["aria-checked"]).to eq("false")
-    expect(toggle["href"]).to include("due_only=1").and include("stage=new").and include(owner.id)
+    html = Nokogiri::HTML(response.body)
+    today = html.at_css('[data-testid="leads-due-today"]')
+    expect(today["aria-checked"]).to eq("false")
+    expect(today.text).to include("1")
+    expect(html.at_css('[data-testid="leads-due-overdue"]').text).to include("1")
+    expect(today["href"]).to include("due_today=1").and include("stage=new").and include(owner.id)
+    expect(today["href"]).not_to include("due_overdue")
 
-    get toggle["href"]
-    toggle = Nokogiri::HTML(response.body).at_css('[data-testid="leads-due-only"]')
-    expect(toggle["aria-checked"]).to eq("true")
-    expect(toggle["href"]).not_to include("due_only")
+    get today["href"]
+    expect(response.body).to include("Today Pharmacy")
+    expect(response.body).not_to include("Old Pharmacy")
+    html = Nokogiri::HTML(response.body)
+    expect(html.at_css('[data-testid="leads-due-today"]')["aria-checked"]).to eq("true")
+    overdue = html.at_css('[data-testid="leads-due-overdue"]')
+    expect(overdue["href"]).to include("due_today=1").and include("due_overdue=1")
+
+    get admin_sales_leads_path(stage: "new", assigned_user_id: owner.id, due_overdue: 1)
+    expect(response.body).to include("Old Pharmacy")
+    expect(response.body).not_to include("Today Pharmacy")
+  end
+
+  it "treats the old due_only link as both switches on" do
+    get admin_sales_leads_path(due_only: 1)
+    html = Nokogiri::HTML(response.body)
+    expect(html.at_css('[data-testid="leads-due-today"]')["aria-checked"]).to eq("true")
+    expect(html.at_css('[data-testid="leads-due-overdue"]')["aria-checked"]).to eq("true")
+    href = html.at_css('[data-testid="leads-due-today"]')["href"]
+    expect(href).to include("due_overdue=1")
+    expect(href).not_to include("due_only")
   end
 end

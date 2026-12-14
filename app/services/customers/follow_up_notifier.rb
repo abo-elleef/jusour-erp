@@ -3,7 +3,8 @@
 module Customers
   # The morning customer follow-up reminder: ONE notification per rep, saying
   # how many of their customers are due today or overdue, and opening their
-  # customer list filtered to those (?due_only=1). One per customer would bury
+  # customer list with both follow-up switches on
+  # (?due_today=1&due_overdue=1). One per customer would bury
   # a rep with hundreds of customers; the list is the work queue.
   #
   # Run daily by `leads:notify_follow_ups`, next to the lead reminders.
@@ -51,7 +52,7 @@ module Customers
         recipient: user, company: @company, notification_type: "sales",
         params: { message_key: MESSAGE_KEY,
                   message_params: { count: total, overdue_count: overdue },
-                  path: Rails.application.routes.url_helpers.admin_customers_path(due_only: 1,
+                  path: Rails.application.routes.url_helpers.admin_customers_path(due_today: 1, due_overdue: 1,
                     sort: "next_follow_up_at", dir: "asc") }.deep_stringify_keys
       )
     end
