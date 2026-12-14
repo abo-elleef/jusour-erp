@@ -4106,6 +4106,7 @@ ar:
         ticket_closed: "تذكرة مغلقة"
         ticket_reopened: "إعادة فتح تذكرة"
         customer_merge: "دمج عملاء"
+        at_risk_decision: "قرار عميل معرض للفقد"
       activity:
         stage_changed: "انتقل من %{from} إلى %{to}."
         reassigned: "أُعيد إسناده من %{from} إلى %{to}."

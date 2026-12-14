@@ -4010,6 +4010,7 @@ en:
         ticket_closed: "Ticket closed"
         ticket_reopened: "Ticket reopened"
         customer_merge: "Customers merged"
+        at_risk_decision: "At-risk decision"
       activity:
         stage_changed: "Moved from %{from} to %{to}."
         reassigned: "Reassigned from %{from} to %{to}."

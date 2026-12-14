@@ -11,6 +11,12 @@
             <%= t("customers.block.blocked_badge") %>
           </span>
         <% end %>
+        <% if @lost_decision %>
+          <span class="ms-2 align-middle text-xs font-semibold text-gray-700 bg-gray-100 border border-gray-200 rounded-lg px-2 py-0.5"
+                data-testid="customer-lost-badge">
+            <%= t("customers.at_risk.lost_badge", reason: t("customers.at_risk.lost_reasons.#{@lost_decision.lost_reason}")) %>
+          </span>
+        <% end %>
       </h1>
       <p class="text-gray-600 mt-1 space-y-0.5">
         <% if @customer.legacy_code.present? %>

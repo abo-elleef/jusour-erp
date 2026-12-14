@@ -1,0 +1,82 @@
+<%# The two shared dialogs behind each row's icons. The at-risk-actions
+    controller points the form at the clicked client. Both submit inside the
+    at-risk frame and come back to this page (return_to). %>
+<% dialog = "m-auto rounded-[28px] shadow-2xl border-0 p-0 w-[28rem] max-w-[95vw] backdrop:bg-black/50 backdrop:backdrop-blur-sm" %>
+<% field = "w-full rounded-xl border border-gray-200 px-3 py-2 text-sm" %>
+<% label_css = "block text-xs font-semibold text-gray-500 mb-1" %>
+<% submit_css = "rounded-full px-5 py-2 text-sm font-medium bg-amber-600 text-white hover:bg-amber-700 transition-colors cursor-pointer" %>
+<% cancel_css = "rounded-full px-5 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 transition-colors" %>
+
+<dialog class="<%= dialog %>" data-at-risk-actions-target="logDialog" data-testid="at-risk-log-dialog"
+        data-action="click->at-risk-actions#backdropClose">
+  <%= form_with url: "#", scope: :customer_activity, data: { at_risk_actions_target: "logForm", turbo_frame: "at-risk",
+        turbo_action: "advance", action: "submit->at-risk-actions#closeAll" } do |f| %>
+    <%= hidden_field_tag :return_to, request.fullpath %>
+    <div class="px-6 pt-6 pb-4 border-b border-gray-100">
+      <h3 class="text-base font-semibold text-gray-900"><%= t("customers.at_risk.log_contact") %></h3>
+      <p class="text-sm text-gray-500 mt-0.5" data-at-risk-actions-target="name"></p>
+    </div>
+    <div class="px-6 py-4 space-y-3">
+      <div>
+        <label class="<%= label_css %>"><%= t("customers.at_risk.contact_type") %></label>
+        <%= f.select :activity_type, CustomerActivity::LOGGABLE_TYPES.map { |type| [t("sales.leads.activity_types.#{type}"), type] },
+              {}, class: field %>
+      </div>
+      <div>
+        <label class="<%= label_css %>"><%= t("customers.at_risk.note") %></label>
+        <%= f.text_area :note, rows: 3, required: true, class: field %>
+      </div>
+      <div>
+        <label class="<%= label_css %>"><%= t("customers.follow_up.next_on") %></label>
+        <%= f.date_field :next_follow_up_on, class: field %>
+      </div>
+    </div>
+    <div class="flex justify-end gap-2 px-6 pb-6">
+      <button type="button" class="<%= cancel_css %>" data-action="at-risk-actions#closeAll"><%= t("actions.cancel") %></button>
+      <%= f.submit t("actions.save"), class: submit_css %>
+    </div>
+  <% end %>
+</dialog>
+
+<dialog class="<%= dialog %>" data-at-risk-actions-target="decisionDialog" data-testid="at-risk-decision-dialog"
+        data-action="click->at-risk-actions#backdropClose">
+  <%= form_with url: "#", scope: :customer_activity, data: { at_risk_actions_target: "decisionForm", turbo_frame: "at-risk",
+        turbo_action: "advance", action: "submit->at-risk-actions#closeAll" } do |f| %>
+    <%= hidden_field_tag :return_to, request.fullpath %>
+    <%= f.hidden_field :activity_type, value: CustomerActivity::DECISION_TYPE %>
+    <div class="px-6 pt-6 pb-4 border-b border-gray-100">
+      <h3 class="text-base font-semibold text-gray-900"><%= t("customers.at_risk.decide") %></h3>
+      <p class="text-sm text-gray-500 mt-0.5" data-at-risk-actions-target="name"></p>
+    </div>
+    <div class="px-6 py-4 space-y-3">
+      <div class="space-y-2">
+        <% CustomerActivity::OUTCOMES.each_with_index do |outcome, i| %>
+          <label class="flex items-center gap-3 rounded-xl border border-gray-200 px-3 py-2.5 cursor-pointer hover:bg-gray-50 has-[:checked]:border-amber-500 has-[:checked]:bg-amber-50">
+            <%= f.radio_button :outcome, outcome, checked: i.zero?, class: "text-amber-600 focus:ring-amber-500",
+                  data: { action: "at-risk-actions#outcomeChanged" } %>
+            <span class="text-sm font-medium text-gray-900"><%= t("customers.at_risk.outcomes.#{outcome}") %></span>
+          </label>
+        <% end %>
+      </div>
+      <div data-at-risk-actions-target="dateField">
+        <label class="<%= label_css %>"><%= t("customers.at_risk.decision_date") %></label>
+        <%= f.date_field :next_follow_up_on, min: Date.current.iso8601, class: field,
+              data: { at_risk_actions_target: "dateInput" } %>
+      </div>
+      <div data-at-risk-actions-target="reasonField" hidden>
+        <label class="<%= label_css %>"><%= t("customers.at_risk.lost_reason") %></label>
+        <%= f.select :lost_reason, CustomerActivity::LOST_REASONS.map { |reason| [t("customers.at_risk.lost_reasons.#{reason}"), reason] },
+              { include_blank: true }, class: field,
+              data: { at_risk_actions_target: "reasonInput", action: "at-risk-actions#outcomeChanged" } %>
+      </div>
+      <div>
+        <label class="<%= label_css %>"><%= t("customers.at_risk.note") %></label>
+        <%= f.text_area :note, rows: 2, class: field, data: { at_risk_actions_target: "noteInput" } %>
+      </div>
+    </div>
+    <div class="flex justify-end gap-2 px-6 pb-6">
+      <button type="button" class="<%= cancel_css %>" data-action="at-risk-actions#closeAll"><%= t("actions.cancel") %></button>
+      <%= f.submit t("actions.save"), class: submit_css %>
+    </div>
+  <% end %>
+</dialog>

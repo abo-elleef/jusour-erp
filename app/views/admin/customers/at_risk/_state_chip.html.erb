@@ -1,0 +1,6 @@
+<%# One at-risk client's work state (Sales::AtRiskWork::Work). A decided
+    client shows the decision's outcome. %>
+<% label = work.state == "decided" ? t("customers.at_risk.outcomes.#{work.decision.outcome}") : t("customers.at_risk.states.#{work.state}") %>
+<% css = { "not_contacted" => "bg-red-50 text-red-700", "in_progress" => "bg-amber-50 text-amber-800",
+           "decided" => "bg-emerald-50 text-emerald-700", "lost" => "bg-gray-100 text-gray-600" }.fetch(work.state) %>
+<span class="inline-flex rounded-md px-2 py-0.5 text-xs font-medium whitespace-nowrap <%= css %>"><%= label %></span>

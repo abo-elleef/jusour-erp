@@ -1,0 +1,17 @@
+<%# Log-a-contact and decision icons for one client; they open the shared
+    dialogs in _dialogs (at-risk-actions controller). %>
+<% if @can_log %>
+  <% btn = "inline-flex items-center justify-center w-8 h-8 rounded-lg text-gray-400 hover:text-amber-700 hover:bg-amber-50 transition-colors cursor-pointer" %>
+  <button type="button" class="<%= btn %>" title="<%= t("customers.at_risk.log_contact") %>"
+          aria-label="<%= t("customers.at_risk.log_contact") %>" data-testid="at-risk-log"
+          data-action="at-risk-actions#openLog"
+          data-url="<%= admin_customer_customer_activities_path(customer) %>" data-name="<%= customer.name %>">
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.95.68l1.5 4.49a1 1 0 01-.5 1.21l-2.26 1.13a11.04 11.04 0 005.52 5.52l1.13-2.26a1 1 0 011.21-.5l4.49 1.5a1 1 0 01.68.95V19a2 2 0 01-2 2h-1C9.72 21 3 14.28 3 6V5z"/></svg>
+  </button>
+  <button type="button" class="<%= btn %>" title="<%= t("customers.at_risk.decide") %>"
+          aria-label="<%= t("customers.at_risk.decide") %>" data-testid="at-risk-decide"
+          data-action="at-risk-actions#openDecision"
+          data-url="<%= admin_customer_customer_activities_path(customer) %>" data-name="<%= customer.name %>">
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 21V4m0 0h11l-1.5 4L14 12H3"/></svg>
+  </button>
+<% end %>

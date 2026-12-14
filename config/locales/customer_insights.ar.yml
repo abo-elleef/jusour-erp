@@ -77,6 +77,9 @@ ar:
         share: "النسبة"
         cumulative: "التراكمي"
         status: "الحالة"
+        work: "حالة المتابعة"
+        last_contact: "آخر تواصل"
+        follow_up: "المتابعة القادمة"
       at_risk_tooltip: "حتى اليوم. عملاء لهم %{purchases} أيام شراء أو أكثر، والمدة منذ آخر فاتورة أكبر من %{factor} أضعاف المدة المعتادة بين مشترياتهم. مفقود = دون شراء طوال عدد الأشهر المختار."
       at_risk_period:
         lost_after: "يُعتبر مفقودًا بعد"
@@ -115,6 +118,43 @@ ar:
   customers:
     at_risk:
       title: "عملاء معرضون للفقد"
+      tabs:
+        all: "الكل"
+        not_contacted: "لم يتم التواصل"
+        in_progress: "قيد المتابعة"
+        decided: "تم القرار"
+        lost: "مفقود مؤكد"
+        by_rep: "حسب المندوب"
+      states:
+        not_contacted: "لم يتم التواصل"
+        in_progress: "قيد المتابعة"
+        decided: "تم القرار"
+        lost: "مفقود مؤكد"
+      outcomes:
+        will_order_again: "سيطلب مرة أخرى"
+        paused: "متوقف مؤقتًا"
+        lost: "مفقود مؤكد"
+      lost_reasons:
+        price: "السعر"
+        competitor: "اتجه لمنافس"
+        product_quality: "مشكلة في المنتج أو الجودة"
+        service_delivery: "مشكلة في الخدمة أو التوصيل"
+        closed_down: "أغلق النشاط"
+        no_longer_needed: "لم يعد يحتاج منتجاتنا"
+        not_responding: "لا يرد"
+        other: "أخرى"
+      lost_table:
+        lost_on: "تاريخ القرار"
+        by: "بواسطة"
+      all_reasons: "كل الأسباب"
+      log_contact: "تسجيل تواصل"
+      decide: "قرار"
+      contact_type: "نوع التواصل"
+      note: "ملاحظة"
+      decision_date: "التاريخ"
+      lost_reason: "السبب"
+      decision_saved: "تم حفظ القرار."
+      lost_badge: "مفقود مؤكد: %{reason}"
   nav:
     customers_menu:
       all: "كل العملاء"
