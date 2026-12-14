@@ -1,0 +1,34 @@
+<% title = t("sales.statements.account.title", name: @customer.display_name) %>
+<% content_for :title, title %>
+<% statement = @account_statement %>
+<div class="max-w-7xl print:max-w-none">
+  <div class="print-hide flex flex-wrap justify-between items-start gap-4 mb-6">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight text-gray-900"><span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[admin_page_title("index"), admin_customers_path], [@customer.display_name, admin_customer_path(@customer, tab: "statement", start_date: statement.start_date, end_date: statement.end_date)]] %></span><%= title %></h1>
+      <p class="text-gray-600 text-sm mt-1">
+        <%= t("accounting.shared.date_range_value", start: l(statement.start_date, format: :long), end: l(statement.end_date, format: :long)) %>
+      </p>
+    </div>
+    <button type="button" onclick="window.print()"
+            class="inline-flex text-sm font-semibold bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-xl transition-colors">
+      <%= t("sales.statements.account.print_button") %>
+    </button>
+  </div>
+
+  <div class="hidden print:block mb-6">
+    <p class="text-lg font-bold text-gray-900"><%= Current.company.name %></p>
+    <p class="text-base font-semibold text-gray-700"><%= title %></p>
+    <% contact_parts = [@customer.phone, @customer.email].compact_blank %>
+    <% if contact_parts.any? %>
+      <p class="text-sm text-gray-600"><%= contact_parts.join(" · ") %></p>
+    <% end %>
+    <p class="text-sm text-gray-500">
+      <%= t("accounting.shared.date_range_value", start: l(statement.start_date, format: :long), end: l(statement.end_date, format: :long)) %>
+    </p>
+  </div>
+
+  <%= render "admin/customers/statement",
+        statement: statement,
+        form_url: statement_admin_customer_path(@customer),
+        hidden_params: {} %>
+</div>

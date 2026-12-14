@@ -1,0 +1,101 @@
+<%# Customer statement of account body, shared by the Statement tab (inside the
+    tab frame) and the printable statement page. Same layout as the staff and
+    supplier statements.
+    Locals: statement (Accounting::CustomerStatementService result), form_url,
+    hidden_params (extra query to keep on apply), and optionally printable_url
+    (the tab passes it; the printable page has its own button). %>
+<% label_class = "block text-xs font-semibold text-gray-600 mb-1.5" %>
+<% cell = "p-3 print:px-2 print:py-1.5 whitespace-nowrap" %>
+<% wrap_cell = "p-3 print:px-2 print:py-1.5" %>
+
+<div class="print-hide rounded-2xl border border-gray-200 bg-white px-5 py-4 mb-6">
+  <%= form_with url: form_url, method: :get, class: "flex flex-wrap items-end gap-4" do %>
+    <% hidden_params.each do |key, value| %>
+      <%= hidden_field_tag key, value %>
+    <% end %>
+    <div class="min-w-[10rem]">
+      <%= label_tag :start_date, t("accounting.shared.start"), class: label_class %>
+      <%= date_field_tag :start_date, statement.start_date, class: pos_input_class %>
+    </div>
+    <div class="min-w-[10rem]">
+      <%= label_tag :end_date, t("accounting.shared.end"), class: label_class %>
+      <%= date_field_tag :end_date, statement.end_date, class: pos_input_class %>
+    </div>
+    <%= submit_tag t("actions.apply_range"),
+          class: "bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors cursor-pointer" %>
+    <% if local_assigns[:printable_url] %>
+      <%= link_to t("sales.statements.account.print"), printable_url,
+            data: { turbo_frame: "_top" },
+            class: "ms-auto inline-flex text-sm font-semibold text-gray-700 hover:bg-gray-100 px-4 py-2.5 rounded-xl border border-gray-200 transition-colors" %>
+    <% end %>
+  <% end %>
+</div>
+
+<%# Deliberately unsorted and unpaginated: a statement reads in date order with
+    a running balance, and it has to print whole. The date range is the filter.
+    print-flow lets the section break across pages, and the overflow wrappers
+    turn visible in print so no column is clipped. %>
+<section class="print-flow rounded-2xl border border-gray-200 bg-white overflow-hidden print:overflow-visible" data-testid="customer-statement">
+  <div class="overflow-x-auto print:overflow-visible">
+    <table class="w-full text-sm print:text-xs">
+      <thead class="border-b border-gray-100 bg-gray-50/80 text-xs font-semibold text-gray-500 uppercase tracking-wide">
+        <tr>
+          <th class="<%= cell %> ps-5 text-start"><%= t("sales.statements.account.date") %></th>
+          <th class="<%= cell %> text-start"><%= t("sales.statements.account.type") %></th>
+          <th class="<%= cell %> text-start"><%= t("sales.statements.account.reference") %></th>
+          <th class="<%= wrap_cell %> text-start"><%= t("sales.statements.account.description") %></th>
+          <th class="<%= cell %> text-end"><%= t("sales.statements.account.increase") %></th>
+          <th class="<%= cell %> text-end"><%= t("sales.statements.account.decrease") %></th>
+          <th class="<%= cell %> pe-5 text-end"><%= t("sales.statements.account.balance") %></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100 table-zebra">
+        <tr class="bg-gray-50 font-semibold">
+          <td class="<%= cell %> ps-5 text-gray-600 tabular-nums"><%= l(statement.start_date) %></td>
+          <td class="<%= wrap_cell %> text-gray-900" colspan="5"><%= t("sales.statements.account.opening_balance") %></td>
+          <td class="<%= cell %> pe-5 text-end tabular-nums text-gray-900"><%= format_amount(statement.opening_balance_cents) %></td>
+        </tr>
+        <% statement.rows.each do |row| %>
+          <% reference = customer_statement_reference(row.source) %>
+          <tr class="hover:bg-gray-100 transition-colors">
+            <td class="<%= cell %> ps-5 text-gray-600 tabular-nums"><%= l(row.occurred_on) %></td>
+            <td class="<%= cell %> text-gray-700"><%= customer_statement_kind_label(row.kind) %></td>
+            <td class="<%= cell %> font-mono text-xs">
+              <% if reference %>
+                <%= link_to reference.first, reference.last, data: { turbo_frame: "_top" },
+                      class: "font-semibold text-amber-700 hover:text-amber-800" %>
+              <% else %>
+                <span class="text-gray-400"><%= t("accounting.shared.em_dash") %></span>
+              <% end %>
+            </td>
+            <%# A voucher's description already carries its number and notes. %>
+            <td class="<%= wrap_cell %> text-gray-900"><%= row.description %></td>
+            <td class="<%= cell %> text-end tabular-nums text-blue-700"><%= format_amount(row.increase_cents) if row.increase_cents.positive? %></td>
+            <td class="<%= cell %> text-end tabular-nums text-green-700"><%= format_amount(row.decrease_cents) if row.decrease_cents.positive? %></td>
+            <td class="<%= cell %> pe-5 text-end tabular-nums font-semibold <%= row.balance_cents.negative? ? 'text-green-700' : 'text-gray-900' %>"><%= format_amount(row.balance_cents) %></td>
+          </tr>
+        <% end %>
+        <% if statement.rows.empty? %>
+          <tr>
+            <td class="p-5 print:p-3 text-center text-gray-500" colspan="7"><%= t("sales.statements.account.empty") %></td>
+          </tr>
+        <% end %>
+      </tbody>
+      <%# Browsers repeat a <tfoot> on every printed page; the closing balance
+          belongs only at the end, so print it as an ordinary row group. %>
+      <% closing = statement.closing_balance_cents %>
+      <tfoot class="border-t-2 border-gray-200 font-semibold print:table-row-group">
+        <tr>
+          <td class="<%= cell %> ps-5 text-gray-600 tabular-nums"><%= l(statement.end_date) %></td>
+          <td class="<%= wrap_cell %> text-gray-900" colspan="3">
+            <%= t("sales.statements.account.closing_balance") %>
+            <% if closing.positive? %>· <%= t("sales.statements.account.owes_us") %><% elsif closing.negative? %>· <%= t("sales.statements.account.credit_balance") %><% end %>
+          </td>
+          <td class="<%= cell %> text-end tabular-nums text-blue-700"><%= format_amount(statement.total_increase_cents) %></td>
+          <td class="<%= cell %> text-end tabular-nums text-green-700"><%= format_amount(statement.total_decrease_cents) %></td>
+          <td class="<%= cell %> pe-5 text-end tabular-nums <%= closing.negative? ? 'text-green-700' : 'text-gray-900' %>"><%= format_amount(closing) %></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</section>

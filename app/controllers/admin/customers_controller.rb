@@ -8,7 +8,7 @@ module Admin
 
     TAB_FRAME = "customer_tab"
 
-    before_action :set_customer, only: %i[show edit update destroy block unblock]
+    before_action :set_customer, only: %i[show statement edit update destroy block unblock]
 
     def index
       authorize Customer
@@ -74,6 +74,15 @@ module Admin
         # bare frame layout.
         render "tab", layout: "turbo_rails/frame"
       end
+    end
+
+    # Standalone, printable statement of account. The Statement tab renders the
+    # same partial; this page exists to print or send to the customer.
+    def statement
+      authorize @customer, :show?
+      raise ActiveRecord::RecordNotFound unless invoices_visible?
+
+      load_account_statement
     end
 
     def new
@@ -219,18 +228,22 @@ module Admin
         limit: TAB_PAGE_SIZE)
     end
 
-    # What the customer owes: credit limits, aging buckets, receive payment.
+    # Statement of account: dated movements with a running balance. Credit
+    # limits and aging are left off for now (they return with the customer
+    # credit work); credit notes and receipts have their own tab and form.
     def load_statement_tab
-      @statement = ::Sales::CustomerAgingService.new(@customer).call
-      # Credit notes that reduced the balance (confirmed or historical — never
-      # draft or void), and the drafts still waiting to be confirmed.
-      realized = @customer.credit_notes.where(status: %w[confirmed historical])
-      @credit_note_summary = {
-        count: realized.count,
-        total_cents: realized.sum(:total_cents),
-        last_date: realized.maximum(:credit_note_date),
-        drafts: @customer.credit_notes.where(status: "draft").count
-      }
+      load_account_statement
+    end
+
+    # URL params only, like the supplier and staff statements: a statement is
+    # printed or sent, so its range belongs in the link.
+    def load_account_statement
+      start_date = parse_date_param(:start_date) || Date.current.beginning_of_year
+      end_date = parse_date_param(:end_date) || Date.current
+      start_date, end_date = end_date, start_date if start_date > end_date
+      @account_statement = ::Accounting::CustomerStatementService.new(
+        @customer, start_date: start_date, end_date: end_date
+      ).call
     end
 
     def load_invoices_tab

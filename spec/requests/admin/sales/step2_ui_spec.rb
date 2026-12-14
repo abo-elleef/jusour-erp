@@ -47,7 +47,7 @@ RSpec.describe "Admin::Sales step-2 UI", type: :request do
   end
 
   describe "statements" do
-    it "lists commercial customers and shows an aging statement" do
+    it "lists commercial customers and opens their statement tab" do
       inv = CustomerInvoice.new(company: company, customer: customer, user: owner, location: location, invoice_date: Date.current)
       inv.customer_invoice_lines.build(ingredient: ingredient, quantity: 5, unit: ingredient.unit, unit_price_cents: 20_000)
       inv.save!
@@ -61,17 +61,44 @@ RSpec.describe "Admin::Sales step-2 UI", type: :request do
 
       get admin_customer_path(customer, tab: "statement", locale: "en"), headers: tab_frame
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("No limit", "Due on receipt")
+      # Credit limits and aging are hidden on the tab for now.
+      expect(response.body).not_to include("No limit", "Due on receipt", "Edit limits")
+    end
 
-      # Balance is 1,000.00: past the 500.00 warning limit, inside the 2,000.00 hard limit.
-      customer.update!(credit_warning_limit_cents: 50_000, credit_hard_limit_cents: 200_000, credit_terms_days: 30)
-      get admin_customer_path(customer, tab: "statement", locale: "en"), headers: tab_frame
-      expect(response.body).to include("30 days", "Over warning limit")
-      expect(response.body).to include(ApplicationController.helpers.format_money(200_000 - customer.ar_balance_cents))
+    it "shows a dated statement of account in the tab and on a printable page" do
+      inv = CustomerInvoice.new(company: company, customer: customer, user: owner, location: location, invoice_date: Date.new(2026, 3, 2))
+      inv.customer_invoice_lines.build(ingredient: ingredient, quantity: 5, unit: ingredient.unit, unit_price_cents: 20_000)
+      inv.save!
+      Sales::ConfirmCustomerInvoiceService.new(inv, owner).call
+      inv.reload
+      fmt = ApplicationController.helpers
 
-      customer.update!(credit_hard_limit_cents: 60_000)
-      get admin_customer_path(customer, tab: "statement", locale: "en"), headers: tab_frame
-      expect(response.body).to include("Over credit limit")
+      get admin_customer_path(customer, tab: "statement", start_date: "2026-01-01", end_date: "2026-12-31", locale: "en"),
+          headers: tab_frame
+      body = response.body
+      expect(body).to include("Opening balance", "Closing balance", "owes us", inv.invoice_number)
+      expect(body).to include(ERB::Util.html_escape(admin_sales_customer_invoice_path(inv)))
+      expect(body).to include(fmt.format_amount(customer.reload.ar_balance_cents))
+      expect(body).to include(ERB::Util.html_escape(
+        statement_admin_customer_path(customer, start_date: Date.new(2026, 1, 1), end_date: Date.new(2026, 12, 31))
+      ))
+      expect(body).not_to include("Record a payment", "View credit notes")
+
+      # A range after the invoice carries it in the opening balance and lists nothing.
+      get admin_customer_path(customer, tab: "statement", start_date: "2026-04-01", end_date: "2026-04-30", locale: "en"),
+          headers: tab_frame
+      expect(response.body).to include("No movements in this period.")
+      expect(response.body).not_to include(">#{inv.invoice_number}<")
+
+      get statement_admin_customer_path(customer, start_date: "2026-01-01", end_date: "2026-12-31", locale: "en")
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("Statement of account — Clinic", inv.invoice_number)
+    end
+
+    it "hides the printable statement where invoices are not shown" do
+      company.update!(business_type: "restaurant")
+      get statement_admin_customer_path(customer)
+      expect(response).to have_http_status(:not_found)
     end
 
     it "lists every invoiced customer of any type, sorted and searchable, with a total over everyone" do
@@ -123,10 +150,6 @@ RSpec.describe "Admin::Sales step-2 UI", type: :request do
       treasury = Treasury.create!(name: "Cash", treasury_type: "cash_drawer", balance_cents: 0, opening_balance_cents: 0, company: company)
 
       oldest_first = Admin::Accounting::VouchersController::OLDEST_FIRST
-      get admin_customer_path(customer, tab: "statement"), headers: tab_frame
-      link = new_admin_accounting_voucher_path(direction: Voucher::RECEIPT, party: "Customer:#{customer.id}", settles: oldest_first)
-      expect(response.body).to include(ERB::Util.html_escape(link))
-
       post admin_accounting_vouchers_path, params: {
         voucher: { direction: Voucher::RECEIPT, treasury_id: treasury.id, amount_pounds: "500",
                    voucher_date: Date.current.to_s, party_selection: "Customer:#{customer.id}" },
