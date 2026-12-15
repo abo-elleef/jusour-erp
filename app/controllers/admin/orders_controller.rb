@@ -24,17 +24,23 @@ module Admin
     INDEX_DEFAULT_SORT = "created_at"
     INDEX_DEFAULT_DIRECTION = "desc"
 
+    # Filters that take several values, sent as q[<name>_in][].
+    MULTI_FILTERS = %w[location_id user_id customer_id status order_type source].freeze
+    # Customers shipped with the page to browse; typing searches all of them.
+    CUSTOMER_OPTIONS_LIMIT = 100
+
     def index
       authorize Order
 
       @focus = params[:focus].presence
       @filter_date = params[:date].presence
+      normalize_multi_filters
       @q = Order.ransack(params[:q])
       scope = @q.result
       scope = scope.on_date(@filter_date) if @filter_date.present?
       scope = apply_focus_filter(scope)
       load_report_filters
-      @delivery_summary = delivery_summary(scope) if @q.order_type_eq == "delivery"
+      @delivery_summary = delivery_summary(scope) if @multi_filters["order_type"] == %w[delivery]
       scope = scope.includes(:user, :customer, :payments, :order_items, :delivery_area)
       @sort = INDEX_SORTS.key?(params[:sort].to_s) ? params[:sort].to_s : INDEX_DEFAULT_SORT
       @direction = %w[asc desc].include?(params[:dir].to_s) ? params[:dir].to_s : INDEX_DEFAULT_DIRECTION
@@ -42,9 +48,14 @@ module Admin
 
       @pagy, @orders = pagy(:offset, scope, limit: 50)
       @filtered = @focus.present? || @filter_date.present? || params[:q].present?
-      @cashiers = User.where(role: %w[cashier manager owner]).order(:name)
-      @customers = Customer.order(Arel.sql("COALESCE(name, phone, email)")).limit(500)
+      load_filter_options
       load_order_stats
+    end
+
+    # Any customer by name, phone or old code, for the customer filter's search.
+    def customer_search
+      authorize Order, :index?
+      render json: customer_options(::Accounting::PartyOptions.customers_matching(params[:q]))
     end
 
     def show
@@ -191,16 +202,46 @@ module Admin
       end
     end
 
+    # Folds a single-value filter (q[status_eq]=x: report links, old bookmarks) into
+    # its several-values form, so the query, the form and every link built from
+    # params read one key. The single value wins when a URL carries both.
+    def normalize_multi_filters
+      q = params[:q].respond_to?(:to_unsafe_h) ? params[:q].to_unsafe_h : {}
+      @multi_filters = MULTI_FILTERS.index_with do |name|
+        single = q.delete("#{name}_eq").presence
+        many = q.delete("#{name}_in")
+        Array(single || many).grep(String).compact_blank.uniq
+      end
+      @multi_filters.each { |name, values| q["#{name}_in"] = values if values.any? }
+      params[:q] = q.compact_blank
+    end
+
+    # A picked value always stays in its list, even when the list itself would not
+    # hold it: otherwise applying the form again would silently drop it.
+    def load_filter_options
+      @locations = Location.branches.or(Location.where(id: @multi_filters["location_id"])).ordered
+      @cashiers = User.where(role: %w[cashier manager owner])
+                      .or(User.where(id: @multi_filters["user_id"])).order(:name)
+      picked = Customer.where(id: @multi_filters["customer_id"]).to_a
+      browse = Customer.order(Arel.sql("COALESCE(name, phone, email)")).limit(CUSTOMER_OPTIONS_LIMIT).to_a
+      @customer_options = customer_options(picked | browse)
+    end
+
+    def customer_options(customers)
+      customers.map do |customer|
+        { value: customer.id, label: customer.display_name,
+          keywords: [customer.phone, customer.phone_secondary, customer.legacy_code].compact_blank.join(" ") }
+      end
+    end
+
     # Filters a report link sets (e.g. the Delivery areas report): a business-date
-    # range, the report's statuses, a branch and a delivery area. They have no field
+    # range and a delivery area. They have no field
     # on the form, so the page shows them as chips and keeps them as hidden fields.
-    REPORT_FILTER_KEYS = %w[business_date_gteq business_date_lteq status_in location_id_eq
-                            delivery_area_id_eq delivery_area_id_null].freeze
+    REPORT_FILTER_KEYS = %w[business_date_gteq business_date_lteq delivery_area_id_eq delivery_area_id_null].freeze
 
     def load_report_filters
       q = params[:q].respond_to?(:to_unsafe_h) ? params[:q].to_unsafe_h : {}
       @report_filters = q.slice(*REPORT_FILTER_KEYS).compact_blank
-      @report_location = Location.find_by(id: @report_filters["location_id_eq"]) if @report_filters["location_id_eq"]
       @report_area = DeliveryArea.find_by(id: @report_filters["delivery_area_id_eq"]) if @report_filters["delivery_area_id_eq"]
     end
 

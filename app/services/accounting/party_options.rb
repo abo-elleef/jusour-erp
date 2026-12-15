@@ -18,13 +18,18 @@ module Accounting
     # search (VouchersController#party_search). Merged duplicates are left out
     # by Customer's default scope.
     def self.search_customers(query)
+      customers_matching(query).map { |c| customer_option(c) }
+    end
+
+    # The customers themselves, for a picker with its own option format.
+    def self.customers_matching(query)
       query = query.to_s.strip
       return [] if query.length < 2
 
       like = "%#{Customer.sanitize_sql_like(query)}%"
       Customer.where("customers.name ILIKE :q OR customers.phone ILIKE :q OR " \
                      "customers.phone_secondary ILIKE :q OR customers.legacy_code ILIKE :q", q: like)
-              .order(:name).limit(SEARCH_LIMIT).map { |c| customer_option(c) }
+              .order(:name).limit(SEARCH_LIMIT)
     end
 
     # The option for one customer, with its phones and old code as keywords so

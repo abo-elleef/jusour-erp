@@ -1,7 +1,9 @@
 <%# A filter that takes several values: a box that opens a searchable checkbox list.
     Submits as name[] (e.g. user_id[]=a&user_id[]=b); nothing ticked means "all".
     locals: name:, options: [[label, value], ...] or [[label, value, search_words], ...],
-            selected: [values], all_label:, counts: {} (value => number shown beside the option) %>
+            selected: [values], all_label:, counts: {} (value => number shown beside the option),
+            search_url: for a list too long to ship whole; typing 2+ characters also asks
+            GET search_url?q=… for [{ value, label, keywords }] %>
 <% counts = local_assigns.fetch(:counts, {}) || {} %>
 <% selected = Array(selected).map(&:to_s) %>
 <% picked, unpicked = options.partition { |_label, value| selected.include?(value.to_s) } %>
@@ -12,6 +14,7 @@
              end %>
 <div class="relative"
      data-controller="multi-select-filter"
+     <% if local_assigns[:search_url] %>data-multi-select-filter-search-url-value="<%= search_url %>"<% end %>
      data-multi-select-filter-all-label-value="<%= all_label %>"
      data-multi-select-filter-count-label-value="<%= t("shared.multi_select.selected_count", count: "%{count}") %>">
   <button type="button"
@@ -55,6 +58,18 @@
         <%= t("shared.searchable_select.no_results") %>
       </li>
     </ul>
+    <% if local_assigns[:search_url] %>
+      <template data-multi-select-filter-target="template">
+        <li data-multi-select-filter-target="option">
+          <label class="flex items-center gap-2.5 px-3 py-2 text-sm text-gray-800 hover:bg-gray-100 cursor-pointer">
+            <input type="checkbox" name="<%= name %>[]"
+                   class="rounded border-gray-300 text-amber-600 focus:ring-amber-500"
+                   data-action="change->multi-select-filter#refresh" />
+            <span class="truncate"></span>
+          </label>
+        </li>
+      </template>
+    <% end %>
     <div class="flex justify-end border-t border-gray-100 px-2 py-1.5">
       <button type="button" class="text-xs font-semibold text-gray-600 hover:text-gray-900 px-2 py-1"
               data-action="multi-select-filter#clear">
