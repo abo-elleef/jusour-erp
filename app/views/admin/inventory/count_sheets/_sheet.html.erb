@@ -1,7 +1,10 @@
 <%# locals: groups, row_count, location, filter_locations, show_balance, sheet_url,
             back_url, back_label, subtitle, print_heading, empty_message,
             vendor_column (:vendor_product or :vendor), location_picker: true,
-            with_stock_only: nil
+            with_stock_only: nil, group_by: nil
+
+    group_by ("category" / "vendor" / "none") shows the grouping toggle; only a
+    stock take's sheet passes it. A nil group label prints the table untitled.
 
     location_picker: false when the caller already fixes the location — a stock
     take is bound to one, so offering to re-pick it would build a sheet for a
@@ -13,6 +16,7 @@
 <% location_picker = local_assigns.fetch(:location_picker, true) %>
 <%# nil on a stock take's sheet: the take's lines are already fixed. %>
 <% with_stock_only = local_assigns[:with_stock_only] %>
+<% group_by = local_assigns[:group_by] %>
 
 <div class="flex flex-wrap justify-between items-start gap-4 mb-6 print:mb-3">
   <div>
@@ -53,6 +57,17 @@
     <% end %>
   </div>
 </div>
+
+<% if group_by && location %>
+  <div class="flex flex-wrap gap-1.5 mb-4 print:hidden">
+    <% [["none", t("inventory.stock_takes.show.group_none")],
+        ["category", t("inventory.reports.valuation.group_by.category")],
+        ["vendor", t("inventory.reports.valuation.group_by.vendor")]].each do |val, label| %>
+      <%= link_to label, url_for(sheet_url.merge(group_by: val, show_balance: show_balance ? 1 : nil)),
+            class: "text-xs font-semibold px-3 py-1 rounded-lg border transition-colors #{group_by == val ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'}" %>
+    <% end %>
+  </div>
+<% end %>
 
 <%# A count only means something against one location's balances. %>
 <% if location_picker %>
@@ -99,12 +114,14 @@
       <%# print-flow, not print:break-inside-auto — the global print rule outscores
           a lone utility class, which is what stranded the table on page 2. %>
       <section class="print-flow rounded-2xl border border-gray-300 bg-white overflow-hidden print:rounded-none">
-        <div class="px-5 py-3 border-b border-gray-200 bg-gray-100 print:bg-gray-200">
-          <h2 class="text-sm font-semibold text-gray-900">
-            <%= group_label %>
-            <span class="font-normal text-gray-500">(<%= rows.size %>)</span>
-          </h2>
-        </div>
+        <% if group_label %>
+          <div class="px-5 py-3 border-b border-gray-200 bg-gray-100 print:bg-gray-200">
+            <h2 class="text-sm font-semibold text-gray-900">
+              <%= group_label %>
+              <span class="font-normal text-gray-500">(<%= rows.size %>)</span>
+            </h2>
+          </div>
+        <% end %>
         <div class="overflow-x-auto">
           <table class="w-full text-sm border-collapse min-w-[640px]">
             <thead>

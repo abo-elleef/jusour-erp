@@ -31,7 +31,12 @@ module Inventory
       end
     end
 
-    def initialize(location:, supplier: nil, category: nil, stock_take: nil, with_stock_only: false)
+    GROUPINGS = %w[category vendor none].freeze
+
+    # +group_by+ applies to a stock take's sheet only, and matches the toggle on
+    # the take's own page: "category" (default), "vendor" or "none".
+    def initialize(location:, supplier: nil, category: nil, stock_take: nil, with_stock_only: false, group_by: "category")
+      @group_by = GROUPINGS.include?(group_by.to_s) ? group_by.to_s : "category"
       @location = location
       @with_stock_only = with_stock_only
       @category = category
@@ -57,7 +62,12 @@ module Inventory
       # is grouped so the counter walks the store once.
       return [[@category.name, by_name(rows)]] if @category && @stock_take.blank?
 
-      group_by_category(rows)
+      case @stock_take ? @group_by : "category"
+      when "vendor" then group_by_vendor(rows)
+      # One untitled group: the sheet prints a single table without a header.
+      when "none" then [[nil, by_name(rows)]]
+      else group_by_category(rows)
+      end
     end
 
     private
@@ -118,6 +128,27 @@ module Inventory
         .group_by { |row| row.ingredient.ingredient_category }
         .sort_by { |category, _| IngredientCategory.grouping_sort_key(category) }
         .map { |category, group| [category&.name.presence || I18n.t("inventory.stock_transfers.uncategorized"), by_name(group)] }
+    end
+
+    # The same vendor rule the stock take page groups by: the only link, else the
+    # one preferred link, else "multiple vendors"; no link at all is "no vendor".
+    # Groups alphabetically, as that page does.
+    def group_by_vendor(rows)
+      rows
+        .group_by { |row| vendor_label(row.ingredient) }
+        .sort_by { |label, _| label.to_s.downcase }
+        .map { |label, group| [label, by_name(group)] }
+    end
+
+    def vendor_label(ingredient)
+      links = ingredient.supplier_ingredients
+      return I18n.t("inventory.reports.valuation.no_vendor") if links.empty?
+      return links.first.supplier.name if links.size == 1
+
+      preferred = links.select(&:preferred)
+      return preferred.first.supplier.name if preferred.size == 1
+
+      I18n.t("inventory.reports.valuation.multiple_vendors")
     end
 
     def by_name(rows)

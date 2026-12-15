@@ -57,6 +57,51 @@ RSpec.describe "Stock take count sheet", type: :request do
     expect(group_labels(response.body)).to eq(%w[Produce Dairy])
   end
 
+  describe "grouping" do
+    before do
+      tomatoes = stock_at(ingredient("Tomatoes"), kitchen, 5, suppliers: [acme, zesty])
+      SupplierIngredient.find_by(supplier: zesty, ingredient: tomatoes).update!(preferred: true)
+      stock_at(ingredient("Milk", category: dairy), kitchen, 3, suppliers: [acme])
+      stock_at(ingredient("Basil"), kitchen, 2)
+      stock_at(ingredient("Cream", category: dairy), kitchen, 2, suppliers: [acme, zesty])
+    end
+
+    let!(:take) { start_take }
+
+    it "groups by vendor the way the stock take page does" do
+      get count_sheet_admin_inventory_stock_take_path(take, group_by: "vendor")
+
+      expect(group_labels(response.body)).to eq([
+        "Acme Foods",
+        I18n.t("inventory.reports.valuation.multiple_vendors"),
+        I18n.t("inventory.reports.valuation.no_vendor"),
+        "Zesty Supply"
+      ].sort_by(&:downcase))
+    end
+
+    it "prints one untitled table when ungrouped" do
+      get count_sheet_admin_inventory_stock_take_path(take, group_by: "none")
+
+      expect(group_labels(response.body)).to be_empty
+      names = sheet_tables(response.body).scan(/font-medium text-gray-900">(.*?)</).flatten
+      expect(names).to eq(%w[Basil Cream Milk Tomatoes])
+    end
+
+    it "defaults to category and keeps the grouping when toggling the balance" do
+      get count_sheet_admin_inventory_stock_take_path(take)
+      expect(group_labels(response.body)).to eq(%w[Produce Dairy])
+
+      get count_sheet_admin_inventory_stock_take_path(take, group_by: "vendor")
+      expect(response.body).to include("group_by=vendor&amp;show_balance=1")
+    end
+
+    it "carries the page's grouping into the print link" do
+      get admin_inventory_stock_take_path(take, group_by: "vendor")
+
+      expect(response.body).to include(count_sheet_admin_inventory_stock_take_path(take, group_by: "vendor"))
+    end
+  end
+
   it "does not offer a location picker — the take fixes the location" do
     stock_at(ingredient("Tomatoes"), kitchen, 5)
     take = start_take

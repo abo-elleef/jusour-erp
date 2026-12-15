@@ -47,9 +47,11 @@ module Admin
       def count_sheet
         authorize_inventory!(:show)
         @show_balance = params[:show_balance] == "1"
+        @group_by = ::Inventory::CountSheet::GROUPINGS.include?(params[:group_by].to_s) ? params[:group_by].to_s : "category"
         @count_sheet_groups = ::Inventory::CountSheet.new(
           location: @stock_take.location,
-          stock_take: @stock_take
+          stock_take: @stock_take,
+          group_by: @group_by
         ).call
         @count_sheet_row_count = @count_sheet_groups.sum { |_, rows| rows.size }
       end
