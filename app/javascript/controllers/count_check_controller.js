@@ -24,6 +24,12 @@ export default class extends Controller {
     this.check()
   }
 
+  // A save refreshed the spelled-out count: it now matches what is typed.
+  savedTargetConnected() {
+    this.savedEntry = this.entry
+    this.check()
+  }
+
   get entry() {
     return `${this.quantityTarget.value}|${this.hasUnitTarget ? this.unitTarget.value : ""}`
   }

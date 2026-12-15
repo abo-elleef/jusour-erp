@@ -34,11 +34,9 @@ module Admin
           location: @stock_take.location
         )
         @items = sort_items(@items)
-        @variance_count = @items.count { |i| i.variance.present? && !i.variance.to_d.zero? }
         @missing_reason_count = @items.count(&:needs_reason?)
         @large_count_items = @stock_take.status == "in_progress" ? @items.select(&:large_count?) : []
         @variance_value_cents = @items.sum { |i| i.variance_value_cents(location_cost: @unit_costs[i.ingredient_id]).to_i }
-        @counted_value_cents = @items.sum { |i| i.counted_value_cents(location_cost: @unit_costs[i.ingredient_id]).to_i }
       end
 
       # Printable blind count sheet for the take that is already open — the same
