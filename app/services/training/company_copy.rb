@@ -302,7 +302,8 @@ module Training
       end
 
       from_source(Ingredient).each do |src|
-        record = Ingredient.new(attrs_of(src, except: %w[ingredient_category_id unit_id quantity_on_hand]))
+        record = Ingredient.new(attrs_of(src, except: %w[ingredient_category_id unit_id quantity_on_hand supply_location_id]))
+        record.supply_location_id = mapped(:locations, src.supply_location_id)
         record.ingredient_category_id = mapped(:ingredient_categories, src.ingredient_category_id)
         record.unit_id = mapped(:units, src.unit_id)
         # On-hand is a balance, and it is seeded separately (with matching

@@ -1748,6 +1748,8 @@ ar:
         all_locations: "كل المواقع"
         all_locations_hint: "مفعّل افتراضياً ليكون المكون متاحاً في كل مكان. أوقفه لتقييده بمواقع محددة."
         locations_hint: "يُستخدم فقط عند إيقاف «كل المواقع» — المواقع التي يُقيَّد بها هذا المكون."
+        supply_location: "يُصرف للفروع من"
+        supply_location_any: "حسب الطلب"
       edit:
         title: "تعديل %{name}"
         details: "التفاصيل"
@@ -2252,6 +2254,7 @@ ar:
       active_label: "مفعّلة (متاحة للاختيار)"
       delete_confirm: "حذف الوحدة \"%{name}\"؟"
     ingredient_availabilities:
+      supply_set_all: "ضبط الكل…"
       title: "نطاق مواقع المكونات"
       description: "أين يمكن استخدام كل مكون، في كل المواقع. «كل المواقع» يشمل المواقع التي تضاف لاحقاً. أوقفه، أو ألغِ مربعاً واحداً، لتقييد المكون بفروع ومطابخ محددة. نفس الاختيار ما زال موجوداً في صفحة تعديل كل مكون."
       form_link: "تعديل كل المكونات من صفحة واحدة."
@@ -2284,6 +2287,7 @@ ar:
       col:
         ingredient: "المكون"
         all: "كل المواقع"
+        supply_location: "يُصرف من"
       filter:
         search: "بحث"
         search_placeholder: "الاسم أو الكود"
@@ -3166,6 +3170,7 @@ ar:
         cancelled: "ملغى"
         failed: "فشل"
     stock_transfers:
+      from_kitchen: "من %{location}"
       shipment_surplus: "أكثر من المرسل"
       close_short_heading: "إغلاق التحويل بالنقص"
       close_short_hint: "اعتبر أن الباقي لن يصل وأنهِ التحويل. ما استُلم يبقى كما هو، ولا يُرجَّع شيء."
@@ -9488,6 +9493,7 @@ ar:
         assigned_treasury_id: "الخزينة المعيّنة"
         all_locations: "كل المواقع"
         location_access: "متاح في"
+        supply_location_id: "يُصرف للفروع من"
         category_id: "تصنيف القائمة"
         ingredient_category_id: "تصنيف المكوّن"
         supplier: "المورّد"
@@ -10273,6 +10279,9 @@ ar:
               not_on_item: "ليس من اختيارات هذا الصنف"
         ingredient:
           attributes:
+            supply_location_id:
+              must_be_central_kitchen: "مطبخ الصرف يجب أن يكون مطبخاً مركزياً"
+              outside_location_scope: "مطبخ الصرف خارج نطاق مواقع هذا المكون"
             unit:
               not_available: "ليست وحدة مُعرّفة لهذه الشركة"
               locked_after_use: "لا يمكن تغييرها من هنا بعد وجود رصيد أو حركات أو وصفات للمكوّن. استخدم \"تغيير الوحدة الأساسية\" في صفحة إعداد الوحدات، فهي تحوّل كل شيء معها"
@@ -10577,6 +10586,7 @@ ar:
         bundle: "الباقة"
         quantity: "عدد الباقات"
       ingredient:
+        supply_location_id: "يُصرف للفروع من"
         expense_category_id: "حساب المصروف"
         item_type: "نوع الصنف"
       expense:

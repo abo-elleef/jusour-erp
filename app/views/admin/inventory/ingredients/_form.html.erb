@@ -237,6 +237,16 @@
         <%= link_to t("inventory.ingredient_availabilities.form_link"), admin_inventory_ingredient_availabilities_path,
               class: "font-semibold text-amber-700 hover:underline" %>
       </p>
+
+      <% supply_kitchens = Location.active.central_kitchens.ordered.to_a | [ingredient.supply_location].compact %>
+      <% if supply_kitchens.any? %>
+        <div class="mt-4 sm:w-1/2" data-item-type-target="stock">
+          <%= f.label :supply_location_id, t("inventory.ingredients.form.supply_location"), class: "block text-sm font-medium text-gray-700 mb-1" %>
+          <%= f.collection_select :supply_location_id, supply_kitchens, :id, :name,
+                { include_blank: t("inventory.ingredients.form.supply_location_any") },
+                class: "w-full border border-gray-300 rounded-lg px-3 py-2 bg-white" %>
+        </div>
+      <% end %>
     </div>
   </div>
 

@@ -49,11 +49,18 @@ class StockTransfer < ApplicationRecord
   scope :pending_receive, -> { where(status: "awaiting_receipt") }
   scope :in_progress, -> { where(status: IN_PROGRESS_STATUSES) }
   scope :drafts, -> { where(status: "draft") }
+  # Transfers that take stock from any of these locations: named as the source,
+  # or holding a line dedicated to one of them.
+  scope :leaving_from, lambda { |location_ids|
+    where(from_location_id: location_ids)
+      .or(where(id: StockTransferLine.where(source_location_id: location_ids).select(:stock_transfer_id)))
+  }
   scope :on_date, ->(date) { where(transferred_on: date) }
 
   before_validation :assign_transfer_number, on: :create
   before_validation :assign_transferred_on
   before_validation :sync_requested_at_from_transfer_date
+  before_validation :resolve_line_sources, if: :line_sources_open?
 
   def draft?
     status == "draft"
@@ -243,6 +250,20 @@ class StockTransfer < ApplicationRecord
 
     qty = attrs["quantity_requested_input"].presence || attrs["quantity_requested"]
     qty.blank? || qty.to_d <= 0
+  end
+
+  # Open until the request is submitted, and again if an edit changes either
+  # end of it. `status_in_database` is still "draft" on the save that submits.
+  def line_sources_open?
+    new_record? || status_in_database == "draft" ||
+      will_save_change_to_from_location_id? || will_save_change_to_to_location_id?
+  end
+
+  # A new transfer reads only the lines built on it: going through the
+  # association would mark it loaded, hiding lines created separately afterwards.
+  def resolve_line_sources
+    lines = new_record? ? association(:stock_transfer_lines).target : stock_transfer_lines
+    lines.reject(&:marked_for_destruction?).each(&:assign_source_location)
   end
 
   def assign_transferred_on

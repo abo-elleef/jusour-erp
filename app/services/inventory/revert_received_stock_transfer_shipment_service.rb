@@ -46,7 +46,7 @@ module Inventory
           received = shipment_line.quantity_received.to_d
 
           if received.positive?
-            shortfall = move_stock_back!(line.ingredient, received, at: occurred_at)
+            shortfall = move_stock_back!(line, received, at: occurred_at)
             short_lines << { line: line, quantity: received, shortfall: shortfall } if shortfall.positive?
           end
 
@@ -88,10 +88,11 @@ module Inventory
     end
 
     # => shortfall the destination could not cover
-    def move_stock_back!(ingredient, quantity, at:)
+    def move_stock_back!(line, quantity, at:)
+      ingredient = line.ingredient
       cost_per_unit_cents = shipment_cost_for(ingredient)
       shortfall = take_from_destination!(ingredient, quantity, cost_per_unit_cents, at: at)
-      return_to_source!(ingredient, quantity, cost_per_unit_cents, at: at)
+      return_to_source!(ingredient, line.dedicated_source || @transfer.from_location, quantity, cost_per_unit_cents, at: at)
       shortfall
     end
 
@@ -165,10 +166,10 @@ module Inventory
       take
     end
 
-    def return_to_source!(ingredient, quantity, cost_per_unit_cents, at:)
+    def return_to_source!(ingredient, source, quantity, cost_per_unit_cents, at:)
       batch = Inventory::BatchLedger.add(
         ingredient: ingredient,
-        location: @transfer.from_location,
+        location: source,
         quantity: quantity,
         cost_per_unit_cents: cost_per_unit_cents,
         received_on: @transfer.transferred_on,
@@ -180,12 +181,12 @@ module Inventory
       StockAdjustment.create!(
         ingredient: ingredient,
         user: @user,
-        location: @transfer.from_location,
+        location: source,
         stock_batch: batch,
         stock_transfer: @transfer,
         quantity_delta: quantity,
         adjustment_type: "transfer_in",
-        reason_notes: revert_note("in", @transfer.from_location),
+        reason_notes: revert_note("in", source),
         created_at: at,
         updated_at: at
       )

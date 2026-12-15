@@ -1,0 +1,7 @@
+<%# locals: location, count, colspan %>
+<tr class="bg-violet-100" data-transfer-source="<%= location.id %>">
+  <td colspan="<%= colspan %>" class="px-3 py-2.5 text-sm font-bold text-violet-900">
+    <%= t("inventory.stock_transfers.from_kitchen", location: location.name) %>
+    <span class="font-normal text-violet-700 ms-1">(<%= count %>)</span>
+  </td>
+</tr>

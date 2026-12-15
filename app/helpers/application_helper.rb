@@ -314,6 +314,17 @@ module ApplicationHelper
     ingredient_unit_label(line.unit.presence || line.ingredient.unit)
   end
 
+  # Splits a transfer's lines by the kitchen they leave from, the transfer's own
+  # source first: [[location, lines], ...]. When nothing is dedicated elsewhere
+  # it is one group with no location, so the page needs no heading.
+  def group_transfer_lines_by_source(lines, transfer)
+    lines = lines.to_a
+    return [[nil, lines]] if lines.none?(&:source_location_id)
+
+    lines.group_by(&:source_location)
+      .sort_by { |location, _| [location.id == transfer.from_location_id ? 0 : 1, location.name] }
+  end
+
   # Groups transfer / shipment line records by ingredient category (category
   # position, then name). Records without a category land in "Uncategorized".
   # Each record must respond to `ingredient`.
@@ -627,6 +638,7 @@ module ApplicationHelper
     "main_ingredient_id" => [Ingredient, :name],
     "attendance_status_id" => [AttendanceStatus, :label_with_symbol],
     "location_id" => [Location, :name],
+    "supply_location_id" => [Location, :name],
     "assigned_user_id" => [User, :name],
     "created_by_id" => [User, :name],
     "customer_id" => [Customer, :name],

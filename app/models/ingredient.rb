@@ -59,6 +59,10 @@ class Ingredient < ApplicationRecord
   # Mirrors User/UserLocation.
   has_many :ingredient_location_accesses, dependent: :destroy
   has_many :restricted_locations, through: :ingredient_location_accesses, source: :location
+  # The one central kitchen this item may be sent to branches from, whichever
+  # kitchen the request names. Blank: it leaves from the request's own source.
+  # See #dedicated_source_for.
+  belongs_to :supply_location, class_name: "Location", optional: true
   has_many :recipes, dependent: :destroy
   has_many :menu_items, through: :recipes
   has_many :stock_adjustments, dependent: :nullify
@@ -99,6 +103,7 @@ class Ingredient < ApplicationRecord
   validate :service_switch_allowed, on: :update
   validate :main_unit_locked_after_use, on: :update
   validate :count_unit_valid
+  validate :supply_location_valid
   validate :variant_combination_unique
   before_save :drop_option_values_on_family_change, if: :will_save_change_to_product_family_id?
   before_validation :discard_alternate_units_on_base_change, on: :update
@@ -414,7 +419,30 @@ class Ingredient < ApplicationRecord
     restricted_location_ids.include?(location_id)
   end
 
+  # The kitchen that must send this item instead of `from`, or nil when `from`
+  # is right. Only a central kitchen supplying a branch is redirected: returns,
+  # branch-to-branch moves and transfers between kitchens go as written.
+  def dedicated_source_for(from:, to:)
+    return if supply_location_id.blank? || from.blank? || to.blank?
+    return unless from.central_kitchen? && to.branch?
+    return if supply_location_id == from.id
+    return unless supply_location&.active? && supply_location.central_kitchen?
+
+    supply_location
+  end
+
   private
+
+  def supply_location_valid
+    return if supply_location_id.blank?
+
+    if will_save_change_to_supply_location_id? &&
+       !(supply_location&.central_kitchen? && supply_location.company_id == company_id)
+      errors.add(:supply_location_id, :must_be_central_kitchen)
+    elsif supply_location && !can_access_location?(supply_location)
+      errors.add(:supply_location_id, :outside_location_scope)
+    end
+  end
 
   # A new service item starts with no stock and nothing to reorder.
   def clear_stock_levels_for_service

@@ -31,6 +31,7 @@ module Admin
         @pagy, @stock_transfers = pagy(:offset, scope, limit: 50)
         @locations = Location.active.ordered
         load_completed_today if @scope_name == "open"
+        load_dedicated_sources
       end
 
       def show
@@ -38,12 +39,14 @@ module Admin
         # Shipment lines are preloaded because quantity_open_in_transit reads them per
         # line; without this the progress table fires a query per row.
         @lines = @stock_transfer.stock_transfer_lines
-          .includes(ingredient: :ingredient_category,
+          .includes(:dedicated_source, ingredient: :ingredient_category,
                     stock_transfer_shipment_lines: :stock_transfer_shipment)
           .ordered
+        @line_sources = @lines.map(&:source_location).uniq
+          .sort_by { |location| [location.id == @stock_transfer.from_location_id ? 0 : 1, location.name] }
         @shipments = @stock_transfer.stock_transfer_shipments.ordered
           .includes(:sent_by, :received_by, :voided_by,
-            stock_transfer_shipment_lines: { stock_transfer_line: { ingredient: :ingredient_category } })
+            stock_transfer_shipment_lines: { stock_transfer_line: [:dedicated_source, { ingredient: :ingredient_category }] })
         @restrict_stock_transfers_to_source = Setting.restrict_stock_transfers_to_source?
         @source_shortage_lines = if @stock_transfer.completed?
           preload_source_ingredient_locations
@@ -439,6 +442,11 @@ module Admin
         @ingredient_available_units = @ingredients.to_h do |i|
           [i.id, i.units_starting_with(i.default_count_unit).map { |u| [helpers.ingredient_unit_label(u), u] }]
         end
+        @supply_locations = Location.active.central_kitchens.index_by(&:id)
+        @ingredient_supply_locations = @ingredients.each_with_object({}) do |ingredient, map|
+          kitchen = @supply_locations[ingredient.supply_location_id]
+          map[ingredient.id] = { id: kitchen.id, label: t("inventory.stock_transfers.from_kitchen", location: kitchen.name) } if kitchen
+        end
         @transfer_templates = StockTransferTemplate.active.ordered.includes(:stock_transfer_template_lines)
         # Ensure association lines used by the form have categories loaded for grouping.
         ActiveRecord::Associations::Preloader.new(
@@ -456,7 +464,7 @@ module Admin
       # later restriction), and the model validation is what actually blocks
       # saving a genuinely disallowed ingredient.
       def location_scoped_ingredients
-        scope = Ingredient.active.stocked.includes(:ingredient_category, :unit_ref, :count_unit_ref, ingredient_units: :unit_ref).order(:name)
+        scope = Ingredient.active.stocked.includes(:ingredient_category, :unit_ref, :count_unit_ref, :supply_location, ingredient_units: :unit_ref).order(:name)
         from = @stock_transfer.from_location
         to = @stock_transfer.to_location
         return scope if from.blank? || to.blank?
@@ -464,7 +472,8 @@ module Admin
         existing_ids = @stock_transfer.stock_transfer_lines.map(&:ingredient_id).compact.to_set
         scope.select do |ingredient|
           existing_ids.include?(ingredient.id) ||
-            (ingredient.can_access_location?(from) && ingredient.can_access_location?(to))
+            (ingredient.can_access_location?(ingredient.dedicated_source_for(from: from, to: to) || from) &&
+              ingredient.can_access_location?(to))
         end
       end
 
@@ -480,7 +489,7 @@ module Admin
         return scope if params[:location_id].blank?
 
         loc_id = params[:location_id]
-        scope.where("stock_transfers.from_location_id = ? OR stock_transfers.to_location_id = ?", loc_id, loc_id)
+        scope.merge(StockTransfer.leaving_from(loc_id).or(StockTransfer.where(to_location_id: loc_id)))
       end
 
       def apply_scope(scope)
@@ -506,7 +515,7 @@ module Admin
       # Drill-down from the transfer trends report, which analyses one ingredient
       # on one route over one period.
       def apply_route_filter(scope)
-        scope = scope.where(from_location_id: params[:from_location_id]) if params[:from_location_id].present?
+        scope = scope.merge(StockTransfer.leaving_from(params[:from_location_id])) if params[:from_location_id].present?
         scope = scope.where(to_location_id: params[:to_location_id]) if params[:to_location_id].present?
         scope
       end
@@ -522,9 +531,16 @@ module Admin
       def apply_ingredient_filter(scope)
         return scope if params[:ingredient_id].blank?
 
-        scope.where(
-          id: StockTransferLine.where(ingredient_id: params[:ingredient_id]).select(:stock_transfer_id)
-        )
+        lines = StockTransferLine.where(ingredient_id: params[:ingredient_id])
+        # With a source as well, the item itself must have left from there — the
+        # same rows the trends report counted on that route.
+        if params[:from_location_id].present?
+          lines = lines.joins(:stock_transfer).where(
+            "COALESCE(stock_transfer_lines.source_location_id, stock_transfers.from_location_id) = ?",
+            params[:from_location_id]
+          )
+        end
+        scope.where(id: lines.select(:stock_transfer_id))
       end
 
       def safe_filter_date(key)
@@ -560,6 +576,15 @@ module Admin
           .where(status: "completed")
           .on_date(Date.current)
           .order(created_at: :desc)
+      end
+
+      # { transfer_id => [names] } of the other kitchens some lines leave from,
+      # so the list does not claim everything came from the named source.
+      def load_dedicated_sources
+        ids = @stock_transfers.map(&:id) + Array(@completed_today).map(&:id)
+        @dedicated_sources = StockTransferLine.where(stock_transfer_id: ids).joins(:dedicated_source)
+          .distinct.order("locations.name").pluck(:stock_transfer_id, "locations.name")
+          .group_by(&:first).transform_values { |rows| rows.map(&:last) }
       end
 
       def apply_sort(scope)

@@ -53,6 +53,9 @@ class Location < ApplicationRecord
   has_many :outgoing_stock_transfers, class_name: "StockTransfer", foreign_key: :from_location_id, dependent: :restrict_with_error
   has_many :incoming_stock_transfers, class_name: "StockTransfer", foreign_key: :to_location_id, dependent: :restrict_with_error
 
+  has_many :supplied_ingredients, class_name: "Ingredient", foreign_key: :supply_location_id, dependent: :nullify
+  has_many :sourced_transfer_lines, class_name: "StockTransferLine", foreign_key: :source_location_id, dependent: :restrict_with_error
+
   validates :name, presence: true, uniqueness: { scope: :company_id }
   validates :slug, presence: true, uniqueness: { scope: :company_id },
     format: { with: /\A[a-z0-9\-]+\z/ }

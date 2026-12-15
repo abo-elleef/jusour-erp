@@ -91,7 +91,7 @@ module DayReview
         scope = StockTransfer.where.not(status: %w[draft cancelled])
         return scope if location_ids.nil?
 
-        scope.where(from_location_id: location_ids).or(scope.where(to_location_id: location_ids))
+        scope.leaving_from(location_ids).or(scope.where(to_location_id: location_ids))
       end
 
       def transfers = branch_transfers.where(transferred_on: date)

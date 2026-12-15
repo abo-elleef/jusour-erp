@@ -29,7 +29,9 @@
       <% end %>
       <p class="text-gray-600 text-sm mt-1">
         <%= t("inventory.stock_transfers.from_location") %>
-        <%= link_to @stock_transfer.from_location.name, admin_location_path(@stock_transfer.from_location), class: "font-medium text-amber-700 hover:text-amber-800" %>
+        <%= safe_join(([@stock_transfer.from_location] | @line_sources).map { |location|
+              link_to(location.name, admin_location_path(location), class: "font-medium text-amber-700 hover:text-amber-800")
+            }, " + ") %>
         →
         <%= t("inventory.stock_transfers.to_location") %>
         <%= link_to @stock_transfer.to_location.name, admin_location_path(@stock_transfer.to_location), class: "font-medium text-amber-700 hover:text-amber-800" %>
@@ -160,7 +162,9 @@
             <tbody class="divide-y divide-amber-100/80">
               <% pending_send_lines = @lines.reject { |l| l.quantity_pending_send.zero? } %>
               <% send_row_number = 0 %>
-              <% group_records_by_ingredient_category(pending_send_lines).each do |category_name, lines| %>
+              <% group_transfer_lines_by_source(pending_send_lines, @stock_transfer).each do |source, source_lines| %>
+                <%= render "source_header", location: source, count: source_lines.size, colspan: 9 if source %>
+              <% group_records_by_ingredient_category(source_lines).each do |category_name, lines| %>
                 <%= render "category_header", name: category_name, count: lines.size, tag: :tr, colspan: 9 %>
                 <% lines.each do |line| %>
                   <% send_row_number += 1 %>
@@ -199,6 +203,7 @@
                     </td>
                   </tr>
                 <% end %>
+              <% end %>
               <% end %>
             </tbody>
           </table>
@@ -247,6 +252,7 @@
                     <td class="p-3 text-gray-400 tabular-nums"><%= confirm_row_number %></td>
                     <td class="p-3 font-medium text-gray-900">
                       <%= render "ingredient_name", ingredient: line.ingredient, category_name: category_name, link: true %>
+                      <%= render "source_badge", line: line %>
                     </td>
                     <td class="p-3 text-gray-700"><%= transfer_line_unit_label(line) %></td>
                     <td class="p-3 text-end tabular-nums text-gray-700"><%= transfer_line_amount(line, shipment_line.quantity_sent) %></td>
@@ -423,6 +429,7 @@
                         <td class="py-1 px-1 text-gray-400 tabular-nums"><%= history_row_number %></td>
                         <td class="py-1 px-1 text-gray-900">
                           <%= render "ingredient_name", ingredient: shipment_line.ingredient, category_name: category_name, link: true %>
+                          <%= render "source_badge", line: ship_line %>
                         </td>
                         <td class="py-1 px-1 text-gray-700"><%= transfer_line_unit_label(ship_line) %></td>
                         <td class="py-1 px-1 text-end tabular-nums"><%= transfer_line_amount(ship_line, shipment_line.quantity_sent) %></td>
@@ -488,6 +495,7 @@
                 <td class="p-3 text-gray-400 tabular-nums"><%= progress_row_number %></td>
                 <td class="p-3 font-medium text-gray-900">
                   <%= render "ingredient_name", ingredient: line.ingredient, category_name: category_name, link: true %>
+                  <%= render "source_badge", line: line %>
                   <% if short_at_source %>
                     <span class="mt-1 inline-block text-xs font-semibold text-red-700 print-hide"><%= t("inventory.stock_transfers.short_at_source") %></span>
                   <% end %>
@@ -529,7 +537,7 @@
         · <%= @stock_transfer.transfer_number %>
       </h2>
       <p class="text-xs text-sky-900 mt-0.5">
-        <%= @stock_transfer.from_location.name %> → <%= @stock_transfer.to_location.name %>
+        <%= ([@stock_transfer.from_location] | @line_sources).map(&:name).join(" + ") %> → <%= @stock_transfer.to_location.name %>
         · <%= l(@stock_transfer.transferred_on, format: :long) %>
       </p>
       <% if @stock_transfer.notes.present? %>
@@ -552,7 +560,16 @@
       </thead>
       <tbody>
         <% print_row_number = 0 %>
-        <% display_lines.each do |category_name, lines| %>
+        <% group_transfer_lines_by_source(@lines, @stock_transfer).each do |source, source_lines| %>
+        <% if source %>
+          <tr>
+            <td colspan="<%= count_columns ? 6 : 4 %>" class="<%= print_cell %> bg-violet-200 text-violet-950 text-sm font-bold text-start">
+              <%= t("inventory.stock_transfers.from_kitchen", location: source.name) %>
+              <span class="font-normal">(<%= source_lines.size %>)</span>
+            </td>
+          </tr>
+        <% end %>
+        <% (grouped_view ? group_records_by_ingredient_category(source_lines) : [[nil, source_lines.sort_by(&:position)]]).each do |category_name, lines| %>
           <% if category_name %>
             <tr>
               <td colspan="<%= count_columns ? 6 : 4 %>" class="<%= print_cell %> bg-gray-200 text-gray-800 text-xs font-bold uppercase tracking-wide text-start">
@@ -583,6 +600,7 @@
             </tr>
           <% end %>
         <% end %>
+        <% end %>
       </tbody>
     </table>
   </section>
@@ -591,7 +609,7 @@
     <section class="rounded-2xl border border-red-200 bg-red-50/40 overflow-hidden mt-6 print-hide" data-source-shortage-report>
       <div class="px-5 py-4 border-b border-red-100">
         <h2 class="text-sm font-semibold text-gray-900"><%= t("inventory.stock_transfers.source_shortage_heading") %></h2>
-        <p class="text-xs text-gray-600 mt-0.5"><%= t("inventory.stock_transfers.source_shortage_hint", location: @stock_transfer.from_location.name) %></p>
+        <p class="text-xs text-gray-600 mt-0.5"><%= t("inventory.stock_transfers.source_shortage_hint", location: @source_shortage_lines.map { |line| line.source_location.name }.uniq.to_sentence) %></p>
       </div>
       <div class="overflow-auto max-h-[60vh] relative">
         <table class="w-full text-sm">
