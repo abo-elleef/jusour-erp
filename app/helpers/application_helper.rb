@@ -796,15 +796,11 @@ module ApplicationHelper
     end
   end
 
+  # An empty date is kept: on the orders list it means every day, while no date
+  # means today.
   def admin_orders_filter_params
-    params.permit(:date, :focus, :sort, :dir, q: {}).to_h.compact_blank
-  end
-
-  def admin_orders_filter_url(**extra)
-    payload = admin_orders_filter_params.deep_merge(extra.deep_stringify_keys)
-    payload.delete("focus") if extra.key?(:focus) && extra[:focus].nil?
-    payload.delete("date") if extra.key?(:date) && extra[:date].nil?
-    admin_orders_path(payload.compact_blank)
+    filters = params.permit(:date, :sort, :dir, q: {}).to_h
+    filters.compact_blank.merge(filters.slice("date"))
   end
 
   def order_status_label(status)

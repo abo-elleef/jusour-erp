@@ -30,7 +30,7 @@ RSpec.describe "Admin orders table sorting", type: :request do
   end
 
   def listed(**params)
-    get admin_orders_path(params)
+    get admin_orders_path({ date: "" }.merge(params)) # every day: these orders are hours old
     expect(response).to have_http_status(:ok)
     Nokogiri::HTML(response.body).css("tbody tr td:first-child a").map { |a| a.text.strip }
   end
@@ -84,7 +84,7 @@ RSpec.describe "Admin orders table sorting", type: :request do
   end
 
   it "marks the active column and flips direction on the next click" do
-    get admin_orders_path(sort: "total", dir: "asc")
+    get admin_orders_path(date: "", sort: "total", dir: "asc")
     total_link = Nokogiri::HTML(response.body).css("thead a").find { |a| a.text.include?("↑") }
 
     expect(total_link.text).to include(I18n.t("admin.orders.table.total"))
@@ -95,7 +95,7 @@ RSpec.describe "Admin orders table sorting", type: :request do
     before { 49.times { make(user: amir, total: 500, at: 5.hours.ago) } } # 52 orders in all
 
     it "shows the range, 50 rows a page, and a second page that keeps the sort" do
-      get admin_orders_path(sort: "total", dir: "asc")
+      get admin_orders_path(date: "", sort: "total", dir: "asc")
       page = Nokogiri::HTML(response.body)
 
       expect(page.css("tbody tr").size).to eq(50)
@@ -103,7 +103,7 @@ RSpec.describe "Admin orders table sorting", type: :request do
       next_link = page.css("nav a").find { |a| a["aria-label"] == I18n.t("actions.next") }
       expect(next_link["href"]).to include("page=2", "sort=total", "dir=asc")
 
-      get admin_orders_path(sort: "total", dir: "asc", page: 2)
+      get admin_orders_path(date: "", sort: "total", dir: "asc", page: 2)
       expect(Nokogiri::HTML(response.body).css("tbody tr").size).to eq(2)
     end
   end

@@ -32,14 +32,12 @@ module Admin
     def index
       authorize Order
 
-      @focus = params[:focus].presence
-      @filter_date = params[:date].presence
       normalize_multi_filters
+      load_report_filters
+      load_filter_date
       @q = Order.ransack(params[:q])
       scope = @q.result
-      scope = scope.on_date(@filter_date) if @filter_date.present?
-      scope = apply_focus_filter(scope)
-      load_report_filters
+      scope = scope.merge(@filter_date == BusinessDay.today ? Order.on_current_business_day : Order.on_date(@filter_date)) if @filter_date
       @delivery_summary = delivery_summary(scope) if @multi_filters["order_type"] == %w[delivery]
       scope = scope.includes(:user, :customer, :payments, :order_items, :delivery_area)
       @sort = INDEX_SORTS.key?(params[:sort].to_s) ? params[:sort].to_s : INDEX_DEFAULT_SORT
@@ -47,9 +45,8 @@ module Admin
       scope = apply_sort(scope)
 
       @pagy, @orders = pagy(:offset, scope, limit: 50)
-      @filtered = @focus.present? || @filter_date.present? || params[:q].present?
+      @filtered = @filter_date.present? || params[:q].present?
       load_filter_options
-      load_order_stats
     end
 
     # Any customer by name, phone or old code, for the customer filter's search.
@@ -194,12 +191,15 @@ module Admin
       )
     end
 
-    def apply_focus_filter(scope)
-      case @focus
-      when "open" then scope.open_orders
-      when "unpaid" then scope.unpaid
-      else scope
-      end
+    # No date in the URL means today, each branch on its own business day. An empty
+    # one (date=) means every day, and so does a report link's own date range.
+    def load_filter_date
+      ranged = @report_filters.keys.intersect?(%w[business_date_gteq business_date_lteq])
+      return if params.key?(:date) ? params[:date].blank? : ranged
+
+      @filter_date = Date.iso8601(params[:date].to_s)
+    rescue Date::Error
+      @filter_date = BusinessDay.today
     end
 
     # Folds a single-value filter (q[status_eq]=x: report links, old bookmarks) into
@@ -253,13 +253,6 @@ module Admin
         Arel.sql("COALESCE(SUM(COALESCE(subtotal_cents, 0) - COALESCE(discount_cents, 0)), 0)")
       )
       { orders: count.to_i, fee_cents: fees.to_i, food_cents: food.to_i }
-    end
-
-    def load_order_stats
-      today = BusinessDay.today
-      @today_count = Order.on_date(today).count
-      @open_count = Order.open_orders.count
-      @unpaid_count = Order.unpaid.count
     end
   end
 end
