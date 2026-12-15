@@ -9,7 +9,7 @@ import { Controller } from "@hotwired/stimulus"
 const DIGITS = { "٠": "0", "١": "1", "٢": "2", "٣": "3", "٤": "4", "٥": "5", "٦": "6", "٧": "7", "٨": "8", "٩": "9", "٫": "." }
 
 export default class extends Controller {
-  static targets = ["quantity", "unit", "hint"]
+  static targets = ["quantity", "unit", "hint", "saved"]
   static values = {
     expected: Number,       // system balance, base unit
     factors: Object,        // unit => base units per unit
@@ -19,10 +19,21 @@ export default class extends Controller {
     largeText: String       // "%{times}× the system balance (%{expected}) — check the unit"
   }
 
-  connect() { this.check() }
+  connect() {
+    this.savedEntry = this.entry
+    this.check()
+  }
+
+  get entry() {
+    return `${this.quantityTarget.value}|${this.hasUnitTarget ? this.unitTarget.value : ""}`
+  }
 
   check() {
     if (!this.hasHintTarget) return
+    // A saved count is already spelled out in units; that goes away as soon as
+    // the entry changes, and the live hint takes over.
+    const showsSaved = this.hasSavedTarget && this.entry === this.savedEntry
+    if (this.hasSavedTarget) this.savedTarget.hidden = !showsSaved
     const raw = this.quantityTarget.value.replace(/[٠-٩٫]/g, (d) => DIGITS[d]).trim()
     const typed = raw === "" ? NaN : Number(raw)
     const unit = this.hasUnitTarget ? this.unitTarget.value : this.baseUnitValue
@@ -32,7 +43,7 @@ export default class extends Controller {
 
     const base = typed * per
     const parts = []
-    if (unit !== this.baseUnitValue) parts.push(`= ${this.fmt(base)} ${this.baseLabelValue}`)
+    if (unit !== this.baseUnitValue && !showsSaved) parts.push(`= ${this.fmt(base)} ${this.baseLabelValue}`)
 
     const large = this.expectedValue > 0 && base > this.expectedValue * this.factorValue
     if (large) {

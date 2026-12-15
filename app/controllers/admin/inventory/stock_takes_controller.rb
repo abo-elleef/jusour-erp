@@ -3,7 +3,7 @@
 module Admin
   module Inventory
     class StockTakesController < BaseController
-      SORT_COLUMNS = %w[category name counted unit variance expected expected_value counted_value variance_value].freeze
+      SORT_COLUMNS = %w[category name counted unit variance expected variance_value].freeze
 
       before_action :set_stock_take, only: %i[show update complete cancel count_sheet]
 
@@ -291,10 +291,10 @@ module Admin
         sorted_present + blank
       end
 
-      # Blank counted / counted_value rows stay at the bottom regardless of direction.
+      # Uncounted rows stay at the bottom regardless of direction.
       def partition_for_sort(items)
         case @sort
-        when "counted", "counted_value"
+        when "counted"
           items.partition { |item| item.counted_quantity.present? }
         when "variance", "variance_value"
           items.partition { |item| item.variance.present? }
@@ -313,12 +313,8 @@ module Admin
           item.base_counted_quantity.to_d
         when "expected"
           item.expected_quantity.to_d
-        when "expected_value"
-          item.expected_value_cents(location_cost: cost).to_i
-        when "counted_value"
-          item.counted_value_cents(location_cost: cost).to_i
         when "unit"
-          [helpers.ingredient_unit_label(item.counted_unit.presence || item.ingredient.default_count_unit).to_s, item.ingredient.name.to_s.downcase]
+          [helpers.ingredient_unit_label(item.entry_unit).to_s, item.ingredient.name.to_s.downcase]
         when "variance"
           item.variance.to_d
         when "variance_value"

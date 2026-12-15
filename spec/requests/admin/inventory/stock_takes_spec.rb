@@ -292,7 +292,71 @@ RSpec.describe "Admin::Inventory::StockTakes", type: :request do
         expect(cell("expected")).to eq("3#{label("liters")}120#{label("ml")}16,620#{label("ml")}")
         expect(cell("variance")).to eq("-1#{label("liters")}-120#{label("ml")}")
         # Typed in whole packs already: only the main-unit total is added.
-        expect(cell("counted")).to eq("2#{label("liters")}11,000#{label("ml")}") if status == "completed"
+        expect(cell("counted")).to eq("2#{label("liters")}11,000#{label("ml")}")
+      end
+    end
+
+    describe "with a count unit smaller than the biggest one" do
+      let(:spoons) do
+        create(:ingredient, company: company, ingredient_category: category, unit: "pieces", reorder_threshold: 1).tap do |ing|
+          ing.ingredient_units.create!(unit: "packs", base_units_per_unit: 50, company: company)
+          ing.ingredient_units.create!(unit: "bales", base_units_per_unit: 3000, company: company)
+          ing.update!(count_unit: "packs")
+        end
+      end
+      let(:take) { StockTake.create!(company: company, user: owner, location: kitchen, status: "in_progress", started_at: Time.current) }
+      let!(:item) { take.stock_take_items.create!(ingredient: spoons, expected_quantity: 11_351) }
+      let(:biggest_first) { "3#{label("bales")}47#{label("packs")}1#{label("pieces")}11,351#{label("pieces")}" }
+
+      def shown_unit
+        # The count form's own field; a label beside it, never a dropdown.
+        page = Nokogiri::HTML(response.body)
+        field = page.at("[name='stock_take_items[#{item.id}][counted_unit]']")
+        expect([field.name, field["type"]]).to eq(%w[input hidden])
+        expect(page.at("[data-testid=count-unit]").text).to eq(label(field["value"]))
+        field["value"]
+      end
+
+      it "counts in the count unit, then reads from the biggest unit once saved" do
+        get admin_inventory_stock_take_path(take)
+        expect(shown_unit).to eq("packs")
+        expect(cell("expected")).to eq("227#{label("packs")}1#{label("pieces")}11,351#{label("pieces")}")
+        expect(response.body).not_to include('data-testid="counted-cell"')
+
+        patch admin_inventory_stock_take_path(take), params: {
+          stock_take_items: { item.id => { counted_quantity: "121", counted_unit: "packs" } }
+        }
+        get admin_inventory_stock_take_path(take)
+
+        expect(shown_unit).to eq("packs")
+        expect(cell("expected")).to eq(biggest_first)
+        expect(cell("counted")).to eq("2#{label("bales")}1#{label("packs")}6,050#{label("pieces")}")
+        expect(cell("variance")).to eq("-1#{label("bales")}-46#{label("packs")}-1#{label("pieces")}")
+      end
+
+      it "counts in the main unit when no count unit is set" do
+        spoons.update!(count_unit: nil)
+
+        get admin_inventory_stock_take_path(take)
+
+        expect(shown_unit).to eq("pieces")
+        expect(cell("expected")).to eq("11,351#{label("pieces")}")
+      end
+
+      it "keeps an uncounted line on the count unit even after a save stored another" do
+        item.update!(counted_unit: "bales")
+
+        get admin_inventory_stock_take_path(take)
+
+        expect(shown_unit).to eq("packs")
+      end
+
+      it "reads from the biggest unit on a closed take, counted or not" do
+        take.update!(status: "completed")
+
+        get admin_inventory_stock_take_path(take)
+
+        expect(cell("expected")).to eq(biggest_first)
       end
     end
 
@@ -329,6 +393,8 @@ RSpec.describe "Admin::Inventory::StockTakes", type: :request do
         page = Nokogiri::HTML(response.body)
         expect(page.at("[data-testid=item-category]").text).to eq(category.name)
         expect(page.css("thead a[href*='sort=category']").size).to eq(1)
+        # Money columns: only the variance value (user's choice 2026-12-16).
+        expect(page.css("thead a").map { |a| a["href"][/sort=(\w+_value)/, 1] }.compact).to eq(%w[variance_value])
         expect(page.css("thead th").size).to eq(page.at("[data-testid=expected-cell]").parent.css("> td").size)
 
         get admin_inventory_stock_take_path(take, group_by: "category")
@@ -462,7 +528,7 @@ RSpec.describe "Admin::Inventory::StockTakes", type: :request do
       get admin_inventory_stock_take_path(take)
 
       links = Nokogiri::HTML(response.body).css("form[data-stock-take-group-target=form] thead a")
-      expect(links.size).to eq(9)
+      expect(links.size).to eq(7)
       expect(links.map { |link| link["data-action"] }.uniq).to eq([ "click->stock-take-group#switchGroup" ])
     end
 

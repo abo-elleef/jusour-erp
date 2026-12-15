@@ -983,19 +983,30 @@ module ApplicationHelper
       class: "ml-auto grid w-40 grid-cols-[minmax(3.5rem,max-content)_minmax(0,1fr)] items-baseline gap-x-2 gap-y-0.5 tabular-nums whitespace-normal")
   end
 
+  # A stock take line's figure in units (user's rule 2026-12-16). Until the line
+  # has a saved count it reads in the unit it will be counted in; once counted,
+  # or when the take is closed, from the biggest unit down to the main one.
+  def stock_take_parts(item, quantity, counting: false)
+    if counting && !item.counted?
+      stock_parts_in_count_unit(item.ingredient, quantity)
+    else
+      stock_parts_biggest_first(item.ingredient, quantity)
+    end
+  end
+
   def stock_total_part(ingredient, quantity)
     [format_stock_number(quantity), ingredient_unit_label(ingredient.unit)]
   end
 
   # A saved count, broken into units like the expected figure beside it. What
   # was typed is noted when neither the lines nor the total show it (5.2 cartons).
-  def stock_take_counted_sub_table(item)
+  def stock_take_counted_sub_table(item, note_typed: true)
     ingredient = item.ingredient
-    typed = [format_stock_number(item.counted_quantity), ingredient_unit_label(item.counted_unit.presence || ingredient.default_count_unit)]
+    typed = [format_stock_number(item.counted_quantity), ingredient_unit_label(item.entry_unit)]
     total = stock_total_part(ingredient, item.base_counted_quantity)
-    parts = stock_parts(ingredient, item.base_counted_quantity)
+    parts = stock_parts_biggest_first(ingredient, item.base_counted_quantity)
     parts = [typed] if parts == [total]
-    note = t("inventory.stock_takes.show.typed_count", count: typed.join(" ")) if parts != [typed] && typed != total
+    note = t("inventory.stock_takes.show.typed_count", count: typed.join(" ")) if note_typed && parts != [typed] && typed != total
 
     stock_sub_table(parts, total: total, note: note)
   end
@@ -1029,6 +1040,14 @@ module ApplicationHelper
     end
 
     stock_parts_in_pack(ingredient, quantity, pack)
+  end
+
+  # From the ingredient's biggest unit down, whatever its count unit is.
+  def stock_parts_biggest_first(ingredient, quantity)
+    biggest = ingredient.ingredient_units.max_by { |iu| iu.base_units_per_unit.to_d }
+    return [stock_total_part(ingredient, quantity)] if biggest.nil? || biggest.base_units_per_unit.to_d < 1
+
+    stock_parts_in_pack(ingredient, quantity, biggest)
   end
 
   def stock_parts_in_count_unit(ingredient, quantity)

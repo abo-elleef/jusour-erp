@@ -32,6 +32,17 @@ class StockTakeItem < ApplicationRecord
     counted_quantity.present? && self.class.large_count?(base_counted_quantity, expected_quantity)
   end
 
+  def counted?
+    counted_quantity.present?
+  end
+
+  # The unit a line is counted in: what was saved with the count, else the
+  # ingredient's count unit (the main unit when it has none). A line not counted
+  # yet ignores its stored unit — saving the sheet stores one on every line.
+  def entry_unit
+    (counted_unit.presence if counted?) || ingredient.default_count_unit
+  end
+
   def differs?
     variance.present? && !variance.to_d.zero?
   end
@@ -72,10 +83,6 @@ class StockTakeItem < ApplicationRecord
     return nil if counted_quantity.blank?
 
     (base_counted_quantity * unit_cost_cents(location_cost: location_cost)).round
-  end
-
-  def expected_value_cents(location_cost: nil)
-    (expected_quantity.to_d * unit_cost_cents(location_cost: location_cost)).round
   end
 
   def variance_value_cents(location_cost: nil)
