@@ -3,6 +3,8 @@
 <% select_class = "w-full min-w-[5.5rem] max-w-[8rem] bg-gray-50 border border-gray-200 rounded-xl px-2 py-2 text-sm text-gray-900 appearance-none focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500" %>
 <% sort_opts = { sort: @sort, direction: @direction } %>
 
+<%# Quantity cells: two parts ("3 cartons + 47 bags") fit on one line, a third
+    wraps to the next instead of stretching the whole column. %>
 <%# ── Grouping helpers ─────────────────────────────────────────────────────── %>
 <% vendor_for_item = ->(item) {
   links = item.ingredient.supplier_ingredients
@@ -195,7 +197,7 @@
                       <% end %>
                     </span>
                   </td>
-                  <td class="p-3 text-right text-gray-600 tabular-nums whitespace-nowrap [&_span]:flex-nowrap" data-testid="expected-cell">
+                  <td class="p-3 text-right text-gray-600 tabular-nums whitespace-nowrap [&>span]:w-max [&>span]:max-w-[14rem]" data-testid="expected-cell">
                     <%= stock_chips(item.ingredient, item.expected_quantity) %>
                   </td>
                   <td class="p-3 text-right tabular-nums whitespace-nowrap text-gray-700">
@@ -227,7 +229,7 @@
                       <span class="text-sm text-gray-600 whitespace-nowrap"><%= ingredient_unit_label(selected_unit) %></span>
                     <% end %>
                   </td>
-                  <td class="p-3 text-right font-semibold tabular-nums whitespace-nowrap <%= item.variance.to_d.negative? ? 'text-red-700' : (has_variance ? 'text-amber-700' : 'text-gray-500') %> [&_span]:flex-nowrap" data-testid="variance-cell">
+                  <td class="p-3 text-right font-semibold tabular-nums whitespace-nowrap <%= item.variance.to_d.negative? ? 'text-red-700' : (has_variance ? 'text-amber-700' : 'text-gray-500') %> [&>span]:w-max [&>span]:max-w-[14rem]" data-testid="variance-cell">
                     <% if item.variance.present? %>
                       <%= stock_chips(item.ingredient, item.variance) %>
                     <% else %>
@@ -317,18 +319,18 @@
                     <% end %>
                   </span>
                 </td>
-                <td class="p-3 text-right text-gray-600 tabular-nums whitespace-nowrap [&_span]:flex-nowrap" data-testid="expected-cell">
+                <td class="p-3 text-right text-gray-600 tabular-nums whitespace-nowrap [&>span]:w-max [&>span]:max-w-[14rem]" data-testid="expected-cell">
                   <%= stock_chips(item.ingredient, item.expected_quantity) %>
                 </td>
                 <td class="p-3 text-right tabular-nums whitespace-nowrap text-gray-700">
                   <%= format_money(expected_value_cents) %>
                 </td>
-                <td class="p-3 text-right text-gray-900 tabular-nums whitespace-nowrap [&_span]:flex-nowrap" data-testid="counted-cell">
+                <td class="p-3 text-right text-gray-900 tabular-nums whitespace-nowrap" data-testid="counted-cell">
                   <% if item.counted_quantity.present? %>
                     <%= format_stock_number(item.counted_quantity) %>
                     <%# The same count in packs, unless that is exactly what was typed. %>
                     <% if stock_parts(item.ingredient, item.base_counted_quantity) != [[format_stock_number(item.counted_quantity), ingredient_unit_label(counted_unit)]] %>
-                      <span class="flex items-baseline gap-1 mt-1 text-xs text-gray-500 font-normal">= <%= stock_chips(item.ingredient, item.base_counted_quantity) %></span>
+                      <div class="mt-1 text-xs text-gray-500 font-normal"><span class="inline-flex items-baseline gap-1 w-max max-w-[14rem]">= <%= stock_chips(item.ingredient, item.base_counted_quantity) %></span></div>
                     <% end %>
                   <% else %>
                     <%= t("accounting.shared.em_dash") %>
@@ -337,7 +339,7 @@
                 <td class="p-3 text-left text-gray-600 whitespace-nowrap">
                   <%= ingredient_unit_label(counted_unit) %>
                 </td>
-                <td class="p-3 text-right font-semibold tabular-nums whitespace-nowrap <%= item.variance.to_d.negative? ? 'text-red-700' : (has_variance ? 'text-amber-700' : 'text-gray-500') %> [&_span]:flex-nowrap" data-testid="variance-cell">
+                <td class="p-3 text-right font-semibold tabular-nums whitespace-nowrap <%= item.variance.to_d.negative? ? 'text-red-700' : (has_variance ? 'text-amber-700' : 'text-gray-500') %> [&>span]:w-max [&>span]:max-w-[14rem]" data-testid="variance-cell">
                   <% if item.variance.present? %>
                     <%= stock_chips(item.ingredient, item.variance) %>
                   <% else %>
