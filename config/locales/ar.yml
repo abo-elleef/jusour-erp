@@ -369,6 +369,9 @@ ar:
     amount: "المبلغ"
     total: "الإجمالي"
     more_info: "مزيد من المعلومات"
+    multi_select:
+      search: "بحث…"
+      selected_count: "%{count} محدد"
     searchable_select:
       no_results: "لا توجد نتائج"
       uncategorized: "بدون تصنيف"
@@ -3393,18 +3396,13 @@ ar:
         user: "المستخدم"
         all_users: "كل المستخدمين"
         clear_filters: "مسح الفلاتر"
-        by_type: "حسب النوع"
         stats:
           movements: "الحركات"
-          items: "الأصناف المتأثرة"
-          additions: "الإضافات"
-          removals: "الخصومات"
         in: "وارد"
         out: "صادر"
         net: "الصافي"
         group_by_item: "تجميع حسب الصنف"
         ledger_heading: "الحركات"
-        ledger_hint: "الأحدث أولاً. الوقت يرتبط بالمستند وراء الحركة إن وُجد."
         by_item_heading: "صافي الحركة لكل صنف"
         by_item_hint: "صف لكل صنف بوحدته الخاصة. الصفوف غير قابلة للمقارنة ببعضها."
         empty: "لا توجد حركات مخزون في هذه الفترة."
