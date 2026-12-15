@@ -76,7 +76,7 @@ module Inventory
       links_by_ingredient = supplier_links
       scope = IngredientLocation
         .where(location_id: @location.id)
-        .includes(ingredient: [:ingredient_category, { supplier_ingredients: :supplier }])
+        .includes(ingredient: [:ingredient_category, :unit_ref, :count_unit_ref, { ingredient_units: :unit_ref, supplier_ingredients: :supplier }])
 
       scope = scope.where(ingredient_id: links_by_ingredient.keys) if @supplier
       scope = scope.where(ingredient_id: category_ingredient_ids) if @category
@@ -101,7 +101,7 @@ module Inventory
       links_by_ingredient = supplier_links
 
       @stock_take.stock_take_items
-        .includes(ingredient: [:ingredient_category, { supplier_ingredients: :supplier }])
+        .includes(ingredient: [:ingredient_category, :unit_ref, :count_unit_ref, { ingredient_units: :unit_ref, supplier_ingredients: :supplier }])
         .map do |item|
           Row.new(
             ingredient: item.ingredient,

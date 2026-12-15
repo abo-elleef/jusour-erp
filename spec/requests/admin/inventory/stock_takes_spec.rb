@@ -267,6 +267,48 @@ RSpec.describe "Admin::Inventory::StockTakes", type: :request do
     end
   end
 
+  describe "quantities in packs" do
+    let(:pickles) do
+      create(:ingredient, company: company, ingredient_category: category, unit: "ml", reorder_threshold: 1).tap do |ing|
+        ing.ingredient_units.create!(unit: "liters", base_units_per_unit: 5500, company: company)
+      end
+    end
+
+    def cell(name)
+      Nokogiri::HTML(response.body).at("[data-testid=#{name}-cell]").text.squish
+    end
+
+    def label(unit) = I18n.t("inventory.unit_labels.#{unit}", locale: :ar)
+
+    %w[in_progress completed].each do |status|
+      it "shows expected and variance as packs plus the rest on a take #{status}" do
+        take = StockTake.create!(company: company, user: owner, location: kitchen, status: status, started_at: Time.current)
+        item = take.stock_take_items.new(ingredient: pickles, expected_quantity: 16_620, counted_quantity: 2, counted_unit: "liters")
+        item.calculate_variance!
+        item.save!
+
+        get admin_inventory_stock_take_path(take)
+
+        expect(cell("expected")).to eq("3#{label("liters")}+120#{label("ml")}")
+        expect(cell("variance")).to eq("-(1#{label("liters")}+120#{label("ml")})")
+        # Typed in whole packs already: nothing to restate.
+        expect(cell("counted")).to eq("2") if status == "completed"
+      end
+    end
+
+    it "restates a completed count typed in the main unit" do
+      take = StockTake.create!(company: company, user: owner, location: kitchen, status: "completed", started_at: Time.current)
+      item = take.stock_take_items.new(ingredient: pickles, expected_quantity: 16_500, counted_quantity: 11_200, counted_unit: "ml")
+      item.calculate_variance!
+      item.save!
+
+      get admin_inventory_stock_take_path(take)
+
+      expect(cell("expected")).to eq("3#{label("liters")}")
+      expect(cell("counted")).to eq("11,200 = 2#{label("liters")}+200#{label("ml")}")
+    end
+  end
+
   describe "PATCH update" do
     it "saves a count entered in an alternate unit and converts variance to the base unit" do
       oil = create(:ingredient, company: company, ingredient_category: category, unit: "ml",
@@ -331,6 +373,34 @@ RSpec.describe "Admin::Inventory::StockTakes", type: :request do
       expect(take.status).to eq("completing")
       expect(kitchen.ingredient_stock(ingredient).quantity_on_hand.to_d).to eq(0)
       expect(flash[:notice]).to eq(I18n.t("flash.stock_take.completing"))
+    end
+
+    # Confirm used to resend the counts the page was opened with, undoing what
+    # the sheet had autosaved since: 2 of the big unit became 2 of the small one.
+    it "applies the saved counts, never counts sent along with Confirm" do
+      take = build_take_with_variance
+      item = take.stock_take_items.sole
+      ingredient.ingredient_units.create!(unit: "liters", base_units_per_unit: 1000, company: company)
+      item.update!(counted_quantity: 2, counted_unit: "liters")
+      item.calculate_variance!
+      item.save!
+
+      post complete_admin_inventory_stock_take_path(take), params: {
+        stock_take_items: { item.id => { counted_quantity: "5", counted_unit: ingredient.unit } }
+      }
+
+      expect(take.reload.status).to eq("completing")
+      expect(item.reload).to have_attributes(counted_quantity: 2, counted_unit: "liters", variance: 2000)
+    end
+
+    it "sends no counts from the Confirm form" do
+      take = build_take_with_variance
+
+      get admin_inventory_stock_take_path(take)
+
+      form = Nokogiri::HTML(response.body).at("form[action='#{complete_admin_inventory_stock_take_path(take)}']")
+      expect(form.css("[name^=stock_take_items]")).to be_empty
+      expect(form["data-action"]).to eq("submit->stock-take-group#confirmComplete")
     end
 
     it "refuses to complete while a differing line has no reason" do

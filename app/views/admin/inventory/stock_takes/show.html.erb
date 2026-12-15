@@ -3,6 +3,8 @@
 <% select_class = "w-full min-w-[5.5rem] max-w-[8rem] bg-gray-50 border border-gray-200 rounded-xl px-2 py-2 text-sm text-gray-900 appearance-none focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500" %>
 <% sort_opts = { sort: @sort, direction: @direction } %>
 
+<%# Quantity cells: two parts ("3 cartons + 47 bags") fit on one line, a third
+    wraps to the next instead of stretching the whole column. %>
 <%# ── Grouping helpers ─────────────────────────────────────────────────────── %>
 <% vendor_for_item = ->(item) {
   links = item.ingredient.supplier_ingredients
@@ -31,7 +33,11 @@
   end
 } %>
 
-<div class="max-w-6xl">
+<%# The autosave covers the whole page: the group-by links and the Confirm form
+    both have to wait for a pending save, and they sit outside the sheet. %>
+<div class="max-w-full"
+     data-controller="stock-take-group"
+     data-stock-take-group-save-url-value="<%= admin_inventory_stock_take_path(@stock_take, sort: @sort, dir: @direction, group_by: (@group_by == "none" ? nil : @group_by)) %>">
   <div class="flex flex-wrap justify-between items-start gap-4 mb-6">
     <div>
       <h1 class="text-2xl font-bold tracking-tight text-gray-900"><span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[bt_t("inventory.tools.stock_takes"), admin_inventory_stock_takes_path]] %></span><%# The crumb already says "stock take", so the title names which one — its
@@ -127,8 +133,6 @@
     </div>
 
     <% if @stock_take.status == "in_progress" %>
-      <div data-controller="stock-take-group"
-           data-stock-take-group-save-url-value="<%= admin_inventory_stock_take_path(@stock_take, sort: @sort, dir: @direction, group_by: (@group_by == 'none' ? nil : @group_by)) %>">
       <%= form_with url: admin_inventory_stock_take_path(@stock_take, sort: @sort, dir: @direction, group_by: (@group_by == "none" ? nil : @group_by)), method: :patch,
             data: { "stock-take-group-target": "form" } do %>
         <div class="overflow-x-auto">
@@ -193,9 +197,8 @@
                       <% end %>
                     </span>
                   </td>
-                  <td class="p-3 text-right text-gray-600 tabular-nums whitespace-nowrap">
-                    <%= item.expected_quantity %>
-                    <span class="text-xs text-gray-400 ms-1"><%= ingredient_unit_label(base_unit) %></span>
+                  <td class="p-3 text-right text-gray-600 tabular-nums whitespace-nowrap [&>span]:w-max [&>span]:max-w-[14rem]" data-testid="expected-cell">
+                    <%= stock_chips(item.ingredient, item.expected_quantity) %>
                   </td>
                   <td class="p-3 text-right tabular-nums whitespace-nowrap text-gray-700">
                     <%= format_money(expected_value_cents) %>
@@ -226,10 +229,9 @@
                       <span class="text-sm text-gray-600 whitespace-nowrap"><%= ingredient_unit_label(selected_unit) %></span>
                     <% end %>
                   </td>
-                  <td class="p-3 text-right font-semibold tabular-nums whitespace-nowrap <%= item.variance.to_d.negative? ? 'text-red-700' : (has_variance ? 'text-amber-700' : 'text-gray-500') %>">
+                  <td class="p-3 text-right font-semibold tabular-nums whitespace-nowrap <%= item.variance.to_d.negative? ? 'text-red-700' : (has_variance ? 'text-amber-700' : 'text-gray-500') %> [&>span]:w-max [&>span]:max-w-[14rem]" data-testid="variance-cell">
                     <% if item.variance.present? %>
-                      <%= item.variance %>
-                      <span class="text-xs font-normal text-gray-400 ms-1"><%= ingredient_unit_label(base_unit) %></span>
+                      <%= stock_chips(item.ingredient, item.variance) %>
                     <% else %>
                       <%= t("accounting.shared.em_dash") %>
                     <% end %>
@@ -263,7 +265,6 @@
           <span data-stock-take-group-target="status" class="text-xs font-semibold transition-colors"></span>
         </div>
       <% end %>
-      </div>
     <% else %>
       <div class="overflow-x-auto">
         <table class="w-full text-left text-sm min-w-[1160px]">
@@ -296,7 +297,6 @@
             <% group_items.each do |item| %>
               <% index += 1 %>
               <% has_variance = item.variance.present? && !item.variance.to_d.zero? %>
-              <% base_unit = item.ingredient.unit %>
               <% counted_unit = item.counted_unit.presence || item.ingredient.default_count_unit %>
               <% location_cost = @unit_costs[item.ingredient_id] %>
               <% expected_value_cents = item.expected_value_cents(location_cost: location_cost) %>
@@ -319,20 +319,18 @@
                     <% end %>
                   </span>
                 </td>
-                <td class="p-3 text-right text-gray-600 tabular-nums whitespace-nowrap">
-                  <%= item.expected_quantity %>
-                  <span class="text-xs text-gray-400 ms-1"><%= ingredient_unit_label(base_unit) %></span>
+                <td class="p-3 text-right text-gray-600 tabular-nums whitespace-nowrap [&>span]:w-max [&>span]:max-w-[14rem]" data-testid="expected-cell">
+                  <%= stock_chips(item.ingredient, item.expected_quantity) %>
                 </td>
                 <td class="p-3 text-right tabular-nums whitespace-nowrap text-gray-700">
                   <%= format_money(expected_value_cents) %>
                 </td>
-                <td class="p-3 text-right text-gray-900 tabular-nums whitespace-nowrap">
+                <td class="p-3 text-right text-gray-900 tabular-nums whitespace-nowrap" data-testid="counted-cell">
                   <% if item.counted_quantity.present? %>
-                    <%= item.counted_quantity %>
-                    <% if counted_unit != base_unit %>
-                      <span class="block text-xs text-gray-400 font-normal">
-                        = <%= item.base_counted_quantity %> <%= ingredient_unit_label(base_unit) %>
-                      </span>
+                    <%= format_stock_number(item.counted_quantity) %>
+                    <%# The same count in packs, unless that is exactly what was typed. %>
+                    <% if stock_parts(item.ingredient, item.base_counted_quantity) != [[format_stock_number(item.counted_quantity), ingredient_unit_label(counted_unit)]] %>
+                      <div class="mt-1 text-xs text-gray-500 font-normal"><span class="inline-flex items-baseline gap-1 w-max max-w-[14rem]">= <%= stock_chips(item.ingredient, item.base_counted_quantity) %></span></div>
                     <% end %>
                   <% else %>
                     <%= t("accounting.shared.em_dash") %>
@@ -341,10 +339,9 @@
                 <td class="p-3 text-left text-gray-600 whitespace-nowrap">
                   <%= ingredient_unit_label(counted_unit) %>
                 </td>
-                <td class="p-3 text-right font-semibold tabular-nums whitespace-nowrap <%= item.variance.to_d.negative? ? 'text-red-700' : (has_variance ? 'text-amber-700' : 'text-gray-500') %>">
+                <td class="p-3 text-right font-semibold tabular-nums whitespace-nowrap <%= item.variance.to_d.negative? ? 'text-red-700' : (has_variance ? 'text-amber-700' : 'text-gray-500') %> [&>span]:w-max [&>span]:max-w-[14rem]" data-testid="variance-cell">
                   <% if item.variance.present? %>
-                    <%= item.variance %>
-                    <span class="text-xs font-normal text-gray-400 ms-1"><%= ingredient_unit_label(base_unit) %></span>
+                    <%= stock_chips(item.ingredient, item.variance) %>
                   <% else %>
                     <%= t("accounting.shared.em_dash") %>
                   <% end %>
@@ -402,12 +399,8 @@
         <p class="text-xs text-gray-600 mt-0.5"><%= t("inventory.stock_takes.show.complete_hint") %></p>
       </div>
       <div class="p-5">
-        <%= form_with url: complete_admin_inventory_stock_take_path(@stock_take), method: :post, class: "flex flex-wrap items-center gap-3" do %>
-          <% @items.each do |item| %>
-            <%= hidden_field_tag "stock_take_items[#{item.id}][counted_quantity]", item.counted_quantity %>
-            <%= hidden_field_tag "stock_take_items[#{item.id}][counted_unit]",
-                  item.counted_unit.presence || item.ingredient.default_count_unit %>
-          <% end %>
+        <%= form_with url: complete_admin_inventory_stock_take_path(@stock_take), method: :post, class: "flex flex-wrap items-center gap-3",
+              data: { action: "submit->stock-take-group#confirmComplete" } do %>
           <% if @large_count_items.any? %>
             <%# Saved counts far above the system balance: usually a unit slip.
                 Completing is refused until this box is ticked. %>
@@ -435,7 +428,6 @@
           <%= submit_tag t("inventory.stock_takes.show.confirm_button"),
                 class: "bg-green-700 hover:bg-green-800 text-white text-sm font-semibold px-6 py-2.5 rounded-xl shadow-sm transition-colors",
                 data: { turbo_confirm: t("inventory.stock_takes.show.confirm_message") } %>
-          <p class="text-xs text-gray-600"><%= t("inventory.stock_takes.show.save_first_hint") %></p>
         <% end %>
         <% if @missing_reason_count.positive? %>
           <p class="mt-3 text-sm font-semibold text-red-700" data-testid="reasons-missing">
