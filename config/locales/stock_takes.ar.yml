@@ -1,0 +1,5 @@
+ar:
+  inventory:
+    stock_takes:
+      show:
+        typed_count: "كُتب: %{count}"

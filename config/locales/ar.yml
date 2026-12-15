@@ -3107,7 +3107,6 @@ ar:
         note_placeholder: "ملاحظة (اختياري)"
         reasons_missing: "اختر سبباً لكل صنف به فرق قبل الإكمال (%{names})."
         reasons_missing_hint: "أصناف بها فرق بدون سبب: %{n}. اختر السبب، احفظ، ثم أكمل."
-        typed_count: "كُتب: %{count}"
         large_count_hint: "%{times}× رصيد النظام (%{expected}): راجع الوحدة"
         large_counts: "%{n} صنف بكمية أكبر بكثير من رصيد النظام (%{names}). راجع الوحدة، ثم علّم المربع للإكمال."
         large_counts_heading: "%{n} صنف بكمية أكبر بكثير من رصيد النظام: راجع الوحدة قبل الإكمال"
