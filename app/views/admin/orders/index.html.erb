@@ -30,10 +30,10 @@
     <% end %>
   </div>
 
-  <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden mb-6">
-    <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80">
+  <%# No overflow-hidden here: it would clip the filters' open lists. %>
+  <section class="rounded-2xl border border-gray-200 bg-white mb-6">
+    <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80 rounded-t-2xl">
       <h2 class="text-sm font-semibold text-gray-900"><%= t("admin.orders.filters") %></h2>
-      <p class="text-xs text-gray-500 mt-0.5"><%= t("admin.orders.filters_hint") %></p>
     </div>
     <div class="p-5">
       <%= search_form_for @q, url: admin_orders_path, method: :get, class: "space-y-4" do |f| %>
@@ -46,47 +46,26 @@
             <%= hidden_field_tag "q[#{key}]#{'[]' if value.is_a?(Array)}", v, id: nil %>
           <% end %>
         <% end %>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           <div>
             <%= label_tag :date, t("admin.orders.day"), class: label_class %>
             <%= date_field_tag :date, @filter_date, class: input_class %>
             <p class="text-xs text-gray-500 mt-1.5"><%= t("admin.orders.day_hint") %></p>
           </div>
-          <div>
-            <%= f.label :user_id_eq, t("admin.orders.cashier"), class: label_class %>
-            <%= f.select :user_id_eq,
-                  options_from_collection_for_select(@cashiers, :id, :name, @q.user_id_eq),
-                  { include_blank: t("admin.orders.all_cashiers") },
-                  class: "#{input_class} appearance-none" %>
-          </div>
-          <div>
-            <%= f.label :customer_id_eq, t("admin.orders.customer"), class: label_class %>
-            <%= f.select :customer_id_eq,
-                  options_from_collection_for_select(@customers, :id, :display_name, @q.customer_id_eq),
-                  { include_blank: t("admin.orders.all_customers") },
-                  class: "#{input_class} appearance-none" %>
-          </div>
-          <div>
-            <%= f.label :status_eq, t("admin.orders.status"), class: label_class %>
-            <%= f.select :status_eq,
-                  options_for_select(Order::STATUSES.map { |s| [order_status_label(s), s] }, @q.status_eq),
-                  { include_blank: t("admin.orders.all_statuses") },
-                  class: "#{input_class} appearance-none" %>
-          </div>
-          <div>
-            <%= f.label :order_type_eq, t("admin.orders.type"), class: label_class %>
-            <%= f.select :order_type_eq,
-                  options_for_select(Order::ORDER_TYPES.map { |type| [order_type_label(type), type] }, @q.order_type_eq),
-                  { include_blank: t("admin.orders.all_types") },
-                  class: "#{input_class} appearance-none" %>
-          </div>
-          <div>
-            <%= f.label :source_eq, t("admin.orders.source"), class: label_class %>
-            <%= f.select :source_eq,
-                  options_for_select(Order::SOURCES.map { |source| [t("order.sources.#{source}"), source] }, @q.source_eq),
-                  { include_blank: t("admin.orders.all_sources") },
-                  class: "#{input_class} appearance-none" %>
-          </div>
+          <% [["location_id", t("admin.orders.location"), t("admin.orders.all_locations"), @locations.map { |l| [l.name, l.id] }],
+              ["user_id", t("admin.orders.cashier"), t("admin.orders.all_cashiers"), @cashiers.map { |u| [u.name, u.id] }],
+              ["customer_id", t("admin.orders.customer"), t("admin.orders.all_customers"),
+               @customer_options.map { |o| o.values_at(:label, :value, :keywords) }, customer_search_admin_orders_path],
+              ["status", t("admin.orders.status"), t("admin.orders.all_statuses"), Order::STATUSES.map { |s| [order_status_label(s), s] }],
+              ["order_type", t("admin.orders.type"), t("admin.orders.all_types"), Order::ORDER_TYPES.map { |type| [order_type_label(type), type] }],
+              ["source", t("admin.orders.source"), t("admin.orders.all_sources"), Order::SOURCES.map { |source| [t("order.sources.#{source}"), source] }]
+             ].each do |name, label, all_label, options, search_url| %>
+            <div data-testid="orders-filter-<%= name %>">
+              <span class="<%= label_class %>"><%= label %></span>
+              <%= render "shared/multi_select_filter", name: "q[#{name}_in]", options: options,
+                    selected: @multi_filters[name], all_label: all_label, search_url: search_url %>
+            </div>
+          <% end %>
         </div>
         <div class="flex flex-wrap items-center gap-3 pt-1">
           <%= f.submit t("actions.apply_filters"),
@@ -129,12 +108,6 @@
             <% from, to = @report_filters.values_at("business_date_gteq", "business_date_lteq") %>
             <% if from || to %>
               <%= chip.call(t("admin.orders.report_filters.business_dates", from: from || "…", to: to || "…"), "business_date_gteq", "business_date_lteq") %>
-            <% end %>
-            <% if @report_filters["status_in"] %>
-              <%= chip.call(Array(@report_filters["status_in"]).map { |st| order_status_label(st) }.join(" + "), "status_in") %>
-            <% end %>
-            <% if @report_location %>
-              <%= chip.call(@report_location.name, "location_id_eq") %>
             <% end %>
             <% if @report_area %>
               <%= chip.call(t("admin.orders.report_filters.area", name: @report_area.display_name), "delivery_area_id_eq") %>

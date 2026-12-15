@@ -378,6 +378,7 @@ Rails.application.routes.draw do
     get "print_debug", to: "print_debug#show", as: :print_debug
     resources :online_order_requests, path: "online-orders", only: %i[index show]
     resources :orders, only: %i[index show] do
+      get :customer_search, on: :collection
       member do
         get :receipt
         post :void

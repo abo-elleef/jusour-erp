@@ -4,8 +4,8 @@ import { Controller } from "@hotwired/stimulus"
 // The checkboxes are the form fields, so this only opens/closes the panel,
 // filters it by the search text and keeps the box's summary in step.
 export default class extends Controller {
-  static targets = ["button", "panel", "search", "option", "summary", "empty"]
-  static values = { allLabel: String, countLabel: String }
+  static targets = ["button", "panel", "search", "option", "summary", "empty", "template"]
+  static values = { allLabel: String, countLabel: String, searchUrl: String }
 
   connect() {
     this.boundOutside = this.closeOnOutside.bind(this)
@@ -14,6 +14,7 @@ export default class extends Controller {
 
   disconnect() {
     document.removeEventListener("click", this.boundOutside)
+    clearTimeout(this.searchTimer)
   }
 
   toggle() {
@@ -57,6 +58,44 @@ export default class extends Controller {
   }
 
   filter() {
+    this.applyFilter()
+    this.searchRemote()
+  }
+
+  // For a list too long to ship whole: the server's matches join the options.
+  searchRemote() {
+    clearTimeout(this.searchTimer)
+    const q = this.searchTarget.value.trim()
+    if (!this.searchUrlValue || q.length < 2) return
+
+    this.searchTimer = setTimeout(async () => {
+      try {
+        const url = new URL(this.searchUrlValue, window.location.origin)
+        url.searchParams.set("q", q)
+        const response = await fetch(url, { headers: { Accept: "application/json" } })
+        if (!response.ok) return
+        this.addOptions(await response.json())
+        this.applyFilter()
+      } catch {
+        // Offline or a server error: the shipped options still filter.
+      }
+    }, 250)
+  }
+
+  addOptions(found) {
+    const known = new Set(this.checkboxes.map((box) => box.value))
+    found.filter(({ value }) => !known.has(String(value))).forEach(({ value, label, keywords }) => {
+      const li = this.templateTarget.content.firstElementChild.cloneNode(true)
+      const box = li.querySelector("input")
+      li.dataset.label = [label, keywords].filter(Boolean).join(" ").toLowerCase()
+      li.querySelector("span").textContent = label
+      box.value = value
+      box.dataset.label = label
+      this.emptyTarget.before(li)
+    })
+  }
+
+  applyFilter() {
     const query = this.searchTarget.value.trim().toLowerCase()
     let shown = 0
     this.optionTargets.forEach((li) => {
