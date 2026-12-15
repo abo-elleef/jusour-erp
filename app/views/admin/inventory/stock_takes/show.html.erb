@@ -33,7 +33,7 @@
 
 <%# The autosave covers the whole page: the group-by links and the Confirm form
     both have to wait for a pending save, and they sit outside the sheet. %>
-<div class="max-w-6xl"
+<div class="max-w-full"
      data-controller="stock-take-group"
      data-stock-take-group-save-url-value="<%= admin_inventory_stock_take_path(@stock_take, sort: @sort, dir: @direction, group_by: (@group_by == "none" ? nil : @group_by)) %>">
   <div class="flex flex-wrap justify-between items-start gap-4 mb-6">
