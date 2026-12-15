@@ -114,7 +114,7 @@
         <%# Paper for the shelf walk: the same blind sheet the vendor and category
             pages print, scoped to this take's items. %>
         <%= link_to t("inventory.stock_takes.show.print_count_sheet"),
-              count_sheet_admin_inventory_stock_take_path(@stock_take),
+              count_sheet_admin_inventory_stock_take_path(@stock_take, group_by: @group_by),
               class: "shrink-0 inline-flex text-sm font-semibold text-gray-700 hover:bg-gray-100 px-4 py-2 rounded-xl border border-gray-200 transition-colors print:hidden" %>
       </div>
       <p class="text-xs text-gray-500 mt-0.5">
