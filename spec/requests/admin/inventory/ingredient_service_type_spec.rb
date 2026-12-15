@@ -57,4 +57,51 @@ RSpec.describe "Ingredient service type", type: :request do
     expect(response).to have_http_status(:ok)
     expect(response.body).to include("Packaging design")
   end
+
+  describe "the review page" do
+    let(:supplier) { Supplier.create!(name: "Packing Co", lead_time_days: 1, company: company) }
+
+    def bill(item, line_total_cents)
+      invoice = VendorInvoice.new(supplier: supplier, user: owner, location: location, company: company,
+                                  invoice_date: Date.current, received_on: Date.current)
+      invoice.vendor_invoice_lines.build(ingredient: item, quantity: 1, line_total_cents: line_total_cents)
+      invoice.save!
+    end
+
+    def listed_names
+      Nokogiri::HTML(response.body).css("tbody tr td:first-child a").map(&:text)
+    end
+
+    let!(:transport) do
+      Ingredient.create!(name: "Transport", ingredient_category: category, unit: "pieces",
+                         reorder_threshold: 1, cost_per_unit_cents: 1_000, quantity_on_hand: 0, company: company)
+    end
+
+    before do
+      bill(ingredient, 5_000)
+      bill(transport, 90_000)
+    end
+
+    it "lists the biggest billed first and sorts by the chosen column" do
+      get service_candidates_admin_inventory_ingredients_path
+      expect(listed_names).to eq(["Transport", "Films + design"])
+
+      get service_candidates_admin_inventory_ingredients_path(sort: "name", dir: "asc")
+      expect(listed_names).to eq(["Films + design", "Transport"])
+
+      get service_candidates_admin_inventory_ingredients_path(sort: "bogus", dir: "bogus")
+      expect(listed_names).to eq(["Transport", "Films + design"])
+    end
+
+    it "keeps confirmed services on their own tab" do
+      Inventory::ConvertToServiceItem.call!(ingredient: ingredient, user: owner, expense_category: account)
+
+      get service_candidates_admin_inventory_ingredients_path
+      expect(listed_names).to eq(["Transport"])
+
+      get service_candidates_admin_inventory_ingredients_path(tab: "services")
+      expect(response.body).to include("Films + design", "Packaging design")
+      expect(response.body).not_to include("Transport")
+    end
+  end
 end

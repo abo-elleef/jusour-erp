@@ -10,6 +10,13 @@ module Admin
 
       SORT_COLUMNS = %w[name quantity_on_hand status cost_per_unit_cents selling_price_cents stock_value].freeze
       LOW_STOCK_LEVELS = %w[out low no_level].freeze
+      SERVICE_CANDIDATE_SORTS = {
+        "name" => ->(row) { row.ingredient.name },
+        "invoice_lines" => ->(row) { row.invoice_lines },
+        "billed" => ->(row) { row.billed_cents },
+        "on_hand" => ->(row) { row.ingredient.quantity_on_hand.to_d },
+        "count_corrections" => ->(row) { row.count_corrections }
+      }.freeze
       LOW_STOCK_SORTS = %w[level name quantity_on_hand reorder_threshold].freeze
 
       def index
@@ -249,7 +256,14 @@ module Admin
       # convert one by one from the edit page (Inventory::ServiceCandidates).
       def service_candidates
         authorize_inventory!(:manage_settings)
-        @rows = ::Inventory::ServiceCandidates.new.call
+        @tab = params[:tab] == "services" ? "services" : "review"
+        @sort = SERVICE_CANDIDATE_SORTS.key?(params[:sort].to_s) ? params[:sort].to_s : "billed"
+        @direction = %w[asc desc].include?(params[:dir]) ? params[:dir] : "desc"
+        # The rows come by name, which stays the order within equal figures.
+        @rows = ::Inventory::ServiceCandidates.new.call.sort_by.with_index do |row, index|
+          [SERVICE_CANDIDATE_SORTS[@sort].call(row), @direction == "asc" ? index : -index]
+        end
+        @rows.reverse! if @direction == "desc"
         @services = Ingredient.services.includes(:ingredient_category, :expense_category).order(:name)
       end
 

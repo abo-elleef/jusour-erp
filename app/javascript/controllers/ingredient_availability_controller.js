@@ -5,11 +5,64 @@ import { Controller } from "@hotwired/stimulus"
 // flag off and leaves the other locations checked — the ingredient stays
 // available everywhere it was, minus the box you cleared. Column headers do
 // the same for every row on the page.
+//
+// On phones each row is folded to its name and a summary line; toggleRow opens it.
+
+// Where the user was when they saved, so the reloaded page returns there.
+// Module level: the save's redirect builds a new controller.
+let savedPlace = null
+
 export default class extends Controller {
-  static targets = ["row", "column", "allColumn"]
+  static targets = ["row", "column", "allColumn", "scroller", "save", "unsaved", "unsavedCount"]
+  static values = { everywhere: String, nowhere: String }
 
   connect() {
+    this.rowTargets.forEach((row) => this.refreshRow(row))
+    this.refreshUnsaved()
     this.refreshHeaders()
+    this.restorePlace()
+  }
+
+  toggleRow(event) {
+    this.toggleOpen(event.currentTarget, event.currentTarget.closest("tr"))
+  }
+
+  toggleBulk(event) {
+    this.toggleOpen(event.currentTarget, event.currentTarget.closest(".access-grid"))
+  }
+
+  toggleOpen(button, box) {
+    const open = box.toggleAttribute("data-open")
+    button.setAttribute("aria-expanded", String(open))
+  }
+
+  rememberPlace() {
+    savedPlace = {
+      page: this.pageScroller?.scrollTop || 0,
+      grid: this.scrollerTarget.scrollTop,
+      open: this.rowTargets.filter((row) => row.hasAttribute("data-open")).map((row) => this.allBox(row)?.id)
+    }
+  }
+
+  restorePlace() {
+    if (!savedPlace) return
+
+    const { page, grid, open } = savedPlace
+    savedPlace = null
+    // Folded rows would shift the list under the user, so the open ones reopen.
+    this.rowTargets.filter((row) => open.includes(this.allBox(row)?.id)).forEach((row) => {
+      this.toggleOpen(row.querySelector("[data-name-cell] button"), row)
+    })
+    const restore = () => {
+      if (this.pageScroller) this.pageScroller.scrollTop = page
+      if (this.hasScrollerTarget) this.scrollerTarget.scrollTop = grid
+    }
+    // Turbo resets the scroll position after it renders the page.
+    document.addEventListener("turbo:load", restore, { once: true })
+  }
+
+  get pageScroller() {
+    return this.element.closest("main")
   }
 
   toggleAll(event) {
@@ -123,8 +176,43 @@ export default class extends Controller {
   mark(row) {
     if (!row) return
 
-    row.classList.add("bg-amber-50/70")
-    row.querySelector("[data-sticky]")?.classList.replace("bg-white", "bg-amber-50")
+    this.refreshRow(row)
+    this.refreshUnsaved()
+  }
+
+  // Compared with what the server sent, so putting a row back clears its mark.
+  refreshRow(row) {
+    row.toggleAttribute("data-changed", this.rowChanged(row))
+
+    const summary = row.querySelector("[data-role='summary']")
+    if (!summary) return
+
+    const names = this.locationBoxes(row).filter((box) => box.checked).map((box) => box.dataset.name)
+    const all = this.allBox(row)?.checked
+    summary.dataset.scope = all ? "all" : (names.length ? "limited" : "none")
+    summary.textContent = all ? this.everywhereValue : (names.join(" · ") || this.nowhereValue)
+  }
+
+  rowChanged(row) {
+    const all = this.allBox(row)
+    const supply = row.querySelector("[data-role='supply']")
+    if (supply) {
+      const original = [...supply.options].find((option) => option.defaultSelected)?.value || ""
+      if (supply.value !== original) return true
+    }
+    if (!all) return false
+    if (all.checked !== all.defaultChecked) return true
+
+    return !all.checked && this.locationBoxes(row).some((box) => box.checked !== box.defaultChecked)
+  }
+
+  refreshUnsaved() {
+    if (!this.hasSaveTarget) return
+
+    const count = this.rowTargets.filter((row) => row.hasAttribute("data-changed")).length
+    this.saveTarget.disabled = count === 0
+    this.unsavedTarget.classList.toggle("hidden", count === 0)
+    this.unsavedCountTarget.textContent = count
   }
 
   allBox(row) {
