@@ -1,109 +1,106 @@
 <% content_for :title, t("inventory.ingredient_availabilities.title") %>
 <%
+  scope_t = "inventory.ingredient_availabilities"
   editable = can_manage_inventory_settings?
-  input_class = "w-full border border-gray-300 rounded-xl px-3 py-2.5 text-sm bg-white"
-  category_options_json = ([{ value: "", label: t("inventory.ingredient_availabilities.filter.all_categories") }] +
+  input_class = "w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white"
+  button_class = "inline-flex items-center justify-center gap-1.5 whitespace-nowrap bg-white text-xs sm:text-sm font-semibold text-gray-700 hover:bg-gray-50 px-3 py-2 rounded-lg border border-gray-200 transition-colors"
+  category_options_json = ([{ value: "", label: t("#{scope_t}.filter.all_categories") }] +
     @categories.map { |c| { value: c.id, label: c.name } }).to_json
-  location_options_json = ([{ value: "", label: t("inventory.ingredient_availabilities.filter.all_locations") }] +
+  location_options_json = ([{ value: "", label: t("#{scope_t}.filter.all_locations") }] +
     @filter_locations.map { |loc| { value: loc.id, label: loc.name } }).to_json
-  chip_class = "rounded-2xl border bg-white px-4 py-3 min-w-36 transition-colors"
+  narrowed = @category_id.present? || @location_id.present? || @status != "active"
+  filtered = narrowed || @query.present? || @availability != "all"
 %>
 
 <div class="max-w-full">
-  <div class="flex flex-wrap justify-between items-start gap-4 mb-6">
+  <div class="flex flex-wrap justify-between items-center gap-3 mb-3">
     <div>
-      <h1 class="text-2xl font-bold tracking-tight text-gray-900"><%= t("inventory.ingredient_availabilities.title") %></h1>
-      <p class="text-gray-600 text-sm mt-1 max-w-3xl print-hide"><%= t("inventory.ingredient_availabilities.description") %></p>
-      <p class="print-balances-only text-sm font-semibold text-gray-700 mt-1"><%= t("inventory.ingredient_availabilities.print_balances_title") %></p>
+      <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-gray-900"><span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[bt_t("inventory.tools.ingredients"), admin_inventory_ingredients_path]] %></span><%= t("#{scope_t}.title") %></h1>
+      <p class="print-balances-only text-sm font-semibold text-gray-700 mt-1"><%= t("#{scope_t}.print_balances_title") %></p>
       <p class="print-only text-xs text-gray-500 mt-1"><%= l(Time.current, format: :short) %></p>
     </div>
-    <div class="flex flex-wrap gap-2 shrink-0 print-hide">
-      <%= link_to admin_inventory_ingredient_availabilities_path(filter_params.merge(format: :csv)),
-            class: "inline-flex items-center gap-2 text-sm font-semibold text-gray-700 hover:bg-gray-100 px-4 py-2 rounded-lg border border-gray-200 transition-colors" do %>
+    <div class="print-hide grid grid-cols-3 gap-2 w-full sm:w-auto sm:flex">
+      <%= link_to admin_inventory_ingredient_availabilities_path(filter_params.merge(format: :csv)), class: button_class do %>
         <span aria-hidden="true">↓</span> <%= t("actions.export_csv") %>
       <% end %>
-      <button type="button" onclick="window.print()"
-              class="inline-flex items-center text-sm font-semibold text-gray-700 hover:bg-gray-100 px-4 py-2 rounded-lg border border-gray-200 transition-colors">
-        <%= t("inventory.ingredient_availabilities.print") %>
-      </button>
+      <button type="button" onclick="window.print()" class="<%= button_class %>"><%= t("#{scope_t}.print") %></button>
       <button type="button"
               data-controller="print-mode"
               data-print-mode-mode-value="balances"
               data-action="print-mode#print"
-              class="inline-flex items-center text-sm font-semibold text-gray-700 hover:bg-gray-100 px-4 py-2 rounded-lg border border-gray-200 transition-colors">
-        <%= t("inventory.ingredient_availabilities.print_balances") %>
-      </button>
+              class="<%= button_class %>"><%= t("#{scope_t}.print_balances") %></button>
     </div>
   </div>
 
-  <div class="flex flex-wrap gap-3 mb-5 print-hide">
+  <nav class="print-hide flex gap-1 overflow-x-auto border-b border-gray-200 mb-4" data-controller="tab-strip" aria-label="<%= t("#{scope_t}.filter.availability") %>">
     <% Admin::Inventory::IngredientAvailabilitiesController::AVAILABILITIES.each do |key| %>
-      <%= link_to admin_inventory_ingredient_availabilities_path(filter_params.merge(availability: (key unless key == "all"))),
-            class: "#{chip_class} #{@availability == key ? 'border-amber-400 ring-1 ring-amber-200' : 'border-gray-200 hover:border-gray-300'}" do %>
-        <div class="text-2xl font-bold tabular-nums text-gray-900"><%= @counts[key] %></div>
-        <div class="text-xs font-semibold text-gray-600 mt-0.5"><%= t("inventory.ingredient_availabilities.filter.availability_#{key}") %></div>
+      <%= link_to admin_inventory_ingredient_availabilities_path(filter_params.except(:availability).merge(availability: (key unless key == "all")).compact),
+            class: admin_section_tab_class(@availability == key), aria: { current: ("page" if @availability == key) } do %>
+        <%= t("#{scope_t}.filter.availability_#{key}") %><%= admin_tab_count(@counts[key], active: @availability == key) %>
       <% end %>
     <% end %>
-  </div>
+  </nav>
 
   <%= form_with url: admin_inventory_ingredient_availabilities_path, method: :get,
-        class: "print-hide rounded-2xl border border-gray-200 bg-white p-4 mb-5 grid grid-cols-1 md:grid-cols-6 gap-3 items-end" do |f| %>
-    <%= hidden_field_tag :sort, @sort if @sort != "name" %>
-    <%= hidden_field_tag :dir, @direction if @direction != "asc" %>
-    <div>
-      <%= f.label :q, t("inventory.ingredient_availabilities.filter.search"), class: "block text-xs font-semibold text-gray-600 mb-1.5" %>
-      <%= f.text_field :q, value: @query, placeholder: t("inventory.ingredient_availabilities.filter.search_placeholder"), class: input_class %>
+        class: "print-hide flex flex-wrap items-center gap-2 sm:gap-3 mb-4" do |f| %>
+    <%= hidden_field_tag :sort, @sort, id: nil if @sort != "name" %>
+    <%= hidden_field_tag :dir, @direction, id: nil if @direction != "asc" %>
+    <%= hidden_field_tag :availability, @availability, id: nil if @availability != "all" %>
+    <div class="flex-1 min-w-0 xl:max-w-xs">
+      <%= f.search_field :q, value: @query, placeholder: t("#{scope_t}.filter.search_placeholder"),
+            aria: { label: t("#{scope_t}.filter.search") }, class: input_class %>
     </div>
-    <div data-searchable-select-options="<%= category_options_json %>">
-      <%= f.label :category_id, t("inventory.ingredient_availabilities.filter.category"), class: "block text-xs font-semibold text-gray-600 mb-1.5" %>
-      <%= render "shared/searchable_select", form: f, field: :category_id, selected: @category_id,
-            placeholder: t("inventory.ingredient_availabilities.filter.all_categories"), input_class: input_class %>
+    <%= f.submit t("#{scope_t}.filter.apply"),
+          class: "xl:order-last bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold px-5 py-2 rounded-lg cursor-pointer" %>
+    <div class="basis-full xl:basis-0 xl:grow min-w-0 pt-1.5 sm:pt-0">
+      <%= render "admin/inventory/ingredients/phone_filters_toggle", id: "availability-filters", open: narrowed %>
+      <div class="hidden peer-checked:grid sm:grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
+        <div data-searchable-select-options="<%= category_options_json %>">
+          <%= f.label :category_id, t("#{scope_t}.filter.category"), class: "sr-only" %>
+          <%= render "shared/searchable_select", form: f, field: :category_id, selected: @category_id,
+                placeholder: t("#{scope_t}.filter.all_categories"), input_class: input_class %>
+        </div>
+        <div data-searchable-select-options="<%= location_options_json %>">
+          <%= f.label :location_id, t("#{scope_t}.filter.location"), class: "sr-only" %>
+          <%= render "shared/searchable_select", form: f, field: :location_id, selected: @location_id,
+                placeholder: t("#{scope_t}.filter.all_locations"), input_class: input_class %>
+        </div>
+        <%= f.select :status, options_for_select(
+              Admin::Inventory::IngredientAvailabilitiesController::STATUSES.map { |s| ["#{t("#{scope_t}.filter.status")}: #{t("#{scope_t}.filter.status_#{s}")}", s] }, @status
+            ), {}, class: input_class, aria: { label: t("#{scope_t}.filter.status") } %>
+      </div>
     </div>
-    <div data-searchable-select-options="<%= location_options_json %>">
-      <%= f.label :location_id, t("inventory.ingredient_availabilities.filter.location"), class: "block text-xs font-semibold text-gray-600 mb-1.5" %>
-      <%= render "shared/searchable_select", form: f, field: :location_id, selected: @location_id,
-            placeholder: t("inventory.ingredient_availabilities.filter.all_locations"), input_class: input_class %>
-    </div>
-    <div>
-      <%= f.label :status, t("inventory.ingredient_availabilities.filter.status"), class: "block text-xs font-semibold text-gray-600 mb-1.5" %>
-      <%= f.select :status, options_for_select(
-            Admin::Inventory::IngredientAvailabilitiesController::STATUSES.map { |s| [t("inventory.ingredient_availabilities.filter.status_#{s}"), s] }, @status
-          ), {}, class: input_class %>
-    </div>
-    <div>
-      <%= f.label :availability, t("inventory.ingredient_availabilities.filter.availability"), class: "block text-xs font-semibold text-gray-600 mb-1.5" %>
-      <%= f.select :availability, options_for_select(
-            Admin::Inventory::IngredientAvailabilitiesController::AVAILABILITIES.map { |s| [t("inventory.ingredient_availabilities.filter.availability_#{s}"), s] }, @availability
-          ), {}, class: input_class %>
-    </div>
-    <div>
-      <%= f.submit t("inventory.ingredient_availabilities.filter.apply"),
-            class: "bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold px-5 py-2.5 rounded-xl cursor-pointer" %>
-    </div>
+    <% if filtered %>
+      <%= link_to t("#{scope_t}.clear_filters"), admin_inventory_ingredient_availabilities_path,
+            class: "xl:order-last text-sm font-medium text-amber-700 hover:underline whitespace-nowrap" %>
+    <% end %>
   <% end %>
 
-  <% if @locations.empty? %>
+  <% if @locations.empty? || @ingredients.empty? %>
     <div class="rounded-2xl border border-gray-200 bg-white p-12 text-center">
-      <p class="text-gray-500 text-sm"><%= t("inventory.ingredient_availabilities.no_locations") %></p>
-    </div>
-  <% elsif @ingredients.empty? %>
-    <div class="rounded-2xl border border-gray-200 bg-white p-12 text-center">
-      <p class="text-gray-400 text-sm"><%= t("inventory.ingredient_availabilities.empty") %></p>
+      <p class="text-gray-500 text-sm"><%= t("#{scope_t}.#{@locations.empty? ? 'no_locations' : 'empty'}") %></p>
     </div>
   <% elsif editable %>
     <%= form_with url: bulk_update_admin_inventory_ingredient_availabilities_path, method: :patch,
-          data: { controller: "ingredient-availability" } do %>
+          data: { controller: "ingredient-availability",
+                  ingredient_availability_everywhere_value: t("#{scope_t}.scope_all"),
+                  ingredient_availability_nowhere_value: t("#{scope_t}.scope_none"),
+                  action: "turbo:submit-start->ingredient-availability#rememberPlace" } do %>
       <% filter_params.each do |key, value| %>
         <%= hidden_field_tag key, value, id: nil %>
       <% end %>
       <%= render "grid", editable: true %>
-      <div class="print-hide flex flex-wrap items-center justify-between gap-3 rounded-b-2xl border border-t-0 border-gray-200 bg-gray-50/80 px-5 py-4 -mt-px">
-        <p class="text-xs text-gray-500 max-w-2xl"><%= t("inventory.ingredient_availabilities.save_hint") %></p>
-        <%= submit_tag t("inventory.ingredient_availabilities.save"),
-              class: "bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl cursor-pointer" %>
+      <div class="print-hide sticky -bottom-4 sm:bottom-0 z-40 -mx-4 -mb-4 sm:mx-0 sm:mb-0 mt-3 flex max-sm:has-[:disabled]:hidden items-center justify-between sm:justify-end gap-4 sm:rounded-xl border-t sm:border border-gray-200 bg-white px-4 py-3 shadow-[0_-4px_16px_rgba(0,0,0,0.06)]">
+        <p class="hidden text-sm font-medium text-amber-800" data-ingredient-availability-target="unsaved" aria-live="polite">
+          <%= t("#{scope_t}.unsaved") %> <span class="tabular-nums font-bold" data-ingredient-availability-target="unsavedCount">0</span>
+        </p>
+        <%= submit_tag t("#{scope_t}.save"), data: { ingredient_availability_target: "save" },
+              class: "grow sm:grow-0 bg-amber-600 hover:bg-amber-700 disabled:bg-gray-200 disabled:text-gray-500 disabled:cursor-default text-white text-sm font-semibold px-6 py-2.5 rounded-lg cursor-pointer transition-colors" %>
       </div>
     <% end %>
   <% else %>
-    <%= render "grid", editable: false %>
+    <div data-controller="ingredient-availability">
+      <%= render "grid", editable: false %>
+    </div>
   <% end %>
 </div>

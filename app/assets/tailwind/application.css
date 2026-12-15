@@ -315,3 +315,190 @@ form.menu-card.pos-card-active > button {
   from { background-position: -100% 0; }
   to { background-position: 200% 0; }
 }
+
+/* Ingredient location access: one table, a grid on wide screens and folding
+   lines on phones. Screen only, so a printout keeps the table at any paper width. */
+@media screen {
+  /* Switches drawn over real checkboxes. A printout keeps plain tick boxes. */
+  .access-grid input[type="checkbox"] {
+    --switch: 1.125rem;
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    width: calc(var(--switch) * 1.8);
+    height: var(--switch);
+    padding: 2px;
+    border: 0;
+    border-radius: 9999px;
+    background: #d1d5db;
+    cursor: pointer;
+    vertical-align: middle;
+    transition: background-color 150ms;
+  }
+
+  .access-grid input[type="checkbox"]::before {
+    content: "";
+    width: calc(var(--switch) - 4px);
+    height: calc(var(--switch) - 4px);
+    border-radius: 9999px;
+    background: #fff;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+    transition: margin 150ms;
+  }
+
+  .access-grid input[type="checkbox"]:checked {
+    background: #d97706;
+  }
+
+  .access-grid input[type="checkbox"]:checked::before {
+    margin-inline-start: calc(var(--switch) * 0.8);
+  }
+
+  /* Column headers: on for some rows, off for others. */
+  .access-grid input[type="checkbox"]:indeterminate {
+    background: #fbbf24;
+  }
+
+  .access-grid input[type="checkbox"]:indeterminate::before {
+    margin-inline-start: calc(var(--switch) * 0.4);
+  }
+
+  .access-grid input[type="checkbox"]:focus-visible {
+    outline: 2px solid #b45309;
+    outline-offset: 2px;
+  }
+
+  /* On only because "all locations" is on: quieter than a chosen box. */
+  .access-grid input[type="checkbox"].opacity-50 {
+    opacity: 0.3;
+  }
+
+  .access-grid tr:hover input[type="checkbox"].opacity-50 {
+    opacity: 0.6;
+  }
+
+  .access-grid input[type="checkbox"]:disabled {
+    cursor: default;
+  }
+
+  .access-grid tr[data-changed] > td {
+    background-color: #fffbeb;
+  }
+
+  .access-grid-chevron {
+    transition: transform 150ms;
+  }
+
+  [aria-expanded="true"] > .access-grid-chevron {
+    transform: rotate(180deg);
+  }
+}
+
+@media screen and (min-width: 48rem) {
+  .access-grid-scroll {
+    overflow: auto;
+    max-height: max(16rem, calc(100dvh - 22.5rem));
+  }
+
+  /* Most items have no fixed kitchen, so that choice stays plain text until the
+     row is pointed at. */
+  .access-grid tbody select:has(option[value=""]:checked):not(:focus) {
+    border-color: transparent;
+    background-color: transparent;
+    color: #9ca3af;
+  }
+
+  .access-grid tbody tr:hover select:has(option[value=""]:checked) {
+    border-color: #d1d5db;
+    background-color: #fff;
+    color: #374151;
+  }
+
+  /* The global RTL rule start-aligns every cell; here boxes sit under their heading. */
+  .access-grid th:not([data-desktop-only]),
+  .access-grid td:not([data-desktop-only]):not([data-name-cell]) {
+    text-align: center;
+  }
+}
+
+/* The filters fit on one line from here, which leaves the grid more room. */
+@media screen and (min-width: 80rem) {
+  .access-grid-scroll {
+    max-height: max(16rem, calc(100dvh - 18.75rem));
+  }
+}
+
+@media screen and (max-width: 47.99rem) {
+  .access-grid table,
+  .access-grid tbody,
+  .access-grid tbody tr {
+    display: block;
+  }
+
+  .access-grid thead,
+  .access-grid [data-desktop-only],
+  .access-grid tbody tr:not([data-open]) > td:not([data-name-cell]) {
+    display: none;
+  }
+
+  .access-grid[data-open] thead,
+  .access-grid[data-open] thead tr {
+    display: block;
+  }
+
+  .access-grid tbody tr {
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  .access-grid td[data-name-cell] {
+    display: block;
+    position: static;
+    border-bottom: 0;
+    padding: 0.75rem 1rem 0.25rem;
+  }
+
+  .access-grid th:not([data-desktop-only]),
+  .access-grid tr[data-open] > td:not([data-name-cell]):not([data-desktop-only]) {
+    display: flex;
+    position: static;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2.875rem;
+    padding: 0 1rem;
+    border-top: 1px solid #f3f4f6;
+    border-bottom: 0;
+  }
+
+  .access-grid th > div:first-child,
+  .access-grid-label {
+    flex: 1 1 0%;
+    text-align: start;
+    font-size: 0.875rem;
+  }
+
+  .access-grid label.access-grid-label {
+    padding-block: 0.75rem;
+    cursor: pointer;
+  }
+
+  /* The box sits at the end of the line, after the balance. */
+  .access-grid td > span[data-print-availability] {
+    order: 1;
+    display: flex;
+  }
+
+  .access-grid td [data-balance] {
+    margin-top: 0;
+    font-size: 0.8125rem;
+  }
+
+  .access-grid input[type="checkbox"] {
+    --switch: 1.5rem;
+  }
+
+  .access-grid select {
+    max-width: 55%;
+    font-size: 0.875rem;
+  }
+}

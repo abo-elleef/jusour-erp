@@ -1593,9 +1593,9 @@ en:
         already: "This item is already a service."
       service_candidates:
         title: "Service items"
-        description: "Stock items that look like a vendor's service rather than goods: bought on vendor invoices only one or two at a time, and never used by a recipe, manufacturing, a sale or a transfer. Open each one and set its type to Service if it is one; nothing changes until you do."
-        candidates: "Possible service items"
-        current_services: "Current service items"
+        tabs:
+          review: "To review"
+          services: "Services"
         review: "Review"
         empty: "No stock item looks like a service."
         no_services: "No service items yet."
@@ -2206,7 +2206,6 @@ en:
     ingredient_availabilities:
       supply_set_all: "Set all…"
       title: "Ingredient location access"
-      description: "Where each ingredient can be used, across every location. “All locations” includes locations you add later. Turn it off, or clear a single box, to limit an ingredient to specific branches and kitchens. The same choice is still on each ingredient’s edit page."
       form_link: "Edit every ingredient on one page."
       print: "Print"
       print_balances: "Print balances"
@@ -2218,7 +2217,10 @@ en:
         "yes": "Yes"
         "no": "No"
       save: "Save changes"
-      save_hint: "Only rows you change are saved, and only the ingredients listed here — a filtered list does not update the ones hidden by the filter. Column headers set a location for every row on this page. “All locations” is broader than ticking every current box: new locations pick it up automatically."
+      unsaved: "Unsaved changes:"
+      set_all_listed: "Set for all listed items"
+      clear_filters: "Clear filters"
+      show_locations: "Show locations"
       saved:
         zero: "Nothing changed."
         one: "1 ingredient updated."

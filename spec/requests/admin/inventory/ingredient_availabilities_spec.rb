@@ -97,6 +97,27 @@ RSpec.describe "Ingredient location access", type: :request do
     expect(html.at_css("#availability_#{limited.id}_all").ancestors("td").first["data-print-availability"]).not_to be_nil
   end
 
+  it "sums up each ingredient's locations in a line, for phones" do
+    nowhere = Ingredient.create!(name: "Pepper", ingredient_category: category, unit: "kg",
+      reorder_threshold: 1, company: company, all_locations: false)
+
+    get admin_inventory_ingredient_availabilities_path
+
+    html = Nokogiri::HTML(response.body)
+    summary = ->(ingredient) { html.at_css("#availability_#{ingredient.id}_all").ancestors("tr").first.at_css("[data-role='summary']") }
+    expect(summary.call(everywhere).text).to eq(I18n.t("inventory.ingredient_availabilities.scope_all"))
+    expect(summary.call(limited).text).to eq("Branch A")
+    expect(summary.call(nowhere).text).to eq(I18n.t("inventory.ingredient_availabilities.scope_none"))
+  end
+
+  it "puts each checkbox in the form once" do
+    get admin_inventory_ingredient_availabilities_path
+
+    ids = Nokogiri::HTML(response.body).css("input[type='checkbox'][id^='availability_']").map { |box| box["id"] }
+    expect(ids).to eq(ids.uniq)
+    expect(ids.size).to eq(6)
+  end
+
   it "numbers the rows" do
     get admin_inventory_ingredient_availabilities_path
 
