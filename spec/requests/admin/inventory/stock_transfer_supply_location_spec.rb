@@ -142,6 +142,43 @@ RSpec.describe "Items dedicated to one central kitchen", type: :request do
     end
   end
 
+  describe "starting from a template" do
+    let(:template) do
+      StockTransferTemplate.create!(name: "Weekly", default_from_location: store, default_to_location: branch,
+        stock_transfer_template_lines_attributes: [sauce, gloves].each_with_index.map do |ingredient, i|
+          { ingredient_id: ingredient.id, default_quantity: 10, unit: ingredient.unit, position: i }
+        end)
+    end
+
+    it "loads both items, and the form knows the dedicated one's kitchen" do
+      get new_admin_inventory_stock_transfer_path(template_id: template.id)
+
+      form = Nokogiri::HTML(response.body).at_css("[data-controller~='transfer-line-sources']")
+      expect(form.css("input[name*='[ingredient_id]']").filter_map { |i| i["value"].presence }).to include(sauce.id, gloves.id)
+      supply = JSON.parse(form["data-transfer-line-sources-supply-value"])
+      expect(supply.keys).to eq([sauce.id])
+      expect(supply.dig(sauce.id, "id")).to eq(lab.id)
+    end
+
+    it "resolves the source when the request is submitted" do
+      post admin_inventory_stock_transfers_path, params: {
+        stock_transfer: {
+          stock_transfer_template_id: template.id,
+          from_location_id: store.id, to_location_id: branch.id, transferred_on: Date.current,
+          stock_transfer_lines_attributes: {
+            "0" => { ingredient_id: sauce.id, quantity_requested_input: "10", unit: sauce.unit, position: 0 },
+            "1" => { ingredient_id: gloves.id, quantity_requested_input: "5", unit: gloves.unit, position: 1 }
+          }
+        }
+      }
+
+      transfer = StockTransfer.order(:created_at).last
+      expect(transfer.stock_transfer_template).to eq(template)
+      expect(line_for(transfer, sauce).source_location).to eq(lab)
+      expect(line_for(transfer, gloves).source_location).to eq(store)
+    end
+  end
+
   describe "moving the stock" do
     it "takes each item from its own kitchen at that kitchen's cost" do
       transfer = request_transfer
