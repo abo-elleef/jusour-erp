@@ -289,10 +289,10 @@ RSpec.describe "Admin::Inventory::StockTakes", type: :request do
 
         get admin_inventory_stock_take_path(take)
 
-        expect(cell("expected")).to eq("3#{label("liters")}+120#{label("ml")} = 16,620#{label("ml")}")
-        expect(cell("variance")).to eq("-(1#{label("liters")}+120#{label("ml")})")
+        expect(cell("expected")).to eq("3#{label("liters")}120#{label("ml")}16,620#{label("ml")}")
+        expect(cell("variance")).to eq("-1#{label("liters")}-120#{label("ml")}")
         # Typed in whole packs already: only the main-unit total is added.
-        expect(cell("counted")).to eq("2 = 11,000#{label("ml")}") if status == "completed"
+        expect(cell("counted")).to eq("2#{label("liters")}11,000#{label("ml")}") if status == "completed"
       end
     end
 
@@ -304,9 +304,9 @@ RSpec.describe "Admin::Inventory::StockTakes", type: :request do
 
       get admin_inventory_stock_take_path(take)
 
-      expect(cell("expected")).to eq("3#{label("liters")} = 16,500#{label("ml")}")
-      # 11,200 is already the main-unit total, so it isn't repeated.
-      expect(cell("counted")).to eq("11,200 = 2#{label("liters")}+200#{label("ml")}")
+      expect(cell("expected")).to eq("3#{label("liters")}16,500#{label("ml")}")
+      # 11,200 was typed and is the total, so it needs no "typed" note.
+      expect(cell("counted")).to eq("2#{label("liters")}200#{label("ml")}11,200#{label("ml")}")
     end
 
     it "shows a completed count under one pack as the main-unit total, once" do
@@ -317,7 +317,19 @@ RSpec.describe "Admin::Inventory::StockTakes", type: :request do
 
       get admin_inventory_stock_take_path(take)
 
-      expect(cell("counted")).to eq("0.5 = 2,750#{label("ml")}")
+      expect(cell("counted")).to eq("0.5#{label("liters")}2,750#{label("ml")}")
+    end
+
+    it "notes what was typed when it was a fraction of a pack" do
+      take = StockTake.create!(company: company, user: owner, location: kitchen, status: "completed", started_at: Time.current)
+      item = take.stock_take_items.new(ingredient: pickles, expected_quantity: 16_500, counted_quantity: 1.2, counted_unit: "liters")
+      item.calculate_variance!
+      item.save!
+
+      get admin_inventory_stock_take_path(take)
+
+      typed = I18n.t("inventory.stock_takes.show.typed_count", count: "1.2 #{label("liters")}", locale: :ar)
+      expect(cell("counted")).to eq("1#{label("liters")}1,100#{label("ml")}6,600#{label("ml")}#{typed}")
     end
 
     it "adds no total to an ingredient counted only in its main unit" do
