@@ -964,6 +964,15 @@ module ApplicationHelper
     stock_parts_chips([[format_stock_number(quantity), ingredient_unit_label(unit)]])
   end
 
+  # The main-unit total for under a pack figure ("= 16,620 مل"). Nil when the
+  # figure above (+shown+, as stock_parts) already is that total.
+  def stock_base_total(ingredient, quantity, shown: stock_parts(ingredient, quantity))
+    return if shown == [[format_stock_number(quantity), ingredient_unit_label(ingredient.unit)]]
+
+    tag.div(safe_join(["= ", stock_chip(quantity, ingredient.unit)]),
+      class: "mt-1 text-xs text-gray-500 font-normal", data: { testid: "base-total" })
+  end
+
   # A recipe line's quantity in the same number + unit chip as stock figures,
   # kept to 4 decimals (recipe lines can hold 0.0005 of a pack). signed: a
   # leading "+" on an addition (option recipes); a removal keeps its "-".

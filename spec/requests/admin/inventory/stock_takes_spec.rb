@@ -289,10 +289,10 @@ RSpec.describe "Admin::Inventory::StockTakes", type: :request do
 
         get admin_inventory_stock_take_path(take)
 
-        expect(cell("expected")).to eq("3#{label("liters")}+120#{label("ml")}")
+        expect(cell("expected")).to eq("3#{label("liters")}+120#{label("ml")} = 16,620#{label("ml")}")
         expect(cell("variance")).to eq("-(1#{label("liters")}+120#{label("ml")})")
-        # Typed in whole packs already: nothing to restate.
-        expect(cell("counted")).to eq("2") if status == "completed"
+        # Typed in whole packs already: only the main-unit total is added.
+        expect(cell("counted")).to eq("2 = 11,000#{label("ml")}") if status == "completed"
       end
     end
 
@@ -304,8 +304,31 @@ RSpec.describe "Admin::Inventory::StockTakes", type: :request do
 
       get admin_inventory_stock_take_path(take)
 
-      expect(cell("expected")).to eq("3#{label("liters")}")
+      expect(cell("expected")).to eq("3#{label("liters")} = 16,500#{label("ml")}")
+      # 11,200 is already the main-unit total, so it isn't repeated.
       expect(cell("counted")).to eq("11,200 = 2#{label("liters")}+200#{label("ml")}")
+    end
+
+    it "shows a completed count under one pack as the main-unit total, once" do
+      take = StockTake.create!(company: company, user: owner, location: kitchen, status: "completed", started_at: Time.current)
+      item = take.stock_take_items.new(ingredient: pickles, expected_quantity: 16_500, counted_quantity: 0.5, counted_unit: "liters")
+      item.calculate_variance!
+      item.save!
+
+      get admin_inventory_stock_take_path(take)
+
+      expect(cell("counted")).to eq("0.5 = 2,750#{label("ml")}")
+    end
+
+    it "adds no total to an ingredient counted only in its main unit" do
+      take = StockTake.create!(company: company, user: owner, location: kitchen, status: "completed", started_at: Time.current)
+      item = take.stock_take_items.new(ingredient: ingredient, expected_quantity: 4, counted_quantity: 3, counted_unit: ingredient.unit)
+      item.calculate_variance!
+      item.save!
+
+      get admin_inventory_stock_take_path(take)
+
+      expect(Nokogiri::HTML(response.body).css("[data-testid=base-total]")).to be_empty
     end
   end
 
@@ -401,6 +424,16 @@ RSpec.describe "Admin::Inventory::StockTakes", type: :request do
       form = Nokogiri::HTML(response.body).at("form[action='#{complete_admin_inventory_stock_take_path(take)}']")
       expect(form.css("[name^=stock_take_items]")).to be_empty
       expect(form["data-action"]).to eq("submit->stock-take-group#confirmComplete")
+    end
+
+    it "makes every sort header wait for the pending save" do
+      take = build_take_with_variance
+
+      get admin_inventory_stock_take_path(take)
+
+      links = Nokogiri::HTML(response.body).css("form[data-stock-take-group-target=form] thead a")
+      expect(links.size).to eq(9)
+      expect(links.map { |link| link["data-action"] }.uniq).to eq([ "click->stock-take-group#switchGroup" ])
     end
 
     it "refuses to complete while a differing line has no reason" do
