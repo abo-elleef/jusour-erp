@@ -3,8 +3,6 @@
 <% select_class = "w-full min-w-[5.5rem] max-w-[8rem] bg-gray-50 border border-gray-200 rounded-xl px-2 py-2 text-sm text-gray-900 appearance-none focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500" %>
 <% sort_opts = { sort: @sort, direction: @direction } %>
 
-<%# Quantity cells: two parts ("3 cartons + 47 bags") fit on one line, a third
-    wraps to the next instead of stretching the whole column. %>
 <%# ── Grouping helpers ─────────────────────────────────────────────────────── %>
 <% vendor_for_item = ->(item) {
   links = item.ingredient.supplier_ingredients
@@ -169,7 +167,7 @@
                 <% has_variance = item.variance.present? && !item.variance.to_d.zero? %>
                 <% base_unit = item.ingredient.unit %>
                 <% available_units = item.ingredient.available_units %>
-                <% selected_unit = item.counted_unit.presence || item.ingredient.default_count_unit %>
+                <% selected_unit = item.entry_unit %>
                 <% unit_opts = available_units.map { |u| [ingredient_unit_label(u), u] } %>
                 <% location_cost = @unit_costs[item.ingredient_id] %>
                 <% expected_value_cents = item.expected_value_cents(location_cost: location_cost) %>
@@ -201,7 +199,7 @@
                     <% end %>
                   </td>
                   <td class="p-3 text-gray-900" data-testid="expected-cell">
-                    <%= stock_sub_table(stock_parts(item.ingredient, item.expected_quantity), total: stock_total_part(item.ingredient, item.expected_quantity),
+                    <%= stock_sub_table(stock_take_parts(item, item.expected_quantity, counting: true), total: stock_total_part(item.ingredient, item.expected_quantity),
                           number_class: ("text-red-700" if item.expected_quantity.to_d.negative?)) %>
                   </td>
                   <td class="p-3 text-right tabular-nums whitespace-nowrap text-gray-700">
@@ -220,6 +218,10 @@
                     <%# What the count comes to in the base unit, and a flag when it is
                         far above the system balance (count-check controller). %>
                     <span class="block mt-1 text-xs text-gray-500 max-w-[14rem] ml-auto" data-count-check-target="hint" data-testid="count-hint" hidden></span>
+                    <%# The saved count in units, until it is typed over. %>
+                    <% if item.counted? %>
+                      <div class="mt-2 text-gray-900" data-count-check-target="saved" data-testid="counted-cell"><%= stock_take_counted_sub_table(item) %></div>
+                    <% end %>
                   </td>
                   <td class="p-3 text-left">
                     <% if available_units.size > 1 %>
@@ -235,7 +237,7 @@
                   </td>
                   <td class="p-3 text-right" data-testid="variance-cell">
                     <% if item.variance.present? %>
-                      <%= stock_sub_table(stock_parts(item.ingredient, item.variance), number_class: item.variance.to_d.negative? ? "text-red-700" : (has_variance ? "text-amber-700" : "text-gray-500")) %>
+                      <%= stock_sub_table(stock_take_parts(item, item.variance), number_class: item.variance.to_d.negative? ? "text-red-700" : (has_variance ? "text-amber-700" : "text-gray-500")) %>
                     <% else %>
                       <%= t("accounting.shared.em_dash") %>
                     <% end %>
@@ -323,7 +325,7 @@
                   <% end %>
                 </td>
                 <td class="p-3 text-gray-900" data-testid="expected-cell">
-                  <%= stock_sub_table(stock_parts(item.ingredient, item.expected_quantity), total: stock_total_part(item.ingredient, item.expected_quantity),
+                  <%= stock_sub_table(stock_take_parts(item, item.expected_quantity), total: stock_total_part(item.ingredient, item.expected_quantity),
                         number_class: ("text-red-700" if item.expected_quantity.to_d.negative?)) %>
                 </td>
                 <td class="p-3 text-right tabular-nums whitespace-nowrap text-gray-700">
@@ -338,7 +340,7 @@
                 </td>
                 <td class="p-3 text-right" data-testid="variance-cell">
                   <% if item.variance.present? %>
-                    <%= stock_sub_table(stock_parts(item.ingredient, item.variance), number_class: item.variance.to_d.negative? ? "text-red-700" : (has_variance ? "text-amber-700" : "text-gray-500")) %>
+                    <%= stock_sub_table(stock_take_parts(item, item.variance), number_class: item.variance.to_d.negative? ? "text-red-700" : (has_variance ? "text-amber-700" : "text-gray-500")) %>
                   <% else %>
                     <%= t("accounting.shared.em_dash") %>
                   <% end %>

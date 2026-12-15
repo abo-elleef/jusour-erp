@@ -318,7 +318,7 @@ module Admin
         when "counted_value"
           item.counted_value_cents(location_cost: cost).to_i
         when "unit"
-          [helpers.ingredient_unit_label(item.counted_unit.presence || item.ingredient.default_count_unit).to_s, item.ingredient.name.to_s.downcase]
+          [helpers.ingredient_unit_label(item.entry_unit).to_s, item.ingredient.name.to_s.downcase]
         when "variance"
           item.variance.to_d
         when "variance_value"

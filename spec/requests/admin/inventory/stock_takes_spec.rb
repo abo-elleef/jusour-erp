@@ -292,7 +292,66 @@ RSpec.describe "Admin::Inventory::StockTakes", type: :request do
         expect(cell("expected")).to eq("3#{label("liters")}120#{label("ml")}16,620#{label("ml")}")
         expect(cell("variance")).to eq("-1#{label("liters")}-120#{label("ml")}")
         # Typed in whole packs already: only the main-unit total is added.
-        expect(cell("counted")).to eq("2#{label("liters")}11,000#{label("ml")}") if status == "completed"
+        expect(cell("counted")).to eq("2#{label("liters")}11,000#{label("ml")}")
+      end
+    end
+
+    describe "with a count unit smaller than the biggest one" do
+      let(:spoons) do
+        create(:ingredient, company: company, ingredient_category: category, unit: "pieces", reorder_threshold: 1).tap do |ing|
+          ing.ingredient_units.create!(unit: "packs", base_units_per_unit: 50, company: company)
+          ing.ingredient_units.create!(unit: "bales", base_units_per_unit: 3000, company: company)
+          ing.update!(count_unit: "packs")
+        end
+      end
+      let(:take) { StockTake.create!(company: company, user: owner, location: kitchen, status: "in_progress", started_at: Time.current) }
+      let!(:item) { take.stock_take_items.create!(ingredient: spoons, expected_quantity: 11_351) }
+      let(:biggest_first) { "3#{label("bales")}47#{label("packs")}1#{label("pieces")}11,351#{label("pieces")}" }
+
+      def picked_unit
+        Nokogiri::HTML(response.body).at("select[name='stock_take_items[#{item.id}][counted_unit]'] option[selected]")["value"]
+      end
+
+      it "counts in the count unit, then reads from the biggest unit once saved" do
+        get admin_inventory_stock_take_path(take)
+        expect(picked_unit).to eq("packs")
+        expect(cell("expected")).to eq("227#{label("packs")}1#{label("pieces")}11,351#{label("pieces")}")
+        expect(response.body).not_to include('data-testid="counted-cell"')
+
+        patch admin_inventory_stock_take_path(take), params: {
+          stock_take_items: { item.id => { counted_quantity: "121", counted_unit: "packs" } }
+        }
+        get admin_inventory_stock_take_path(take)
+
+        expect(picked_unit).to eq("packs")
+        expect(cell("expected")).to eq(biggest_first)
+        expect(cell("counted")).to start_with("2#{label("bales")}1#{label("packs")}6,050#{label("pieces")}")
+        expect(cell("variance")).to eq("-1#{label("bales")}-46#{label("packs")}-1#{label("pieces")}")
+      end
+
+      it "counts in the main unit when no count unit is set" do
+        spoons.update!(count_unit: nil)
+
+        get admin_inventory_stock_take_path(take)
+
+        expect(picked_unit).to eq("pieces")
+        expect(cell("expected")).to eq("11,351#{label("pieces")}")
+      end
+
+      it "keeps an uncounted line on the count unit even after a save stored another" do
+        item.update!(counted_unit: "bales")
+
+        get admin_inventory_stock_take_path(take)
+
+        expect(picked_unit).to eq("packs")
+      end
+
+      it "reads from the biggest unit on a closed take, counted or not" do
+        take.update!(status: "completed")
+
+        get admin_inventory_stock_take_path(take)
+
+        expect(cell("expected")).to eq(biggest_first)
       end
     end
 
