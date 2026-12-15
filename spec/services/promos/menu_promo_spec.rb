@@ -59,6 +59,57 @@ RSpec.describe Menus::ActivePromo do
 
     expect(described_class.for(menu_item: menu_item, location: branch)).to be_nil
   end
+
+  it "features a promo at the list price as an offer with no markdown" do
+    create(:menu_promo,
+      company: company,
+      menu_item: menu_item,
+      promo_price_cents: 2000,
+      starts_at: 1.hour.ago,
+      ends_at: 2.days.from_now)
+
+    result = described_class.for(menu_item: menu_item, location: branch)
+
+    expect(result.promo_price_cents).to eq(2000)
+    expect(result.discount_cents).to eq(0)
+  end
+
+  it "ignores a promo that ends up above the list price" do
+    promo = create(:menu_promo,
+      company: company,
+      menu_item: menu_item,
+      promo_price_cents: 2000,
+      starts_at: 1.hour.ago,
+      ends_at: 2.days.from_now)
+    menu_item.update!(base_price_cents: 1800)
+
+    expect(promo.reload.promo_price_cents).to eq(2000)
+    expect(described_class.for(menu_item: menu_item, location: branch)).to be_nil
+  end
+end
+
+RSpec.describe MenuPromo do
+  let(:company) { create(:company) }
+  let(:category) { create(:category, company: company) }
+  let(:menu_item) { create(:menu_item, company: company, category: category, base_price_cents: 2000) }
+
+  before { Current.company = company }
+
+  def promo_at(cents)
+    build(:menu_promo, company: company, menu_item: menu_item, promo_price_cents: cents,
+      starts_at: 1.hour.ago, ends_at: 1.day.from_now)
+  end
+
+  it "allows a promo price equal to the list price" do
+    expect(promo_at(2000)).to be_valid
+  end
+
+  it "refuses a promo price above the list price" do
+    promo = promo_at(2100)
+
+    expect(promo).not_to be_valid
+    expect(promo.errors.details[:promo_price_cents]).to include(error: :must_not_exceed_list)
+  end
 end
 
 RSpec.describe Promos::SyncOrderItemDiscount do
@@ -103,6 +154,22 @@ RSpec.describe Promos::SyncOrderItemDiscount do
     described_class.call(order_item: item)
 
     expect(order.order_discounts.promos.find_by!(order_item: item).amount_cents).to eq(1500)
+  end
+
+  it "books no discount for a promo at the list price" do
+    create(:menu_promo,
+      company: company,
+      menu_item: menu_item,
+      promo_price_cents: 2000,
+      starts_at: 1.hour.ago,
+      ends_at: 1.day.from_now)
+
+    item = order.order_items.create!(menu_item: menu_item, quantity: 2, unit_price_cents: 2000)
+    described_class.call(order_item: item)
+    order.recalculate_totals!
+
+    expect(order.order_discounts.promos).to be_empty
+    expect(order.discount_cents).to eq(0)
   end
 end
 

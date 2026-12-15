@@ -39,8 +39,14 @@ RSpec.describe "Choice-specific menu promos" do
       expect(promo(modifier: double, promo_price_cents: 13_000).list_price_cents_at(branch)).to eq(14_000)
     end
 
-    it "rejects a price at or above the choice's own price" do
+    it "allows a price equal to the choice's own price" do
       record = build(:menu_promo, company: company, menu_item: item, modifier: double, promo_price_cents: 14_000,
+                                  starts_at: 1.hour.ago, ends_at: 1.day.from_now)
+      expect(record).to be_valid
+    end
+
+    it "rejects a price above the choice's own price" do
+      record = build(:menu_promo, company: company, menu_item: item, modifier: double, promo_price_cents: 14_100,
                                   starts_at: 1.hour.ago, ends_at: 1.day.from_now)
       expect(record).not_to be_valid
       expect(record.errors[:promo_price_cents]).to be_present

@@ -9863,7 +9863,7 @@ en:
             ends_at:
               must_be_after_starts: "must be after the start time"
             promo_price_cents:
-              must_be_below_list: "must be below the item list price"
+              must_not_exceed_list: "must not be above the item list price"
             modifier_id:
               not_on_item: "is not one of this item's choices"
         combo:

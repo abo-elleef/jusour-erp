@@ -22,7 +22,7 @@ class MenuPromo < ApplicationRecord
   validates :starts_at, :ends_at, presence: true
   validate :ends_after_starts
   validate :modifier_belongs_to_item
-  validate :promo_below_list_price
+  validate :promo_not_above_list_price
 
   scope :active, -> { where(active: true) }
   scope :active_at, lambda { |at = Time.current|
@@ -71,11 +71,13 @@ class MenuPromo < ApplicationRecord
     errors.add(:modifier_id, :not_on_item)
   end
 
-  def promo_below_list_price
+  # Equal to the list price is allowed: the item is featured as an offer
+  # without a markdown.
+  def promo_not_above_list_price
     return if menu_item.blank? || promo_price_cents.blank?
-    return if promo_price_cents < list_price_cents_at(location)
+    return if promo_price_cents <= list_price_cents_at(location)
 
-    errors.add(:promo_price_cents, :must_be_below_list)
+    errors.add(:promo_price_cents, :must_not_exceed_list)
   end
 
   def assign_company
