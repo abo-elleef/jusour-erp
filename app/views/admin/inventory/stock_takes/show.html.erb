@@ -168,7 +168,6 @@
                 <% base_unit = item.ingredient.unit %>
                 <% available_units = item.ingredient.available_units %>
                 <% selected_unit = item.entry_unit %>
-                <% unit_opts = available_units.map { |u| [ingredient_unit_label(u), u] } %>
                 <% location_cost = @unit_costs[item.ingredient_id] %>
                 <% expected_value_cents = item.expected_value_cents(location_cost: location_cost) %>
                 <% counted_value_cents = item.counted_value_cents(location_cost: location_cost) %>
@@ -225,16 +224,10 @@
                     <% end %>
                   </td>
                   <td class="p-3 text-left">
-                    <% if available_units.size > 1 %>
-                      <%= select_tag "stock_take_items[#{item.id}][counted_unit]",
-                            options_for_select(unit_opts, selected_unit),
-                            class: select_class,
-                            data: { count_check_target: "unit", action: "change->count-check#check" } %>
-                    <% else %>
-                      <%= hidden_field_tag "stock_take_items[#{item.id}][counted_unit]", selected_unit,
-                            data: { count_check_target: "unit" } %>
-                      <span class="text-sm text-gray-600 whitespace-nowrap"><%= ingredient_unit_label(selected_unit) %></span>
-                    <% end %>
+                    <%# A label, not a choice: every line is counted in its count unit. %>
+                    <%= hidden_field_tag "stock_take_items[#{item.id}][counted_unit]", selected_unit,
+                          data: { count_check_target: "unit" } %>
+                    <span class="text-sm text-gray-600 whitespace-nowrap" data-testid="count-unit"><%= ingredient_unit_label(selected_unit) %></span>
                   </td>
                   <td class="p-3 text-right" data-testid="variance-cell">
                     <% if item.variance.present? %>

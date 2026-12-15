@@ -308,13 +308,18 @@ RSpec.describe "Admin::Inventory::StockTakes", type: :request do
       let!(:item) { take.stock_take_items.create!(ingredient: spoons, expected_quantity: 11_351) }
       let(:biggest_first) { "3#{label("bales")}47#{label("packs")}1#{label("pieces")}11,351#{label("pieces")}" }
 
-      def picked_unit
-        Nokogiri::HTML(response.body).at("select[name='stock_take_items[#{item.id}][counted_unit]'] option[selected]")["value"]
+      def shown_unit
+        # The count form's own field; a label beside it, never a dropdown.
+        page = Nokogiri::HTML(response.body)
+        field = page.at("[name='stock_take_items[#{item.id}][counted_unit]']")
+        expect([field.name, field["type"]]).to eq(%w[input hidden])
+        expect(page.at("[data-testid=count-unit]").text).to eq(label(field["value"]))
+        field["value"]
       end
 
       it "counts in the count unit, then reads from the biggest unit once saved" do
         get admin_inventory_stock_take_path(take)
-        expect(picked_unit).to eq("packs")
+        expect(shown_unit).to eq("packs")
         expect(cell("expected")).to eq("227#{label("packs")}1#{label("pieces")}11,351#{label("pieces")}")
         expect(response.body).not_to include('data-testid="counted-cell"')
 
@@ -323,7 +328,7 @@ RSpec.describe "Admin::Inventory::StockTakes", type: :request do
         }
         get admin_inventory_stock_take_path(take)
 
-        expect(picked_unit).to eq("packs")
+        expect(shown_unit).to eq("packs")
         expect(cell("expected")).to eq(biggest_first)
         expect(cell("counted")).to eq("2#{label("bales")}1#{label("packs")}6,050#{label("pieces")}")
         expect(cell("variance")).to eq("-1#{label("bales")}-46#{label("packs")}-1#{label("pieces")}")
@@ -334,7 +339,7 @@ RSpec.describe "Admin::Inventory::StockTakes", type: :request do
 
         get admin_inventory_stock_take_path(take)
 
-        expect(picked_unit).to eq("pieces")
+        expect(shown_unit).to eq("pieces")
         expect(cell("expected")).to eq("11,351#{label("pieces")}")
       end
 
@@ -343,7 +348,7 @@ RSpec.describe "Admin::Inventory::StockTakes", type: :request do
 
         get admin_inventory_stock_take_path(take)
 
-        expect(picked_unit).to eq("packs")
+        expect(shown_unit).to eq("packs")
       end
 
       it "reads from the biggest unit on a closed take, counted or not" do
