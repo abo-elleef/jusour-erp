@@ -393,6 +393,8 @@ RSpec.describe "Admin::Inventory::StockTakes", type: :request do
         page = Nokogiri::HTML(response.body)
         expect(page.at("[data-testid=item-category]").text).to eq(category.name)
         expect(page.css("thead a[href*='sort=category']").size).to eq(1)
+        # Money columns: only the variance value (user's choice 2026-12-16).
+        expect(page.css("thead a").map { |a| a["href"][/sort=(\w+_value)/, 1] }.compact).to eq(%w[variance_value])
         expect(page.css("thead th").size).to eq(page.at("[data-testid=expected-cell]").parent.css("> td").size)
 
         get admin_inventory_stock_take_path(take, group_by: "category")
@@ -526,7 +528,7 @@ RSpec.describe "Admin::Inventory::StockTakes", type: :request do
       get admin_inventory_stock_take_path(take)
 
       links = Nokogiri::HTML(response.body).css("form[data-stock-take-group-target=form] thead a")
-      expect(links.size).to eq(9)
+      expect(links.size).to eq(7)
       expect(links.map { |link| link["data-action"] }.uniq).to eq([ "click->stock-take-group#switchGroup" ])
     end
 

@@ -136,17 +136,15 @@
       <%= form_with url: admin_inventory_stock_take_path(@stock_take, sort: @sort, dir: @direction, group_by: (@group_by == "none" ? nil : @group_by)), method: :patch,
             data: { "stock-take-group-target": "form" } do %>
         <div class="overflow-x-auto">
-          <table class="w-full text-left text-sm min-w-[1060px]">
+          <table class="w-full text-left text-sm min-w-[860px]">
             <thead class="border-b border-gray-100 bg-white text-xs font-semibold text-gray-500 uppercase tracking-wide">
               <tr>
                 <th class="p-3 pl-5 text-left w-12"><%= t("inventory.stock_takes.show.table.index") %></th>
                 <th class="p-3 text-left whitespace-nowrap"><%= sort_header_link(t("inventory.stock_takes.show.table.ingredient"), :name, **count_sort_opts) %> <span class="text-gray-300">/</span> <%= sort_header_link(t("inventory.stock_takes.show.table.category"), :category, **count_sort_opts) %></th>
                 <th class="p-3 text-right"><%= sort_header_link(t("inventory.stock_takes.show.table.expected"), :expected, **count_sort_opts) %></th>
-                <th class="p-3 text-right"><%= sort_header_link(t("inventory.stock_takes.show.table.expected_value"), :expected_value, **count_sort_opts) %></th>
                 <th class="p-3 text-right"><%= sort_header_link(t("inventory.stock_takes.show.table.counted"), :counted, **count_sort_opts) %></th>
                 <th class="p-3 text-left"><%= sort_header_link(t("inventory.stock_takes.show.table.unit"), :unit, **count_sort_opts) %></th>
                 <th class="p-3 text-right"><%= sort_header_link(t("inventory.stock_takes.show.table.variance"), :variance, **count_sort_opts) %></th>
-                <th class="p-3 text-right"><%= sort_header_link(t("inventory.stock_takes.show.table.counted_value"), :counted_value, **count_sort_opts) %></th>
                 <th class="p-3 pr-5 text-right"><%= sort_header_link(t("inventory.stock_takes.show.table.variance_value"), :variance_value, **count_sort_opts) %></th>
                 <th class="p-3 pr-5 text-left"><%= t("inventory.stock_takes.show.table.reason") %></th>
               </tr>
@@ -156,7 +154,7 @@
               <% grouped_items.call(@items).each do |group_name, group_items| %>
                 <% if group_name %>
                   <tr class="bg-gray-100/90">
-                    <td colspan="10" class="px-3 py-2 text-xs font-semibold text-gray-600 uppercase tracking-wide">
+                    <td colspan="8" class="px-3 py-2 text-xs font-semibold text-gray-600 uppercase tracking-wide">
                       <%= group_name %>
                       <span class="font-normal text-gray-400 normal-case tracking-normal ms-1">(<%= group_items.size %>)</span>
                     </td>
@@ -169,8 +167,6 @@
                 <% available_units = item.ingredient.available_units %>
                 <% selected_unit = item.entry_unit %>
                 <% location_cost = @unit_costs[item.ingredient_id] %>
-                <% expected_value_cents = item.expected_value_cents(location_cost: location_cost) %>
-                <% counted_value_cents = item.counted_value_cents(location_cost: location_cost) %>
                 <% variance_value_cents = item.variance_value_cents(location_cost: location_cost) %>
                 <tr class="hover:bg-gray-100 transition-colors <%= 'bg-amber-50/40' if has_variance %>"
                     data-controller="count-check"
@@ -200,9 +196,6 @@
                   <td class="p-3 text-gray-900" data-testid="expected-cell">
                     <%= stock_sub_table(stock_take_parts(item, item.expected_quantity, counting: true), total: stock_total_part(item.ingredient, item.expected_quantity),
                           number_class: ("text-red-700" if item.expected_quantity.to_d.negative?)) %>
-                  </td>
-                  <td class="p-3 text-right tabular-nums whitespace-nowrap text-gray-700">
-                    <%= tag.span(format_amount(expected_value_cents), dir: "ltr") %>
                   </td>
                   <td class="p-3 text-right">
                     <%# type="text", not "number": a native number input silently rejects
@@ -236,9 +229,6 @@
                       <%= t("accounting.shared.em_dash") %>
                     <% end %>
                   </td>
-                  <td class="p-3 text-right tabular-nums whitespace-nowrap text-gray-700">
-                    <%= counted_value_cents ? tag.span(format_amount(counted_value_cents), dir: "ltr") : t("accounting.shared.em_dash") %>
-                  </td>
                   <td class="p-3 pr-5 text-right tabular-nums whitespace-nowrap <%= variance_value_cents.to_i.negative? ? 'text-red-700' : (variance_value_cents.to_i.positive? ? 'text-amber-700' : 'text-gray-500') %>">
                     <%= variance_value_cents ? tag.span(format_amount(variance_value_cents), dir: "ltr") : t("accounting.shared.em_dash") %>
                   </td>
@@ -267,16 +257,14 @@
       <% end %>
     <% else %>
       <div class="overflow-x-auto">
-        <table class="w-full text-left text-sm min-w-[1060px]">
+        <table class="w-full text-left text-sm min-w-[860px]">
           <thead class="border-b border-gray-100 bg-white text-xs font-semibold text-gray-500 uppercase tracking-wide">
             <tr>
               <th class="p-3 pl-5 text-left w-12"><%= t("inventory.stock_takes.show.table.index") %></th>
               <th class="p-3 text-left whitespace-nowrap"><%= sort_header_link(t("inventory.stock_takes.show.table.ingredient"), :name, **sort_opts) %> <span class="text-gray-300">/</span> <%= sort_header_link(t("inventory.stock_takes.show.table.category"), :category, **sort_opts) %></th>
               <th class="p-3 text-right"><%= sort_header_link(t("inventory.stock_takes.show.table.expected"), :expected, **sort_opts) %></th>
-              <th class="p-3 text-right"><%= sort_header_link(t("inventory.stock_takes.show.table.expected_value"), :expected_value, **sort_opts) %></th>
               <th class="p-3 text-right"><%= sort_header_link(t("inventory.stock_takes.show.table.counted"), :counted, **sort_opts) %></th>
               <th class="p-3 text-right"><%= sort_header_link(t("inventory.stock_takes.show.table.variance"), :variance, **sort_opts) %></th>
-              <th class="p-3 text-right"><%= sort_header_link(t("inventory.stock_takes.show.table.counted_value"), :counted_value, **sort_opts) %></th>
               <th class="p-3 pr-5 text-right"><%= sort_header_link(t("inventory.stock_takes.show.table.variance_value"), :variance_value, **sort_opts) %></th>
                 <th class="p-3 pr-5 text-left"><%= t("inventory.stock_takes.show.table.reason") %></th>
             </tr>
@@ -286,7 +274,7 @@
             <% grouped_items.call(@items).each do |group_name, group_items| %>
               <% if group_name %>
                 <tr class="bg-gray-100/90">
-                  <td colspan="9" class="px-3 py-2 text-xs font-semibold text-gray-600 uppercase tracking-wide">
+                  <td colspan="7" class="px-3 py-2 text-xs font-semibold text-gray-600 uppercase tracking-wide">
                     <%= group_name %>
                     <span class="font-normal text-gray-400 normal-case tracking-normal ms-1">(<%= group_items.size %>)</span>
                   </td>
@@ -296,8 +284,6 @@
               <% index += 1 %>
               <% has_variance = item.variance.present? && !item.variance.to_d.zero? %>
               <% location_cost = @unit_costs[item.ingredient_id] %>
-              <% expected_value_cents = item.expected_value_cents(location_cost: location_cost) %>
-              <% counted_value_cents = item.counted_value_cents(location_cost: location_cost) %>
               <% variance_value_cents = item.variance_value_cents(location_cost: location_cost) %>
               <tr class="align-top hover:bg-gray-100 transition-colors <%= 'bg-amber-50/40' if has_variance %>">
                 <td class="p-3 pl-5 text-gray-400 tabular-nums"><%= index %></td>
@@ -322,9 +308,6 @@
                   <%= stock_sub_table(stock_take_parts(item, item.expected_quantity), total: stock_total_part(item.ingredient, item.expected_quantity),
                         number_class: ("text-red-700" if item.expected_quantity.to_d.negative?)) %>
                 </td>
-                <td class="p-3 text-right tabular-nums whitespace-nowrap text-gray-700">
-                  <%= tag.span(format_amount(expected_value_cents), dir: "ltr") %>
-                </td>
                 <td class="p-3 text-right text-gray-900" data-testid="counted-cell">
                   <% if item.counted_quantity.present? %>
                     <%= stock_take_counted_sub_table(item) %>
@@ -338,9 +321,6 @@
                   <% else %>
                     <%= t("accounting.shared.em_dash") %>
                   <% end %>
-                </td>
-                <td class="p-3 text-right tabular-nums whitespace-nowrap text-gray-700">
-                  <%= counted_value_cents ? tag.span(format_amount(counted_value_cents), dir: "ltr") : t("accounting.shared.em_dash") %>
                 </td>
                 <td class="p-3 pr-5 text-right tabular-nums whitespace-nowrap <%= variance_value_cents.to_i.negative? ? 'text-red-700' : (variance_value_cents.to_i.positive? ? 'text-amber-700' : 'text-gray-500') %>">
                   <%= variance_value_cents ? tag.span(format_amount(variance_value_cents), dir: "ltr") : t("accounting.shared.em_dash") %>
