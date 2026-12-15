@@ -218,9 +218,10 @@
                     <%# What the count comes to in the base unit, and a flag when it is
                         far above the system balance (count-check controller). %>
                     <span class="block mt-1 text-xs text-gray-500 max-w-[14rem] ml-auto" data-count-check-target="hint" data-testid="count-hint" hidden></span>
-                    <%# The saved count in units, until it is typed over. %>
+                    <%# The saved count in units, until it is typed over. What was typed
+                        is still in the box above, so it needs no note. %>
                     <% if item.counted? %>
-                      <div class="mt-2 text-gray-900" data-count-check-target="saved" data-testid="counted-cell"><%= stock_take_counted_sub_table(item) %></div>
+                      <div class="mt-2 text-gray-900" data-count-check-target="saved" data-testid="counted-cell"><%= stock_take_counted_sub_table(item, note_typed: false) %></div>
                     <% end %>
                   </td>
                   <td class="p-3 text-left">

@@ -1004,13 +1004,13 @@ module ApplicationHelper
 
   # A saved count, broken into units like the expected figure beside it. What
   # was typed is noted when neither the lines nor the total show it (5.2 cartons).
-  def stock_take_counted_sub_table(item)
+  def stock_take_counted_sub_table(item, note_typed: true)
     ingredient = item.ingredient
     typed = [format_stock_number(item.counted_quantity), ingredient_unit_label(item.entry_unit)]
     total = stock_total_part(ingredient, item.base_counted_quantity)
     parts = stock_parts_biggest_first(ingredient, item.base_counted_quantity)
     parts = [typed] if parts == [total]
-    note = t("inventory.stock_takes.show.typed_count", count: typed.join(" ")) if parts != [typed] && typed != total
+    note = t("inventory.stock_takes.show.typed_count", count: typed.join(" ")) if note_typed && parts != [typed] && typed != total
 
     stock_sub_table(parts, total: total, note: note)
   end

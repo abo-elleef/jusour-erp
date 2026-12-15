@@ -325,7 +325,7 @@ RSpec.describe "Admin::Inventory::StockTakes", type: :request do
 
         expect(picked_unit).to eq("packs")
         expect(cell("expected")).to eq(biggest_first)
-        expect(cell("counted")).to start_with("2#{label("bales")}1#{label("packs")}6,050#{label("pieces")}")
+        expect(cell("counted")).to eq("2#{label("bales")}1#{label("packs")}6,050#{label("pieces")}")
         expect(cell("variance")).to eq("-1#{label("bales")}-46#{label("packs")}-1#{label("pieces")}")
       end
 
