@@ -26,7 +26,7 @@ module Admin
         @direction = params[:dir].to_s == "desc" ? "desc" : "asc"
         @group_by = %w[category vendor].include?(params[:group_by].to_s) ? params[:group_by].to_s : "none"
         @items = @stock_take.stock_take_items
-          .includes(ingredient: [:ingredient_category, :ingredient_units, { supplier_ingredients: :supplier }])
+          .includes(ingredient: [:ingredient_category, :unit_ref, :count_unit_ref, { ingredient_units: :unit_ref, supplier_ingredients: :supplier }])
           .joins(ingredient: :ingredient_category)
           .to_a
         @unit_costs = ::Inventory::LocationUnitCost.map_for(
@@ -205,17 +205,13 @@ module Admin
           return
         end
 
-        params[:stock_take_items]&.each do |id, attrs|
-          item = @stock_take.stock_take_items.find(id)
-          item.counted_quantity = attrs[:counted_quantity] if attrs[:counted_quantity].present?
-          item.counted_unit = attrs[:counted_unit] if attrs.key?(:counted_unit)
-          assign_reason(item, attrs)
-          item.calculate_variance!
-          item.save!
-        end
+        # Applies the saved counts only. Counts sent along with Confirm are
+        # ignored: they date from when the page was opened, and used to undo
+        # whatever the sheet had autosaved since (2 cartons became 2 pieces).
+        # The page saves anything still being typed before it submits this.
 
         # Every difference needs a reason before stock moves. What was typed is
-        # already saved above, so the manager only fills in the missing reasons.
+        # already saved, so the manager only fills in the missing reasons.
         # A failed take is retried as it stands (its rows are read-only), so
         # only an open take is held back.
         missing = @stock_take.status == "in_progress" ? @stock_take.lines_missing_reason : []

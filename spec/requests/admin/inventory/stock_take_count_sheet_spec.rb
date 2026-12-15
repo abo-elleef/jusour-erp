@@ -126,6 +126,18 @@ RSpec.describe "Stock take count sheet", type: :request do
     expect(sheet_tables(response.body)).to include("42")
   end
 
+  it "prints the balance in the count unit plus the rest in the main unit" do
+    pickles = stock_at(ingredient("Pickles"), kitchen, 27)
+    pickles.ingredient_units.create!(unit: "pieces", base_units_per_unit: 5, company: company)
+    pickles.update!(count_unit: "pieces")
+    take = start_take
+
+    get count_sheet_admin_inventory_stock_take_path(take, show_balance: 1)
+
+    balance = Nokogiri::HTML(sheet_tables(response.body)).at("tbody tr td:nth-child(5)").text.squish
+    expect(balance.gsub(/[^\d+]/, "")).to eq("5+2")
+  end
+
   it "prints the expected quantity the take recorded, not a fresh reading" do
     tomatoes = stock_at(ingredient("Tomatoes"), kitchen, 42)
     take = start_take
