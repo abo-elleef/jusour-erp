@@ -5,6 +5,7 @@ require "rails_helper"
 # Every list filter on the admin orders page takes several values.
 RSpec.describe "Admin orders filters", type: :request do
   include Devise::Test::IntegrationHelpers
+  include ActiveSupport::Testing::TimeHelpers
 
   let(:company) { create(:company) }
   let!(:maadi) { create(:location, company: company, name: "Maadi") }
@@ -76,6 +77,62 @@ RSpec.describe "Admin orders filters", type: :request do
     [ann.name, "1111222"].each do |query|
       get customer_search_admin_orders_path(q: query)
       expect(response.parsed_body).to eq([{ "value" => ann.id, "label" => "Ann", "keywords" => "01011112222" }])
+    end
+  end
+
+  describe "the day" do
+    let(:today) { BusinessDay.today }
+
+    def move(order, date) = order.update_columns(business_date: date)
+
+    def date_field = page.at("input[type=date][name=date]")["value"]
+
+    it "opens on today's business day, not the calendar day the order was rung up" do
+      move(o1, today - 1)
+
+      expect(listed).to contain_exactly(o2.id, o3.id)
+      expect(date_field).to eq(today.iso8601)
+      expect(page.css("a").map { |a| a["href"].to_s }.grep(/focus=/)).to be_empty
+    end
+
+    it "is still yesterday's business day after midnight, until the day starts" do
+      travel_to Time.zone.local(2026, 12, 10, 23, 0)
+      late = make(maadi)
+      travel_to Time.zone.local(2026, 12, 11, 1, 0)
+
+      expect(listed).to eq([late.id])
+      expect(date_field).to eq("2026-12-10")
+    ensure
+      travel_back
+    end
+
+    it "takes each branch's own current day as today" do
+      zamalek.update!(business_day_mode: "manual")
+      LocationOperatingDay.create!(company: company, location: zamalek, business_date: today - 1, opened_at: 1.day.ago)
+      move(o2, today - 1) # Zamalek has not advanced its day
+      move(o3, today - 1) # Dokki has
+
+      expect(listed).to contain_exactly(o1.id, o2.id)
+      expect(listed(date: today.iso8601)).to contain_exactly(o1.id, o2.id)
+      expect(listed(q: { location_id_in: [dokki.id] })).to be_empty
+      expect(listed(date: (today - 1).iso8601)).to contain_exactly(o2.id, o3.id)
+    end
+
+    it "shows every day for an empty date, and keeps that when sorting and opening an order" do
+      move(o1, today - 30)
+
+      expect(listed(date: "")).to contain_exactly(o1.id, o2.id, o3.id)
+      expect(page.css("thead a").map { |a| a["href"] }).to all(include("date=&"))
+
+      get page.css("tbody tr td:first-child a").first["href"]
+      expect(page.css("a").map { |a| a["href"] }).to include("/admin/orders?date=")
+    end
+
+    it "does not narrow a report link's own date range to today" do
+      move(o1, today - 3)
+      range = { business_date_gteq: (today - 5).iso8601, business_date_lteq: (today - 2).iso8601 }
+
+      expect(listed(q: range)).to eq([o1.id])
     end
   end
 end

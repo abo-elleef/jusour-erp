@@ -13,23 +13,6 @@
     <% end %>
   </div>
 
-  <%# Quick filters: what needs attention, one click away. Totals (today's
-      revenue and the like) live on the dashboard and the sales report. %>
-  <div class="flex flex-wrap gap-1 mb-6 border-b border-gray-200">
-    <% today_active = @filter_date == business_today.to_s && @focus.blank? %>
-    <%= link_to admin_orders_filter_url(date: business_today, focus: nil), class: admin_section_tab_class(today_active) do %>
-      <%= t("admin.orders.stats_today") %><%= admin_tab_count(@today_count, active: today_active) %>
-    <% end %>
-    <%= link_to admin_orders_filter_url(focus: "open", date: @filter_date, q: params[:q]&.to_unsafe_h),
-          class: admin_section_tab_class(@focus == "open") do %>
-      <%= t("admin.orders.stats_open") %><%= admin_tab_count(@open_count, active: @focus == "open") %>
-    <% end %>
-    <%= link_to admin_orders_filter_url(focus: "unpaid", date: @filter_date, q: params[:q]&.to_unsafe_h),
-          class: admin_section_tab_class(@focus == "unpaid") do %>
-      <%= t("admin.orders.stats_unpaid") %><%= admin_tab_count(@unpaid_count, active: @focus == "unpaid") %>
-    <% end %>
-  </div>
-
   <%# No overflow-hidden here: it would clip the filters' open lists. %>
   <section class="rounded-2xl border border-gray-200 bg-white mb-6">
     <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80 rounded-t-2xl">
@@ -37,8 +20,6 @@
     </div>
     <div class="p-5">
       <%= search_form_for @q, url: admin_orders_path, method: :get, class: "space-y-4" do |f| %>
-        <%= hidden_field_tag :date, @filter_date if @filter_date.present? %>
-        <%= hidden_field_tag :focus, @focus if @focus.present? %>
         <%= hidden_field_tag :sort, params[:sort] if params[:sort].present? %>
         <%= hidden_field_tag :dir, params[:dir] if params[:dir].present? %>
         <% @report_filters.each do |key, value| %>
@@ -72,29 +53,16 @@
                 class: "bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors" %>
           <%= link_to t("actions.clear"), admin_orders_path,
                 class: "text-sm font-medium text-gray-700 hover:bg-gray-100 px-4 py-2.5 rounded-xl transition-colors" %>
-          <%= link_to t("admin.orders.today_link"), admin_orders_filter_url(date: business_today, focus: nil, q: params[:q]&.to_unsafe_h),
+          <%= link_to t("admin.orders.today_link"), admin_orders_path(admin_orders_filter_params.merge("date" => business_today, "q" => admin_orders_filter_params.fetch("q", {}).except("business_date_gteq", "business_date_lteq"))),
                 class: "text-sm font-medium text-amber-700 hover:bg-amber-50 px-4 py-2.5 rounded-xl transition-colors" %>
           <% if @filtered %>
-            <%= link_to t("admin.orders.all_orders"), admin_orders_path,
+            <%= link_to t("admin.orders.all_orders"), admin_orders_path(date: ""),
                   class: "text-sm font-medium text-gray-600 hover:bg-gray-100 px-4 py-2.5 rounded-xl transition-colors" %>
-          <% end %>
-          <% if @focus == "open" %>
-            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-indigo-100 text-indigo-900 border border-indigo-200 text-xs font-semibold">
-              <%= t("admin.orders.focus_open") %>
-              <%= link_to "×", admin_orders_filter_url(focus: nil, date: @filter_date, q: params[:q]&.to_unsafe_h),
-                    class: "hover:text-indigo-950 ml-0.5", aria: { label: t("admin.orders.remove_open_filter") } %>
-            </span>
-          <% elsif @focus == "unpaid" %>
-            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200 text-xs font-semibold">
-              <%= t("admin.orders.focus_unpaid") %>
-              <%= link_to "×", admin_orders_filter_url(focus: nil, date: @filter_date, q: params[:q]&.to_unsafe_h),
-                    class: "hover:text-amber-950 ml-0.5", aria: { label: t("admin.orders.remove_unpaid_filter") } %>
-            </span>
           <% end %>
           <% if @filter_date.present? %>
             <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gray-100 text-gray-800 border border-gray-200 text-xs font-semibold">
-              <%= l(Date.parse(@filter_date), format: :long) rescue @filter_date %>
-              <%= link_to "×", admin_orders_filter_url(date: nil, focus: @focus, q: params[:q]&.to_unsafe_h),
+              <%= l(@filter_date, format: :long) %>
+              <%= link_to "×", admin_orders_path(admin_orders_filter_params.merge("date" => "")),
                     class: "hover:text-gray-900 ml-0.5", aria: { label: t("admin.orders.remove_date_filter") } %>
             </span>
           <% end %>
@@ -225,7 +193,7 @@
       </p>
       <div class="flex flex-wrap justify-center gap-3 text-sm">
         <% if @filtered %>
-          <%= link_to t("admin.orders.clear_filters"), admin_orders_path,
+          <%= link_to t("admin.orders.clear_filters"), admin_orders_path(date: ""),
                 class: "font-semibold text-amber-700 hover:bg-amber-50 px-4 py-2.5 rounded-xl transition-colors" %>
         <% end %>
         <% if current_user.can_access_pos? %>

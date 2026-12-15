@@ -206,6 +206,17 @@ class Order < ApplicationRecord
   # someone advances it, whatever the clock says. The hour within the day comes
   # from placed_at.
   scope :on_date, ->(date) { where(business_date: date) }
+  # Today: every branch on its own current business day, which can differ between
+  # branches (own start hour, or a manual day nobody has advanced yet).
+  scope :on_current_business_day, -> {
+    company_day = BusinessDay.today
+    ids_by_day = Location.all.group_by { |l| BusinessDay.current_date(location: l) }.except(company_day)
+                         .transform_values { |locations| locations.map(&:id) }
+    off_day_ids = ids_by_day.values.flatten
+    company = where(business_date: company_day)
+    company = company.where.not(location_id: off_day_ids).or(company.where(location_id: nil)) if off_day_ids.any?
+    ids_by_day.reduce(company) { |all, (day, ids)| all.or(where(business_date: day, location_id: ids)) }
+  }
   scope :on_business_days, ->(from, to) { where(business_date: from.to_date..to.to_date) }
   scope :completed, -> { where(status: "completed") }
   scope :open_orders, -> { where(status: %w[submitted in_progress ready]) }

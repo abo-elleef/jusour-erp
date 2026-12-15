@@ -66,6 +66,13 @@ module BusinessDay
     end
   end
 
+  # Same date as .today, without opening a manual branch's first day: for pages
+  # that only read.
+  def current_date(location:)
+    open_day = LocationOperatingDay.current_for(location) if manual?(location: location)
+    open_day&.business_date || clock_today(location: location)
+  end
+
   def range(date, location: nil)
     d = date.to_date
     hour = start_hour(location: location)
