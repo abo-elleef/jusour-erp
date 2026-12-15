@@ -1,0 +1,5 @@
+en:
+  inventory:
+    stock_takes:
+      show:
+        typed_count: "Typed: %{count}"

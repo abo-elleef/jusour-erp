@@ -964,13 +964,44 @@ module ApplicationHelper
     stock_parts_chips([[format_stock_number(quantity), ingredient_unit_label(unit)]])
   end
 
-  # The main-unit total for under a pack figure ("= 16,620 مل"). Nil when the
-  # figure above (+shown+, as stock_parts) already is that total.
-  def stock_base_total(ingredient, quantity, shown: stock_parts(ingredient, quantity))
-    return if shown == [[format_stock_number(quantity), ingredient_unit_label(ingredient.unit)]]
+  # A stock figure as a small two-column table: one line per unit, numbers under
+  # numbers, units under units, then the main-unit total below a thin line when
+  # the lines above don't already say it. Every line of a negative figure carries
+  # its own minus, so no brackets are needed. For table cells where the chip
+  # version is too dense to scan (stock take, user's choice 2026-12-16).
+  def stock_sub_table(parts, total: nil, note: nil, number_class: nil)
+    negative, parts = negative_stock_parts(parts)
+    parts = parts.map { |number, unit| ["-#{number}", unit] } if negative
+    line = ->(number, unit, number_css, unit_css) {
+      [tag.span(tag.span(number, dir: "ltr"), class: "text-end #{number_css}"), tag.span(unit, class: "text-start #{unit_css}")]
+    }
 
-    tag.div(safe_join(["= ", stock_chip(quantity, ingredient.unit)]),
-      class: "mt-1 text-xs text-gray-500 font-normal", data: { testid: "base-total" })
+    rows = parts.flat_map { |number, unit| line.(number, unit, "font-semibold #{number_class}", "text-gray-500 font-normal") }
+    if total && parts != [total]
+      rows << tag.span("", class: "col-span-2 my-0.5 border-t border-gray-300", data: { testid: "base-total" })
+      rows.concat(line.(*total, "text-xs text-gray-500 font-normal", "text-xs text-gray-500 font-normal"))
+    end
+    rows << tag.span(note, class: "col-span-2 text-start text-xs text-gray-500 font-normal") if note
+
+    tag.div(safe_join(rows),
+      class: "ml-auto grid w-40 grid-cols-[minmax(3.5rem,max-content)_minmax(0,1fr)] items-baseline gap-x-2 gap-y-0.5 tabular-nums whitespace-normal")
+  end
+
+  def stock_total_part(ingredient, quantity)
+    [format_stock_number(quantity), ingredient_unit_label(ingredient.unit)]
+  end
+
+  # A saved count, broken into units like the expected figure beside it. What
+  # was typed is noted when neither the lines nor the total show it (5.2 cartons).
+  def stock_take_counted_sub_table(item)
+    ingredient = item.ingredient
+    typed = [format_stock_number(item.counted_quantity), ingredient_unit_label(item.counted_unit.presence || ingredient.default_count_unit)]
+    total = stock_total_part(ingredient, item.base_counted_quantity)
+    parts = stock_parts(ingredient, item.base_counted_quantity)
+    parts = [typed] if parts == [total]
+    note = t("inventory.stock_takes.show.typed_count", count: typed.join(" ")) if parts != [typed] && typed != total
+
+    stock_sub_table(parts, total: total, note: note)
   end
 
   # A recipe line's quantity in the same number + unit chip as stock figures,

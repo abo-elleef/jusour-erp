@@ -289,10 +289,10 @@ RSpec.describe "Admin::Inventory::StockTakes", type: :request do
 
         get admin_inventory_stock_take_path(take)
 
-        expect(cell("expected")).to eq("3#{label("liters")}+120#{label("ml")} = 16,620#{label("ml")}")
-        expect(cell("variance")).to eq("-(1#{label("liters")}+120#{label("ml")})")
+        expect(cell("expected")).to eq("3#{label("liters")}120#{label("ml")}16,620#{label("ml")}")
+        expect(cell("variance")).to eq("-1#{label("liters")}-120#{label("ml")}")
         # Typed in whole packs already: only the main-unit total is added.
-        expect(cell("counted")).to eq("2 = 11,000#{label("ml")}") if status == "completed"
+        expect(cell("counted")).to eq("2#{label("liters")}11,000#{label("ml")}") if status == "completed"
       end
     end
 
@@ -304,9 +304,9 @@ RSpec.describe "Admin::Inventory::StockTakes", type: :request do
 
       get admin_inventory_stock_take_path(take)
 
-      expect(cell("expected")).to eq("3#{label("liters")} = 16,500#{label("ml")}")
-      # 11,200 is already the main-unit total, so it isn't repeated.
-      expect(cell("counted")).to eq("11,200 = 2#{label("liters")}+200#{label("ml")}")
+      expect(cell("expected")).to eq("3#{label("liters")}16,500#{label("ml")}")
+      # 11,200 was typed and is the total, so it needs no "typed" note.
+      expect(cell("counted")).to eq("2#{label("liters")}200#{label("ml")}11,200#{label("ml")}")
     end
 
     it "shows a completed count under one pack as the main-unit total, once" do
@@ -317,7 +317,37 @@ RSpec.describe "Admin::Inventory::StockTakes", type: :request do
 
       get admin_inventory_stock_take_path(take)
 
-      expect(cell("counted")).to eq("0.5 = 2,750#{label("ml")}")
+      expect(cell("counted")).to eq("0.5#{label("liters")}2,750#{label("ml")}")
+    end
+
+    %w[in_progress completed].each do |status|
+      it "names the category under the item, unless grouped by it, on a take #{status}" do
+        take = StockTake.create!(company: company, user: owner, location: kitchen, status: status, started_at: Time.current)
+        take.stock_take_items.create!(ingredient: pickles, expected_quantity: 5500)
+
+        get admin_inventory_stock_take_path(take)
+        page = Nokogiri::HTML(response.body)
+        expect(page.at("[data-testid=item-category]").text).to eq(category.name)
+        expect(page.css("thead a[href*='sort=category']").size).to eq(1)
+        expect(page.css("thead th").size).to eq(page.at("[data-testid=expected-cell]").parent.css("> td").size)
+
+        get admin_inventory_stock_take_path(take, group_by: "category")
+        page = Nokogiri::HTML(response.body)
+        expect(page.css("[data-testid=item-category]")).to be_empty
+        expect(page.at("td[colspan]")["colspan"].to_i).to eq(page.css("thead th").size)
+      end
+    end
+
+    it "notes what was typed when it was a fraction of a pack" do
+      take = StockTake.create!(company: company, user: owner, location: kitchen, status: "completed", started_at: Time.current)
+      item = take.stock_take_items.new(ingredient: pickles, expected_quantity: 16_500, counted_quantity: 1.2, counted_unit: "liters")
+      item.calculate_variance!
+      item.save!
+
+      get admin_inventory_stock_take_path(take)
+
+      typed = I18n.t("inventory.stock_takes.show.typed_count", count: "1.2 #{label("liters")}", locale: :ar)
+      expect(cell("counted")).to eq("1#{label("liters")}1,100#{label("ml")}6,600#{label("ml")}#{typed}")
     end
 
     it "adds no total to an ingredient counted only in its main unit" do
@@ -555,7 +585,7 @@ RSpec.describe "Admin::Inventory::StockTakes", type: :request do
       end
 
       get admin_inventory_stock_take_path(take, sort: "variance", dir: "desc")
-      names = Nokogiri::HTML(response.body).css("tbody tr td:nth-child(3)").map { |td| td.text.strip }
+      names = Nokogiri::HTML(response.body).css("tbody tr td:nth-child(2) > span:first-child").map { |name| name.text.strip }
       expect(names.first(3)).to eq(["Zeta", ingredient.name, "Blank"])
     end
   end
