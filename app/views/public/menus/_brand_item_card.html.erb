@@ -12,7 +12,7 @@
 <% price = capture do %>
   <% if promo %>
     <span class="flex flex-wrap items-baseline gap-x-2 tabular-nums">
-      <span class="text-xs line-through opacity-60"><%= format_money(promo.list_price_cents) %></span>
+      <% if promo.discount_cents.positive? %><span class="text-xs line-through opacity-60"><%= format_money(promo.list_price_cents) %></span><% end %>
       <span class="font-bold <%= layout == :carousel ? "text-[#FFB547]" : "text-rose-700" %>"><%= format_money(promo.promo_price_cents) %></span>
     </span>
   <% else %>

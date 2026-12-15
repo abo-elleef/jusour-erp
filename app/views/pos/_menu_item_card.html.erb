@@ -18,7 +18,7 @@
   <% if promo %>
     <%# Price on the opposite side from the name, so the eye finds each in its own spot. %>
     <p class="mt-1 flex flex-wrap items-baseline justify-end gap-1.5 tabular-nums">
-      <span class="text-sm text-gray-400 line-through"><%= format_money(promo.list_price_cents) %></span>
+      <% if promo.discount_cents.positive? %><span class="text-sm text-gray-400 line-through"><%= format_money(promo.list_price_cents) %></span><% end %>
       <span class="text-lg text-rose-700 font-bold"><%= format_money(promo.promo_price_cents) %></span>
           <% if promo.modifier_name.present? %><span class="text-[11px] font-semibold text-rose-700"><%= t("promos.only_choice", choice: promo.modifier_name) %></span><% end %>
     </p>

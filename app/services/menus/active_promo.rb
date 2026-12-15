@@ -10,6 +10,7 @@ module Menus
   #   1. choice-specific before whole-item (the more specific rule)
   #   2. branch-specific before all-branches
   #   3. lowest promo price
+  # A promo may equal the list price (discount 0): shown as an offer, no markdown.
   class ActivePromo
     Result = Struct.new(
       :promo,
@@ -85,8 +86,11 @@ module Menus
       return if promo.blank?
 
       list = menu_item.price_cents_at(@location) + promo.modifier_adjustment_cents
-      discount = [list - promo.promo_price_cents, 0].max
-      return if discount <= 0
+      # A promo at the list price still features the item as an offer, with
+      # no markdown; one above it (the list price dropped later) is ignored.
+      return if promo.promo_price_cents > list
+
+      discount = list - promo.promo_price_cents
 
       Result.new(
         promo: promo,

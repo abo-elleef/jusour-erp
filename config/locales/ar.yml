@@ -10269,7 +10269,7 @@ ar:
             ends_at:
               must_be_after_starts: "يجب أن يكون بعد وقت البداية"
             promo_price_cents:
-              must_be_below_list: "يجب أن يكون أقل من السعر الأصلي للصنف"
+              must_not_exceed_list: "يجب ألا يزيد عن السعر الأصلي للصنف"
             modifier_id:
               not_on_item: "ليس من اختيارات هذا الصنف"
         ingredient:

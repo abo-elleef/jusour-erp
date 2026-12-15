@@ -216,7 +216,7 @@ export default class extends Controller {
   itemCardHtml(item) {
     const promo = item.promo
     const price = promo
-      ? `<p class="mt-1 flex items-baseline gap-1.5 tabular-nums"><span class="text-xs text-gray-400 line-through">${formatMoney(promo.list_price_cents ?? item.price_cents)}</span><span class="text-rose-700 font-bold">${formatMoney(promo.promo_price_cents ?? item.price_cents - promo.discount_cents)}</span>${promo.modifier_name ? `<span class="text-[11px] font-semibold text-rose-700">${esc(this.t("only_choice", { choice: promo.modifier_name }))}</span>` : ""}</p>`
+      ? `<p class="mt-1 flex items-baseline gap-1.5 tabular-nums">${promo.discount_cents > 0 ? `<span class="text-xs text-gray-400 line-through">${formatMoney(promo.list_price_cents ?? item.price_cents)}</span>` : ""}<span class="text-rose-700 font-bold">${formatMoney(promo.promo_price_cents ?? item.price_cents - promo.discount_cents)}</span>${promo.modifier_name ? `<span class="text-[11px] font-semibold text-rose-700">${esc(this.t("only_choice", { choice: promo.modifier_name }))}</span>` : ""}</p>`
       : `<p class="text-amber-700 font-bold mt-1 tabular-nums">${formatMoney(item.price_cents)}</p>`
     const label = item.modifier_groups.length ? this.t("customize") : this.t("add")
 
