@@ -49,6 +49,45 @@ RSpec.describe "Alternate units on the ingredients list", type: :request do
     expect(row.css("ul li").map { |li| li["class"].squish }.uniq).to eq(["contents font-semibold text-gray-900"])
   end
 
+  describe "the count unit column" do
+    def count_units
+      Nokogiri::HTML(response.body).css("table tbody tr").to_h do |tr|
+        [tr.at_css("a").text.squish, tr.at_css("[data-role='count-unit']").text.squish]
+      end
+    end
+
+    before do
+      create(:ingredient, company: company, ingredient_category: category, name: "Apples", unit: "kg")
+    end
+
+    it "shows the chosen count unit, and the main unit when none is chosen" do
+      oil.update!(count_unit: "gallons")
+      get admin_inventory_ingredients_path
+
+      expect(count_units).to eq("Oil" => label("gallons"), "Apples" => label("kg"))
+    end
+
+    it "sorts by the unit shown, both ways" do
+      oil.update!(count_unit: "gallons")
+
+      get admin_inventory_ingredients_path(sort: "count_unit")
+      expect(count_units.keys).to eq(%w[Oil Apples])
+
+      get admin_inventory_ingredients_path(sort: "count_unit", dir: "desc")
+      expect(count_units.keys).to eq(%w[Apples Oil])
+    end
+
+    it "shows a dash for a service and sorts it last both ways" do
+      service = create(:ingredient, company: company, ingredient_category: category, name: "Delivery", unit: "kg")
+      service.update_columns(item_type: "service")
+
+      %w[asc desc].each do |dir|
+        get admin_inventory_ingredients_path(sort: "count_unit", dir: dir)
+        expect(count_units.to_a.last).to eq(["Delivery", "—"])
+      end
+    end
+  end
+
   it "says nothing about the review while every rate adds up" do
     get setup_issues_admin_inventory_ingredients_path
 
