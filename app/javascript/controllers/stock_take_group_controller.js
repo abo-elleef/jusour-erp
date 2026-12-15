@@ -2,7 +2,7 @@ import { Controller } from "@hotwired/stimulus"
 
 // Manages the stock take count sheet (in_progress state):
 //   - Auto-saves counts 1.5 s after the user stops typing
-//   - Group-by buttons and Confirm wait for any pending save first
+//   - Group-by buttons, sort headers and Confirm wait for any pending save first
 export default class extends Controller {
   static targets = ["form", "status"]
   static values  = { saveUrl: String }
@@ -22,7 +22,7 @@ export default class extends Controller {
     clearTimeout(this._timer)
   }
 
-  // data-action="click->stock-take-group#switchGroup" on every group-by link
+  // data-action="click->stock-take-group#switchGroup" on every group-by and sort link
   async switchGroup(event) {
     if (!this._pending) return  // nothing pending — navigate normally
 
