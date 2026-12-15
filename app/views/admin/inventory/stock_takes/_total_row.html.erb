@@ -1,0 +1,14 @@
+<%# label_span: how many columns sit before the variance value. Browsers repeat a
+    <tfoot> on every printed page, so print it as an ordinary row group. %>
+<tfoot id="stock_take_total" data-live="content" class="border-t-2 border-gray-200 bg-gray-50/80 font-bold text-gray-900 print:table-row-group">
+  <tr data-testid="total-row">
+    <td colspan="<%= label_span %>" class="p-3 pl-5">
+      <%= t("inventory.reports.shared.total") %>
+      <span class="font-normal text-gray-500 ms-1">(<%= count %>)</span>
+    </td>
+    <td class="p-3 pr-5 text-right tabular-nums whitespace-nowrap <%= variance_value_cents.negative? ? 'text-red-700' : (variance_value_cents.positive? ? 'text-amber-700' : 'text-gray-900') %>">
+      <%= tag.span(format_amount(variance_value_cents), dir: "ltr") %>
+    </td>
+    <td></td>
+  </tr>
+</tfoot>

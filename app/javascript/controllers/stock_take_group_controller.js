@@ -2,10 +2,12 @@ import { Controller } from "@hotwired/stimulus"
 
 // Manages the stock take count sheet (in_progress state):
 //   - Auto-saves counts 1.5 s after the user stops typing
+//   - Each save refreshes the figures ([data-live]) in place: no reload, so the
+//     page stays where it is and the fields keep their focus and typing
 //   - Group-by buttons, sort headers and Confirm wait for any pending save first
 export default class extends Controller {
   static targets = ["form", "status"]
-  static values  = { saveUrl: String }
+  static values  = { saveUrl: String, labels: Object }
 
   connect() {
     this._timer  = null
@@ -20,6 +22,13 @@ export default class extends Controller {
 
   disconnect() {
     clearTimeout(this._timer)
+  }
+
+  // data-action="submit->stock-take-group#save" on the counts form: the Save
+  // button (and Enter) save the same way as the autosave.
+  save(event) {
+    event.preventDefault()
+    this._pending ? this._flush() : this._saveNow()
   }
 
   // data-action="click->stock-take-group#switchGroup" on every group-by and sort link
@@ -86,6 +95,7 @@ export default class extends Controller {
     this._dirty = false  // typing from here on is not in this save
 
     let ok = false
+    let page = null
     try {
       const resp = await fetch(this.saveUrlValue || form.action, {
         method: "POST",
@@ -97,7 +107,12 @@ export default class extends Controller {
         body: data,
         redirect: "follow"
       })
-      ok = resp.ok
+      if (resp.ok) {
+        page = new DOMParser().parseFromString(await resp.text(), "text/html")
+        // No count sheet in the answer means nothing was saved: signed out, or
+        // the take was completed or cancelled in another tab.
+        ok = !!page.getElementById(form.id)
+      }
     } catch {
       ok = false
     }
@@ -111,23 +126,49 @@ export default class extends Controller {
       clearTimeout(this._timer)
       this._timer = setTimeout(() => this._saveNow(), 1500)
     } else {
+      // Skipped above when something was typed meanwhile: that save refreshes.
+      this._refresh(page)
       this._setStatus("saved")
       setTimeout(() => { if (!this._pending) this._setStatus("idle") }, 2500)
     }
     return ok
   }
 
+  // Copies the figures of the freshly rendered page into this one, by id.
+  _refresh(page) {
+    const field = this.element.contains(document.activeElement) ? document.activeElement : null
+    const top = field?.getBoundingClientRect().top
+
+    this.element.querySelectorAll("[data-live]").forEach((el) => {
+      const fresh = page.getElementById(el.id)
+      if (!fresh) return
+      if (el.className !== fresh.className) el.className = fresh.className
+      if (el.dataset.live === "content" && el.innerHTML !== fresh.innerHTML) el.innerHTML = fresh.innerHTML
+    })
+
+    // Rows grow when their breakdown appears; keep the field being used still.
+    if (!field?.isConnected) return
+    const moved = field.getBoundingClientRect().top - top
+    if (moved) this._scroller(field).scrollTop += moved
+  }
+
+  _scroller(el) {
+    for (let node = el.parentElement; node; node = node.parentElement) {
+      const scrolls = /auto|scroll/.test(getComputedStyle(node).overflowY)
+      if (scrolls && node.scrollHeight > node.clientHeight) return node
+    }
+    return document.scrollingElement
+  }
+
   _setStatus(state) {
     if (!this.hasStatusTarget) return
-    const map = {
-      idle:    ["", ""],
-      unsaved: ["Unsaved…",       "text-amber-600"],
-      saving:  ["Saving…",        "text-gray-400"],
-      saved:   ["✓ Saved",        "text-emerald-600"],
-      error:   ["⚠ Save failed",  "text-red-600"]
+    const colors = {
+      unsaved: "text-amber-600",
+      saving:  "text-gray-500",
+      saved:   "text-emerald-600",
+      error:   "text-red-600"
     }
-    const [text, cls] = map[state] || map.idle
-    this.statusTarget.textContent = text
-    this.statusTarget.className   = `text-xs font-semibold transition-colors ${cls}`
+    this.statusTarget.textContent = this.labelsValue[state] ?? ""
+    this.statusTarget.className   = `text-xs font-semibold transition-colors ${colors[state] ?? ""}`
   }
 }

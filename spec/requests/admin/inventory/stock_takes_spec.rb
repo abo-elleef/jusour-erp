@@ -633,6 +633,85 @@ RSpec.describe "Admin::Inventory::StockTakes", type: :request do
     end
   end
 
+  describe "GET show total row" do
+    %w[in_progress completed].each do |status|
+      it "totals the variance value under its column on a take #{status}" do
+        other = create(:ingredient, company: company, ingredient_category: category, name: "Zeta")
+        take = StockTake.create!(company: company, user: owner, location: kitchen, status: status, started_at: Time.current)
+        [[ingredient, 4], [other, 30]].each do |ing, counted|
+          ing.update!(cost_per_unit_cents: 500)
+          item = take.stock_take_items.new(ingredient: ing, expected_quantity: 10, counted_quantity: counted)
+          item.calculate_variance!
+          item.save!
+        end
+
+        get admin_inventory_stock_take_path(take)
+
+        page = Nokogiri::HTML(response.body)
+        cells = page.css("[data-testid=total-row] td")
+        expect(cells[0].text.squish).to end_with("(2)")
+        expect(cells[1].text.strip).to eq("70.00") # (-6 + 20) * 5.00
+        # The total sits under the variance value header.
+        before = page.css("thead th").index { |th| th.at("a[href*='sort=variance_value']") }
+        expect(cells[0]["colspan"].to_i).to eq(before)
+        expect(before + 2).to eq(page.css("thead th").size)
+      end
+    end
+  end
+
+  describe "GET show footer actions" do
+    it "puts save, confirm and cancel in one bar, each tied to its own form" do
+      take = StockTake.create!(company: company, user: owner, location: kitchen, status: "in_progress", started_at: Time.current)
+      take.stock_take_items.create!(ingredient: ingredient, expected_quantity: 10, counted_quantity: 5000)
+
+      get admin_inventory_stock_take_path(take)
+
+      page = Nokogiri::HTML(response.body)
+      bar = page.at("[data-testid=footer-actions]")
+      expect(bar.ancestors("form")).to be_empty
+      expect(bar.at("input[type=submit][form='stock-take-counts']")).to be_present
+      expect(page.at("form#stock-take-counts input[name*='counted_quantity']")).to be_present
+      expect(bar.at("form#stock-take-complete")["action"]).to eq(complete_admin_inventory_stock_take_path(take))
+      expect(bar.at("form.ms-auto")["action"]).to eq(cancel_admin_inventory_stock_take_path(take))
+      expect(bar.at("[data-testid=confirm-large-counts]")["form"]).to eq("stock-take-complete")
+    end
+
+    it "shows no action bar once the take is completed" do
+      take = StockTake.create!(company: company, user: owner, location: kitchen, status: "completed", started_at: Time.current)
+
+      get admin_inventory_stock_take_path(take)
+
+      expect(Nokogiri::HTML(response.body).at("[data-testid=footer-actions]")).to be_nil
+    end
+  end
+
+  # The page copies these parts from the answer to an autosave, matched by id.
+  describe "saving counts in place" do
+    it "answers a save with the refreshed figures under the same ids" do
+      take = StockTake.create!(company: company, user: owner, location: kitchen, status: "in_progress", started_at: Time.current)
+      item = take.stock_take_items.create!(ingredient: ingredient, expected_quantity: 10)
+      live = -> { Nokogiri::HTML(response.body).css("[data-live]").to_h { |el| [el["id"], el] } }
+
+      get admin_inventory_stock_take_path(take)
+      before = live.call
+      expect(before.keys).to all(be_present)
+      expect(before["saved_count_#{item.id}"].text.strip).to be_empty
+
+      patch admin_inventory_stock_take_path(take), params: {
+        stock_take_items: { item.id => { counted_quantity: "4", counted_unit: item.entry_unit, reason: "", note: "" } }
+      }
+      follow_redirect!
+
+      after = live.call
+      expect(after.keys).to eq(before.keys)
+      expect(Nokogiri::HTML(response.body).at("#stock-take-counts")).to be_present
+      expect(after["saved_count_#{item.id}"].text).to include("4")
+      expect(after["variance_#{item.id}"].text).to include("-6")
+      expect(after["reason_#{item.id}"]["class"]).to include("border-red-400")
+      expect(after["stock_take_warnings"].at("[data-testid=reasons-missing]")).to be_present
+    end
+  end
+
   describe "GET show sorting" do
     it "sorts by difference, blank differences last" do
       create(:ingredient_location, location: kitchen, ingredient: ingredient, quantity_on_hand: 10)
