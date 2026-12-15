@@ -22,6 +22,18 @@
                      aria-label="<%= t("inventory.ingredient_availabilities.toggle_all_column") %>">
             <% end %>
           </th>
+          <% if @supply_kitchens.any? %>
+            <th data-print-availability class="sticky top-0 z-30 bg-gray-50 p-3 text-center border-b border-gray-100 min-w-36 normal-case tracking-normal">
+              <div class="text-[11px] font-semibold text-gray-700"><%= t("inventory.ingredient_availabilities.col.supply_location") %></div>
+              <% if editable %>
+                <select id="supply_location_all" class="border border-gray-300 rounded-lg ps-2 pe-7 py-1.5 text-xs bg-white mt-2 font-normal"
+                        data-action="change->ingredient-availability#setSupplyColumn"
+                        aria-label="<%= t("inventory.ingredient_availabilities.supply_set_all") %>">
+                  <%= options_for_select([[t("inventory.ingredient_availabilities.supply_set_all"), "-"], [t("inventory.ingredients.form.supply_location_any"), ""]] + @supply_kitchens.map { |loc| [loc.name, loc.id] }, "-") %>
+                </select>
+              <% end %>
+            </th>
+          <% end %>
           <% @locations.each do |loc| %>
             <th class="sticky top-0 z-30 bg-gray-50 p-3 text-center border-b border-gray-100 min-w-28 normal-case tracking-normal">
               <div class="text-[11px] font-semibold text-gray-800 leading-snug"><%= loc.name %></div>
@@ -68,6 +80,22 @@
                       id: "availability_#{ingredient.id}_all", disabled: true, class: box_class %>
               <% end %>
             </td>
+            <% if @supply_kitchens.any? %>
+              <td data-print-availability class="p-3 text-center border-b border-gray-100">
+                <% if !ingredient.stocked? %>
+                  <span class="text-gray-300"><%= t("accounting.shared.em_dash") %></span>
+                <% elsif editable %>
+                  <%= select_tag "availabilities[#{ingredient.id}][supply_location_id]",
+                        options_for_select((@supply_kitchens | [ingredient.supply_location].compact).map { |loc| [loc.name, loc.id] }, ingredient.supply_location_id),
+                        include_blank: t("inventory.ingredients.form.supply_location_any"),
+                        id: "availability_#{ingredient.id}_supply", class: "border border-gray-300 rounded-lg ps-2 pe-7 py-1.5 text-xs bg-white",
+                        aria: { label: t("inventory.ingredient_availabilities.col.supply_location") },
+                        data: { role: "supply", action: "change->ingredient-availability#supplyChanged" } %>
+                <% else %>
+                  <span class="text-xs text-gray-700"><%= ingredient.supply_location&.name || t("accounting.shared.em_dash") %></span>
+                <% end %>
+              </td>
+            <% end %>
             <% @locations.each do |loc| %>
               <% checked = ingredient.all_locations? || restricted_ids.include?(loc.id) %>
               <% balance = @balances[[ingredient.id, loc.id]] %>

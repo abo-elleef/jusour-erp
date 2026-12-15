@@ -116,7 +116,7 @@
                   <%= link_to transfer.transfer_number, admin_inventory_stock_transfer_path(transfer),
                         class: "font-semibold text-amber-700 hover:text-amber-800" %>
                 </td>
-                <td class="p-3 text-gray-700"><%= transfer.from_location.name %></td>
+                <td class="p-3 text-gray-700"><%= [transfer.from_location.name, *@dedicated_sources[transfer.id]].join(" + ") %></td>
                 <td class="p-3 text-gray-700"><%= transfer.to_location.name %></td>
                 <td class="p-3">
                   <div class="flex flex-wrap items-center gap-1.5">
@@ -172,7 +172,7 @@
                     <%= link_to transfer.transfer_number, admin_inventory_stock_transfer_path(transfer),
                           class: "font-semibold text-emerald-700 hover:text-emerald-800" %>
                   </td>
-                  <td class="p-3 text-gray-700"><%= transfer.from_location.name %> → <%= transfer.to_location.name %></td>
+                  <td class="p-3 text-gray-700"><%= [transfer.from_location.name, *@dedicated_sources[transfer.id]].join(" + ") %> → <%= transfer.to_location.name %></td>
                   <td class="p-3 text-gray-500"><%= transfer.requested_by.name %></td>
                 </tr>
               <% end %>

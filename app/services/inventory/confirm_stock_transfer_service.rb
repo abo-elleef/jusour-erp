@@ -28,7 +28,7 @@ module Inventory
           shipment_line.update!(quantity_received: qty)
           transfer_line = shipment_line.stock_transfer_line
           transfer_line.update!(quantity_received: transfer_line.quantity_received.to_d + qty)
-          move_stock!(transfer_line.ingredient, qty, at: occurred_at) if qty.positive?
+          move_stock!(transfer_line, qty, at: occurred_at) if qty.positive?
         end
 
         @shipment.update!(
@@ -62,9 +62,12 @@ module Inventory
       qty
     end
 
-    def move_stock!(ingredient, quantity, at:)
-      cost_per_unit_cents = deduct_from_location!(ingredient, @transfer.from_location, quantity, at: at)
-      add_to_location!(ingredient, @transfer.to_location, quantity, cost_per_unit_cents, at: at)
+    # Each line leaves from its own source: a dedicated item is taken from its
+    # kitchen even when the request names another.
+    def move_stock!(line, quantity, at:)
+      source = line.dedicated_source || @transfer.from_location
+      cost_per_unit_cents = deduct_from_location!(line.ingredient, source, quantity, at: at)
+      add_to_location!(line.ingredient, @transfer.to_location, quantity, cost_per_unit_cents, source: source, at: at)
     end
 
     def deduct_from_location!(ingredient, location, quantity, at:)
@@ -97,7 +100,7 @@ module Inventory
         quantity_delta: -quantity,
         unit_cost_cents: avg_cost,
         adjustment_type: "transfer_out",
-        reason_notes: transfer_note("out", location, @shipment.sequence),
+        reason_notes: transfer_note("out", location, @shipment.sequence, source: location),
         created_at: at,
         updated_at: at
       )
@@ -105,7 +108,7 @@ module Inventory
       avg_cost
     end
 
-    def add_to_location!(ingredient, location, quantity, cost_per_unit_cents, at:)
+    def add_to_location!(ingredient, location, quantity, cost_per_unit_cents, source:, at:)
       ensure_ingredient_at_location!(ingredient, location)
 
       batch = Inventory::BatchLedger.add(
@@ -127,7 +130,7 @@ module Inventory
         stock_transfer: @transfer,
         quantity_delta: quantity,
         adjustment_type: "transfer_in",
-        reason_notes: transfer_note("in", location, @shipment.sequence),
+        reason_notes: transfer_note("in", location, @shipment.sequence, source: source),
         created_at: at,
         updated_at: at
       )
@@ -141,11 +144,11 @@ module Inventory
       end
     end
 
-    def transfer_note(direction, location, sequence)
+    def transfer_note(direction, location, sequence, source:)
       I18n.t("inventory.stock_transfers.adjustment.#{direction}",
         number: @transfer.transfer_number,
         shipment: sequence,
-        from: @transfer.from_location.name,
+        from: source.name,
         to: @transfer.to_location.name,
         location: location.name)
     end

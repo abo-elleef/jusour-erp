@@ -66,6 +66,7 @@ module Admin
 
       def load_locations
         @locations = Location.active.ordered.to_a
+        @supply_kitchens = @locations.select(&:central_kitchen?)
       end
 
       def load_ingredients
@@ -79,7 +80,7 @@ module Admin
         scope = scope.where(all_locations: true) if @availability == "everywhere"
         scope = scope.where(all_locations: false) if @availability == "limited"
         @ingredients = scope
-          .includes(:ingredient_category, :restricted_locations)
+          .includes(:ingredient_category, :restricted_locations, :supply_location)
           .order(Arel.sql("#{sort_column} #{@direction == 'desc' ? 'DESC' : 'ASC'}"))
           .to_a
         load_balances
@@ -131,6 +132,7 @@ module Admin
             t("inventory.ingredient_availabilities.filter.status"),
             t("inventory.ingredient_availabilities.col.all"),
             t("inventory.ingredient_availabilities.csv.unit"),
+            t("inventory.ingredient_availabilities.col.supply_location"),
             *@locations.flat_map { |loc| [loc.name, t("inventory.ingredient_availabilities.csv.balance", location: loc.name)] }
           ]
           @ingredients.each_with_index do |ingredient, index|
@@ -143,6 +145,7 @@ module Admin
               t("inventory.ingredient_availabilities.filter.status_#{ingredient.active? ? 'active' : 'inactive'}"),
               ingredient.all_locations? ? yes : no,
               helpers.ingredient_unit_label(ingredient.unit),
+              ingredient.supply_location&.name,
               *@locations.flat_map do |loc|
                 allowed = ingredient.all_locations? || restricted_ids.include?(loc.id)
                 [allowed ? yes : no, csv_quantity(@balances[[ingredient.id, loc.id]])]
@@ -166,7 +169,7 @@ module Admin
       def apply_changes
         active_ids = @locations.map { |loc| loc.id.to_s }
         ingredients = Ingredient.where(id: submitted_rows.keys)
-          .includes(:restricted_locations, :company)
+          .includes(:restricted_locations, :supply_location, :company)
           .index_by { |ingredient| ingredient.id.to_s }
         updated = 0
         failures = []
@@ -204,8 +207,10 @@ module Admin
         current_active = current_ids & active_ids
         allowed = Array(entry["location_ids"]).map(&:to_s).reject(&:blank?) & active_ids
 
-        return false if new_all && ingredient.all_locations?
-        return false if !new_all && !ingredient.all_locations? && current_active.sort == allowed.sort
+        new_supply = submitted_supply_location(ingredient, entry)
+        supply_changed = new_supply != ingredient.supply_location
+        scope_changed = new_all ? !ingredient.all_locations? : (ingredient.all_locations? || current_active.sort != allowed.sort)
+        return false unless scope_changed || supply_changed
 
         before_label = scope_label(ingredient.all_locations?, current_active)
         after_ids = new_all ? current_active : allowed
@@ -215,9 +220,11 @@ module Admin
           changes["all_locations"] = [ingredient.all_locations, new_all]
         end
         changes["location_access"] = [before_label, after_label] if before_label != after_label
+        changes["supply_location_id"] = [ingredient.supply_location_id, new_supply&.id] if supply_changed
 
         Ingredient.transaction do
           ingredient.without_auditing do
+            ingredient.supply_location = new_supply
             if new_all
               ingredient.update!(all_locations: true)
             else
@@ -227,6 +234,14 @@ module Admin
           write_location_audit(ingredient, changes)
         end
         true
+      end
+
+      # A form without the column (or an unknown kitchen) leaves the choice alone.
+      def submitted_supply_location(ingredient, entry)
+        return ingredient.supply_location unless entry.key?("supply_location_id")
+        return if entry["supply_location_id"].blank?
+
+        @supply_kitchens.find { |loc| loc.id.to_s == entry["supply_location_id"].to_s } || ingredient.supply_location
       end
 
       def scope_label(all_locations, active_location_ids)

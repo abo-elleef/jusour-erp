@@ -1,0 +1,4 @@
+<%# locals: line — shown only when the line leaves from another kitchen than the transfer's own source %>
+<% if line.dedicated_source %>
+  <span class="inline-block mt-1 text-xs font-semibold text-violet-800 bg-violet-50 border border-violet-200 rounded-full px-2 py-0.5"><%= t("inventory.stock_transfers.from_kitchen", location: line.dedicated_source.name) %></span>
+<% end %>

@@ -14,12 +14,18 @@
                        line.quantity_requested_input
                      end %>
 <% has_limit = line.order_limit.present? %>
+<%# A submitted line keeps the kitchen it was submitted with, even if the item's
+    own setting has changed since; transfer-line-sources needs to know which. %>
+<% submitted_line = line.persisted? && !line.draft_parent? %>
 <% count_columns = Current.company.stock_transfer_count_columns? %>
 <%# Literal class strings, so Tailwind sees both layouts. %>
 <% grid_cols = count_columns ? "sm:grid-cols-[2.5rem_auto_1fr_6.5rem_6.5rem_7rem_7rem_auto]" : "sm:grid-cols-[2.5rem_auto_1fr_7rem_7rem_auto]" %>
 
 <div class="px-5 py-4 grid grid-cols-1 <%= grid_cols %> gap-4 items-end"
      data-stock-transfer-lines-target="row"
+     data-transfer-line-sources-target="row"
+     data-source-settled="<%= line.ingredient_id if submitted_line %>"
+     data-source-label="<%= t("inventory.stock_transfers.from_kitchen", location: line.dedicated_source.name) if submitted_line && line.dedicated_source %>"
      data-nested-line-sortable-target="row">
   <%= f.hidden_field :_destroy, value: false, data: { stock_transfer_lines_target: "destroy" } %>
   <%= f.hidden_field :id %>
@@ -40,6 +46,7 @@
           placeholder: t("inventory.stock_transfers.search_ingredient"),
           input_class: input_class,
           html: { data: { action: "searchable-select:change->stock-transfer-lines#ingredientChanged" } } %>
+    <span data-transfer-line-source hidden class="inline-block mt-1.5 text-xs font-semibold text-violet-800 bg-violet-50 border border-violet-200 rounded-full px-2 py-0.5"></span>
   </div>
   <% if count_columns %>
   <div>

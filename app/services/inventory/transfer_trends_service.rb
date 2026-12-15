@@ -64,10 +64,16 @@ module Inventory
     def load_transfers
       scope = StockTransfer
         .where(status: "completed", transferred_on: @start_date..@end_date)
-        .includes(:from_location, :to_location, stock_transfer_lines: :ingredient)
-      scope = scope.where(from_location_id: @from_location.id) if @from_location
+        .includes(:from_location, :to_location, stock_transfer_lines: %i[ingredient dedicated_source])
+      scope = scope.leaving_from(@from_location.id) if @from_location
       scope = scope.where(to_location_id: @to_location.id) if @to_location
-      scope.to_a
+      scope.select { |transfer| transfer.stock_transfer_lines.empty? || transfer.stock_transfer_lines.any? { |line| in_scope?(line) } }
+    end
+
+    # A line's route starts at its own source, which for a dedicated item is not
+    # the kitchen the transfer names.
+    def in_scope?(line)
+      @from_location.nil? || line.source_location.id == @from_location.id
     end
 
     def build_buckets(transfers)
@@ -79,14 +85,15 @@ module Inventory
           quantity = line.quantity_received.to_d
           # Lines that never arrived carry no movement; a completed transfer can
           # still hold them when it was closed short.
-          next unless quantity.positive?
+          next unless quantity.positive? && in_scope?(line)
 
-          key = [line.ingredient_id, transfer.from_location_id, transfer.to_location_id]
+          source = line.source_location
+          key = [line.ingredient_id, source.id, transfer.to_location_id]
           bucket = buckets[key]
           bucket[:quantities][period] += quantity
           bucket[:transfers] << transfer.id
           bucket[:ingredient] ||= line.ingredient
-          bucket[:from_location] ||= transfer.from_location
+          bucket[:from_location] ||= source
           bucket[:to_location] ||= transfer.to_location
         end
       end

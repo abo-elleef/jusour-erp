@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_14_202615) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_15_134530) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pgcrypto"
   enable_extension "plpgsql"
@@ -890,6 +890,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_14_202615) do
     t.string "item_type", default: "stock", null: false
     t.uuid "expense_category_id"
     t.uuid "product_family_id"
+    t.uuid "supply_location_id"
     t.index "company_id, lower((code)::text)", name: "index_ingredients_on_company_and_lower_code", unique: true
     t.index ["active"], name: "index_ingredients_on_active"
     t.index ["company_id", "item_type"], name: "index_ingredients_on_company_id_and_item_type"
@@ -900,6 +901,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_14_202615) do
     t.index ["ingredient_category_id"], name: "index_ingredients_on_ingredient_category_id"
     t.index ["name"], name: "index_ingredients_on_name"
     t.index ["product_family_id"], name: "index_ingredients_on_product_family_id"
+    t.index ["supply_location_id"], name: "index_ingredients_on_supply_location_id"
     t.index ["unit_id"], name: "index_ingredients_on_unit_id"
   end
 
@@ -1998,7 +2000,9 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_14_202615) do
     t.integer "position", default: 0, null: false
     t.decimal "order_limit", precision: 10, scale: 3
     t.decimal "counted_quantity", precision: 15, scale: 3
+    t.uuid "source_location_id"
     t.index ["ingredient_id"], name: "index_stock_transfer_lines_on_ingredient_id"
+    t.index ["source_location_id"], name: "index_stock_transfer_lines_on_source_location_id"
     t.index ["stock_transfer_id", "ingredient_id"], name: "idx_on_stock_transfer_id_ingredient_id_597e5cba74", unique: true
     t.index ["stock_transfer_id"], name: "index_stock_transfer_lines_on_stock_transfer_id"
     t.index ["unit_id"], name: "index_stock_transfer_lines_on_unit_id"
@@ -2825,6 +2829,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_14_202615) do
   add_foreign_key "ingredients", "companies"
   add_foreign_key "ingredients", "expense_categories"
   add_foreign_key "ingredients", "ingredient_categories"
+  add_foreign_key "ingredients", "locations", column: "supply_location_id", on_delete: :nullify
   add_foreign_key "ingredients", "product_families"
   add_foreign_key "ingredients", "units"
   add_foreign_key "ingredients", "units", column: "count_unit_id"
@@ -2984,6 +2989,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_14_202615) do
   add_foreign_key "stock_takes", "suppliers"
   add_foreign_key "stock_takes", "users"
   add_foreign_key "stock_transfer_lines", "ingredients"
+  add_foreign_key "stock_transfer_lines", "locations", column: "source_location_id"
   add_foreign_key "stock_transfer_lines", "stock_transfers"
   add_foreign_key "stock_transfer_lines", "units"
   add_foreign_key "stock_transfer_shipment_lines", "stock_transfer_lines"

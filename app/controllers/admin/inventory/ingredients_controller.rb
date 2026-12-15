@@ -880,7 +880,7 @@ module Admin
         permitted = params.require(:ingredient).permit(
           :name, :code, :ingredient_category_id, :unit_id, :count_unit_id, :reorder_threshold, :max_quantity,
           :quantity_on_hand, :cost_per_unit_dollars, :selling_price_pounds, :active, :shelf_life_days,
-          :all_locations, :item_type, :expense_category_id, restricted_location_ids: [],
+          :all_locations, :item_type, :expense_category_id, :supply_location_id, restricted_location_ids: [],
           ingredient_units_attributes: %i[id unit_id base_units_per_unit purchase_unit _destroy]
         )
         permitted[:restricted_location_ids] = Array(permitted[:restricted_location_ids]).reject(&:blank?) if permitted.key?(:restricted_location_ids)

@@ -1714,6 +1714,8 @@ en:
         all_locations: "All locations"
         all_locations_hint: "On by default so the ingredient is usable everywhere. Turn off to limit it to specific locations."
         locations_hint: "Used only when “All locations” is off — the locations this ingredient is scoped to."
+        supply_location: "Sent to branches from"
+        supply_location_any: "As requested"
       edit:
         title: "Edit %{name}"
         details: "Details"
@@ -2202,6 +2204,7 @@ en:
       active_label: "Active (available to select)"
       delete_confirm: "Delete the unit \"%{name}\"?"
     ingredient_availabilities:
+      supply_set_all: "Set all…"
       title: "Ingredient location access"
       description: "Where each ingredient can be used, across every location. “All locations” includes locations you add later. Turn it off, or clear a single box, to limit an ingredient to specific branches and kitchens. The same choice is still on each ingredient’s edit page."
       form_link: "Edit every ingredient on one page."
@@ -2231,6 +2234,7 @@ en:
       col:
         ingredient: "Ingredient"
         all: "All locations"
+        supply_location: "Sent from"
       filter:
         search: "Search"
         search_placeholder: "Name or code"
@@ -3075,6 +3079,7 @@ en:
         cancelled: "Cancelled"
         failed: "Failed"
     stock_transfers:
+      from_kitchen: "From %{location}"
       shipment_surplus: "More than sent"
       close_short_heading: "Close this transfer short"
       close_short_hint: "Accept that the rest will not arrive and finish the transfer. Stock already received stays; nothing is returned."
@@ -9129,6 +9134,7 @@ en:
         assigned_treasury_id: "Assigned treasury"
         all_locations: "All locations"
         location_access: "Available at"
+        supply_location_id: "Sent to branches from"
         category_id: "Menu category"
         ingredient_category_id: "Ingredient category"
         supplier: "Supplier"
@@ -9893,6 +9899,9 @@ en:
               blank_target: "Pick a product"
         ingredient:
           attributes:
+            supply_location_id:
+              must_be_central_kitchen: "must be a central kitchen"
+              outside_location_scope: "is outside this ingredient's locations"
             unit:
               not_available: "is not a unit configured for this company"
               locked_after_use: "can't be changed here once the ingredient has stock, history or recipes. Use \"Change main unit\" on the units setup page, which converts everything with it"
@@ -10197,6 +10206,7 @@ en:
         bundle: "Bundle"
         quantity: "Bundle quantity"
       ingredient:
+        supply_location_id: "Sent to branches from"
         expense_category_id: "Expense account"
         item_type: "Item type"
       expense:

@@ -66,6 +66,26 @@ export default class extends Controller {
     this.refreshHeaders()
   }
 
+  supplyChanged(event) {
+    this.mark(event.target.closest("tr"))
+  }
+
+  // Sets the supplying kitchen for every row listed, then goes back to its
+  // prompt so the same choice can be made again.
+  setSupplyColumn(event) {
+    const value = event.target.value
+    event.target.value = "-"
+    if (value === "-") return
+
+    this.rowTargets.forEach((row) => {
+      const select = row.querySelector("[data-role='supply']")
+      if (!select || select.value === value) return
+
+      select.value = value
+      this.mark(row)
+    })
+  }
+
   applyAll(row, on) {
     if (!row) return
 

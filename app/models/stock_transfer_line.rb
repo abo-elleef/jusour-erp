@@ -6,6 +6,9 @@ class StockTransferLine < ApplicationRecord
   belongs_to :stock_transfer
   belongs_to :ingredient
   references_unit :unit, column: :unit_id
+  # Set when the item is dedicated to another central kitchen than the one the
+  # transfer names; blank means the transfer's own source. Read #source_location.
+  belongs_to :dedicated_source, class_name: "Location", foreign_key: :source_location_id, optional: true
   has_many :stock_transfer_shipment_lines, dependent: :restrict_with_error
 
   # Requested quantity as typed in `unit`; converted to base on the way in so the
@@ -38,6 +41,7 @@ class StockTransferLine < ApplicationRecord
   validate :ingredient_available_at_transfer_locations
 
   before_validation :convert_requested_input
+  before_validation :assign_source_location, if: -> { new_record? || will_save_change_to_ingredient_id? }
 
   scope :ordered, -> { order(:position, :created_at) }
 
@@ -55,14 +59,30 @@ class StockTransferLine < ApplicationRecord
     ingredient.to_base(quantity.to_d, unit)
   end
 
+  # Where this line's stock is taken from.
+  def source_location
+    dedicated_source || stock_transfer.from_location
+  end
+
+  # Resolved from the item's current rule when the line is written or the
+  # request submitted (StockTransfer#resolve_line_sources), then kept: changing
+  # the item later must not move a request already sent in.
+  def assign_source_location
+    return if ingredient.blank? || stock_transfer.blank?
+
+    self.dedicated_source = ingredient.dedicated_source_for(
+      from: stock_transfer.from_location, to: stock_transfer.to_location
+    )
+  end
+
   def available_at_source
-    il = stock_transfer.from_location.ingredient_stock(ingredient)
+    il = source_location.ingredient_stock(ingredient)
     il&.quantity_on_hand.to_d
   end
 
   def available_batches_at_source
     ingredient.stock_batches
-      .where(location: stock_transfer.from_location)
+      .where(location: source_location)
       .with_stock
       .sum(:quantity_remaining).to_d
   end
@@ -160,7 +180,7 @@ class StockTransferLine < ApplicationRecord
   def ingredient_available_at_transfer_locations
     return if ingredient.blank? || stock_transfer.blank?
 
-    from = stock_transfer.from_location
+    from = source_location
     to = stock_transfer.to_location
     return if from.blank? || to.blank?
     return if ingredient.can_access_location?(from) && ingredient.can_access_location?(to)
