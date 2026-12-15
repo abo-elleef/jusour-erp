@@ -8,7 +8,7 @@ module Admin
       before_action :set_ingredient,
         only: %i[show edit update destroy adjust adjustments batches sync_cost_from_batches toggle_active]
 
-      SORT_COLUMNS = %w[name quantity_on_hand status cost_per_unit_cents selling_price_cents stock_value].freeze
+      SORT_COLUMNS = %w[name count_unit quantity_on_hand status cost_per_unit_cents selling_price_cents stock_value].freeze
       LOW_STOCK_LEVELS = %w[out low no_level].freeze
       SERVICE_CANDIDATE_SORTS = {
         "name" => ->(row) { row.ingredient.name },
@@ -538,6 +538,15 @@ module Admin
       def apply_sort(scope)
         dir_sql = @direction == "desc" ? "DESC" : "ASC"
         case @sort
+        when "count_unit"
+          # Blank count unit means the main unit (Ingredient#default_count_unit).
+          # Services have none (shown as a dash), so they go last both ways.
+          scope.order(Arel.sql(<<~SQL.squish))
+            (ingredients.item_type = 'service') ASC,
+            (SELECT LOWER(count_units.name) FROM units count_units
+             WHERE count_units.id = COALESCE(ingredients.count_unit_id, ingredients.unit_id)) #{dir_sql},
+            LOWER(ingredients.name) ASC
+          SQL
         when "quantity_on_hand"
           scope.order(quantity_on_hand: @direction.to_sym)
         when "cost_per_unit_cents"

@@ -1660,6 +1660,7 @@ en:
         table:
           code: "Code"
           ingredient: "Ingredient"
+          count_unit: "Count unit"
           stock: "Stock"
           status: "Status"
           cost_per_unit: "Cost / unit"

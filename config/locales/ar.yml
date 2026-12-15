@@ -1694,6 +1694,7 @@ ar:
         table:
           code: "الكود"
           ingredient: "المكون"
+          count_unit: "وحدة الجرد"
           stock: "المخزون"
           status: "الحالة"
           cost_per_unit: "التكلفة / الوحدة"
