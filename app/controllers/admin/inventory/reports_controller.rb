@@ -27,18 +27,16 @@ module Admin
         authorize_inventory_index!
         parse_date_range(default_start: Date.current.beginning_of_month)
 
-        @ingredient = Ingredient.find_by(id: params[:ingredient_id])
-        @location = Location.find_by(id: params[:location_id])
-        @adjustment_type = params[:adjustment_type].presence_in(StockAdjustment::ADJUSTMENT_TYPES)
-        @user = User.find_by(id: params[:user_id])
+        # Item, branch, type and user take several values (location_id[]=…); a single
+        # value, as older links send, still works.
+        @ingredient_ids = Ingredient.where(id: filter_values(:ingredient_id)).pluck(:id)
+        @location_ids = Location.where(id: filter_values(:location_id)).pluck(:id)
+        @adjustment_types = filter_values(:adjustment_type) & StockAdjustment::ADJUSTMENT_TYPES
+        @user_ids = User.where(id: filter_values(:user_id)).pluck(:id)
         @group_by_ingredient = params[:group] == "ingredient"
 
         scope = movements_scope
-        @type_counts = scope.group(:adjustment_type).count
-        @movement_count = @type_counts.values.sum
-        @item_count = scope.distinct.count("stock_adjustments.ingredient_id")
-        @addition_count = scope.additions.count
-        @removal_count = @movement_count - @addition_count
+        @movement_count = scope.count
 
         respond_to do |format|
           format.html do
@@ -49,6 +47,7 @@ module Admin
               @pagy, @movements = pagy(:offset, listing, limit: 50, count: @movement_count)
             end
             load_movement_filter_options
+            @type_counts = movements_scope(ignore_types: true).group(:adjustment_type).count
           end
           format.csv do
             send_data movements_csv(scope),
@@ -223,14 +222,20 @@ module Admin
 
       private
 
-      def movements_scope
+      # ignore_types: every other filter applies, so the Type list can count each
+      # type even when only some are ticked.
+      def movements_scope(ignore_types: false)
         scope = StockAdjustment.for_current_company
           .where(created_at: @start_date.beginning_of_day..@end_date.end_of_day)
-        scope = scope.where(ingredient_id: @ingredient.id) if @ingredient
-        scope = scope.where(location_id: @location.id) if @location
-        scope = scope.where(adjustment_type: @adjustment_type) if @adjustment_type
-        scope = scope.where(user_id: @user.id) if @user
+        scope = scope.where(ingredient_id: @ingredient_ids) if @ingredient_ids.any?
+        scope = scope.where(location_id: @location_ids) if @location_ids.any?
+        scope = scope.where(adjustment_type: @adjustment_types) if @adjustment_types.any? && !ignore_types
+        scope = scope.where(user_id: @user_ids) if @user_ids.any?
         scope
+      end
+
+      def filter_values(key)
+        Array(params[key]).map(&:to_s).compact_blank.uniq
       end
 
       def load_movement_filter_options
@@ -238,7 +243,7 @@ module Admin
                      Location.active.branches.ordered.to_a
         @ingredients = Ingredient.order(:name)
         @users = User.active.order(:name)
-        @filtered = @ingredient || @location || @adjustment_type || @user
+        @filtered = @ingredient_ids.any? || @location_ids.any? || @adjustment_types.any? || @user_ids.any?
       end
 
       # Net movement per item over the range. quantity_delta is stored in the

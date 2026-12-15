@@ -65,6 +65,17 @@ RSpec.describe "Admin::Inventory::Reports#movements", type: :request do
     expect(listed?(sugar)).to be false
   end
 
+  it "filters by several items" do
+    salt = create(:ingredient, company: company, ingredient_category: category, name: "Report Salt")
+    adjust(flour, 5)
+    adjust(sugar, 3)
+    adjust(salt, 1)
+
+    get admin_inventory_reports_movements_path(ingredient_id: [flour.id, salt.id])
+
+    expect([listed?(flour), listed?(sugar), listed?(salt)]).to eq([true, false, true])
+  end
+
   it "filters by date range" do
     adjust(flour, 5, at: 2.days.ago)
     adjust(sugar, 3, at: 20.days.ago)
@@ -88,6 +99,49 @@ RSpec.describe "Admin::Inventory::Reports#movements", type: :request do
     get admin_inventory_reports_movements_path(adjustment_type: "waste_spoilage")
     expect(listed?(sugar)).to be true
     expect(listed?(flour)).to be false
+  end
+
+  it "takes several types, users and locations at once" do
+    salt = create(:ingredient, company: company, ingredient_category: category, name: "Report Salt")
+    cashier = create(:user, company: company)
+    adjust(flour, 5, type: "manual_add")
+    adjust(sugar, -2, type: "waste_spoilage")
+    adjust(salt, -1, type: "manual_remove", loc: other_location)
+
+    get admin_inventory_reports_movements_path(adjustment_type: %w[manual_add waste_spoilage])
+    expect([listed?(flour), listed?(sugar), listed?(salt)]).to eq([true, true, false])
+
+    get admin_inventory_reports_movements_path(location_id: [location.id, other_location.id])
+    expect([listed?(flour), listed?(sugar), listed?(salt)]).to eq([true, true, true])
+
+    get admin_inventory_reports_movements_path(user_id: [cashier.id])
+    expect([listed?(flour), listed?(sugar), listed?(salt)]).to eq([false, false, false])
+
+    get admin_inventory_reports_movements_path(user_id: [owner.id, cashier.id], adjustment_type: ["manual_remove"])
+    expect([listed?(flour), listed?(sugar), listed?(salt)]).to eq([false, false, true])
+  end
+
+  it "counts every type in the Type list, whatever types are ticked" do
+    adjust(flour, 5, type: "manual_add")
+    adjust(sugar, -2, type: "waste_spoilage")
+    adjust(sugar, -1, type: "waste_spoilage")
+
+    get admin_inventory_reports_movements_path(adjustment_type: ["manual_add"])
+
+    counts = Nokogiri::HTML(response.body).css("input[name='adjustment_type[]']").to_h do |box|
+      [box["value"], box.ancestors("label").first.css("span.tabular-nums").text.strip]
+    end
+    expect(counts["manual_add"]).to eq("1")
+    expect(counts["waste_spoilage"]).to eq("2")
+    expect(counts["manual_remove"]).to eq("")
+  end
+
+  it "ignores unknown types instead of filtering everything out" do
+    adjust(flour, 5)
+
+    get admin_inventory_reports_movements_path(adjustment_type: ["not_a_type"])
+
+    expect(listed?(flour)).to be true
   end
 
   it "rolls up net movement per item when grouped" do
