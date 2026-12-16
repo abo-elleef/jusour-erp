@@ -54,7 +54,7 @@ class CustomerInvoice < ApplicationRecord
 
   # Every change (status, payment, shipping, edits) with who made it — read by
   # Sales::CustomerInvoiceTimeline. Line changes land in associated_audits.
-  audited associated_with: :company
+  audited associated_with: :company, except: :submission_token
   has_associated_audits
 
   belongs_to :customer

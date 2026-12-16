@@ -3859,6 +3859,7 @@ en:
         payment_proof_required: "Choose a photo to upload."
         cannot_attach_payment_proof: "Cannot attach a photo to a voided invoice."
         confirm_failed: "Could not confirm the sale: %{error}"
+        already_saved: "Invoice %{number} was already saved — this is it. For another sale, start a new invoice."
         shipping_proof_saved: "Shipping details saved."
         cannot_update_shipping_proof: "A waybill and tracking number can only be added to a delivery invoice once it has shipped."
       tabs:

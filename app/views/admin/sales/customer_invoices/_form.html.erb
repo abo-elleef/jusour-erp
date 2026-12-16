@@ -14,13 +14,16 @@
       method: invoice.persisted? ? :patch : :post,
       class: "space-y-6 pb-8",
       data: {
-        controller: "customer-invoice-lines sale-fulfillment variant-picker",
+        controller: "customer-invoice-lines sale-fulfillment variant-picker submit-once",
+        action: "submit->submit-once#guard turbo:submit-end->submit-once#release",
         searchable_select_options: ingredient_search_options_with_families(@ingredients),
         customer_invoice_lines_available_units_value: available_units.to_json,
         customer_invoice_lines_selling_prices_value: selling_prices.to_json,
         customer_invoice_lines_bundles_value: bundle_data.to_json
       }.merge(variant_picker_form_data(@ingredients, row_selector: "[data-customer-invoice-lines-target='row']",
                                         add_selector: "[data-action='customer-invoice-lines#add']")) do |f| %>
+  <%# Same form sent twice → one invoice (CustomerInvoicesController#create). %>
+  <%= f.hidden_field :submission_token if invoice.new_record? %>
   <%= render "shared/variant_picker_dialog" %>
   <% if invoice.errors.any? %>
     <div class="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
@@ -313,9 +316,9 @@
           <%# One row from sm up, stacked on phones. Draft shows first (order-first)
               but stays second in the markup, so Enter in a field still confirms. %>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <%= button_tag t("sales.customer_invoices.form.save_and_confirm"), type: "submit", name: "commit_action", value: "confirm",
+            <%= button_tag t("sales.customer_invoices.form.save_and_confirm"), type: "submit", name: "commit_action", value: "confirm", data: { submit_once_target: "submit" },
                   class: "w-full bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-4 py-2.5 rounded-xl whitespace-nowrap shadow-sm transition-colors" %>
-            <%= button_tag t("sales.customer_invoices.form.save_draft"), type: "submit", name: "commit_action", value: "draft",
+            <%= button_tag t("sales.customer_invoices.form.save_draft"), type: "submit", name: "commit_action", value: "draft", data: { submit_once_target: "submit" },
                   formnovalidate: true,
                   class: "order-first w-full bg-white hover:bg-gray-50 text-gray-700 text-sm font-semibold px-4 py-2.5 rounded-xl whitespace-nowrap border border-gray-300 transition-colors" %>
             <%= link_to t("actions.cancel"),
