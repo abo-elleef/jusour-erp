@@ -342,6 +342,8 @@ Rails.application.routes.draw do
     # lost (Customers > At risk). Before resources :customers so "at_risk" is
     # not read as a customer id.
     get "customers/at_risk", to: "customers/at_risk#index", as: :customers_at_risk
+    # Duplicates that were merged into another customer (the Merged tab).
+    get "customers/merged", to: "customers/merged#index", as: :customers_merged
     resources :customers do
       member do
         post :block
@@ -351,6 +353,7 @@ Rails.application.routes.draw do
         get :statement
       end
       resources :customer_activities, only: %i[create], module: :customers
+      resource :merge, only: %i[new create], module: :customers
     end
     resources :users do
       member do

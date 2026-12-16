@@ -1,0 +1,68 @@
+<% content_for :title, t("customers.merge.tab") %>
+<% sort_opts = { sort: @sort, direction: @direction } %>
+
+<div class="max-w-full">
+  <h1 class="text-2xl font-bold tracking-tight text-gray-900 mb-4 sm:mb-6"><%= t("customers.deletion.tab_active") %></h1>
+  <%= render "admin/customers/list_tabs", tabs: @customer_tabs, current: :merged %>
+
+  <%= form_with url: admin_customers_merged_path, method: :get, class: "flex flex-wrap items-center gap-3 mb-4" do |f| %>
+    <%= hidden_field_tag :sort, @sort, id: nil %>
+    <%= hidden_field_tag :dir, @direction, id: nil %>
+    <div class="flex-1 min-w-[14rem] max-w-md">
+      <%= f.search_field :q, value: @query, placeholder: t("customers.merge.search"), aria: { label: t("customers.merge.search") }, class: pos_input_class %>
+    </div>
+    <%= f.submit t("customers.merge.search"), name: nil,
+          class: "bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold px-5 py-2.5 rounded-xl cursor-pointer transition-colors" %>
+    <% if @query.present? %>
+      <%= link_to t("actions.clear"), admin_customers_merged_path, class: "text-sm font-medium text-gray-700 hover:bg-gray-100 px-4 py-2.5 rounded-xl" %>
+    <% end %>
+  <% end %>
+
+  <% if @customers.any? %>
+    <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead class="border-b border-gray-100 bg-gray-50/80 text-xs font-semibold text-gray-500 uppercase tracking-wide">
+            <tr>
+              <th class="p-3 ps-5 text-start"><%= sort_header_link(t("customers.table.customer"), :name, **sort_opts) %></th>
+              <th class="p-3 text-start"><%= t("customers.merge.merged_into") %></th>
+              <th class="p-3 text-start"><%= sort_header_link(t("customers.merge.merged_at"), :merged_at, **sort_opts) %></th>
+              <th class="p-3 pe-5 text-start"><%= t("customers.merge.merged_by") %></th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100 table-zebra">
+            <% @customers.each do |customer| %>
+              <%# merged_into is empty when that customer was itself merged later. %>
+              <% survivor = customer.merged_into || customer.merge_survivor %>
+              <tr>
+                <td class="p-3 ps-5 text-gray-900">
+                  <%= customer.display_name %>
+                  <% if customer.legacy_code.present? %>
+                    <div class="text-xs text-gray-500 tabular-nums"><%= t("customers.merge.code") %>: <%= customer.legacy_code %></div>
+                  <% end %>
+                </td>
+                <td class="p-3">
+                  <%= link_to survivor.display_name, admin_customer_path(survivor), class: "font-semibold text-amber-700 hover:text-amber-800" %>
+                  <% if survivor.legacy_code.present? %>
+                    <div class="text-xs text-gray-500 tabular-nums"><%= t("customers.merge.code") %>: <%= survivor.legacy_code %></div>
+                  <% end %>
+                </td>
+                <td class="p-3 text-gray-700 whitespace-nowrap tabular-nums"><%= customer.merged_at ? l(customer.merged_at.to_date, format: :long) : t("customers.shared.em_dash") %></td>
+                <td class="p-3 pe-5 text-gray-700">
+                  <% if customer.merged_by && policy(customer.merged_by).show? %>
+                    <%= link_to customer.merged_by.name, admin_user_path(customer.merged_by), class: "text-amber-700 hover:text-amber-800" %>
+                  <% else %>
+                    <%= customer.merged_by&.name || t("customers.shared.em_dash") %>
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+      <%= render "admin/accounting/pagination", pagy: @pagy %>
+    </section>
+  <% else %>
+    <p class="rounded-2xl border border-gray-200 bg-white p-12 text-center text-sm text-gray-500"><%= t("customers.merge.no_results") %></p>
+  <% end %>
+</div>

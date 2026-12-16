@@ -48,6 +48,14 @@ class CustomerPolicy < ApplicationPolicy
     restore? || destroy_permanently?
   end
 
+  # Merging duplicates takes customers out of the lists and can change whose
+  # they are, so it needs both the right to delete and to set the salesperson.
+  def merge?
+    return false if record.is_a?(Customer) && (record.deleted? || record.merged?)
+
+    user.can?("customers:delete") && ::Sales::OwnershipScope.for(user).manages_assignment?
+  end
+
   # Stops (or lets again) a customer place self-orders from the public menu.
   def block?
     user.can?("customers:manage")

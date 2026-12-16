@@ -2148,6 +2148,13 @@ module ApplicationHelper
 
   def customers_sidebar_items = CUSTOMERS_SIDEBAR_ITEMS
 
+  # The merge screen and the Merged tab belong to "All customers".
+  def customers_sidebar_item_active?(item)
+    return true if controller_path == item[:controller]
+
+    item[:controller] == "admin/customers" && controller_path.in?(%w[admin/customers/merges admin/customers/merged])
+  end
+
   def reports_hub_items
     inventory = inventory_report_items.map { |tab| { label: bt_t(tab[:label]), path: tab[:path], description: t(tab[:description]) } }
     accounting = accounting_report_items.map { |tab| { label: t(tab[:label]), path: tab[:path], description: t(tab[:description]) } }

@@ -43,8 +43,6 @@ module Customers
     end
 
     def call
-      raise Error, "nothing to merge" if duplicates.empty?
-
       ActiveRecord::Base.transaction do
         lock_all!
         check!
@@ -63,7 +61,37 @@ module Customers
       survivor
     end
 
+    # Why these customers cannot be merged, in words, or nil when they can.
+    def refusal
+      return refusal_text(:nothing) if duplicates.empty?
+
+      everyone = [survivor, *duplicates]
+      return refusal_text(:companies) if everyone.map(&:company_id).uniq.size > 1
+
+      merged = everyone.find(&:merged?)
+      return refusal_text(:already_merged, name: merged.display_name) if merged
+
+      refusal_text(:two_accounts) if everyone.count { |customer| customer.treasury_id.present? } > 1
+    end
+
+    # The salesperson the merged customer ends up with.
+    def resulting_salesperson
+      latest_buyer.assigned_user || survivor.assigned_user
+    end
+
+    # Numbers and email the merged customer has no room for. They are written
+    # in the timeline note, since the duplicate gives up its own.
+    def contacts_left_over
+      phones = [survivor, *duplicates].flat_map(&:contact_phones).uniq
+      emails = [survivor, *duplicates].filter_map { |customer| customer.email.presence }.uniq
+      phones.drop(2) + emails.drop(1)
+    end
+
     private
+
+    def refusal_text(key, **args)
+      I18n.t("customers.merge.refused.#{key}", **args)
+    end
 
     def lock_all!
       survivor.lock!
@@ -71,15 +99,8 @@ module Customers
     end
 
     def check!
-      everyone = [survivor, *duplicates]
-      raise Error, "customers belong to different companies" if everyone.map(&:company_id).uniq.size > 1
-      raise Error, "#{survivor.legacy_code} is already merged" if survivor.merged?
-
-      merged = duplicates.find(&:merged?)
-      raise Error, "#{merged.legacy_code} is already merged" if merged
-      return if everyone.count { |customer| customer.treasury_id.present? } <= 1
-
-      raise Error, "more than one of these customers has an AR account; merge them by hand"
+      reason = refusal
+      raise Error, reason if reason
     end
 
     # The customer whose last realized invoice is the latest; the survivor on a tie
@@ -92,7 +113,7 @@ module Customers
 
     def absorb(dup)
       counts = move_links(dup)
-      take_phones(dup)
+      left_over = take_phones(dup)
       take_details(dup)
       move_addresses(dup)
       move_treasury(dup)
@@ -105,10 +126,17 @@ module Customers
                          assigned_user_id: nil, next_follow_up_at: nil, updated_at: Time.current)
       survivor.customer_activities.create!(
         user: by, activity_type: "customer_merge", occurred_at: Time.current,
-        note: I18n.t("customers.merge.timeline_note", name: dup.name.to_s, code: dup.legacy_code.to_s,
-                     invoices: counts[CustomerInvoice.name], credit_notes: counts[CreditNote.name])
+        note: timeline_note(dup, counts, left_over)
       )
       moved[dup.id] = counts
+    end
+
+    def timeline_note(dup, counts, left_over)
+      note = I18n.t("customers.merge.timeline_note", name: dup.name.to_s, code: dup.legacy_code.presence || "—",
+                    invoices: counts[CustomerInvoice.name], credit_notes: counts[CreditNote.name])
+      return note if left_over.empty?
+
+      "#{note} #{I18n.t("customers.merge.left_over_note", contacts: left_over.join(", "))}"
     end
 
     def move_links(dup)
@@ -124,17 +152,20 @@ module Customers
 
     # Phones and email move only into empty slots and never twice. The
     # duplicate lets go first: the unique indexes would refuse two holders.
+    # Returns what found no room.
     def take_phones(dup)
       held = [survivor.phone, survivor.phone_secondary].compact_blank
       offered = [dup.phone, dup.phone_secondary].compact_blank - held
       email = dup.email
       dup.update_columns(phone: nil, phone_secondary: nil, email: nil)
       survivor.email = email if survivor.email.blank? && email.present?
-      offered.each do |phone|
+      left_over = offered.reject do |phone|
         if survivor.phone.blank? then survivor.phone = phone
         elsif survivor.phone_secondary.blank? then survivor.phone_secondary = phone
         end
       end
+      left_over << email if email.present? && email != survivor.email
+      left_over
     end
 
     def take_details(dup)

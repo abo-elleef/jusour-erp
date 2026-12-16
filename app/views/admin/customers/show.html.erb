@@ -51,6 +51,10 @@
         <%= link_to t("actions.edit"), edit_admin_customer_path(@customer),
               class: "#{action_btn_class} bg-gray-900 hover:bg-gray-800 text-white" %>
       <% end %>
+      <% if policy(@customer).merge? %>
+        <%= link_to t("customers.merge.button"), new_admin_customer_merge_path(@customer),
+              class: "#{action_btn_class} border border-gray-200 bg-white text-gray-700 hover:bg-gray-50" %>
+      <% end %>
       <% if @customer.deleted? %>
         <% if policy(@customer).restore? %>
           <%= button_to t("customers.deletion.restore"), restore_admin_customer_path(@customer),

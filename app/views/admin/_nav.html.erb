@@ -42,7 +42,7 @@
           icon: :customers,
           active: admin_nav_active?("admin/customers"),
           items: customers_sidebar_items,
-          item_active_proc: ->(tab) { controller_path == tab[:controller] },
+          item_active_proc: ->(tab) { customers_sidebar_item_active?(tab) },
           item_label_proc: ->(tab) { t(tab[:label]) },
           item_path_proc: ->(tab) { public_send(tab[:path]) } %>
   <% elsif current_user.can?("customers:manage") %>

@@ -1,0 +1,11 @@
+<% if tabs.any? %>
+  <% labels = { kept: t("customers.deletion.tab_active"), deleted: t("customers.deletion.tab_deleted"), merged: t("customers.merge.tab") } %>
+  <nav class="flex flex-wrap gap-2 mb-4" data-testid="customers-tabs">
+    <% tabs.each do |key, path, count| %>
+      <%= link_to path, aria: { current: (current == key ? "page" : nil) },
+            class: "inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-colors #{current == key ? "bg-gray-900 text-white" : "border border-gray-200 bg-white text-gray-700 hover:bg-gray-50"}" do %>
+        <%= labels.fetch(key) %> <span class="tabular-nums opacity-70"><%= count %></span>
+      <% end %>
+    <% end %>
+  </nav>
+<% end %>
