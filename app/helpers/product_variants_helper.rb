@@ -14,8 +14,8 @@ module ProductVariantsHelper
   # Product options as ingredient_search_options gives them, plus one entry per
   # family placed just before its first variant. Nothing changes when the
   # feature is off or no listed product is a variant.
-  def ingredient_search_options_with_families(ingredients, vendor_aliases: false)
-    options = JSON.parse(ingredient_search_options(ingredients, vendor_aliases: vendor_aliases))
+  def ingredient_search_options_with_families(ingredients, vendor_aliases: false, codes: false)
+    options = JSON.parse(ingredient_search_options(ingredients, vendor_aliases: vendor_aliases, codes: codes))
     data = variant_picker_data(ingredients)
     return options.to_json if data.empty?
 

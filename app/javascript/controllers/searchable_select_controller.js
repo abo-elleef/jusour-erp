@@ -254,12 +254,18 @@ export default class extends Controller {
   }
 
   renderOptions(query = "") {
-    const normalized = query.trim().toLowerCase()
-    const filtered = this.options
+    const typed = query.trim().toLowerCase()
+    const normalized = this.normalizeDigits(typed)
+    const matches = this.options
       .filter((option) => {
-        const haystack = `${option.label} ${option.keywords || ""}`.toLowerCase()
-        return haystack.includes(normalized)
+        const haystack = `${option.code || ""} ${option.label} ${option.keywords || ""}`.toLowerCase()
+        return haystack.includes(typed) || haystack.includes(normalized)
       })
+    // A product whose code (`code`) is exactly what was typed comes first, so
+    // "23" then Enter picks product 23 and not 123 or a name holding "23".
+    const exactCode = (option) => normalized !== "" && option.code != null &&
+      String(option.code).toLowerCase() === normalized
+    const filtered = [...matches.filter(exactCode), ...matches.filter((option) => !exactCode(option))]
 
     if (filtered.length === 0) {
       this.menu.innerHTML = `<li class="px-3 py-2 text-sm text-gray-500">${this.noResultsText}</li>`
@@ -283,6 +289,9 @@ export default class extends Controller {
       const badge = option.badge
         ? `<span class="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">${this.escapeHtml(option.badge)}</span>`
         : ""
+      const codeTag = option.code != null
+        ? `<span dir="ltr" class="shrink-0 rounded bg-gray-100 px-1.5 py-0.5 text-[11px] font-mono text-gray-600">${this.escapeHtml(String(option.code))}</span>`
+        : ""
       const emphasis = option.emphasis ? "border-s-4 border-amber-400 ps-2" : ""
       const nameClass = option.emphasis ? "truncate font-semibold" : "truncate"
       const check = active
@@ -296,7 +305,7 @@ export default class extends Controller {
       }
       return `${header}<li role="option" data-value="${option.value}" data-index="${index}" aria-selected="${active}"
         class="cursor-pointer px-3 py-2 text-sm text-gray-900 hover:bg-amber-50 ${emphasis} ${active ? "bg-amber-50/80 font-medium" : ""}">
-        <span class="flex items-center gap-2"><span class="${nameClass}">${this.escapeHtml(option.label)}</span>${badge}${check}</span>${aliasLine}</li>`
+        <span class="flex items-center gap-2">${codeTag}<span class="${nameClass}">${this.escapeHtml(option.label)}</span>${badge}${check}</span>${aliasLine}</li>`
     }).join("")
 
     this.repositionMenu()
@@ -370,6 +379,15 @@ export default class extends Controller {
       item.classList.toggle("bg-amber-50", index === this.highlightIndex)
       item.classList.toggle("font-medium", index === this.highlightIndex)
     })
+  }
+
+  // Arabic-Indic and Persian digits (and the Arabic decimal comma) typed in
+  // the box match codes stored with Western digits: ٢٣ finds 23.
+  normalizeDigits(text) {
+    return text
+      .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+      .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06F0))
+      .replace(/\u066B/g, ".")
   }
 
   escapeHtml(text) {

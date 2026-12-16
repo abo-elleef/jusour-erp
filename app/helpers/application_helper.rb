@@ -1303,9 +1303,12 @@ module ApplicationHelper
     end
   end
 
-  def ingredient_search_options(ingredients, vendor_aliases: false)
+  # codes: true adds each product's code (`code`): searchable, shown before the
+  # name, and an exact code typed in the box lists that product first.
+  def ingredient_search_options(ingredients, vendor_aliases: false, codes: false)
     ingredients.map do |ingredient|
       option = { value: ingredient.id, label: ingredient.name }
+      option[:code] = ingredient.code if codes && ingredient.code.present?
       if vendor_aliases
         names = ingredient.supplier_ingredients
                           .flat_map { |si| [si.vendor_product_name, si.vendor_sku] }
