@@ -19,7 +19,7 @@ module Admin
         @locations = allowed_locations
         @location = @locations.find_by(id: params[:location_id]) if params[:location_id].present?
         @doors = DayReview.doors_for(current_user, Current.company)
-                          .map { |door| door.new(date: @date, location_ids: location_ids) }
+                          .map { |door| door.new(date: @date, location_ids: location_ids, user: current_user) }
         @open_door = @doors.find { |door| door.key == params[:door] }
 
         case turbo_frame_request_id

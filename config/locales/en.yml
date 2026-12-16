@@ -7612,6 +7612,9 @@ en:
         status: "Status"
         total: "Total"
       flags:
+        leads_lost:
+          one: "lead lost"
+          other: "leads lost"
         price_changes:
           one: "price changed"
           other: "prices changed"
@@ -7822,6 +7825,32 @@ en:
           kinds:
             invoice: "Invoice"
             credit_note: "Credit note"
+        activities:
+          title: "Activities"
+          figures:
+            contacts: "Contacts"
+            customers_reached: "Customers reached"
+            leads_reached: "Leads reached"
+          filters:
+            customers: "With customers"
+            leads: "With leads"
+        leads:
+          title: "Leads"
+          figures:
+            created: "New leads"
+            stage_changes: "Stage changes"
+            converted: "Converted"
+            lost: "Lost"
+          filters:
+            created: "New"
+            stage_changes: "Stage changes"
+            converted: "Converted"
+            lost: "Lost"
+          columns:
+            change: "Change"
+            reason: "Reason"
+            stage: "Stage now"
+            source: "Source"
         payables:
           title: "Purchasing & AP"
           figures:

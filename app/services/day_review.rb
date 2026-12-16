@@ -8,7 +8,8 @@
 # - branch operations (POS orders, drawers) use the branch's business day
 #   (orders.business_date, cash_drawer_sessions.session_date);
 # - back-office documents use their document date, and anything entered during
-#   the day but dated another day is listed apart as back-dated.
+#   the day but dated another day is listed apart as back-dated;
+# - leads and sales contacts use the calendar day, as Sales > Activities does.
 module DayReview
   # Lobby order. Add new doors here.
   DOORS = [
@@ -16,6 +17,8 @@ module DayReview
     Doors::Cash,
     Doors::Vouchers,
     Doors::Receivables,
+    Doors::Activities,
+    Doors::Leads,
     Doors::Payables,
     Doors::Inventory,
     Doors::Staff,
@@ -32,7 +35,7 @@ module DayReview
     ],
     review: %i[
       staff_access_changes price_changes recipe_changes main_unit_changes edited_orders records_deleted
-      reversed_runs draft_vendor_invoices back_dated_documents back_dated_adjustments
+      leads_lost reversed_runs draft_vendor_invoices back_dated_documents back_dated_adjustments
     ]
   }.freeze
   # Flags whose amount is a loss (drawn red).

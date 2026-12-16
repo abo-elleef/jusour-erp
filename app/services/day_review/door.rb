@@ -44,12 +44,14 @@ module DayReview
       end
     end
 
-    attr_reader :date, :location_ids
+    attr_reader :date, :location_ids, :user
 
     # location_ids: the branches being looked at; nil means every branch.
-    def initialize(date:, location_ids: nil)
+    # user: who is looking, for doors a salesperson sees only their own part of.
+    def initialize(date:, location_ids: nil, user: nil)
       @date = date.to_date
       @location_ids = location_ids
+      @user = user
     end
 
     def key = self.class.key

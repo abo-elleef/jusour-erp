@@ -7841,6 +7841,13 @@ ar:
         status: "الحالة"
         total: "الإجمالي"
       flags:
+        leads_lost:
+          zero: "عملاء محتملون خسرناهم"
+          one: "عميل محتمل خسرناه"
+          two: "عميلان محتملان خسرناهما"
+          few: "عملاء محتملون خسرناهم"
+          many: "عميلًا محتملًا خسرناه"
+          other: "عميل محتمل خسرناه"
         price_changes:
           zero: "تغيير سعر"
           one: "تغيير سعر"
@@ -8155,6 +8162,32 @@ ar:
           kinds:
             invoice: "فاتورة"
             credit_note: "إشعار دائن"
+        activities:
+          title: "أنشطة المبيعات"
+          figures:
+            contacts: "التواصلات"
+            customers_reached: "عملاء تم التواصل معهم"
+            leads_reached: "عملاء محتملون تم التواصل معهم"
+          filters:
+            customers: "مع العملاء"
+            leads: "مع العملاء المحتملين"
+        leads:
+          title: "العملاء المحتملون"
+          figures:
+            created: "عملاء محتملون جدد"
+            stage_changes: "تغييرات المرحلة"
+            converted: "تم تحويلهم"
+            lost: "خسارة"
+          filters:
+            created: "جدد"
+            stage_changes: "تغييرات المرحلة"
+            converted: "تم تحويلهم"
+            lost: "خسارة"
+          columns:
+            change: "التغيير"
+            reason: "السبب"
+            stage: "المرحلة الآن"
+            source: "المصدر"
         payables:
           title: "المشتريات والذمم الدائنة"
           figures:

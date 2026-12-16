@@ -119,6 +119,45 @@ RSpec.describe "Admin::Accounting day review", type: :request do
     end
   end
 
+  it "renders every filter of the activities and leads doors for a distribution company" do
+    company.update!(business_type: "distribution")
+    noon = day.in_time_zone.change(hour: 12)
+    customer = create(:customer, company: company, name: "Corner Shop", assigned_user: owner)
+    CustomerActivity.create!(customer: customer, user: owner, activity_type: "call", note: "Wants a quote", occurred_at: noon)
+    leads = %w[Alpha Beta Gamma].each_with_index.map do |name, i|
+      Lead.create!(company: company, name: name, phone: "0101000000#{i}", source: "referral", created_by: owner, created_at: noon)
+    end
+    leads[0].lead_activities.create!(user: owner, activity_type: "meeting", note: "Met the manager", occurred_at: noon)
+    travel_to(noon) do
+      leads[1].convert!(by: owner)
+      leads[2].mark_lost!(by: owner, lost_reason: "price", lost_reason_note: "Too dear")
+    end
+
+    get admin_accounting_day_review_path(date: day), headers: doors_frame
+    expect(response.body).to include(I18n.t("accounting.day_review.doors.activities.title"),
+                                     I18n.t("accounting.day_review.flags.leads_lost", count: 1))
+
+    { "activities" => { "customers" => ["Corner Shop", "Wants a quote"], "leads" => ["Alpha", "Met the manager"] },
+      "leads" => { "created" => ["Alpha", "Beta", "Gamma", I18n.t("sales.leads.sources.referral")], "stage_changes" => %w[Beta Gamma],
+                   "converted" => ["Beta"], "lost" => ["Gamma", I18n.t("sales.leads.lost_reasons.price"), "Too dear"] } }.each do |door, filters|
+      filters.each do |filter, texts|
+        %w[time rep subject follow_up].each do |sort|
+          get admin_accounting_day_review_path(date: day, door: door, filter: filter, sort: sort, dir: "asc"), headers: detail_frame
+          expect(response).to have_http_status(:ok), "#{door}/#{filter}/#{sort}"
+          expect(response.body).to include(*texts)
+          expect(response.body).not_to match(/translation.missing/i)
+        end
+      end
+    end
+  end
+
+  it "hides the activities and leads doors from a restaurant" do
+    get admin_accounting_day_review_path(date: day), headers: doors_frame
+    expect(response.body).not_to include("door=activities", "door=leads")
+    get admin_accounting_day_review_path(date: day, door: "leads"), headers: detail_frame
+    expect(response).to have_http_status(:not_found)
+  end
+
   it "renders every filter of the inventory and staff doors" do
     ingredient = create(:ingredient, company: company, name: "Flour")
     adj = StockAdjustment.create!(ingredient: ingredient, user: owner, location: branch, quantity_delta: -2,
