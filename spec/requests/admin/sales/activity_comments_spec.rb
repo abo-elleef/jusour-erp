@@ -56,8 +56,15 @@ RSpec.describe "Activity comments", type: :request do
 
       sign_in rep_a
       get admin_notifications_path
-      expect(response.body).to include(I18n.t("notifications.index.view_activity", locale: :ar),
-        "/admin/customers/#{customer.id}?tab=activity")
+      # An unread row links through #open, which marks it read and goes on to the activity.
+      open_path = open_admin_notification_path(Notification.where(recipient: rep_a).last)
+      link = Nokogiri::HTML(response.body).at_css(%(a[href="#{open_path}"]))
+      expect(link.text.strip).to eq(I18n.t("notifications.index.view_activity", locale: :ar))
+
+      get open_path
+      expect(response).to redirect_to(
+        "/admin/customers/#{customer.id}?tab=activity##{ActionView::RecordIdentifier.dom_id(activity)}"
+      )
     end
 
     it "refuses a blank comment and keeps nothing" do
