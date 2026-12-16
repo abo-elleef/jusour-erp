@@ -317,10 +317,10 @@ RSpec.describe "Admin::Inventory::StockTakes", type: :request do
         field["value"]
       end
 
-      it "counts in the count unit, then reads from the biggest unit once saved" do
+      it "counts in the count unit, with expected from the biggest unit before and after saving" do
         get admin_inventory_stock_take_path(take)
         expect(shown_unit).to eq("packs")
-        expect(cell("expected")).to eq("227#{label("packs")}1#{label("pieces")}11,351#{label("pieces")}")
+        expect(cell("expected")).to eq(biggest_first)
         expect(response.body).not_to include('data-testid="counted-cell"')
 
         patch admin_inventory_stock_take_path(take), params: {
@@ -340,7 +340,7 @@ RSpec.describe "Admin::Inventory::StockTakes", type: :request do
         get admin_inventory_stock_take_path(take)
 
         expect(shown_unit).to eq("pieces")
-        expect(cell("expected")).to eq("11,351#{label("pieces")}")
+        expect(cell("expected")).to eq(biggest_first)
       end
 
       it "keeps an uncounted line on the count unit even after a save stored another" do

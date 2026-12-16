@@ -3118,9 +3118,6 @@ ar:
         supplier_filter: "تصفية المورد: %{name}"
         completed: "اكتمل"
         group_none: "بدون تجميع"
-        count_sheet_heading: "ورقة العد"
-        count_sheet_hint_in_progress: "أدخل الكميات الفعلية بالوحدة الظاهرة أمام كل مكوّن، احفظ، ثم أكّد لتطبيق التعديلات"
-        count_sheet_hint_completed: "الكميات النهائية والفروقات لهذا الجرد"
         print_count_sheet: "طباعة ورقة العد"
         inactive_ingredient: "المكوّن غير نشط"
         table:
