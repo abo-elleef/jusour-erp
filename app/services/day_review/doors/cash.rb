@@ -15,10 +15,10 @@ module DayReview
       def figures
         closed = sessions.where.not(status: "open")
         [
+          figure(:variance, closed.sum(:variance_cents).to_i, :signed_money),
           figure(:drawers, sessions.count),
           figure(:expected, closed.sum(:expected_cash_cents).to_i, :money),
-          figure(:counted, closed.sum(:counted_cash_cents).to_i, :money),
-          figure(:variance, closed.sum(:variance_cents).to_i, :money)
+          figure(:counted, closed.sum(:counted_cash_cents).to_i, :money)
         ]
       end
 

@@ -7599,6 +7599,9 @@ en:
       loading: "Loading…"
       needs_attention: "Needs attention"
       nothing_needs_attention: "Nothing needs attention on this day."
+      flag_groups:
+        money: "Money and stock"
+        review: "Changes to review"
       no_doors: "No areas of this day are available to you."
       empty: "Nothing here on this day."
       columns:
@@ -7740,7 +7743,8 @@ en:
           title: "Inventory"
           figures:
             waste: "Waste"
-            corrections: "Count corrections"
+            count_shortage: "Count shortage"
+            count_surplus: "Count surplus"
             transfers: "Transfers"
             production_runs: "Production runs"
           filters:
