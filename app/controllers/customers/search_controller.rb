@@ -8,7 +8,7 @@ module Customers
       return render_phone_match if request.format.json?
 
       @customers = if params[:q].to_s.strip.length >= 2
-                     Customer.ransack(name_or_email_or_phone_or_phone_secondary_cont: params[:q].strip)
+                     Customer.kept.ransack(name_or_email_or_phone_or_phone_secondary_cont: params[:q].strip)
                              .result.order(:name, :phone)
                              .limit(10)
                    else
@@ -25,15 +25,16 @@ module Customers
     # part of a phone, 2+ letters match the name (Egyptian numbers share their
     # 01x prefix, so fewer digits would match half the customer list). `exact` is
     # the customer the full number belongs to, if any: that is the only one Enter
-    # picks without the cashier moving to it (pickup_customer_controller.js).
+    # picks without the cashier moving to it (pickup_customer_controller.js). It
+    # may be a deleted customer: the number is theirs, and buying restores them.
     def render_phone_match
       query = params[:q].to_s.strip
       digits = query.gsub(/[\s-]+/, "")
       scope = if digits.match?(/\A\+?\d{4,}\z/)
-                Customer.where("customers.phone LIKE :q OR customers.phone_secondary LIKE :q",
+                Customer.kept.where("customers.phone LIKE :q OR customers.phone_secondary LIKE :q",
                                q: "%#{Customer.sanitize_sql_like(digits)}%")
               elsif query.length >= 2 && !query.match?(/\d/)
-                Customer.where("customers.name ILIKE ?", "%#{Customer.sanitize_sql_like(query)}%")
+                Customer.kept.where("customers.name ILIKE ?", "%#{Customer.sanitize_sql_like(query)}%")
               else
                 Customer.none
               end

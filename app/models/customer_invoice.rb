@@ -58,6 +58,7 @@ class CustomerInvoice < ApplicationRecord
   has_associated_audits
 
   belongs_to :customer
+  include RestoresCustomer
   belongs_to :user
   belongs_to :location
   # Set when the sale is paid at the counter rather than put on account: the

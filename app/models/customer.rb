@@ -28,6 +28,8 @@ class Customer < ApplicationRecord
   # (mirrors Supplier#ap_treasury), so ordinary POS customers never get one.
   belongs_to :ar_treasury, class_name: "Treasury", foreign_key: :treasury_id, optional: true
   belongs_to :price_tier, optional: true
+  # Who deleted this customer (soft delete, see #soft_delete).
+  belongs_to :deleted_by, class_name: "User", optional: true
   # The lead this customer was converted from, if any — see Lead#convert!.
   belongs_to :originating_lead, class_name: "Lead", optional: true
   # Who blocked this customer from self-ordering on the public menu, if anyone.
@@ -45,6 +47,7 @@ class Customer < ApplicationRecord
   # Self-order requests keep their own name/phone snapshot, so they survive the
   # customer; without this the FK on online_order_requests raised a 500 on delete.
   has_many :online_order_requests, dependent: :nullify
+  has_many :storefront_order_requests, dependent: :nullify
   # A lead converted into this customer goes back to pointing at nobody.
   has_many :converted_leads, class_name: "Lead", dependent: :nullify
   # Money documents: a customer with credit notes or an AR ledger stays.
@@ -117,12 +120,20 @@ class Customer < ApplicationRecord
   end
   private_class_method :stats_subquery
 
+  # Soft delete. Not a default scope on purpose: invoices, orders and reports
+  # reach the customer through joins, and past sales must keep their customer.
+  # So every list to work from and every picker asks for `kept`; a lookup by
+  # phone asks for everyone, because a deleted customer still owns their number
+  # (and comes back when they buy — RestoresCustomer).
+  scope :kept, -> { where(deleted_at: nil) }
+  scope :deleted, -> { where.not(deleted_at: nil) }
+
   scope :blocked, -> { where.not(blocked_at: nil) }
 
   # Follow-ups (Bazzar): the assigned rep's next planned contact. Due means
   # today or already past — the same rule as the "due" filter on the customer
   # list and the morning reminder (Customers::FollowUpNotifier).
-  scope :due_for_follow_up, -> { where(next_follow_up_at: ..Date.current) }
+  scope :due_for_follow_up, -> { kept.where(next_follow_up_at: ..Date.current) }
 
   # Friday is the team's day off: an automatic follow-up never lands on it.
   FOLLOW_UP_DAYS_OFF = [5].freeze
@@ -186,6 +197,38 @@ class Customer < ApplicationRecord
 
   def unblock!
     update!(blocked_at: nil, blocked_by: nil, blocked_reason: nil)
+  end
+
+  def deleted? = deleted_at.present?
+
+  # Takes the customer out of the lists and pickers, keeping every record.
+  # False, with the reasons in errors, while something is still open with them.
+  # update_columns: an old row failing a newer validation must still delete.
+  def soft_delete(by:)
+    with_lock do
+      errors.clear
+      next true if deleted?
+
+      errors.add(:base, I18n.t("customers.deletion.blocked.balance")) unless ar_balance_cents.zero?
+      if customer_invoices.where(status: %w[draft pending_payment_confirmation]).exists?
+        errors.add(:base, I18n.t("customers.deletion.blocked.open_invoices"))
+      end
+      errors.add(:base, I18n.t("customers.deletion.blocked.open_orders")) if orders.open_orders.exists?
+      next false if errors.any?
+
+      update_columns(deleted_at: Time.current, deleted_by_id: by&.id, updated_at: Time.current)
+      customer_activities.create!(user: by, activity_type: "customer_deleted")
+      true
+    end
+  end
+
+  def restore!(by:)
+    with_lock do
+      next unless deleted?
+
+      update_columns(deleted_at: nil, deleted_by_id: nil, updated_at: Time.current)
+      customer_activities.create!(user: by, activity_type: "customer_restored")
+    end
   end
 
   def display_name

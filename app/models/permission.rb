@@ -21,6 +21,9 @@ module Permission
     { key: "orders:take_remote",      group: "operations" },
     { key: "menu:manage",             group: "operations" },
     { key: "customers:manage",        group: "operations" },
+    # delete = out of the lists, restorable; destroy = gone for good. See CustomerPolicy.
+    { key: "customers:delete",        group: "operations" },
+    { key: "customers:destroy",       group: "operations" },
 
     { key: "inventory:view",          group: "inventory" },
     { key: "inventory:manage",        group: "inventory" },
@@ -97,8 +100,8 @@ module Permission
     },
     "super_manager" => {
       name: "Super manager",
-      # broad, minus owner-only fiscal config
-      permissions: KEYS - %w[integrations:manage payments:manage accounting:audit]
+      # broad, minus owner-only fiscal config and customer deletion
+      permissions: KEYS - %w[integrations:manage payments:manage accounting:audit customers:delete customers:destroy]
     },
     "manager" => {
       name: "Manager",

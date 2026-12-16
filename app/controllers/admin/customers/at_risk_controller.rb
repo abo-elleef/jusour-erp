@@ -63,9 +63,9 @@ module Admin
 
       # The same clients the at-risk list reads, for the Lost tab.
       def scoped_customers(rep)
-        return Customer.all if rep.blank?
+        return Customer.kept if rep.blank?
 
-        Customer.where(assigned_user_id: rep == ::Sales::CustomerInsightsService::UNASSIGNED ? nil : rep)
+        Customer.kept.where(assigned_user_id: rep == ::Sales::CustomerInsightsService::UNASSIGNED ? nil : rep)
       end
 
       def tab_counts

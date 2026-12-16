@@ -212,8 +212,9 @@ module Admin
 
       def load_form_data
         # Every customer, as on the invoice form: a regular customer bought on an
-        # invoice too and can return goods.
-        @customers = ownership.customers.order(:name)
+        # invoice too and can return goods. A draft keeps its own, deleted or not.
+        @customers = ownership.customers
+          .where("customers.deleted_at IS NULL OR customers.id = ?", @credit_note&.customer_id).order(:name)
         @locations = Location.active.ordered
         # Preloaded for available_units, which the form calls on every product.
         @ingredients = Ingredient.active.stocked.includes(:unit_ref, ingredient_units: :unit_ref).order(:name)

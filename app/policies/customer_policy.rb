@@ -21,16 +21,31 @@ class CustomerPolicy < ApplicationPolicy
     update?
   end
 
+  # A deleted customer is restored first, then edited.
   def update?
-    user.can_access_admin?
+    user.can_access_admin? && !(record.is_a?(Customer) && record.deleted?)
   end
 
   def update_contact?
     user.can_access_pos? || user.can_access_admin?
   end
 
+  # The everyday delete: out of the lists, history kept, restorable.
   def destroy?
-    user.owner?
+    user.can?("customers:delete")
+  end
+
+  def restore?
+    destroy?
+  end
+
+  def destroy_permanently?
+    user.can?("customers:destroy")
+  end
+
+  # The Deleted tab on the customers list.
+  def view_deleted?
+    restore? || destroy_permanently?
   end
 
   # Stops (or lets again) a customer place self-orders from the public menu.

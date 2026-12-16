@@ -42,6 +42,7 @@ class Order < ApplicationRecord
   SQL
 
   belongs_to :customer, optional: true
+  include RestoresCustomer
   belongs_to :user
   belongs_to :location, optional: true
   belongs_to :workstation, optional: true

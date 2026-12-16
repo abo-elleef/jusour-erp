@@ -1302,6 +1302,8 @@ ar:
         manage: "إدارة القائمة"
       customers:
         manage: "إدارة العملاء"
+        delete: "حذف العملاء واستعادتهم"
+        destroy: "حذف العملاء نهائيًا"
       inventory:
         view: "عرض المخزون"
         manage: "تحريك المخزون (تعديل، دمج، تحويل، إلغاء الفواتير)"
@@ -4097,6 +4099,8 @@ ar:
         ticket_closed: "تذكرة مغلقة"
         ticket_reopened: "إعادة فتح تذكرة"
         customer_merge: "دمج عملاء"
+        customer_deleted: "حذف العميل"
+        customer_restored: "استعادة العميل"
         at_risk_decision: "قرار عميل معرض للفقد"
       activity:
         stage_changed: "انتقل من %{from} إلى %{to}."
@@ -6530,6 +6534,24 @@ ar:
       assigned_to: "المسؤول: %{name}"
       unassigned: "غير مُسنَد لأحد"
   customers:
+    deletion:
+      tab_active: "العملاء"
+      tab_deleted: "المحذوفون"
+      badge: "محذوف"
+      deleted_on: "حُذف في %{date}"
+      deleted_on_by: "حُذف في %{date} بواسطة %{name}"
+      restore: "استعادة"
+      destroy: "حذف نهائي"
+      destroy_confirm: "حذف %{name} نهائيًا؟ لا يمكن التراجع عن هذا."
+      blocked:
+        balance: "رصيد حسابه ليس صفرًا"
+        open_invoices: "لديه فواتير لم تُؤكد بعد"
+        open_orders: "لديه طلبات مفتوحة"
+        not_deleted: "احذف العميل أولًا"
+        orders: "لديه طلبات"
+        money_documents: "توجد سندات أو مصروفات أو إيرادات باسمه"
+        merged: "تم دمج عملاء آخرين فيه"
+        in_use: "ما زالت سجلات أخرى تستخدمه"
     merge:
       redirected: "تم دمج %{name} (كود %{code}) في هذا العميل."
       timeline_note: "تم دمج %{name} (كود %{code}) في هذا العميل: نُقلت %{invoices} فاتورة و%{credit_notes} إشعار دائن."
@@ -6705,8 +6727,7 @@ ar:
       phone_taken: "مستخدم بالفعل لعميل آخر"
       email_taken: "مستخدم بالفعل لعميل آخر"
       contact_taken: "يوجد عميل بنفس بيانات الاتصال"
-    delete_confirm: "حذف هذا العميل؟"
-    delete_confirm_permanent: "حذف هذا العميل نهائيًا؟"
+    delete_confirm: "حذف هذا العميل؟ يمكنك استعادته لاحقًا."
     shared:
       pagination: "صفحة %{page} من %{pages}"
       em_dash: "—"
@@ -9852,8 +9873,9 @@ ar:
       block_reason_required: "اكتب سبب حظر هذا العميل."
       created: "تم إنشاء العميل."
       updated: "تم تحديث العميل."
-      removed: "تم حذف العميل."
-      cannot_delete_with_orders: "لا يمكن حذف عميل لديه طلبات. يُحتفظ بسجل طلباته."
+      removed: "تم حذف العميل. يمكنك استعادته من تبويب المحذوفين."
+      restored: "تمت استعادة العميل."
+      destroyed: "تم حذف العميل نهائيًا."
       cannot_delete: "لا يمكن حذف هذا العميل: %{reasons}."
     user:
       created: "تم إنشاء الموظف."

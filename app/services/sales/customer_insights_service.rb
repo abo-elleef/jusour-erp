@@ -183,7 +183,8 @@ module Sales
       lost_after = default_lost_after unless lost_after_choices.include?(lost_after)
       within = default_within unless within_choices.include?(within)
 
-      dates = documents.where(customer_id: population.select(:id))
+      # A list to work from, so no deleted clients; the monthly figures keep them.
+      dates = documents.where(customer_id: population.kept.select(:id))
         .distinct.pluck(:customer_id, Arel.sql(document_date))
         .group_by(&:first).transform_values { |pairs| pairs.map(&:last).sort }
 

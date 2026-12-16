@@ -1268,6 +1268,8 @@ en:
         manage: "Manage menu"
       customers:
         manage: "Manage customers"
+        delete: "Delete and restore customers"
+        destroy: "Delete customers permanently"
       inventory:
         view: "View inventory"
         manage: "Move stock (adjust, consolidate, transfer, void invoices)"
@@ -4001,6 +4003,8 @@ en:
         ticket_closed: "Ticket closed"
         ticket_reopened: "Ticket reopened"
         customer_merge: "Customers merged"
+        customer_deleted: "Customer deleted"
+        customer_restored: "Customer restored"
         at_risk_decision: "At-risk decision"
       activity:
         stage_changed: "Moved from %{from} to %{to}."
@@ -6319,6 +6323,24 @@ en:
       assigned_to: "assigned to %{name}"
       unassigned: "unassigned"
   customers:
+    deletion:
+      tab_active: "Customers"
+      tab_deleted: "Deleted"
+      badge: "Deleted"
+      deleted_on: "Deleted %{date}"
+      deleted_on_by: "Deleted %{date} by %{name}"
+      restore: "Restore"
+      destroy: "Delete permanently"
+      destroy_confirm: "Delete %{name} permanently? This cannot be undone."
+      blocked:
+        balance: "their account balance is not zero"
+        open_invoices: "they have invoices that are not confirmed yet"
+        open_orders: "they have open orders"
+        not_deleted: "delete the customer first"
+        orders: "they have orders"
+        money_documents: "vouchers, expenses or incomes name them"
+        merged: "other customers were merged into them"
+        in_use: "other records still use them"
     merge:
       redirected: "%{name} (code %{code}) was merged into this customer."
       timeline_note: "Merged %{name} (code %{code}) into this customer: %{invoices} invoices, %{credit_notes} credit notes moved."
@@ -6482,8 +6504,7 @@ en:
       phone_taken: "is already used by another customer"
       email_taken: "is already used by another customer"
       contact_taken: "A customer with this contact info already exists"
-    delete_confirm: "Delete this customer?"
-    delete_confirm_permanent: "Delete this customer permanently?"
+    delete_confirm: "Delete this customer? You can restore them later."
     shared:
       pagination: "Page %{page} of %{pages}"
       em_dash: "—"
@@ -9485,8 +9506,9 @@ en:
       block_reason_required: "Write a reason for blocking this customer."
       created: "Customer created."
       updated: "Customer updated."
-      removed: "Customer removed."
-      cannot_delete_with_orders: "Cannot delete a customer with orders. Their order history is kept."
+      removed: "Customer deleted. You can restore them from the Deleted tab."
+      restored: "Customer restored."
+      destroyed: "Customer deleted permanently."
       cannot_delete: "This customer can't be deleted: %{reasons}."
     user:
       created: "Staff member created."
