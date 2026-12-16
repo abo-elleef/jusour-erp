@@ -7968,12 +7968,12 @@ ar:
           many: "مستند بتاريخ يوم آخر"
           other: "مستند بتاريخ يوم آخر"
         voided_vendor_notes:
-          zero: "إشعار دائن مورد أُلغي"
-          one: "إشعار دائن مورد أُلغي"
-          two: "إشعار دائن مورد أُلغي"
-          few: "إشعارات دائنة لموردين أُلغيت"
-          many: "إشعار دائن مورد أُلغي"
-          other: "إشعار دائن مورد أُلغي"
+          zero: "مرتجع أو خصم مورد أُلغي"
+          one: "مرتجع أو خصم مورد أُلغي"
+          two: "مرتجع أو خصم مورد أُلغي"
+          few: "مرتجعات وخصومات موردين أُلغيت"
+          many: "مرتجع أو خصم مورد أُلغي"
+          other: "مرتجع أو خصم مورد أُلغي"
         draft_vendor_invoices:
           zero: "فاتورة مورد تُركت مسودة"
           one: "فاتورة مورد تُركت مسودة"
@@ -8147,21 +8147,21 @@ ar:
           received: "المقبوض"
           paid: "المصروف"
         receivables:
-          title: "الفواتير والذمم المدينة"
+          title: "فواتير العملاء والتحصيل"
           figures:
             invoiced: "المفوتر"
             invoices: "الفواتير"
-            credit_notes: "الإشعارات الدائنة"
+            credit_notes: "فواتير المرتجعات"
             collected: "المحصّل"
           filters:
             invoices: "الفواتير"
-            credit_notes: "الإشعارات الدائنة"
+            credit_notes: "فواتير المرتجعات"
             pending: "بانتظار الاعتماد"
             voided: "ملغاة"
             back_dated: "بتاريخ يوم آخر"
           kinds:
             invoice: "فاتورة"
-            credit_note: "إشعار دائن"
+            credit_note: "فاتورة مرتجع"
         activities:
           title: "أنشطة المبيعات"
           figures:
@@ -8189,21 +8189,21 @@ ar:
             stage: "المرحلة الآن"
             source: "المصدر"
         payables:
-          title: "المشتريات والذمم الدائنة"
+          title: "فواتير الموردين والمدفوعات"
           figures:
             purchased: "المشتريات"
             invoices: "الفواتير"
-            credit_notes: "الإشعارات الدائنة"
+            credit_notes: "مرتجعات وخصومات الموردين"
             paid: "المدفوع"
           filters:
             invoices: "الفواتير"
-            credit_notes: "الإشعارات الدائنة"
+            credit_notes: "مرتجعات وخصومات الموردين"
             drafts: "مسودات"
-            voided: "إشعارات ملغاة"
+            voided: "مرتجعات وخصومات ملغاة"
             back_dated: "بتاريخ يوم آخر"
           kinds:
             invoice: "فاتورة"
-            credit_note: "إشعار دائن"
+            credit_note: "مرتجع أو خصم"
           draft: "مسودة"
         sales:
           title: "المبيعات"
