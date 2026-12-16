@@ -82,7 +82,7 @@ module Admin
       def new
         @invoice = CustomerInvoice.new(invoice_date: Date.current, location_id: default_location&.id,
           fulfillment_method: "delivery",
-          customer_id: ownership.customers.find_by(id: params[:customer_id])&.id)
+          customer_id: ownership.customers.kept.find_by(id: params[:customer_id])&.id)
         @invoice.customer_invoice_lines.build
         @invoice.delivery_address = @invoice.customer&.default_address&.address
         load_form_data
@@ -437,7 +437,7 @@ module Admin
         # to walk-in doctors through this same form, settling at the counter. Credit
         # is still controlled where it matters — at confirm, against the limits.
         # A rep picks only their own customers; an existing draft keeps its own.
-        customers = ownership.customers
+        customers = ownership.customers.kept
         if @invoice&.persisted? && @invoice.customer_id_in_database
           customers = customers.or(Customer.where(id: @invoice.customer_id_in_database))
         end

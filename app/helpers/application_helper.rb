@@ -807,6 +807,14 @@ module ApplicationHelper
     I18n.t("order.statuses.#{status}", default: status.to_s.humanize)
   end
 
+  # "Deleted 16 December 2026 by Mona" for a soft-deleted customer.
+  def customer_deleted_label(customer)
+    date = l(customer.deleted_at.to_date, format: :long)
+    return t("customers.deletion.deleted_on", date: date) unless customer.deleted_by
+
+    t("customers.deletion.deleted_on_by", date: date, name: customer.deleted_by.name)
+  end
+
   def customer_loyalty_points_label(points)
     t("customers.loyalty_points", count: points.to_i)
   end

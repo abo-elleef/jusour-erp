@@ -174,7 +174,7 @@ module Admin
       @customer_search = params[:q].to_s.strip
       @manages_assignment = ownership.manages_assignment?
 
-      scope = ownership.customers(Customer.where(assigned_user_id: @user.id))
+      scope = ownership.customers(Customer.kept.where(assigned_user_id: @user.id))
       if @customer_search.present?
         scope = scope.ransack(name_or_email_or_phone_or_phone_secondary_or_legacy_code_cont: @customer_search).result
       end

@@ -346,6 +346,8 @@ Rails.application.routes.draw do
       member do
         post :block
         post :unblock
+        post :restore
+        delete :destroy_permanently
         get :statement
       end
       resources :customer_activities, only: %i[create], module: :customers

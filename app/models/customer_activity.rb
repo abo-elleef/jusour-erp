@@ -12,11 +12,12 @@ class CustomerActivity < ApplicationRecord
   # assignment_change: the customer was handed to a new salesperson when the
   # old one retired (Staff::Handovers::Customers). customer_merge: a duplicate
   # customer was merged into this one (Customers::Merge).
+  # customer_deleted / customer_restored: Customer#soft_delete and #restore!.
   # at_risk_decision: a rep closed an at-risk client (Customers > At risk)
   # with an outcome — see OUTCOMES. Not a contact: the Activities page and the
   # "worked on" rule count only LOGGABLE_TYPES.
   DECISION_TYPE = "at_risk_decision"
-  ACTIVITY_TYPES = (LOGGABLE_TYPES + TICKET_TYPES + %w[assignment_change customer_merge] + [DECISION_TYPE]).freeze
+  ACTIVITY_TYPES = (LOGGABLE_TYPES + TICKET_TYPES + %w[assignment_change customer_merge customer_deleted customer_restored] + [DECISION_TYPE]).freeze
   CORRECTABLE_TYPES = (LOGGABLE_TYPES + [DECISION_TYPE]).freeze
   # will_order_again: the client says they will order on a date (the follow-up
   # moves there). paused: seasonal or closed for a while, until a date. lost:

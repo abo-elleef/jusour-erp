@@ -8,14 +8,18 @@ module Admin
 
     TAB_FRAME = "customer_tab"
 
-    before_action :set_customer, only: %i[show statement edit update destroy block unblock]
+    before_action :set_customer, only: %i[show statement edit update destroy restore destroy_permanently block unblock]
 
     def index
       authorize Customer
 
       # A sales rep without sales:see_all lists their own customers only
       # (Sales::OwnershipScope); restaurants are never narrowed.
-      visible = ownership.customers
+      @can_view_deleted = policy(Customer).view_deleted?
+      @deleted_tab = @can_view_deleted && params[:deleted].present?
+      everyone = ownership.customers
+      visible = @deleted_tab ? everyone.deleted.includes(:deleted_by) : everyone.kept
+      @tab_totals = { kept: everyone.kept.count, deleted: everyone.deleted.count } if @can_view_deleted
       @q = visible.ransack(params[:q])
       @sort = parse_index_sort_param
       @direction = parse_index_sort_direction_param
@@ -123,17 +127,26 @@ module Admin
 
     def destroy
       authorize @customer
-      if @customer.orders.exists?
-        redirect_to admin_customer_path(@customer),
-                    alert: t("flash.customer.cannot_delete_with_orders")
-        return
-      end
-
-      if @customer.destroy
+      if @customer.soft_delete(by: current_user)
         redirect_to admin_customers_path, notice: t("flash.customer.removed")
       else
-        redirect_to admin_customer_path(@customer),
-                    alert: t("flash.customer.cannot_delete", reasons: @customer.errors.full_messages.to_sentence)
+        redirect_to admin_customer_path(@customer), alert: cannot_delete_message(@customer.errors.full_messages)
+      end
+    end
+
+    def restore
+      authorize @customer
+      @customer.restore!(by: current_user)
+      redirect_to admin_customer_path(@customer), notice: t("flash.customer.restored")
+    end
+
+    def destroy_permanently
+      authorize @customer
+      result = ::Customers::DestroyPermanently.call(@customer)
+      if result.success?
+        redirect_to admin_customers_path(deleted: 1), notice: t("flash.customer.destroyed")
+      else
+        redirect_to admin_customer_path(@customer), alert: cannot_delete_message(result.errors)
       end
     end
 
@@ -159,6 +172,10 @@ module Admin
     private
 
     TAB_PAGE_SIZE = 25
+
+    def cannot_delete_message(reasons)
+      t("flash.customer.cannot_delete", reasons: reasons.to_sentence)
+    end
 
     # Which tabs this customer page has. Activity and the lead's history exist
     # only where the distribution sales area does (Sales::OwnershipScope); a

@@ -30,6 +30,18 @@
     </div>
   </div>
 
+  <% if @can_view_deleted %>
+    <nav class="flex gap-2 mb-4" data-testid="customers-tabs">
+      <% [[false, t("customers.deletion.tab_active"), :kept], [true, t("customers.deletion.tab_deleted"), :deleted]].each do |deleted, label, key| %>
+        <%= link_to admin_customers_path(deleted ? { deleted: 1 } : {}),
+              aria: { current: (@deleted_tab == deleted ? "page" : nil) },
+              class: "inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-colors #{@deleted_tab == deleted ? "bg-gray-900 text-white" : "border border-gray-200 bg-white text-gray-700 hover:bg-gray-50"}" do %>
+          <%= label %> <span class="tabular-nums opacity-70"><%= @tab_totals[key] %></span>
+        <% end %>
+      <% end %>
+    </nav>
+  <% end %>
+
   <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden mb-4 sm:mb-6">
     <div class="hidden sm:block px-5 py-4 border-b border-gray-100 bg-gray-50/80">
       <h2 class="text-sm font-semibold text-gray-900"><%= t("customers.search.title") %></h2>
@@ -42,6 +54,7 @@
             class: "grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-end sm:gap-4", data: { testid: "customers-filters" } do |f| %>
         <%= hidden_field_tag :sort, @sort %>
         <%= hidden_field_tag :dir, @direction %>
+        <%= hidden_field_tag :deleted, 1 if @deleted_tab %>
         <div class="col-span-2 sm:flex-1 sm:min-w-[12rem]">
           <%= f.label :name_or_email_or_phone_or_phone_secondary_or_legacy_code_cont, t("customers.search.label"), class: "max-sm:sr-only #{label_class}" %>
           <%= f.search_field :name_or_email_or_phone_or_phone_secondary_or_legacy_code_cont,
@@ -88,7 +101,7 @@
         <%= f.submit t("customers.search.apply"),
               class: "max-sm:col-span-2 bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors" %>
         <% if @filtered %>
-          <%= link_to t("actions.clear"), admin_customers_path,
+          <%= link_to t("actions.clear"), admin_customers_path(deleted: (1 if @deleted_tab)),
                 class: "max-sm:col-span-2 text-center text-sm font-medium text-gray-700 hover:bg-gray-100 px-4 py-2.5 rounded-xl transition-colors" %>
         <% end %>
       <% end %>
@@ -188,6 +201,9 @@
                   <% if c.legacy_code.present? %>
                     <div class="text-xs text-gray-500 tabular-nums"><%= t("customers.show.legacy_code") %>: <%= c.legacy_code %></div>
                   <% end %>
+                  <% if c.deleted? %>
+                    <div class="text-xs text-gray-500"><%= customer_deleted_label(c) %></div>
+                  <% end %>
                 </td>
                 <td class="p-3 text-gray-600">
                   <% if c.email.present? %><div><%= c.email %></div><% end %>
@@ -240,6 +256,22 @@
                 <td class="p-3 pe-5 text-end whitespace-nowrap">
                   <%# Name already links to the show page, so only edit/delete need a control. %>
                   <div class="inline-flex gap-1">
+                    <% if c.deleted? %>
+                    <% if policy(c).restore? %>
+                      <%= button_to restore_admin_customer_path(c), form: { class: "inline" }, class: icon_btn_class,
+                            title: t("customers.deletion.restore"), aria: { label: t("customers.deletion.restore") } do %>
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3"/></svg>
+                      <% end %>
+                    <% end %>
+                    <% if policy(c).destroy_permanently? %>
+                      <%= button_to destroy_permanently_admin_customer_path(c), method: :delete,
+                            form: { data: { turbo_confirm: t("customers.deletion.destroy_confirm", name: c.display_name) }, class: "inline" },
+                            class: delete_icon_btn_class,
+                            title: t("customers.deletion.destroy"), aria: { label: t("customers.deletion.destroy") } do %>
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/></svg>
+                      <% end %>
+                    <% end %>
+                    <% else %>
                     <%= link_to edit_admin_customer_path(c), class: icon_btn_class,
                           title: t("actions.edit"), aria: { label: t("actions.edit") } do %>
                       <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z"/></svg>
@@ -251,6 +283,7 @@
                             title: t("actions.delete"), aria: { label: t("actions.delete") } do %>
                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/></svg>
                       <% end %>
+                    <% end %>
                     <% end %>
                   </div>
                 </td>
@@ -269,7 +302,7 @@
       </p>
       <div class="flex flex-wrap justify-center gap-3 text-sm">
         <% if @filtered %>
-          <%= link_to t("customers.empty.clear_search"), admin_customers_path,
+          <%= link_to t("customers.empty.clear_search"), admin_customers_path(deleted: (1 if @deleted_tab)),
                 class: "font-semibold text-amber-700 hover:bg-amber-50 px-4 py-2.5 rounded-xl transition-colors" %>
         <% end %>
         <%= link_to t("customers.new_button"), new_admin_customer_path,

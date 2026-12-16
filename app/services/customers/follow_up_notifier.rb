@@ -29,7 +29,7 @@ module Customers
       return 0 unless ::Sales::OwnershipScope.applies_to?(@company)
 
       already = already_notified_user_ids
-      due = ::Customer.where(next_follow_up_at: ..@today).where.not(assigned_user_id: nil)
+      due = ::Customer.kept.where(next_follow_up_at: ..@today).where.not(assigned_user_id: nil)
       totals = due.group(:assigned_user_id).count
       overdue = due.where(next_follow_up_at: ...@today).group(:assigned_user_id).count
 

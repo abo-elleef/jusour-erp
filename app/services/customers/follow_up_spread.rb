@@ -120,7 +120,7 @@ module Customers
     end
 
     def scope
-      ::Customer.unscoped_by_company.where(company_id: company.id)
+      ::Customer.unscoped_by_company.where(company_id: company.id, deleted_at: nil)
     end
 
     def rows_by_rep

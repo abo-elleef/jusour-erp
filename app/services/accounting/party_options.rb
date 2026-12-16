@@ -16,7 +16,7 @@ module Accounting
 
     # Any customer by name, phone or old-system code, for the picker's server
     # search (VouchersController#party_search). Merged duplicates are left out
-    # by Customer's default scope.
+    # by Customer's default scope, deleted ones by `kept`.
     def self.search_customers(query)
       customers_matching(query).map { |c| customer_option(c) }
     end
@@ -27,7 +27,7 @@ module Accounting
       return [] if query.length < 2
 
       like = "%#{Customer.sanitize_sql_like(query)}%"
-      Customer.where("customers.name ILIKE :q OR customers.phone ILIKE :q OR " \
+      Customer.kept.where("customers.name ILIKE :q OR customers.phone ILIKE :q OR " \
                      "customers.phone_secondary ILIKE :q OR customers.legacy_code ILIKE :q", q: like)
               .order(:name).limit(SEARCH_LIMIT)
     end
@@ -67,7 +67,7 @@ module Accounting
     # typing: the picker asks .search_customers on the server, since a
     # restaurant has regular POS customers by the ten thousand.
     def customers
-      Customer.where(customer_type: "commercial").order(:name).map { |c| self.class.customer_option(c) }
+      Customer.kept.where(customer_type: "commercial").order(:name).map { |c| self.class.customer_option(c) }
     end
 
     def partners

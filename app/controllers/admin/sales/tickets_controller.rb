@@ -204,7 +204,7 @@ module Admin
       end
 
       def visible_customers
-        ownership.customers(::Customer.all)
+        ownership.customers(::Customer.kept)
       end
 
       def staff
