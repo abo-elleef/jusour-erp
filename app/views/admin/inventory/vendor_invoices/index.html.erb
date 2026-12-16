@@ -8,7 +8,7 @@
       <h1 class="text-2xl font-bold tracking-tight text-gray-900"><%= admin_page_title %></h1>
     </div>
     <div class="flex flex-wrap gap-2 shrink-0">
-      <% if current_user.can?("accounting:reports") %>
+      <% if report_permitted?(:payable_admin_accounting_aging_reports_path) %>
         <%= link_to t("accounting.nav.ap_aging"), payable_admin_accounting_aging_reports_path,
               class: "border border-gray-200 text-gray-700 text-sm font-semibold px-5 py-2.5 rounded-xl hover:bg-gray-50" %>
       <% end %>

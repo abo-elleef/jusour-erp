@@ -7,7 +7,7 @@ module DayReview
     # matches the Sales report and the Sales performance exceptions tab for the
     # same day and branch.
     class Sales < Door
-      door key: "sales", permission: "accounting:reports", feature: :menu
+      door key: "sales", permission: "reports:sales", feature: :menu
 
       # Orders that reached the till: drafts never count, nor a draft that was
       # cancelled before it ever got a number.

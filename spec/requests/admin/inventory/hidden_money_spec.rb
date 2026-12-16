@@ -96,7 +96,7 @@ RSpec.describe "Money hidden from people who may not see it", type: :request do
   def user_without(*keys)
     Current.company = company
     role = Role.create!(company: company, name: "Custom #{SecureRandom.hex(3)}",
-      permissions: Permission::KEYS.grep(/\Ainventory:|\Adashboard:/) - keys)
+      permissions: Permission::KEYS.grep(/\Ainventory:|\Adashboard:|\Areports:(inventory|purchases)\z/) - keys)
     create(:user, company: company, role: "custom", role_id: role.id, all_locations: true)
   end
 

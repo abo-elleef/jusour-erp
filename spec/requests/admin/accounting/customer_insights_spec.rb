@@ -2,7 +2,7 @@
 
 require "rails_helper"
 
-# Client insights for a restaurant: under Reports (accounting:reports), read
+# Client insights for a restaurant: under Reports (reports:sales), read
 # from orders, filterable by order type, no salesperson anywhere.
 RSpec.describe "Admin restaurant client insights", type: :request do
   include Devise::Test::IntegrationHelpers
@@ -64,7 +64,7 @@ RSpec.describe "Admin restaurant client insights", type: :request do
     expect(response.body).to include(%(href="#{admin_accounting_customer_insights_path}"))
   end
 
-  it "needs accounting:reports" do
+  it "needs reports:sales" do
     role = Role.create!(company: company, name: "Floor", key: "floor", permissions: %w[dashboard:view customers:manage])
     sign_in create(:user, company: company, role: "custom", role_id: role.id)
     get admin_accounting_customer_insights_path

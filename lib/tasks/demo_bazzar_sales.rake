@@ -32,8 +32,8 @@ namespace :demo do
       # Every role starts with sales:see_all, as the slice-E migration leaves
       # them; take it off "Sales rep" to see a rep limited to their own content.
       roles = {
-        sales_rep:        ["Sales rep",         %w[dashboard:view customers:manage leads:view leads:manage leads:reports]],
-        accounts:         ["Accounts",          %w[dashboard:view customers:manage sales:confirm_payments accounting:reports]],
+        sales_rep:        ["Sales rep",         %w[dashboard:view customers:manage leads:view leads:manage reports:sales]],
+        accounts:         ["Accounts",          %w[dashboard:view customers:manage sales:confirm_payments reports:daily reports:statements reports:sales reports:purchases reports:cash]],
         wallet_holder:    ["Wallet holder",     %w[customers:manage]],
         warehouse:        ["Warehouse",         %w[customers:manage sales:dispatch inventory:view inventory:view_costs inventory:view_prices]],
         delivery_checker: ["Delivery checker",  %w[customers:manage sales:complete_shipping]]

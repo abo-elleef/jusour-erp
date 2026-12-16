@@ -8,7 +8,7 @@ module DayReview
     # draft, a voided one or one still waiting for payment approval is not
     # revenue yet.
     class Receivables < Door
-      door key: "receivables", permission: "accounting:reports", feature: :ar_credit_sales
+      door key: "receivables", permission: "reports:sales", feature: :ar_credit_sales
 
       FILTERS = %w[invoices credit_notes pending voided back_dated].freeze
       # Entered = confirmed (a draft typed days earlier is entered when it is

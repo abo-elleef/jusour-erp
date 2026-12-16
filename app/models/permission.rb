@@ -5,7 +5,7 @@
 # checks. *Which role has which permission* lives in the DB (roles.permissions),
 # so owners can customise per company.
 #
-# Checks are always `current_user.can?("accounting:reports")` — never role names.
+# Checks are always `current_user.can?("accounting:ledgers")` — never role names.
 module Permission
   # key   — the capability string checked in code
   # group — for grouping in the (future) role-editor UI
@@ -50,7 +50,6 @@ module Permission
 
     { key: "accounting:ledgers",      group: "accounting" },
     { key: "accounting:transactions", group: "accounting" },
-    { key: "accounting:reports",      group: "accounting" },
     { key: "accounting:day_close",    group: "accounting" },
     # Move a drawer shortage (the voucher charging it) from one staff member to
     # another, with a reason. See Accounting::ReassignDrawerShortage.
@@ -60,6 +59,19 @@ module Permission
     { key: "accounting:void_documents", group: "accounting" },
     { key: "accounting:setup",        group: "accounting" },
     { key: "accounting:audit",        group: "accounting" },
+
+    # One per section of the Reports page (ReportsHub::GROUPS): the tick alone
+    # opens that section's reports. Money inside them still follows its own
+    # keys (inventory:view_costs), and sales reps limited to their own clients
+    # still reach no sales report (SalesReportsAccess).
+    { key: "reports:daily",           group: "reports" },
+    { key: "reports:statements",      group: "reports" },
+    { key: "reports:sales",           group: "reports" },
+    { key: "reports:menu",            group: "reports" },
+    { key: "reports:inventory",       group: "reports" },
+    { key: "reports:purchases",       group: "reports" },
+    { key: "reports:cash",            group: "reports" },
+    { key: "reports:staff",           group: "reports" },
 
     { key: "attendance:log",          group: "staff" },
     { key: "attendance:view",         group: "staff" },
@@ -83,7 +95,6 @@ module Permission
 
     { key: "leads:view",              group: "sales" },
     { key: "leads:manage",            group: "sales" },
-    { key: "leads:reports",           group: "sales" },
     { key: "sales:confirm_payments",  group: "sales" },
     { key: "sales:dispatch",          group: "sales" },
     { key: "sales:complete_shipping", group: "sales" },
@@ -128,10 +139,11 @@ module Permission
         inventory:view_costs inventory:edit_costs inventory:view_prices inventory:edit_prices
         inventory:adjust_stock inventory:transfer_stock
         inventory:manage inventory:settings inventory:manufacturing
-        accounting:transactions accounting:day_close accounting:reports
+        accounting:transactions accounting:day_close
+        reports:daily reports:statements reports:sales reports:menu reports:inventory reports:purchases reports:cash
         attendance:log attendance:view attendance:penalties attendance:waive_penalties attendance:audit staff:view locations:manage printers:manage
         pos:access kitchen:access production:access
-        leads:view leads:manage leads:reports sales:confirm_payments
+        leads:view leads:manage sales:confirm_payments
         sales:dispatch sales:complete_shipping sales:see_all sales:coach sales:manage_bundles storefront:manage
         tickets:manage tickets:assign
       ]
@@ -144,6 +156,7 @@ module Permission
         dashboard:view orders:view orders:complete_unpaid menu:manage customers:manage
         inventory:view inventory:view_costs inventory:view_prices
         accounting:day_close
+        reports:inventory reports:purchases
         attendance:log attendance:view pos:access kitchen:access
         leads:view leads:manage sales:confirm_payments sales:dispatch sales:see_all sales:coach
         tickets:manage tickets:assign
@@ -154,7 +167,8 @@ module Permission
       permissions: %w[
         dashboard:view orders:view inventory:view inventory:view_costs inventory:view_prices inventory:finance inventory:manufacturing
         accounting:ledgers accounting:transactions accounting:day_close accounting:reassign_shortage accounting:void_documents
-        accounting:reports accounting:setup
+        accounting:setup
+        reports:daily reports:statements reports:sales reports:menu reports:inventory reports:purchases reports:cash reports:staff
         attendance:view attendance:penalties attendance:waive_penalties staff:view staff:manage payroll:view payroll:manage
         settings:general locations:manage printers:manage pos:access sales:confirm_payments
         sales:see_all

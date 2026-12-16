@@ -41,7 +41,7 @@ namespace :roles do
   LEADS_FULL_ROLE_KEYS = %w[owner super_manager manager].freeze
   LEADS_BASIC_ROLE_KEYS = %w[sub_manager].freeze
 
-  desc "Give existing built-in roles the new leads:view/manage/reports permissions"
+  desc "Give existing built-in roles the leads:view/manage permissions and the sales reports"
   task grant_leads_permissions: :environment do
     granted = 0
     skipped = 0
@@ -60,7 +60,7 @@ namespace :roles do
       end
     end
 
-    grant.call(LEADS_FULL_ROLE_KEYS, %w[leads:view leads:manage leads:reports])
+    grant.call(LEADS_FULL_ROLE_KEYS, %w[leads:view leads:manage reports:sales])
     grant.call(LEADS_BASIC_ROLE_KEYS, %w[leads:view leads:manage])
 
     puts "Updated #{granted} role(s); #{skipped} already had their leads permissions."

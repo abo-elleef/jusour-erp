@@ -358,7 +358,7 @@ RSpec.describe "DayReview doors" do
     let(:company) { create(:company, business_type: "distribution", timezone: "Cairo") }
     let(:owner) { create(:user, :owner, company: company) }
     let(:rep) do
-      role = Role.create!(company: company, name: "Rep", key: "rep", permissions: %w[leads:view accounting:reports])
+      role = Role.create!(company: company, name: "Rep", key: "rep", permissions: %w[leads:view reports:sales])
       create(:user, company: company, role: role.key, assigned_role: role, name: "Rami")
     end
     let(:noon) { day.in_time_zone.change(hour: 12) }
@@ -429,7 +429,7 @@ RSpec.describe "DayReview doors" do
       keys = ->(user, co) { DayReview.doors_for(user, co).map(&:key) & %w[activities leads] }
       expect(keys.call(owner, company)).to eq(%w[activities leads])
 
-      blind = Role.create!(company: company, name: "Blind", key: "blind", permissions: %w[accounting:reports])
+      blind = Role.create!(company: company, name: "Blind", key: "blind", permissions: %w[reports:sales])
       expect(keys.call(create(:user, company: company, role: blind.key, assigned_role: blind), company)).to be_empty
 
       restaurant = create(:company, business_type: "restaurant")

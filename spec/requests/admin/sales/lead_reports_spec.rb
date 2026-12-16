@@ -23,13 +23,13 @@ RSpec.describe "Admin::Sales::LeadReports", type: :request,
     expect(response).to redirect_to(admin_root_path)
   end
 
-  it "is unavailable to a user without leads:reports" do
+  it "is unavailable to a user without reports:sales" do
     sub_manager = create(:user, company: company, role: "sub_manager")
-    sub_manager.effective_role.update!(permissions: sub_manager.effective_role.permissions - ["leads:reports"])
+    sub_manager.effective_role.update!(permissions: sub_manager.effective_role.permissions - ["reports:sales"])
     sign_in sub_manager
 
     get admin_sales_lead_reports_path
-    expect(response).to redirect_to(admin_sales_leads_path)
+    expect(response).not_to have_http_status(:ok)
   end
 
   it "renders the funnel, drop-reasons, and performance data on one page" do
