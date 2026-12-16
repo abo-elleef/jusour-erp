@@ -54,7 +54,7 @@ RSpec.describe "Product permissions", type: :request do
       # Changing a figure needs the right to see it.
       %w[edit_costs edit_prices] => [],
       # Nor do the older, broader keys open a product.
-      %w[manage settings adjust_stock transfer_stock delete_products] => []
+      %w[manage settings adjust_stock transfer_stock delete_products add_products] => []
     }.each do |keys, fields|
       it "#{keys.join(" + ")} changes #{fields.presence&.join(", ") || "nothing"}" do
         sign_in user_with(*keys)
@@ -91,7 +91,7 @@ RSpec.describe "Product permissions", type: :request do
     end
 
     it "takes the opening quantity, and money and levels only with their permissions" do
-      sign_in user_with("edit_products")
+      sign_in user_with("add_products")
       get new_admin_inventory_ingredient_path
       expect(response).to have_http_status(:ok)
       expect(response.body).to include("ingredient[quantity_on_hand]")
@@ -103,8 +103,26 @@ RSpec.describe "Product permissions", type: :request do
       )
     end
 
-    it "is refused without edit_products" do
-      sign_in user_with("edit_units", "edit_levels", "view_costs", "edit_costs", "settings", "manage")
+    it "fills in the details, which need edit_products to change later" do
+      sign_in user_with("add_products")
+      post admin_inventory_ingredients_path, params: { ingredient: attributes.merge(code: "VEN-1"), stock_location_id: location.id }
+      venus = Ingredient.find_by!(name: "Venus")
+      expect(venus).to have_attributes(code: "VEN-1", ingredient_category_id: category.id)
+
+      patch admin_inventory_ingredient_path(venus), params: { ingredient: { name: "Renamed" } }
+      expect(venus.reload.name).to eq("Venus")
+    end
+
+    it "offers the new button only with add_products" do
+      { "edit_products" => false, "add_products" => true }.each do |key, offered|
+        sign_in user_with(key)
+        get admin_inventory_ingredients_path
+        expect(response.body.include?(%(href="#{new_admin_inventory_ingredient_path}"))).to be(offered), key
+      end
+    end
+
+    it "is refused without add_products, even to someone who edits products" do
+      sign_in user_with("edit_products", "edit_units", "edit_levels", "view_costs", "edit_costs", "settings", "manage")
       get new_admin_inventory_ingredient_path
       expect(response).to have_http_status(:redirect)
       expect { post admin_inventory_ingredients_path, params: { ingredient: attributes, stock_location_id: location.id } }
@@ -231,9 +249,20 @@ RSpec.describe "Product permissions", type: :request do
     sign_in create(:user, :owner, company: company)
     post admin_inventory_product_family_variants_path(family), params: { variant: { ingredient_id: product.id, values: { option.id => a1.id } } }
 
+    # New variants are new products, so editing is not enough.
+    generate = lambda do
+      post generate_admin_inventory_product_family_path(family),
+        params: { combinations: [ProductFamily.combination_key([a2.id])], price_pounds: "1" }
+    end
     sign_in user_with("edit_products")
-    post generate_admin_inventory_product_family_path(family),
-      params: { combinations: [ProductFamily.combination_key([a2.id])], price_pounds: "1" }
+    get admin_inventory_product_family_path(family)
+    expect(response.body).not_to include('id="add-variants"')
+    expect(&generate).not_to change(Ingredient, :count)
+
+    sign_in user_with("add_products")
+    get admin_inventory_product_family_path(family)
+    expect(response.body).to include('id="add-variants"')
+    generate.call
     expect(Ingredient.find_by!(name: "Filtek A2").selling_price_cents).to eq(99_137)
     patch prices_admin_inventory_product_family_path(family), params: { price_pounds: "1" }
     expect(product.reload.selling_price_cents).to eq(99_137)

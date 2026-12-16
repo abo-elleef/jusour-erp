@@ -144,12 +144,12 @@ module Admin
 
       def new
         @ingredient = Ingredient.new
-        authorize_inventory!(:edit_products)
+        authorize_inventory!(:add_products)
         load_form_data
       end
 
       def create
-        authorize_inventory!(:edit_products)
+        authorize_inventory!(:add_products)
         @ingredient = Ingredient.new(ingredient_params)
         load_form_data
 
@@ -917,7 +917,7 @@ module Admin
         policy = inventory_policy
         adding = @ingredient.nil? || @ingredient.new_record?
         fields = []
-        if policy.edit_products?
+        if adding ? policy.add_products? : policy.edit_products?
           fields += [:name, :code, :ingredient_category_id, :active, :shelf_life_days, :all_locations,
                      :item_type, :expense_category_id, :supply_location_id, { restricted_location_ids: [] }]
         end

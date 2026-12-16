@@ -117,8 +117,10 @@
       <% elsif Ingredient.active.stocked.none? %>
         <p class="text-sm text-gray-500">
           <%= t("admin.menu_items.recipes_no_ingredients") %>
-          <%= link_to t("admin.menu_items.recipes_create_ingredient"), new_admin_inventory_ingredient_path,
+          <% if inventory_permissions.add_products? %>
+            <%= link_to t("admin.menu_items.recipes_create_ingredient"), new_admin_inventory_ingredient_path,
                 class: "font-semibold text-amber-700 hover:text-amber-800", data: { turbo_frame: "_top" } %>.
+          <% end %>
         </p>
       <% else %>
         <p class="text-sm text-gray-500"><%= t("admin.menu_items.recipes_all_assigned") %></p>

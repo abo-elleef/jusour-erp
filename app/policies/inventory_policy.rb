@@ -32,7 +32,13 @@ class InventoryPolicy < ApplicationPolicy
   end
 
   # ── Products, one small permission per kind of change ─────────────
-  # Add a product, or edit its details (name, code, category, branches…).
+  # Create a product, variants included. Whoever adds one fills in its details
+  # on that form; changing them later is edit_products?.
+  def add_products?
+    user&.can?("inventory:add_products")
+  end
+
+  # Edit an existing product's details (name, code, category, branches…).
   def edit_products?
     user&.can?("inventory:edit_products")
   end

@@ -17,6 +17,8 @@
       <% if inventory_permissions.edit_products? %>
         <%= link_to t("inventory.ingredients.service_candidates.title"), service_candidates_admin_inventory_ingredients_path,
               class: "inline-flex items-center text-sm font-semibold text-gray-700 hover:bg-gray-100 px-4 py-2 rounded-lg border border-gray-200 transition-colors" %>
+      <% end %>
+      <% if inventory_permissions.add_products? %>
         <%= link_to new_admin_inventory_ingredient_path,
               class: "inline-flex items-center gap-2 bg-amber-500 hover:bg-amber-600 text-white px-4 py-2 rounded-lg font-medium" do %>
           <span aria-hidden="true">+</span> <%= bt_t("inventory.ingredients.index.new_button") %>
@@ -230,7 +232,7 @@
                 </p>
                 <% if @filtered %>
                   <%= link_to t("inventory.ingredients.index.clear_filters"), admin_inventory_ingredients_path, class: "text-amber-600 hover:underline text-sm font-medium" %>
-                <% elsif inventory_permissions.edit_products? %>
+                <% elsif inventory_permissions.add_products? %>
                   <%= link_to t("inventory.ingredients.index.new_button"), new_admin_inventory_ingredient_path,
                         class: "inline-block bg-amber-500 hover:bg-amber-600 text-white px-4 py-2 rounded-lg text-sm font-medium" %>
                 <% end %>
