@@ -983,17 +983,6 @@ module ApplicationHelper
       class: "ml-auto grid w-40 grid-cols-[minmax(3.5rem,max-content)_minmax(0,1fr)] items-baseline gap-x-2 gap-y-0.5 tabular-nums whitespace-normal")
   end
 
-  # A stock take line's figure in units (user's rule 2026-12-16). Until the line
-  # has a saved count it reads in the unit it will be counted in; once counted,
-  # or when the take is closed, from the biggest unit down to the main one.
-  def stock_take_parts(item, quantity, counting: false)
-    if counting && !item.counted?
-      stock_parts_in_count_unit(item.ingredient, quantity)
-    else
-      stock_parts_biggest_first(item.ingredient, quantity)
-    end
-  end
-
   def stock_total_part(ingredient, quantity)
     [format_stock_number(quantity), ingredient_unit_label(ingredient.unit)]
   end

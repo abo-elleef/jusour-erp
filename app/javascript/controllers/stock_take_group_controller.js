@@ -138,6 +138,7 @@ export default class extends Controller {
   _refresh(page) {
     const field = this.element.contains(document.activeElement) ? document.activeElement : null
     const top = field?.getBoundingClientRect().top
+    const inView = field && this._inView(field)
 
     this.element.querySelectorAll("[data-live]").forEach((el) => {
       const fresh = page.getElementById(el.id)
@@ -150,6 +151,18 @@ export default class extends Controller {
     if (!field?.isConnected) return
     const moved = field.getBoundingClientRect().top - top
     if (moved) this._scroller(field).scrollTop += moved
+    // The button bar grows with its warnings and can cover the field.
+    if (inView && !this._inView(field)) field.scrollIntoView({ block: "nearest", inline: "nearest" })
+  }
+
+  // Clear of the pinned column titles and total row, not only inside the box.
+  _inView(field) {
+    const box = this._scroller(field)
+    const { top, bottom } = field.getBoundingClientRect()
+    const edges = box === document.scrollingElement ? { top: 0, bottom: window.innerHeight } : box.getBoundingClientRect()
+    const head = box.querySelector("thead")?.offsetHeight ?? 0
+    const foot = box.querySelector("tfoot")?.offsetHeight ?? 0
+    return top >= edges.top + head && bottom <= edges.bottom - foot
   }
 
   _scroller(el) {

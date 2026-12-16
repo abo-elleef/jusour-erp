@@ -1,6 +1,7 @@
 <% content_for :title, "#{t('inventory.stock_takes.show.title')} — #{l((@stock_take.started_at || @stock_take.created_at).to_date, format: :long)}" %>
-<% input_class = "w-36 min-w-[9rem] bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-base text-gray-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition-shadow" %>
-<% select_class = "w-full min-w-[5.5rem] max-w-[8rem] bg-gray-50 border border-gray-200 rounded-xl px-2 py-2 text-sm text-gray-900 appearance-none focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500" %>
+<% content_for :flush_top, true %>
+<% input_class = "w-24 shrink-0 bg-gray-50 border border-gray-200 rounded-xl px-3 py-1.5 text-base text-gray-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition-shadow" %>
+<% select_class = "w-full min-w-[5.5rem] max-w-[8rem] bg-gray-50 border border-gray-200 rounded-xl px-2 py-1 text-sm text-gray-900 appearance-none focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500" %>
 <% sort_opts = { sort: @sort, direction: @direction } %>
 
 <%# ── Grouping helpers ─────────────────────────────────────────────────────── %>
@@ -32,74 +33,63 @@
 } %>
 
 <%# The autosave covers the whole page: the group-by links and the Confirm form
-    both have to wait for a pending save, and they sit outside the sheet. %>
-<div class="max-w-full"
+    both have to wait for a pending save, and they sit outside the sheet.
+    fit-page (application.css): the page is exactly one screen, only the rows
+    scroll; the page header, column titles, total and buttons stay in view. %>
+<div class="fit-page max-w-full pt-3"
      data-controller="stock-take-group"
      data-stock-take-group-labels-value="<%= t("inventory.stock_takes.show.save_status").to_json %>"
      data-stock-take-group-save-url-value="<%= admin_inventory_stock_take_path(@stock_take, sort: @sort, dir: @direction, group_by: (@group_by == "none" ? nil : @group_by)) %>">
-  <div class="flex flex-wrap justify-between items-start gap-4 mb-6">
-    <div>
-      <h1 class="text-2xl font-bold tracking-tight text-gray-900"><span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[bt_t("inventory.tools.stock_takes"), admin_inventory_stock_takes_path]] %></span><%# The crumb already says "stock take", so the title names which one — its
+  <div class="flex flex-wrap justify-between items-center gap-x-4 gap-y-2 mb-3">
+    <div class="min-w-0">
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <h1 class="text-xl font-bold tracking-tight text-gray-900"><span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[bt_t("inventory.tools.stock_takes"), admin_inventory_stock_takes_path]] %></span><%# The crumb already says "stock take", so the title names which one — its
           date. On paper the crumb is hidden, so the word comes back there. %><span class="hidden print:inline"><%= t("inventory.stock_takes.show.title") %> — </span><%= l((@stock_take.started_at || @stock_take.created_at).to_date, format: :long) %></h1>
-      <% if @stock_take.location %>
-        <p class="text-amber-700 text-sm font-semibold mt-1"><%= @stock_take.location.name %></p>
-      <% end %>
-      <% if @stock_take.supplier %>
-        <p class="text-gray-600 text-sm mt-0.5"><%= t("inventory.stock_takes.show.supplier_filter", name: @stock_take.supplier.name) %></p>
-      <% end %>
-      <% if @stock_take.scope_label %>
-        <p class="text-gray-600 text-sm mt-0.5"><%= @stock_take.scope_label %> · <%= t("inventory.count_sheet.lines_count", count: @items.size) %></p>
-      <% end %>
-      <p class="text-gray-600 text-sm mt-1">
-        <% started_at = @stock_take.started_at || @stock_take.created_at %>
-        <%= l(started_at.to_date, format: :long) %>
-        · <%= l(started_at, format: :short_time) %>
+        <span class="text-xs font-semibold uppercase tracking-wide px-2.5 py-0.5 rounded-full border <%= stock_take_status_class(@stock_take.status) %> <%= stock_take_status_border_class(@stock_take.status) %>">
+          <%= stock_take_status_label(@stock_take.status) %>
+        </span>
+      </div>
+      <p class="text-gray-600 text-sm mt-0.5">
+        <% if @stock_take.location %>
+          <span class="text-amber-700 font-semibold"><%= @stock_take.location.name %></span> ·
+        <% end %>
+        <% if @stock_take.supplier %>
+          <%= t("inventory.stock_takes.show.supplier_filter", name: @stock_take.supplier.name) %> ·
+        <% end %>
+        <% if @stock_take.scope_label %>
+          <%= @stock_take.scope_label %> ·
+        <% end %>
+        <%= l(@stock_take.started_at || @stock_take.created_at, format: :short_time) %>
         · <%= @stock_take.user.name %>
         <% if @stock_take.completed_at %>
           · <%= t("inventory.stock_takes.show.completed") %> <%= l(@stock_take.completed_at.to_date, format: :long) %>
         <% end %>
-      </p>
-      <% if @stock_take.notes.present? %>
-        <p class="text-gray-500 text-sm mt-1"><%= @stock_take.notes %></p>
-      <% end %>
-    </div>
-    <span class="text-xs font-semibold uppercase tracking-wide px-3 py-1.5 rounded-full border <%= stock_take_status_class(@stock_take.status) %> <%= stock_take_status_border_class(@stock_take.status) %>">
-      <%= stock_take_status_label(@stock_take.status) %>
-    </span>
-  </div>
-
-  <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden mb-6">
-    <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80">
-      <div class="flex flex-wrap justify-between items-start gap-3">
-        <div>
-          <h2 class="text-sm font-semibold text-gray-900"><%= t("inventory.stock_takes.show.count_sheet_heading") %></h2>
-          <%# Group-by toggle %>
-          <div class="flex gap-1.5 mt-2 print:hidden">
-            <% [["none", t("inventory.stock_takes.show.group_none")],
-                ["category", t("inventory.reports.valuation.group_by.category")],
-                ["vendor", t("inventory.reports.valuation.group_by.vendor")]].each do |val, label| %>
-              <%= link_to label,
-                    admin_inventory_stock_take_path(@stock_take, sort: @sort, dir: @direction, group_by: (val == "none" ? nil : val)),
-                    data: { action: "click->stock-take-group#switchGroup" },
-                    class: "text-xs font-semibold px-3 py-1 rounded-lg border transition-colors #{@group_by == val || (val == 'none' && @group_by == 'none') ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'}" %>
-            <% end %>
-          </div>
-        </div>
-        <%# Paper for the shelf walk: the same blind sheet the vendor and category
-            pages print, scoped to this take's items. %>
-        <%= link_to t("inventory.stock_takes.show.print_count_sheet"),
-              count_sheet_admin_inventory_stock_take_path(@stock_take, group_by: @group_by),
-              class: "shrink-0 inline-flex text-sm font-semibold text-gray-700 hover:bg-gray-100 px-4 py-2 rounded-xl border border-gray-200 transition-colors print:hidden" %>
-      </div>
-      <p class="text-xs text-gray-500 mt-0.5">
-        <% if @stock_take.status == "in_progress" %>
-          <%= t("inventory.stock_takes.show.count_sheet_hint_in_progress") %>
-        <% else %>
-          <%= t("inventory.stock_takes.show.count_sheet_hint_completed") %>
+        <% if @stock_take.notes.present? %>
+          · <span class="text-gray-500"><%= @stock_take.notes %></span>
         <% end %>
       </p>
     </div>
+    <div class="flex flex-wrap items-center gap-2 print:hidden">
+      <%# Group-by toggle %>
+      <div class="flex gap-1.5 print:hidden">
+        <% [["none", t("inventory.stock_takes.show.group_none")],
+            ["category", t("inventory.reports.valuation.group_by.category")],
+            ["vendor", t("inventory.reports.valuation.group_by.vendor")]].each do |val, label| %>
+          <%= link_to label,
+                admin_inventory_stock_take_path(@stock_take, sort: @sort, dir: @direction, group_by: (val == "none" ? nil : val)),
+                data: { action: "click->stock-take-group#switchGroup" },
+                class: "text-xs font-semibold px-3 py-1 rounded-lg border transition-colors #{@group_by == val || (val == 'none' && @group_by == 'none') ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'}" %>
+        <% end %>
+      </div>
+      <%# Paper for the shelf walk: the same blind sheet the vendor and category
+          pages print, scoped to this take's items. %>
+      <%= link_to t("inventory.stock_takes.show.print_count_sheet"),
+            count_sheet_admin_inventory_stock_take_path(@stock_take, group_by: @group_by),
+            class: "shrink-0 inline-flex text-xs font-semibold text-gray-700 bg-white hover:bg-gray-100 px-3 py-1 rounded-lg border border-gray-200 transition-colors" %>
+    </div>
+  </div>
 
+  <section class="fit-page-card print-flow rounded-2xl border border-gray-200 bg-white overflow-hidden">
     <% if @stock_take.status == "in_progress" %>
       <%# Sorting reloads the page, so it waits for a pending save like group-by does. %>
       <% count_sort_opts = sort_opts.merge(data: { action: "click->stock-take-group#switchGroup" }) %>
@@ -108,18 +98,19 @@
             data: { "stock-take-group-target": "form", action: "submit->stock-take-group#save" } do %>
         <%# data-live: refreshed in place after each save, matched by id
             (stock-take-group controller). "class" leaves the contents alone. %>
-        <div class="overflow-x-auto">
+        <div class="fit-page-scroll overflow-x-auto">
           <table class="w-full text-left text-sm min-w-[860px]">
+            <%# min-w-44: room for the unit breakdown from the start, so the columns
+                do not shift when the first count is saved. %>
             <thead class="border-b border-gray-100 bg-white text-xs font-semibold text-gray-500 uppercase tracking-wide">
               <tr>
-                <th class="p-3 pl-5 text-left w-12"><%= t("inventory.stock_takes.show.table.index") %></th>
-                <th class="p-3 text-left whitespace-nowrap"><%= sort_header_link(t("inventory.stock_takes.show.table.ingredient"), :name, **count_sort_opts) %> <span class="text-gray-300">/</span> <%= sort_header_link(t("inventory.stock_takes.show.table.category"), :category, **count_sort_opts) %></th>
-                <th class="p-3 text-right"><%= sort_header_link(t("inventory.stock_takes.show.table.expected"), :expected, **count_sort_opts) %></th>
-                <th class="p-3 text-right"><%= sort_header_link(t("inventory.stock_takes.show.table.counted"), :counted, **count_sort_opts) %></th>
-                <th class="p-3 text-left"><%= sort_header_link(t("inventory.stock_takes.show.table.unit"), :unit, **count_sort_opts) %></th>
-                <th class="p-3 text-right"><%= sort_header_link(t("inventory.stock_takes.show.table.variance"), :variance, **count_sort_opts) %></th>
-                <th class="p-3 pr-5 text-right"><%= sort_header_link(t("inventory.stock_takes.show.table.variance_value"), :variance_value, **count_sort_opts) %></th>
-                <th class="p-3 pr-5 text-left"><%= t("inventory.stock_takes.show.table.reason") %></th>
+                <th class="px-2 py-3 pl-4 text-left w-12"><%= t("inventory.stock_takes.show.table.index") %></th>
+                <th class="px-2 py-3 text-left whitespace-nowrap"><%= sort_header_link(t("inventory.stock_takes.show.table.ingredient"), :name, **count_sort_opts) %> <span class="text-gray-300">/</span> <%= sort_header_link(t("inventory.stock_takes.show.table.category"), :category, **count_sort_opts) %></th>
+                <th class="px-2 py-3 text-right"><%= sort_header_link(t("inventory.stock_takes.show.table.expected"), :expected, **count_sort_opts) %></th>
+                <th class="px-2 py-3 text-right min-w-44"><%= sort_header_link(t("inventory.stock_takes.show.table.counted"), :counted, **count_sort_opts) %> <span class="text-gray-300">/</span> <%= sort_header_link(t("inventory.stock_takes.show.table.unit"), :unit, **count_sort_opts) %></th>
+                <th class="px-2 py-3 text-right min-w-44"><%= sort_header_link(t("inventory.stock_takes.show.table.variance"), :variance, **count_sort_opts) %></th>
+                <th class="px-2 py-3 pr-4 text-right"><%= sort_header_link(t("inventory.stock_takes.show.table.variance_value"), :variance_value, **count_sort_opts) %></th>
+                <th class="px-2 py-3 pr-4 text-left"><%= t("inventory.stock_takes.show.table.reason") %></th>
               </tr>
             </thead>
             <tbody class="divide-y divide-gray-100 table-zebra">
@@ -127,7 +118,7 @@
               <% grouped_items.call(@items).each do |group_name, group_items| %>
                 <% if group_name %>
                   <tr class="bg-gray-100/90">
-                    <td colspan="8" class="px-3 py-2 text-xs font-semibold text-gray-600 uppercase tracking-wide">
+                    <td colspan="7" class="px-2 py-2 text-xs font-semibold text-gray-600 uppercase tracking-wide">
                       <%= group_name %>
                       <span class="font-normal text-gray-400 normal-case tracking-normal ms-1">(<%= group_items.size %>)</span>
                     </td>
@@ -150,8 +141,8 @@
                     data-count-check-base-label-value="<%= ingredient_unit_label(base_unit) %>"
                     data-count-check-factor-value="<%= StockTakeItem::LARGE_COUNT_FACTOR %>"
                     data-count-check-large-text-value="<%= t('inventory.stock_takes.show.large_count_hint') %>">
-                  <td class="p-3 pl-5 text-gray-400 tabular-nums"><%= index %></td>
-                  <td class="p-3">
+                  <td class="px-2 py-2 pl-4 text-gray-400 tabular-nums"><%= index %></td>
+                  <td class="px-2 py-2">
                     <span class="inline-flex items-center gap-1.5 font-semibold text-gray-900">
                       <%= item.ingredient.name %>
                       <% unless item.ingredient.active? %>
@@ -167,20 +158,26 @@
                       <span class="block mt-0.5 text-xs text-gray-500" data-testid="item-category"><%= item.ingredient.ingredient_category.name %></span>
                     <% end %>
                   </td>
-                  <td class="p-3 text-gray-900" data-testid="expected-cell">
-                    <%= stock_sub_table(stock_take_parts(item, item.expected_quantity, counting: true), total: stock_total_part(item.ingredient, item.expected_quantity),
+                  <td class="px-2 py-2 text-gray-900" data-testid="expected-cell">
+                    <%= stock_sub_table(stock_parts_biggest_first(item.ingredient, item.expected_quantity), total: stock_total_part(item.ingredient, item.expected_quantity),
                           number_class: ("text-red-700" if item.expected_quantity.to_d.negative?)) %>
                   </td>
-                  <td class="p-3 text-right">
+                  <td class="px-2 py-2 text-right">
                     <%# type="text", not "number": a native number input silently rejects
                         Arabic-Indic digits, forcing a keyboard-language switch just to
                         type a count while searching in Arabic. The controller below
                         converts those digits to ASCII as the user types. %>
-                    <%= text_field_tag "stock_take_items[#{item.id}][counted_quantity]",
-                          item.counted_quantity, inputmode: "decimal", autocomplete: "off",
-                          data: { controller: "arabic-numerals", action: "input->arabic-numerals#normalize input->count-check#check",
-                                  count_check_target: "quantity" },
-                          class: "#{input_class} ml-auto #{'border-red-400 bg-red-50' if item.large_count?}" %>
+                    <div class="ml-auto flex w-48 items-center gap-2">
+                      <%= text_field_tag "stock_take_items[#{item.id}][counted_quantity]",
+                            item.counted_quantity, inputmode: "decimal", autocomplete: "off",
+                            data: { controller: "arabic-numerals", action: "input->arabic-numerals#normalize input->count-check#check",
+                                    count_check_target: "quantity" },
+                            class: "#{input_class} #{'border-red-400 bg-red-50' if item.large_count?}" %>
+                      <%# A label, not a choice: every line is counted in its count unit. %>
+                      <%= hidden_field_tag "stock_take_items[#{item.id}][counted_unit]", selected_unit,
+                            data: { count_check_target: "unit" } %>
+                      <span class="min-w-0 text-start text-sm leading-tight text-gray-600" data-testid="count-unit"><%= ingredient_unit_label(selected_unit) %></span>
+                    </div>
                     <%# What the count comes to in the base unit, and a flag when it is
                         far above the system balance (count-check controller). %>
                     <span class="block mt-1 text-xs text-gray-500 max-w-[14rem] ml-auto" data-count-check-target="hint" data-testid="count-hint" hidden></span>
@@ -192,44 +189,41 @@
                       <% end %>
                     </div>
                   </td>
-                  <td class="p-3 text-left">
-                    <%# A label, not a choice: every line is counted in its count unit. %>
-                    <%= hidden_field_tag "stock_take_items[#{item.id}][counted_unit]", selected_unit,
-                          data: { count_check_target: "unit" } %>
-                    <span class="text-sm text-gray-600 whitespace-nowrap" data-testid="count-unit"><%= ingredient_unit_label(selected_unit) %></span>
-                  </td>
-                  <td id="variance_<%= item.id %>" data-live="content" class="p-3 text-right" data-testid="variance-cell">
+                  <td id="variance_<%= item.id %>" data-live="content" class="px-2 py-2 text-right" data-testid="variance-cell">
                     <% if item.variance.present? %>
-                      <%= stock_sub_table(stock_take_parts(item, item.variance), number_class: item.variance.to_d.negative? ? "text-red-700" : (has_variance ? "text-amber-700" : "text-gray-500")) %>
+                      <%= stock_sub_table(stock_parts_biggest_first(item.ingredient, item.variance), number_class: item.variance.to_d.negative? ? "text-red-700" : (has_variance ? "text-amber-700" : "text-gray-500")) %>
                     <% else %>
                       <%= t("accounting.shared.em_dash") %>
                     <% end %>
                   </td>
-                  <td id="variance_value_<%= item.id %>" data-live="content" data-testid="variance-value-cell" class="p-3 pr-5 text-right tabular-nums whitespace-nowrap <%= variance_value_cents.to_i.negative? ? 'text-red-700' : (variance_value_cents.to_i.positive? ? 'text-amber-700' : 'text-gray-500') %>">
+                  <td id="variance_value_<%= item.id %>" data-live="content" data-testid="variance-value-cell" class="px-2 py-2 pr-4 text-right tabular-nums whitespace-nowrap <%= variance_value_cents.to_i.negative? ? 'text-red-700' : (variance_value_cents.to_i.positive? ? 'text-amber-700' : 'text-gray-500') %>">
                     <%= variance_value_cents ? tag.span(format_amount(variance_value_cents), dir: "ltr") : t("accounting.shared.em_dash") %>
                   </td>
                   <%# Reason: required before Complete when the saved count differs. %>
-                  <td class="p-3 pr-5 align-top">
+                  <td class="px-2 py-2 pr-4">
                     <%= select_tag "stock_take_items[#{item.id}][reason]",
                           options_for_select(StockTakeItem::REASONS.map { |r| [t("inventory.stock_takes.reasons.#{r}"), r] }, item.reason),
                           include_blank: t("inventory.stock_takes.show.reason_blank"),
                           class: "#{select_class} max-w-[11rem] #{'border-red-400 bg-red-50' if item.needs_reason?}",
                           id: "reason_#{item.id}", data: { testid: "reason-select", live: "class" } %>
-                    <%= text_field_tag "stock_take_items[#{item.id}][note]", item.note, maxlength: 500, autocomplete: "off",
-                          placeholder: t("inventory.stock_takes.show.note_placeholder"),
-                          class: "mt-1 w-full max-w-[11rem] bg-gray-50 border border-gray-200 rounded-xl px-2 py-1.5 text-xs" %>
+                    <%# The note opens with the first difference, so other rows stay one line high. %>
+                    <div id="note_<%= item.id %>" data-live="class" class="mt-1 <%= "hidden" unless item.differs? || item.note.present? %>">
+                      <%= text_field_tag "stock_take_items[#{item.id}][note]", item.note, maxlength: 500, autocomplete: "off", id: nil,
+                            placeholder: t("inventory.stock_takes.show.note_placeholder"),
+                            class: "w-full max-w-[11rem] bg-gray-50 border border-gray-200 rounded-xl px-2 py-1 text-xs" %>
+                    </div>
                   </td>
                 </tr>
               <% end %>
               <% end %>
             </tbody>
-            <%= render "total_row", label_span: 6, count: @items.size, variance_value_cents: @variance_value_cents %>
+            <%= render "total_row", label_span: 5, count: @items.size, variance_value_cents: @variance_value_cents %>
           </table>
         </div>
       <% end %>
       <%= render "footer_actions" %>
     <% else %>
-      <div class="overflow-x-auto">
+      <div class="fit-page-scroll overflow-x-auto">
         <table class="w-full text-left text-sm min-w-[860px]">
           <thead class="border-b border-gray-100 bg-white text-xs font-semibold text-gray-500 uppercase tracking-wide">
             <tr>
@@ -259,8 +253,8 @@
               <% location_cost = @unit_costs[item.ingredient_id] %>
               <% variance_value_cents = item.variance_value_cents(location_cost: location_cost) %>
               <tr class="align-top hover:bg-gray-100 transition-colors <%= 'bg-amber-50/40' if has_variance %>">
-                <td class="p-3 pl-5 text-gray-400 tabular-nums"><%= index %></td>
-                <td class="p-3">
+                <td class="px-3 py-2 pl-5 text-gray-400 tabular-nums"><%= index %></td>
+                <td class="px-3 py-2">
                   <span class="inline-flex items-center gap-1.5">
                     <%= link_to item.ingredient.name, admin_inventory_ingredient_path(item.ingredient),
                           class: "font-semibold text-amber-700 hover:text-amber-800" %>
@@ -277,28 +271,28 @@
                     <span class="block mt-0.5 text-xs text-gray-500" data-testid="item-category"><%= item.ingredient.ingredient_category.name %></span>
                   <% end %>
                 </td>
-                <td class="p-3 text-gray-900" data-testid="expected-cell">
-                  <%= stock_sub_table(stock_take_parts(item, item.expected_quantity), total: stock_total_part(item.ingredient, item.expected_quantity),
+                <td class="px-3 py-2 text-gray-900" data-testid="expected-cell">
+                  <%= stock_sub_table(stock_parts_biggest_first(item.ingredient, item.expected_quantity), total: stock_total_part(item.ingredient, item.expected_quantity),
                         number_class: ("text-red-700" if item.expected_quantity.to_d.negative?)) %>
                 </td>
-                <td class="p-3 text-right text-gray-900" data-testid="counted-cell">
+                <td class="px-3 py-2 text-right text-gray-900" data-testid="counted-cell">
                   <% if item.counted_quantity.present? %>
                     <%= stock_take_counted_sub_table(item) %>
                   <% else %>
                     <%= t("accounting.shared.em_dash") %>
                   <% end %>
                 </td>
-                <td class="p-3 text-right" data-testid="variance-cell">
+                <td class="px-3 py-2 text-right" data-testid="variance-cell">
                   <% if item.variance.present? %>
-                    <%= stock_sub_table(stock_take_parts(item, item.variance), number_class: item.variance.to_d.negative? ? "text-red-700" : (has_variance ? "text-amber-700" : "text-gray-500")) %>
+                    <%= stock_sub_table(stock_parts_biggest_first(item.ingredient, item.variance), number_class: item.variance.to_d.negative? ? "text-red-700" : (has_variance ? "text-amber-700" : "text-gray-500")) %>
                   <% else %>
                     <%= t("accounting.shared.em_dash") %>
                   <% end %>
                 </td>
-                <td class="p-3 pr-5 text-right tabular-nums whitespace-nowrap <%= variance_value_cents.to_i.negative? ? 'text-red-700' : (variance_value_cents.to_i.positive? ? 'text-amber-700' : 'text-gray-500') %>">
+                <td class="px-3 py-2 pr-5 text-right tabular-nums whitespace-nowrap <%= variance_value_cents.to_i.negative? ? 'text-red-700' : (variance_value_cents.to_i.positive? ? 'text-amber-700' : 'text-gray-500') %>">
                   <%= variance_value_cents ? tag.span(format_amount(variance_value_cents), dir: "ltr") : t("accounting.shared.em_dash") %>
                 </td>
-                <td class="p-3 pr-5 text-sm" data-testid="reason-cell">
+                <td class="px-3 py-2 pr-5 text-sm" data-testid="reason-cell">
                   <% if item.reason.present? %>
                     <span class="font-semibold text-gray-800"><%= item.reason_label %></span>
                   <% elsif has_variance %>
@@ -319,14 +313,14 @@
   </section>
 
   <% if @stock_take.status == "completing" %>
-    <section class="rounded-2xl border border-blue-200 bg-blue-50/30 overflow-hidden">
+    <section class="mt-3 rounded-2xl border border-blue-200 bg-blue-50/30 overflow-hidden">
       <div class="px-5 py-4 border-b border-blue-100 bg-blue-50/80">
         <h2 class="text-sm font-semibold text-gray-900"><%= t("inventory.stock_takes.show.completing_heading") %></h2>
         <p class="text-xs text-gray-600 mt-0.5"><%= t("inventory.stock_takes.show.completing_hint") %></p>
       </div>
     </section>
   <% elsif @stock_take.status == "failed" %>
-    <section class="rounded-2xl border border-red-200 bg-red-50/30 overflow-hidden">
+    <section class="mt-3 rounded-2xl border border-red-200 bg-red-50/30 overflow-hidden">
       <div class="px-5 py-4 border-b border-red-100 bg-red-50/80">
         <h2 class="text-sm font-semibold text-gray-900"><%= t("inventory.stock_takes.show.failed_heading") %></h2>
         <p class="text-xs text-gray-600 mt-0.5"><%= t("inventory.stock_takes.show.failed_hint") %></p>
