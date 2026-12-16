@@ -93,6 +93,32 @@ RSpec.describe "Admin::Accounting day review", type: :request do
     expect(response.body).to include("S-9")
   end
 
+  it "shows the entry date and time on every document, amber when entered outside the day" do
+    company.update!(feature_overrides: { "ar_credit_sales" => true })
+    supplier = Supplier.create!(name: "Fresh Farms", lead_time_days: 2, company: company)
+    customer = create(:customer, company: company)
+    safe = Treasury.create!(company: company, name: "Safe", treasury_type: "safe", balance_cents: 0, opening_balance_cents: 0)
+    same_day = day.in_time_zone.change(hour: 12)
+    next_day = (day + 1).in_time_zone.change(hour: 13, min: 59)
+    [same_day, next_day].each_with_index do |entered, i|
+      Voucher.create!(company: company, direction: "payment", treasury: safe, user: owner, amount_cents: 100,
+                      voucher_date: day, party: supplier, created_at: entered)
+      CustomerInvoice.create!(company: company, customer: customer, user: owner, location: branch, invoice_date: day)
+                     .update_columns(status: "confirmed", total_cents: 100, created_at: entered, confirmed_at: entered)
+      VendorInvoice.create!(company: company, supplier: supplier, user: owner, location: branch, invoice_number: "S-#{i}",
+                            invoice_date: day, received_on: day, created_at: entered)
+    end
+
+    %w[vouchers receivables payables].each do |door|
+      get admin_accounting_day_review_path(date: day, door: door), headers: detail_frame
+      cells = Nokogiri::HTML(response.body).css("tbody td span")
+      on_time = cells.find { |c| c.text == I18n.l(same_day, format: :short) }
+      late = cells.find { |c| c.text == I18n.l(next_day, format: :short) }
+      expect(on_time&.[]("class")).to eq("text-gray-600"), door
+      expect(late&.[]("class")).to include("text-amber-700"), door
+    end
+  end
+
   it "renders every filter of the inventory and staff doors" do
     ingredient = create(:ingredient, company: company, name: "Flour")
     adj = StockAdjustment.create!(ingredient: ingredient, user: owner, location: branch, quantity_delta: -2,

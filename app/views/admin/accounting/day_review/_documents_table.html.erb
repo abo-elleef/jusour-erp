@@ -25,7 +25,7 @@
             <%= link_to d[:number], d[:path], class: link_cls, data: { turbo_frame: "_top" } %>
             <span class="ms-1 text-xs text-gray-500"><%= d[:kind] %></span>
           </td>
-          <td class="p-3 whitespace-nowrap tabular-nums text-gray-600"><%= l(d[:entered_at], format: (window.cover?(d[:entered_at]) ? "%H:%M" : :short)) %></td>
+          <td class="p-3 whitespace-nowrap tabular-nums"><%= day_review_entered_at(d[:entered_at], window) %></td>
           <% if show_dated %>
             <td class="p-3 whitespace-nowrap tabular-nums <%= d[:dated_on] == date ? 'text-gray-600' : 'font-semibold text-amber-700' %>"><%= l(d[:dated_on], format: :long) %></td>
           <% end %>
