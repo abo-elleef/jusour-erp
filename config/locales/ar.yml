@@ -863,8 +863,17 @@ ar:
 
   reports_hub:
     title: "التقارير"
-    subtitle: "كل تقارير النظام في مكان واحد."
-    staff: "الموظفون"
+    search: "ابحث عن تقرير"
+    no_results: "لا توجد تقارير مطابقة"
+    groups:
+      daily: "الأداء اليومي"
+      statements: "القوائم المالية"
+      sales: "المبيعات والعملاء"
+      menu: "القائمة وتكلفة الطعام"
+      inventory: "المخزون"
+      purchases: "المشتريات والموردون"
+      cash: "النقدية والمصروفات"
+      staff: "الموظفون"
 
   order:
     customer_skip_reasons:
@@ -4184,7 +4193,6 @@ ar:
       leads: "العملاء المحتملون"
       activities: "الأنشطة"
       lead_reports: "تقارير العملاء المحتملين"
-      reports: "التقارير"
       storefront: "إعدادات الموقع"
       tickets: "التذاكر والشكاوى"
       storefront_listings: "منتجات الموقع"
@@ -6736,7 +6744,7 @@ ar:
     nav_label: "المحاسبة"
     nav:
       day_review: "مراجعة اليوم"
-      profit_loss_by_branch: "أ.خ حسب الفرع"
+      profit_loss_by_branch: "الأرباح والخسائر حسب الفرع"
       dashboard: "تحليل المبيعات"
       sales: "المبيعات"
       food_cost: "تكلفة الطعام"
@@ -6751,7 +6759,7 @@ ar:
       income_categories: "فئات الإيرادات"
       discounts: "الخصومات"
       treasuries: "الخزينة"
-      budgets: "الميزانيات"
+      budgets: "الموازنات التقديرية"
       shifts: "الورديات"
       payroll: "الرواتب"
       attendance: "الحضور"
@@ -6780,8 +6788,8 @@ ar:
       journal_entries: "قيود اليومية"
       partners: "الشركاء"
       loans: "القروض"
-      profit_loss: "أ.خ"
-      balance_sheet: "الميزانية"
+      profit_loss: "الأرباح والخسائر"
+      balance_sheet: "الميزانية العمومية"
       cash_flow: "التدفق النقدي"
       profit_vs_cash: "الربح مقابل النقد"
       groups:
@@ -9053,16 +9061,16 @@ ar:
         maintenance: "صيانة"
         other: "أخرى"
     budgets:
-      title: "الميزانية مقابل الفعلي"
-      description: "حدّد ميزانيات شهرية حسب التصنيف وقارنها بالمصروفات المسجّلة."
+      title: "الموازنة مقابل الفعلي"
+      description: "حدّد موازنات شهرية حسب التصنيف وقارنها بالمصروفات المسجّلة."
       viewing_year: "عرض %{year}"
       legend_actual: "فعلي"
-      legend_budget: "ميزانية"
-      legend_actual_budget: "فعلي / ميزانية"
-      legend_over: "تجاوز الميزانية"
-      legend_edit_hint: "عدّل الميزانية واضغط حفظ"
-      save_budget: "حفظ الميزانية"
-      budget_for: "ميزانية %{category} %{month}"
+      legend_budget: "موازنة"
+      legend_actual_budget: "فعلي / موازنة"
+      legend_over: "تجاوز الموازنة"
+      legend_edit_hint: "عدّل الموازنة واضغط حفظ"
+      save_budget: "حفظ الموازنة"
+      budget_for: "موازنة %{category} %{month}"
       no_categories: "لا تصنيفات مصروفات يدوية. أضف تصنيفات من صفحة المصروفات أولًا."
     shift_logs:
       title: "سجل الورديات"
@@ -10091,7 +10099,7 @@ ar:
       treasury_ap_adjustment_blocked: "لا يمكن تعديل خزينة ذمم المورد يدويًا. سجّل سدادًا على الفاتورة أو أصدر إشعارًا دائنًا."
       treasury_adjustment_invalid: "أدخل مبلغ تعديل غير صفري."
       treasury_transfer_recorded: "تم تسجيل التحويل."
-      budget_saved: "تم حفظ الميزانية."
+      budget_saved: "تم حفظ الموازنة."
       drawer_opened: "تم فتح الدرج."
       drawer_payments_attached:
         one: "تم ربط دفعة واحدة بالدرج."

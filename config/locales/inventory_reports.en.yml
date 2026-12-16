@@ -4,7 +4,7 @@ en:
       reports:
         count_history_title: "Count history"
         item_card_title: "Item movement card"
-        adjustments_title: "Stock adjustments"
+        adjustments_title: "Stock adjustments value"
         stock_levels_title: "Stock levels"
         stagnant_items_title: "Stagnant items"
         turnover_title: "Inventory turnover"
@@ -12,7 +12,7 @@ en:
     tools:
       count_history: "Count history"
       item_card: "Item card"
-      adjustments: "Adjustments"
+      adjustments: "Stock adjustments value"
       stock_levels: "Stock levels"
       stagnant_items: "Stagnant items"
       turnover: "Turnover"
@@ -85,7 +85,7 @@ en:
         by_reason: "Count differences by reason"
         by_reason_hint: "Count corrections grouped by the reason the counter picked, valued at the cost when they happened."
         reason: "Reason"
-        title: "Stock adjustments"
+        title: "Stock adjustments value"
         description: "Stock adjustments valued at cost, with surpluses and deficits kept apart so one does not hide the other."
         types: "Adjustment types"
         surplus: "Surplus"

@@ -1,40 +1,47 @@
-<%# Every report across Inventory, Accounting and (for distribution companies)
-    Sales in one place — see ApplicationHelper#reports_hub_sections. Avoids
-    admin_page_title: it special-cases controller_name == "reports" for the
-    Inventory reports controller (same controller_name, different namespace),
+<%# Every report the user can open, as a compact searchable list. Grouping and
+    order live in ReportsHub; names and access in ApplicationHelper#reports_hub_items.
+    Avoids admin_page_title: it special-cases controller_name == "reports" for
+    the Inventory reports controller (same controller_name, different namespace),
     which this page would otherwise collide with. %>
 <% content_for :title, t("reports_hub.title") %>
 
-<div class="max-w-full">
-  <div class="mb-8">
+<div data-controller="reports-filter">
+  <div class="flex flex-wrap items-center gap-x-6 gap-y-3 mb-5">
     <h1 class="text-2xl font-bold tracking-tight text-gray-900"><%= t("reports_hub.title") %></h1>
-    <p class="text-gray-600 text-sm mt-1"><%= t("reports_hub.subtitle") %></p>
+    <div class="relative w-full sm:w-80">
+      <%= admin_nav_icon(:search, css: "w-4 h-4 text-gray-400 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none") %>
+      <input type="search" autocomplete="off"
+             class="w-full ps-9 pe-3 py-2 rounded-xl border border-gray-300 bg-white text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-amber-500"
+             placeholder="<%= t("reports_hub.search") %>" aria-label="<%= t("reports_hub.search") %>"
+             data-reports-filter-target="input"
+             data-action="input->reports-filter#filter keydown->reports-filter#keydown">
+    </div>
   </div>
 
-  <% @sections.each do |section| %>
-    <section class="mb-10 last:mb-0">
-      <div class="flex items-center gap-2 mb-4">
-        <%= admin_nav_icon(section[:icon], css: "w-4 h-4 text-gray-400 shrink-0") %>
-        <h2 class="text-xs font-semibold uppercase tracking-wider text-gray-500"><%= section[:label] %></h2>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        <% section[:items].each do |item| %>
-          <%= link_to item[:path],
-                class: "group flex flex-col gap-2 p-5 rounded-2xl border border-gray-200 bg-white hover:border-amber-300 hover:shadow-md transition-all" do %>
-            <div class="flex items-start justify-between gap-2">
-              <span class="font-semibold text-gray-900 group-hover:text-amber-700"><%= item[:label] %></span>
-              <svg class="w-4 h-4 text-gray-300 group-hover:text-amber-500 shrink-0 mt-0.5 transition-transform group-hover:translate-x-0.5 <%= "-scale-x-100" if rtl? %>"
-                   fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
-              </svg>
-            </div>
-            <% if item[:description].present? %>
-              <p class="text-sm text-gray-500 leading-snug"><%= item[:description] %></p>
-            <% end %>
+  <div class="columns-1 sm:columns-2 xl:columns-3 gap-4">
+    <% @sections.each do |section| %>
+      <section class="break-inside-avoid mb-4 rounded-2xl border border-gray-200 bg-white p-2"
+               data-reports-filter-target="group" data-search="<%= section[:label] %>" data-report-group="<%= section[:key] %>">
+        <h2 class="px-3 pt-2 pb-1 text-xs font-semibold text-gray-500"><%= section[:label] %></h2>
+        <ul>
+          <% section[:items].each_with_index do |item, index| %>
+            <%# Near the bottom of a group the description opens upwards: hanging
+                below the list, it would spill into the next CSS column. %>
+            <% opens_up = index >= 2 && index >= section[:items].size - 3 %>
+            <%# The description sits behind the "i", so reading down the list never covers the next name. %>
+            <li class="group relative rounded-lg hover:bg-gray-100 transition-colors"
+                data-reports-filter-target="item" data-search="<%= item[:label] %>">
+              <%= link_to item[:label], item[:path],
+                    class: "block ps-3 pe-10 py-3 sm:py-1.5 rounded-lg text-sm font-medium text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500" %>
+              <span class="absolute end-3 inset-y-0 flex items-center transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-within:opacity-100 <%= "[&_[role=tooltip]]:top-auto [&_[role=tooltip]]:bottom-full [&_[role=tooltip]]:mb-2" if opens_up %>">
+                <%= info_tooltip_icon(item[:description]) %>
+              </span>
+            </li>
           <% end %>
-        <% end %>
-      </div>
-    </section>
-  <% end %>
+        </ul>
+      </section>
+    <% end %>
+  </div>
+
+  <p class="hidden text-sm text-gray-500" role="status" data-reports-filter-target="empty"><%= t("reports_hub.no_results") %></p>
 </div>
