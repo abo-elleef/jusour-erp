@@ -6,7 +6,7 @@
       class: "space-y-6",
       data: {
         controller: "vendor-credit-note-lines",
-        searchable_select_options: ingredient_search_options(@ingredients),
+        searchable_select_options: ingredient_search_options(@ingredients, codes: true),
         vendor_credit_note_lines_available_units_value: @ingredient_available_units.to_json,
         vendor_credit_note_lines_supplier_invoices_value: @supplier_open_invoices.to_json
       } do |f| %>
