@@ -7826,7 +7826,6 @@ ar:
       all_branches: "كل الفروع"
       loading: "جارٍ التحميل…"
       needs_attention: "يحتاج انتباهك"
-      nothing_needs_attention: "لا شيء يحتاج انتباهك في هذا اليوم."
       flag_groups:
         money: "فلوس ومخزون"
         review: "تعديلات للمراجعة"

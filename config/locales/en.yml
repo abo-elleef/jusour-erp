@@ -7597,7 +7597,6 @@ en:
       all_branches: "All branches"
       loading: "Loading…"
       needs_attention: "Needs attention"
-      nothing_needs_attention: "Nothing needs attention on this day."
       flag_groups:
         money: "Money and stock"
         review: "Changes to review"

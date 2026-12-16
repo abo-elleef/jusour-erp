@@ -4,9 +4,9 @@
 <% door_url = ->(key, filter = nil) { admin_accounting_day_review_path(base.merge(door: key, filter: filter).compact) } %>
 
 <%= turbo_frame_tag Admin::Accounting::DayReviewController::DOORS_FRAME do %>
-  <h2 class="sr-only"><%= t("accounting.day_review.needs_attention") %></h2>
   <% groups = DayReview.group_flags(@flags) %>
   <% if groups.any? %>
+    <h2 class="sr-only"><%= t("accounting.day_review.needs_attention") %></h2>
     <div class="grid gap-4 mb-6 items-start <%= 'lg:grid-cols-2' if groups.size > 1 %>">
       <% groups.each do |group, flags| %>
         <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
@@ -31,8 +31,6 @@
         </section>
       <% end %>
     </div>
-  <% else %>
-    <p class="rounded-2xl border border-emerald-200 bg-emerald-50/60 px-5 py-4 mb-6 text-sm text-emerald-800"><%= t("accounting.day_review.nothing_needs_attention") %></p>
   <% end %>
 
   <% if @doors.empty? %>
