@@ -3,9 +3,13 @@
     columns; embedded in the edit page's half-column they stay stacked. %>
 <% wide = !embedded %>
 <% form_class = embedded ? "space-y-5" : "bg-white rounded-lg shadow p-6 space-y-4" %>
+<%# Only the fields this person may change; IngredientsController
+    #permitted_product_fields accepts the same set. %>
+<% allowed = inventory_permissions %>
+<% adding = !ingredient.persisted? %>
 <% pair_class = wide ? "grid grid-cols-1 lg:grid-cols-2 gap-4" : "space-y-4" %>
 
-<%= form_with model: ingredient, url: ingredient.persisted? ? admin_inventory_ingredient_path(ingredient) : admin_inventory_ingredients_path, class: form_class, data: { controller: "item-type" } do |f| %>
+<%= form_with model: ingredient, url: ingredient.persisted? ? admin_inventory_ingredient_path(ingredient) : admin_inventory_ingredients_path, class: form_class, data: { controller: ("item-type" if allowed.edit_products?) } do |f| %>
   <% if ingredient.errors.any? %>
     <div class="text-red-700 text-sm bg-red-50 border border-red-200 rounded-lg p-3">
       <%= ingredient.errors.full_messages.to_sentence %>
@@ -13,6 +17,7 @@
   <% end %>
 
   <div class="space-y-4">
+    <% if allowed.edit_products? %>
     <div class="<%= pair_class %>">
       <div>
         <%= f.label :name, class: "block text-sm font-medium text-gray-700 mb-1" %>
@@ -26,14 +31,19 @@
         <p class="text-xs text-gray-500 mt-1"><%= t("inventory.ingredients.form.code_hint") %></p>
       </div>
     </div>
+    <% end %>
 
+    <% if allowed.edit_products? || allowed.edit_units? %>
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <% if allowed.edit_products? %>
       <div>
         <%= f.label :ingredient_category_id, t("inventory.ingredients.form.category"), class: "block text-sm font-medium text-gray-700 mb-1" %>
         <%= f.collection_select :ingredient_category_id, @categories, :id, :name,
               { include_blank: t("inventory.ingredients.form.select_category") },
               class: "w-full border border-gray-300 rounded-lg px-3 py-2" %>
       </div>
+      <% end %>
+      <% if adding || allowed.edit_units? %>
       <div>
         <%= f.label :unit_id, t("inventory.ingredients.form.unit"), class: "block text-sm font-medium text-gray-700 mb-1" %>
         <% unit_locked = ingredient.persisted? && ingredient.main_unit_in_use? %>
@@ -51,8 +61,11 @@
           <p class="text-xs text-gray-500 mt-1.5"><%= t("inventory.ingredients.form.unit_smallest_hint") %></p>
         <% end %>
       </div>
+      <% end %>
     </div>
+    <% end %>
 
+    <% if allowed.edit_products? %>
     <%# Goods vs a billed service (delivery, a tax line…). Services hold no stock
         and post to their own expense account. %>
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -76,9 +89,11 @@
         <p class="text-xs text-gray-500 mt-1.5"><%= t("inventory.ingredients.service.expense_category_hint") %></p>
       </div>
     </div>
+    <% end %>
 
+    <% if (adding || allowed.edit_levels? || allowed.edit_costs? || allowed.edit_prices?) && (allowed.edit_products? || ingredient.stocked?) %>
     <div class="rounded-lg bg-gray-50 border border-gray-200 p-4 space-y-4" data-item-type-target="stock">
-      <p class="text-xs font-semibold text-gray-600 uppercase tracking-wide"><%= t("inventory.ingredients.form.stock_cost_heading") %></p>
+      <p class="text-xs font-semibold text-gray-600 uppercase tracking-wide"><%= allowed.edit_costs? || allowed.edit_prices? ? t("inventory.ingredients.form.stock_cost_heading") : t("inventory.ingredients.form.stock_heading") %></p>
       <% unless ingredient.persisted? %>
         <% if @stock_locations&.any? %>
           <div class="<%= "lg:w-1/2 lg:pe-2" if wide %>">
@@ -98,7 +113,8 @@
           </p>
         <% end %>
       <% end %>
-      <div class="grid grid-cols-1 sm:grid-cols-2 <%= wide ? "lg:grid-cols-3 xl:grid-cols-5" : "lg:grid-cols-4" %> gap-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 <%= "lg:grid-cols-3 xl:grid-cols-5" if wide %> gap-4">
+        <% if allowed.edit_levels? %>
         <div>
           <%= f.label :reorder_threshold, t("inventory.ingredients.form.reorder_at"), class: "block text-sm font-medium text-gray-700 mb-1" %>
           <%= f.number_field :reorder_threshold, step: 0.001, min: 0, class: "w-full border border-gray-300 rounded-lg px-3 py-2" %>
@@ -107,10 +123,15 @@
           <%= f.label :max_quantity, t("inventory.ingredients.form.max_quantity"), class: "block text-sm font-medium text-gray-700 mb-1" %>
           <%= f.number_field :max_quantity, step: 0.001, min: 0, class: "w-full border border-gray-300 rounded-lg px-3 py-2" %>
         </div>
+        <% end %>
+        <%# The opening balance. After that, stock changes through Adjust stock. %>
+        <% if adding %>
         <div>
           <%= f.label :quantity_on_hand, t("inventory.ingredients.form.on_hand"), class: "block text-sm font-medium text-gray-700 mb-1" %>
           <%= f.number_field :quantity_on_hand, step: 0.001, class: "w-full border border-gray-300 rounded-lg px-3 py-2" %>
         </div>
+        <% end %>
+        <% if allowed.edit_costs? %>
         <div>
           <%= f.label :cost_per_unit_dollars, t("inventory.ingredients.form.cost_per_unit"), class: "block text-sm font-medium text-gray-700 mb-1" %>
           <% if ingredient.cost_locked? %>
@@ -129,19 +150,25 @@
                   class: "w-full border border-gray-300 rounded-lg px-3 py-2" %>
           <% end %>
         </div>
+        <% end %>
+        <% if allowed.edit_prices? %>
         <div>
           <%= f.label :selling_price_pounds, t("inventory.ingredients.form.selling_price"), class: "block text-sm font-medium text-gray-700 mb-1" %>
           <%= f.number_field :selling_price_pounds, step: 0.01, min: 0,
                 class: "w-full border border-gray-300 rounded-lg px-3 py-2" %>
           <p class="text-xs text-gray-500 mt-1"><%= t("inventory.ingredients.form.selling_price_hint") %></p>
         </div>
+        <% end %>
       </div>
+      <% if allowed.edit_costs? %>
       <p class="text-xs text-gray-500"><%= t("inventory.ingredients.form.stock_cost_hint",
             currency: money_symbol,
             unit: ingredient.unit.present? ? ingredient_unit_label(ingredient.unit) : t("inventory.ingredients.form.unit_fallback")) %></p>
+      <% end %>
     </div>
+    <% end %>
 
-    <% unless ingredient.persisted? %>
+    <% if adding && allowed.manage_settings? %>
       <%# Assigning the vendor here is what keeps creating an ingredient a single
           step. It is optional — further suppliers are managed on the edit page. %>
       <div class="rounded-lg bg-gray-50 border border-gray-200 p-4 space-y-4">
@@ -159,6 +186,7 @@
                     include_blank: t("inventory.ingredients.form.supplier_none"),
                     class: "w-full border border-gray-300 rounded-lg px-3 py-2 bg-white" %>
             </div>
+            <% if allowed.edit_costs? %>
             <div class="sm:col-span-4">
               <%= label_tag "supplier_ingredient[price_dollars]", t("inventory.ingredients.form.supplier_price"), class: "block text-sm font-medium text-gray-700 mb-1" %>
               <%= number_field_tag "supplier_ingredient[price_dollars]", @supplier_link_values[:price_dollars],
@@ -168,6 +196,7 @@
                     class: "w-full border border-gray-300 rounded-lg px-3 py-2 bg-white" %>
               <p class="text-xs text-gray-500 mt-1"><%= t("inventory.ingredients.form.supplier_price_hint") %></p>
             </div>
+            <% end %>
             <div class="sm:col-span-3 flex items-center gap-2 sm:pt-7">
               <%= hidden_field_tag "supplier_ingredient[preferred]", "0", id: nil %>
               <%= check_box_tag "supplier_ingredient[preferred]", "1", @supplier_link_values.fetch(:preferred, "1") == "1",
@@ -196,6 +225,7 @@
       </div>
     <% end %>
 
+    <% if allowed.edit_products? %>
     <div class="<%= pair_class %>">
       <div>
         <%= f.label :shelf_life_days, t("inventory.ingredients.form.shelf_life_days"), class: "block text-sm font-medium text-gray-700 mb-1" %>
@@ -248,8 +278,10 @@
         </div>
       <% end %>
     </div>
+    <% end %>
   </div>
 
+  <% if allowed.edit_units? %>
   <div class="pt-4 border-t border-gray-100" data-controller="ingredient-units">
     <h3 class="text-sm font-semibold text-gray-900"><%= t("inventory.ingredients.alternate_units.heading") %></h3>
     <p class="text-xs text-gray-500 mt-0.5 mb-2"><%= t("inventory.ingredients.alternate_units.hint") %></p>
@@ -278,6 +310,7 @@
       <span aria-hidden="true">+</span> <%= t("inventory.ingredients.alternate_units.add") %>
     </button>
   </div>
+  <% end %>
 
   <div class="flex gap-2 pt-2 border-t border-gray-100">
     <%= f.submit class: "bg-amber-500 hover:bg-amber-600 text-white px-4 py-2 rounded-lg font-medium" %>

@@ -4,6 +4,7 @@ module Admin
   module Inventory
     module VendorInvoices
       class VendorInvoicePaymentsController < Admin::Inventory::BaseController
+        before_action :authorize_inventory_costs!
         before_action :set_invoice
         before_action :set_payment
 

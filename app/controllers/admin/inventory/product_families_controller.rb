@@ -5,7 +5,7 @@ module Admin
     # Product families: one product sold in several versions (shades, sizes).
     # Each version is a normal product (Ingredient); the family groups them and
     # says what varies. Reading needs inventory:view, changing the catalog
-    # inventory:settings, like every other setup page.
+    # inventory:edit_products, and the shared price inventory:edit_prices.
     class ProductFamiliesController < BaseController
       INDEX_SORTS = {
         "name" => "lower(product_families.name)",
@@ -16,7 +16,7 @@ module Admin
 
       before_action { require_feature!(:variants) }
       before_action :set_family, only: %i[show edit update destroy generate prices]
-      before_action -> { authorize_inventory!(:manage_settings) }, except: %i[index show]
+      before_action -> { authorize_inventory!(:edit_products) }, except: %i[index show prices]
 
       def index
         @sort = INDEX_SORTS.key?(params[:sort]) ? params[:sort] : "name"
@@ -113,7 +113,7 @@ module Admin
         category = IngredientCategory.find_by(id: params[:ingredient_category_id]) if params[:ingredient_category_id].present?
         unit_id = Unit.find_by(id: params[:unit_id])&.id if params[:unit_id].present?
         result = ::Inventory::ProductVariants.generate!(family: @family, combinations: combos,
-          price_cents: (params[:price_pounds].to_f * 100).round, category: category, unit_id: unit_id)
+          price_cents: variant_price_cents, category: category, unit_id: unit_id)
         notice = t("inventory.product_families.flash.generated", count: result.created.size)
         notice += " #{t('inventory.product_families.flash.skipped', names: result.skipped.join(', '))}" if result.skipped.any?
         redirect_to admin_inventory_product_family_path(@family), notice: notice
@@ -126,6 +126,7 @@ module Admin
 
       # One selling price for every variant.
       def prices
+        authorize_inventory!(:edit_prices)
         ::Inventory::ProductVariants.set_price!(@family, (params[:price_pounds].to_f * 100).round)
         redirect_to admin_inventory_product_family_path(@family), notice: t("inventory.product_families.flash.prices_set")
       end
@@ -134,6 +135,13 @@ module Admin
 
       def set_family
         @family = ProductFamily.find(params[:id])
+      end
+
+      # Someone who may not set prices gets the family's current one.
+      def variant_price_cents
+        return @family.template_variant&.selling_price_cents.to_i unless inventory_policy.edit_prices?
+
+        (params[:price_pounds].to_f * 100).round
       end
 
       def family_params

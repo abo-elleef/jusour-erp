@@ -26,7 +26,7 @@ module Admin
       end
 
       def create
-        authorize_inventory!(:manage_settings)
+        authorize_inventory!(:edit_units)
 
         items = approved_items
         if items.empty?

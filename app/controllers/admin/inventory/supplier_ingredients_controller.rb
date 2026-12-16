@@ -48,7 +48,13 @@ module Admin
           :supplier_id, :price_dollars, :preferred, :vendor_product_name, :vendor_sku
         )
         dollars = permitted.delete(:price_dollars)
-        permitted[:price_cents] = ::Inventory::UnitCost.from_form(dollars, @supplier_link&.price_cents)
+        if inventory_policy.edit_costs?
+          permitted[:price_cents] = ::Inventory::UnitCost.from_form(dollars, @supplier_link&.price_cents)
+        elsif @supplier_link.nil?
+          # The form never showed a price: start from the product's own cost,
+          # which is what it prefills for those who do see one.
+          permitted[:price_cents] = @ingredient.cost_per_unit_cents
+        end
         permitted
       end
     end

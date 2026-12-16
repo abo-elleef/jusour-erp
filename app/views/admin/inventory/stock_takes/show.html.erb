@@ -1,3 +1,4 @@
+<% costs = can_see_inventory_costs? %>
 <% content_for :title, "#{t('inventory.stock_takes.show.title')} — #{l((@stock_take.started_at || @stock_take.created_at).to_date, format: :long)}" %>
 <% content_for :flush_top, true %>
 <% input_class = "w-24 shrink-0 bg-gray-50 border border-gray-200 rounded-xl px-3 py-1.5 text-base text-gray-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition-shadow" %>
@@ -109,7 +110,9 @@
                 <th class="px-2 py-3 text-right"><%= sort_header_link(t("inventory.stock_takes.show.table.expected"), :expected, **count_sort_opts) %></th>
                 <th class="px-2 py-3 text-right min-w-44"><%= sort_header_link(t("inventory.stock_takes.show.table.counted"), :counted, **count_sort_opts) %> <span class="text-gray-300">/</span> <%= sort_header_link(t("inventory.stock_takes.show.table.unit"), :unit, **count_sort_opts) %></th>
                 <th class="px-2 py-3 text-right min-w-44"><%= sort_header_link(t("inventory.stock_takes.show.table.variance"), :variance, **count_sort_opts) %></th>
+                <% if costs %>
                 <th class="px-2 py-3 pr-4 text-right"><%= sort_header_link(t("inventory.stock_takes.show.table.variance_value"), :variance_value, **count_sort_opts) %></th>
+                <% end %>
                 <th class="px-2 py-3 pr-4 text-left"><%= t("inventory.stock_takes.show.table.reason") %></th>
               </tr>
             </thead>
@@ -118,7 +121,7 @@
               <% grouped_items.call(@items).each do |group_name, group_items| %>
                 <% if group_name %>
                   <tr class="bg-gray-100/90">
-                    <td colspan="7" class="px-2 py-2 text-xs font-semibold text-gray-600 uppercase tracking-wide">
+                    <td colspan="<%= costs ? 7 : 6 %>" class="px-2 py-2 text-xs font-semibold text-gray-600 uppercase tracking-wide">
                       <%= group_name %>
                       <span class="font-normal text-gray-400 normal-case tracking-normal ms-1">(<%= group_items.size %>)</span>
                     </td>
@@ -196,9 +199,11 @@
                       <%= t("accounting.shared.em_dash") %>
                     <% end %>
                   </td>
+                  <% if costs %>
                   <td id="variance_value_<%= item.id %>" data-live="content" data-testid="variance-value-cell" class="px-2 py-2 pr-4 text-right tabular-nums whitespace-nowrap <%= variance_value_cents.to_i.negative? ? 'text-red-700' : (variance_value_cents.to_i.positive? ? 'text-amber-700' : 'text-gray-500') %>">
                     <%= variance_value_cents ? tag.span(format_amount(variance_value_cents), dir: "ltr") : t("accounting.shared.em_dash") %>
                   </td>
+                  <% end %>
                   <%# Reason: required before Complete when the saved count differs. %>
                   <td class="px-2 py-2 pr-4">
                     <%= select_tag "stock_take_items[#{item.id}][reason]",
@@ -232,7 +237,9 @@
               <th class="p-3 text-right"><%= sort_header_link(t("inventory.stock_takes.show.table.expected"), :expected, **sort_opts) %></th>
               <th class="p-3 text-right"><%= sort_header_link(t("inventory.stock_takes.show.table.counted"), :counted, **sort_opts) %></th>
               <th class="p-3 text-right"><%= sort_header_link(t("inventory.stock_takes.show.table.variance"), :variance, **sort_opts) %></th>
+              <% if costs %>
               <th class="p-3 pr-5 text-right"><%= sort_header_link(t("inventory.stock_takes.show.table.variance_value"), :variance_value, **sort_opts) %></th>
+              <% end %>
                 <th class="p-3 pr-5 text-left"><%= t("inventory.stock_takes.show.table.reason") %></th>
             </tr>
           </thead>
@@ -241,7 +248,7 @@
             <% grouped_items.call(@items).each do |group_name, group_items| %>
               <% if group_name %>
                 <tr class="bg-gray-100/90">
-                  <td colspan="7" class="px-3 py-2 text-xs font-semibold text-gray-600 uppercase tracking-wide">
+                  <td colspan="<%= costs ? 7 : 6 %>" class="px-3 py-2 text-xs font-semibold text-gray-600 uppercase tracking-wide">
                     <%= group_name %>
                     <span class="font-normal text-gray-400 normal-case tracking-normal ms-1">(<%= group_items.size %>)</span>
                   </td>
@@ -289,9 +296,11 @@
                     <%= t("accounting.shared.em_dash") %>
                   <% end %>
                 </td>
+                <% if costs %>
                 <td class="px-3 py-2 pr-5 text-right tabular-nums whitespace-nowrap <%= variance_value_cents.to_i.negative? ? 'text-red-700' : (variance_value_cents.to_i.positive? ? 'text-amber-700' : 'text-gray-500') %>">
                   <%= variance_value_cents ? tag.span(format_amount(variance_value_cents), dir: "ltr") : t("accounting.shared.em_dash") %>
                 </td>
+                <% end %>
                 <td class="px-3 py-2 pr-5 text-sm" data-testid="reason-cell">
                   <% if item.reason.present? %>
                     <span class="font-semibold text-gray-800"><%= item.reason_label %></span>

@@ -73,15 +73,25 @@ module ApplicationHelper
   INVENTORY_SETUP_GROUP      = %w[suppliers ingredients product_families product_family_options product_family_variants option_presets variant_grouping ingredient_availabilities ingredient_categories units unit_conversions units_setup].freeze
   INVENTORY_REPORTS_GROUP    = %w[reports].freeze
 
-  # Can this user reshape the inventory catalog (ingredients, vendors,
-  # categories, units)? Reading those screens only needs inventory:view, so the
-  # add / edit / delete controls are hidden behind this instead.
+  # What this user may do with products. Controllers check the same policy, so
+  # a hidden control and a refused request never disagree.
+  def inventory_permissions
+    @inventory_permissions ||= InventoryPolicy.new(current_user, Ingredient)
+  end
+
+  def can_see_inventory_costs? = inventory_permissions.view_costs?
+  def can_see_selling_prices? = inventory_permissions.view_prices?
+
+  # Can this user edit the inventory setup (suppliers, categories, the units
+  # list)? Reading those screens only needs inventory:view, so the add / edit /
+  # delete controls are hidden behind this instead.
   def can_manage_inventory_settings?
     current_user&.can?("inventory:settings")
   end
 
-  # Can this user move stock — adjustments, consolidations, voiding an invoice
-  # that already landed? The controllers gate these on inventory:manage; the
+  # Can this user take stock and work on supplier invoices, such as voiding one
+  # that already landed? Adjusting and transferring have their own keys
+  # (InventoryPolicy#adjust?, #transfer?). The controllers gate these on inventory:manage; the
   # buttons that reach them have to ask the same question, or they render for
   # someone whose click only earns an "unauthorized" flash.
   def can_manage_inventory_stock?
@@ -648,13 +658,29 @@ module ApplicationHelper
     "credit_note_id" => [CreditNote, :credit_note_number]
   }.freeze
 
+  # Product history leaves out the figures the reader may not see elsewhere.
+  def audit_money_field_hidden?(audit, field)
+    # AuditLogEntry rows (attendance, payroll…) duck-type an audit without an
+    # auditable_type, and never hold product money.
+    return false unless audit.respond_to?(:auditable_type)
+
+    case [audit.auditable_type, field]
+    in ["Ingredient", "cost_per_unit_cents" | "cost_source"] | ["SupplierIngredient", "price_cents"]
+      !can_see_inventory_costs?
+    in ["Ingredient", "selling_price_cents"]
+      !can_see_selling_prices?
+    else
+      false
+    end
+  end
+
   def audit_history_rows(audit)
     changes = audit.audited_changes
     return [] if changes.blank?
 
     changes.filter_map do |field, value|
       field = field.to_s
-      next if AUDIT_HISTORY_HIDDEN_FIELDS.include?(field)
+      next if AUDIT_HISTORY_HIDDEN_FIELDS.include?(field) || audit_money_field_hidden?(audit, field)
 
       label = t("accounting.audit_history.fields.#{field}", default: field.humanize)
       # location_access_changed stores the same [from, to] pairs as a normal
@@ -1138,14 +1164,21 @@ module ApplicationHelper
     elsif adjustment.stock_transfer
       admin_inventory_stock_transfer_path(adjustment.stock_transfer)
     elsif adjustment.vendor_credit_note
-      admin_inventory_vendor_credit_note_path(adjustment.vendor_credit_note)
+      stock_document_path(adjustment.vendor_credit_note)
     elsif (invoice = adjustment.stock_batch&.vendor_invoice_line&.vendor_invoice)
-      admin_inventory_vendor_invoice_path(invoice)
+      stock_document_path(invoice)
     end
+  end
+
+  # Documents whose page is money throughout, closed without inventory:view_costs.
+  def cost_document?(document)
+    document.is_a?(VendorInvoice) || document.is_a?(VendorCreditNote)
   end
 
   # The page of a document that moves stock, or nil for one with no page.
   def stock_document_path(document)
+    return if cost_document?(document) && !can_see_inventory_costs?
+
     case document
     when Order then admin_order_path(document)
     when CustomerInvoice then admin_sales_customer_invoice_path(document)
@@ -1231,7 +1264,8 @@ module ApplicationHelper
     @stock_reason_document_paths.fetch(number) do
       model, column, route = STOCK_REASON_DOCUMENTS.fetch(prefix)
       record = model.to_s.constantize.find_by(column => number)
-      @stock_reason_document_paths[number] = record && public_send(route, record)
+      hidden = cost_document?(record) && !can_see_inventory_costs?
+      @stock_reason_document_paths[number] = record && !hidden ? public_send(route, record) : nil
     end
   end
 
@@ -1900,7 +1934,9 @@ module ApplicationHelper
 
   # ── Permission-driven inventory nav ──────────────────────────────
   def inventory_visible_tabs(group)
-    group[:tabs].select { |tab| tab_feature_enabled?(tab) && current_user.can?(tab[:permission]) }
+    group[:tabs].select do |tab|
+      tab_feature_enabled?(tab) && Array(tab[:permission]).all? { |key| current_user.can?(key) }
+    end
   end
 
   def inventory_visible_groups

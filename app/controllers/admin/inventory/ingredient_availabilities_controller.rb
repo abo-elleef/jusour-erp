@@ -31,7 +31,7 @@ module Admin
       end
 
       def bulk_update
-        authorize_inventory!(:manage_settings)
+        authorize_inventory!(:edit_products)
         load_locations
         updated = apply_changes
 

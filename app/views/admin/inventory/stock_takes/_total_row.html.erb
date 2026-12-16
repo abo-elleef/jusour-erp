@@ -6,9 +6,11 @@
       <%= t("inventory.reports.shared.total") %>
       <span class="font-normal text-gray-500 ms-1">(<%= count %>)</span>
     </td>
+    <% if can_see_inventory_costs? %>
     <td class="px-2 py-2 pr-4 text-right tabular-nums whitespace-nowrap <%= variance_value_cents.negative? ? 'text-red-700' : (variance_value_cents.positive? ? 'text-amber-700' : 'text-gray-900') %>">
       <%= tag.span(format_amount(variance_value_cents), dir: "ltr") %>
     </td>
+    <% end %>
     <td></td>
   </tr>
 </tfoot>

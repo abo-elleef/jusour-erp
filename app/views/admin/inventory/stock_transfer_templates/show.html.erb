@@ -23,6 +23,7 @@
       </p>
     </div>
     <div class="flex flex-wrap gap-2">
+      <% if inventory_permissions.transfer? %>
       <% if @template.active? && @lines.any? %>
         <%= link_to t("inventory.stock_transfer_templates.use"),
               new_admin_inventory_stock_transfer_path(template_id: @template.id),
@@ -34,6 +35,7 @@
             class: "border border-gray-200 text-gray-700 text-sm font-semibold px-4 py-2 rounded-xl hover:bg-gray-50" %>
       <%= link_to t("actions.edit"), edit_admin_inventory_stock_transfer_template_path(@template),
             class: "border border-gray-200 text-gray-700 text-sm font-semibold px-4 py-2 rounded-xl hover:bg-gray-50" %>
+      <% end %>
     </div>
   </div>
 
@@ -113,8 +115,10 @@
     </div>
   </section>
 
+  <% if inventory_permissions.transfer? %>
   <%= button_to t("actions.delete"), admin_inventory_stock_transfer_template_path(@template),
         method: :delete,
         form: { data: { turbo_confirm: t("inventory.stock_transfer_templates.delete_confirm", name: @template.name) } },
         class: "text-sm font-semibold text-red-700 hover:bg-red-50 px-4 py-2 rounded-xl border border-red-200" %>
+  <% end %>
 </div>

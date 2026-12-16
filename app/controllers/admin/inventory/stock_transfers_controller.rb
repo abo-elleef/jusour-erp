@@ -63,7 +63,7 @@ module Admin
           from_location_id: params[:from_location_id],
           to_location_id: params[:to_location_id]
         )
-        authorize_inventory!(:create)
+        authorize_inventory!(:transfer)
         apply_template_if_present
         build_line_items
         load_form_data
@@ -77,7 +77,7 @@ module Admin
         @stock_transfer.status = "draft" if save_as_draft?
         @stock_transfer.assign_attributes(stock_transfer_params)
         @stock_transfer.requested_by = current_user
-        authorize_inventory!(:create)
+        authorize_inventory!(:transfer)
 
         if save_transfer_with_lines
           return redirect_after_request if @stock_transfer.requested?
@@ -111,7 +111,7 @@ module Admin
       end
 
       def edit
-        authorize_inventory!(:update)
+        authorize_inventory!(:transfer)
         unless @stock_transfer.editable?
           redirect_to admin_inventory_stock_transfer_path(@stock_transfer),
             alert: t("inventory.stock_transfers.errors.not_editable")
@@ -122,7 +122,7 @@ module Admin
       end
 
       def update
-        authorize_inventory!(:update)
+        authorize_inventory!(:transfer)
         unless @stock_transfer.editable?
           redirect_to admin_inventory_stock_transfer_path(@stock_transfer),
             alert: t("inventory.stock_transfers.errors.not_editable")
@@ -160,7 +160,7 @@ module Admin
       end
 
       def submit
-        authorize_inventory!(:update)
+        authorize_inventory!(:transfer)
         ::Inventory::SubmitStockTransferService.new(@stock_transfer, current_user).call
         redirect_after_request
       rescue ActiveRecord::RecordInvalid => e
@@ -171,7 +171,7 @@ module Admin
       # Only drafts are destroyable — a submitted transfer is an audit record
       # and gets cancelled instead.
       def destroy
-        authorize_inventory!(:update)
+        authorize_inventory!(:transfer)
         unless @stock_transfer.discardable?
           redirect_to admin_inventory_stock_transfer_path(@stock_transfer),
             alert: t("inventory.stock_transfers.errors.cannot_discard")
@@ -184,7 +184,7 @@ module Admin
       end
 
       def send_transfer
-        authorize_inventory!(:update)
+        authorize_inventory!(:transfer)
         ::Inventory::SendStockTransferService.new(
           @stock_transfer,
           current_user,
@@ -205,7 +205,7 @@ module Admin
       end
 
       def revert_shipment
-        authorize_inventory!(:update)
+        authorize_inventory!(:transfer)
         result = ::Inventory::RevertReceivedStockTransferShipmentService.new(
           @stock_transfer,
           current_user,
@@ -224,7 +224,7 @@ module Admin
       end
 
       def confirm_receipt
-        authorize_inventory!(:update)
+        authorize_inventory!(:transfer)
         shipment = requested_shipment
         ::Inventory::ConfirmStockTransferService.new(
           @stock_transfer,
@@ -246,7 +246,7 @@ module Admin
       end
 
       def cancel
-        authorize_inventory!(:update)
+        authorize_inventory!(:transfer)
         unless @stock_transfer.requested?
           redirect_to admin_inventory_stock_transfer_path(@stock_transfer),
             alert: t("inventory.stock_transfers.errors.cannot_cancel")
@@ -260,7 +260,7 @@ module Admin
       # Accept the shortfall and finish the transfer. Without this a partially
       # received transfer had no terminal state and stayed in the Open queue forever.
       def close_short
-        authorize_inventory!(:update)
+        authorize_inventory!(:transfer)
         ::Inventory::CloseShortStockTransferService.new(
           @stock_transfer, current_user, reason: params[:closed_short_reason]
         ).call
@@ -271,7 +271,7 @@ module Admin
       end
 
       def void_shipment
-        authorize_inventory!(:update)
+        authorize_inventory!(:transfer)
         ::Inventory::VoidInTransitStockTransferShipmentService.new(
           @stock_transfer, current_user, shipment: requested_shipment
         ).call

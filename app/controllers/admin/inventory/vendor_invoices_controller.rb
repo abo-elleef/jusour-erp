@@ -5,6 +5,7 @@ require "csv"
 module Admin
   module Inventory
     class VendorInvoicesController < BaseController
+      before_action :authorize_inventory_costs!
       before_action :set_vendor_invoice,
         only: %i[show export edit update receive void attach_invoice_image
                  mark_historical unmark_historical]

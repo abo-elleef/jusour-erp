@@ -21,16 +21,59 @@ class InventoryPolicy < ApplicationPolicy
     user&.can?("inventory:manage")
   end
 
+  # Stock adjustments and consolidating an ingredient's balances.
   def adjust?
-    user&.can?("inventory:manage")
+    user&.can?("inventory:adjust_stock")
   end
 
-  # Writing to the inventory *catalog* — ingredients, vendors, categories, units
-  # and anything hanging off them (vendor links, recipes). Split out of
-  # inventory:manage so a role can move stock, take stock and record invoices
-  # against the catalog without being able to reshape it. Every setup screen —
-  # including ones added later — gates create/update/destroy on this, while
-  # reading stays on inventory:view.
+  # Every write to a stock transfer or a transfer template.
+  def transfer?
+    user&.can?("inventory:transfer_stock")
+  end
+
+  # ── Products, one small permission per kind of change ─────────────
+  # Add a product, or edit its details (name, code, category, branches…).
+  def edit_products?
+    user&.can?("inventory:edit_products")
+  end
+
+  def delete_products?
+    user&.can?("inventory:delete_products")
+  end
+
+  def edit_units?
+    user&.can?("inventory:edit_units")
+  end
+
+  def edit_levels?
+    user&.can?("inventory:edit_levels")
+  end
+
+  def view_costs?
+    user&.can?("inventory:view_costs")
+  end
+
+  # Nobody changes a figure they are not allowed to see.
+  def edit_costs?
+    view_costs? && user.can?("inventory:edit_costs")
+  end
+
+  def view_prices?
+    user&.can?("inventory:view_prices")
+  end
+
+  def edit_prices?
+    view_prices? && user.can?("inventory:edit_prices")
+  end
+
+  # The product's edit page opens for anyone who may change something on it;
+  # it shows, and the controller accepts, only the fields they may change.
+  def open_product_form?
+    edit_products? || edit_units? || edit_levels? || edit_costs? || edit_prices?
+  end
+
+  # Writing to the rest of the inventory setup: suppliers, supplier links,
+  # categories and the units list. Reading stays on inventory:view.
   def manage_settings?
     user&.can?("inventory:settings")
   end

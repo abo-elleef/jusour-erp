@@ -10,7 +10,7 @@
 <% kind_tones = { "void_invoice" => "border-red-200 bg-red-50 text-red-800", "line_mismatch" => "border-red-200 bg-red-50 text-red-800",
                   "zero_price" => "border-amber-200 bg-amber-50 text-amber-800", "far_off" => "border-amber-200 bg-amber-50 text-amber-800" } %>
 <% kind_path = ->(kind) { admin_inventory_batch_price_checks_path(request.query_parameters.slice("location_id").merge(kind ? { "kind" => kind } : {})) } %>
-<% can_fix = current_user.can?("inventory:settings") %>
+<% can_fix = inventory_permissions.edit_costs? %>
 
 <div class="max-w-full">
   <h1 class="text-2xl font-bold tracking-tight text-gray-900 mb-4"><%= t("#{scope}.title") %></h1>

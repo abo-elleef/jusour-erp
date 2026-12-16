@@ -152,7 +152,7 @@ RSpec.describe "Batch price check", type: :request do
     before do
       post_invoice
       role = Role.unscoped.find_by(company_id: company.id, key: "manager")
-      role.update!(permissions: role.permission_keys - ["inventory:settings"])
+      role.update!(permissions: role.permission_keys - ["inventory:edit_costs"])
       sign_out owner
       sign_in viewer
     end

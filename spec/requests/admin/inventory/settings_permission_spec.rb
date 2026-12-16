@@ -2,10 +2,10 @@
 
 require "rails_helper"
 
-# Writing to the inventory catalog — ingredients, vendors, categories, units —
-# sits behind inventory:settings rather than inventory:manage, so a role can run
+# Writing to the inventory setup — vendors, categories, units — sits behind inventory:settings rather than inventory:manage, so a role can run
 # stock day to day without being able to reshape what the stock is made of.
-# Reading those screens still only needs inventory:view.
+# Reading those screens still only needs inventory:view. Products have keys of
+# their own: see product_permissions_spec.rb.
 RSpec.describe "Who can edit inventory setup", type: :request do
   include Devise::Test::IntegrationHelpers
 
@@ -96,14 +96,6 @@ RSpec.describe "Who can edit inventory setup", type: :request do
       expect(supplier.reload.name).to eq("Nile Foods")
     end
 
-    it "cannot create or edit an ingredient" do
-      get new_admin_inventory_ingredient_path
-      expect(response).to have_http_status(:redirect)
-
-      patch admin_inventory_ingredient_path(ingredient), params: { ingredient: { name: "Butter" } }
-      expect(ingredient.reload.name).to eq("Ghee")
-    end
-
     it "cannot attach a vendor to an ingredient" do
       expect do
         post admin_inventory_ingredient_supplier_ingredients_path(ingredient),
@@ -117,9 +109,6 @@ RSpec.describe "Who can edit inventory setup", type: :request do
 
       get admin_inventory_suppliers_path
       expect(response.body).not_to include(new_admin_inventory_supplier_path)
-
-      get admin_inventory_ingredients_path
-      expect(response.body).not_to include(new_admin_inventory_ingredient_path)
     end
 
     it "can still move stock — that is inventory:manage, not setup" do

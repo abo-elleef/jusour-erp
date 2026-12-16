@@ -6,7 +6,7 @@
 <% qty = ->(value) { number_with_precision(value.to_d, precision: 3, strip_insignificant_zeros: true, delimiter: ",") } %>
 <% signed = ->(cents) { "#{'+' if cents.positive?}#{format_amount(cents)}" } %>
 <% filter_path = ->(filter) { admin_inventory_running_average_switch_path(filter ? { filter: filter } : {}) } %>
-<% can_switch = current_user.can?("inventory:settings") %>
+<% can_switch = inventory_permissions.edit_costs? %>
 
 <div class="max-w-full">
   <h1 class="text-2xl font-bold tracking-tight text-gray-900 mb-1"><%= t("#{scope}.title") %></h1>

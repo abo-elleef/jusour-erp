@@ -8,7 +8,7 @@
     <div class="flex flex-wrap items-center gap-2">
       <%= link_to t("inventory.option_presets.title"), admin_inventory_option_presets_path,
             class: "inline-flex text-sm font-semibold text-gray-700 hover:bg-gray-100 px-4 py-2.5 rounded-xl border border-gray-200" %>
-      <% if can_manage_inventory_settings? %>
+      <% if inventory_permissions.edit_products? %>
         <%= link_to t("inventory.variant_grouping.title"), admin_inventory_variant_grouping_index_path,
               class: "inline-flex text-sm font-semibold text-amber-700 hover:bg-amber-50 px-4 py-2.5 rounded-xl border border-amber-200" %>
         <%= link_to new_admin_inventory_product_family_path,
@@ -70,7 +70,7 @@
                   <%= t("inventory.product_families.fields.variants") %>: <%= family.variants_count %>
                   · <%= t("inventory.product_families.fields.on_hand") %>: <%= stats[:on_hand] ? format_stock_number(stats[:on_hand]) : t("accounting.shared.em_dash") %>
                 </span>
-                <span class="tabular-nums font-semibold text-gray-900"><%= render "price_range", stats: stats %></span>
+                <span class="tabular-nums font-semibold text-gray-900"><%= render "price_range", stats: stats if can_see_selling_prices? %></span>
               </div>
             <% end %>
           </li>
@@ -85,7 +85,9 @@
               <th class="p-3 text-start"><%= t("inventory.product_families.fields.options") %></th>
               <th class="p-3 text-start"><%= sort_header_link(t("inventory.product_families.fields.variants"), :variants, **sort_opts) %></th>
               <th class="p-3 text-start"><%= t("inventory.product_families.fields.on_hand") %></th>
+              <% if can_see_selling_prices? %>
               <th class="p-3 text-start"><%= t("inventory.product_families.fields.price") %></th>
+              <% end %>
               <th class="p-3 text-start"><%= t("inventory.product_families.fields.category") %></th>
               <th class="p-3 pe-5 text-start"><%= t("inventory.product_families.fields.status") %></th>
             </tr>
@@ -103,9 +105,11 @@
                 </td>
                 <td class="p-3 tabular-nums"><%= family.variants_count %></td>
                 <td class="p-3 tabular-nums"><%= stats[:on_hand] ? format_stock_number(stats[:on_hand]) : t("accounting.shared.em_dash") %></td>
+                <% if can_see_selling_prices? %>
                 <td class="p-3 tabular-nums">
                   <%= render "price_range", stats: stats %>
                 </td>
+                <% end %>
                 <td class="p-3 text-gray-700">
                   <% if family.ingredient_category %>
                     <%= link_to family.ingredient_category.name, admin_inventory_ingredient_category_path(family.ingredient_category), class: "hover:underline" %>

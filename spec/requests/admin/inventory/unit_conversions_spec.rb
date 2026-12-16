@@ -118,7 +118,7 @@ RSpec.describe "Unit conversion review", type: :request do
     it "turns away a user who may read inventory but not reshape it" do
       manager = create(:user, :manager, company: company)
       role = Role.unscoped.find_by(company_id: company.id, key: "manager")
-      role.update!(permissions: role.permission_keys - ["inventory:settings"])
+      role.update!(permissions: role.permission_keys - ["inventory:edit_units"])
       sign_in manager
 
       patch bulk_update_admin_inventory_unit_conversions_path, params: {

@@ -1,4 +1,5 @@
-<% editable = can_manage_inventory_settings? %>
+<% costs = can_see_inventory_costs? %>
+<% editable = inventory_permissions.edit_units? %>
 <%# The table re-renders on save too, where the request is a PATCH to another
     path — so the sort links are built from the filter state, not the request. %>
 <% sort_opts = { sort: @sort, direction: @direction,
@@ -28,7 +29,9 @@
               <th class="p-3 text-start w-72"><%= sort_header_link(t("inventory.unit_conversions.col.conversion"), :factor, **sort_opts) %></th>
               <th class="p-3 text-start"><%= sort_header_link(t("inventory.unit_conversions.col.review"), :status, **sort_opts) %></th>
               <th class="p-3 text-center"><%= t("inventory.unit_conversions.col.purchase_unit") %></th>
+              <% if costs %>
               <th class="p-3 text-end"><%= t("inventory.unit_conversions.col.cost_per_unit") %></th>
+              <% end %>
               <th class="p-3 pe-5 text-end"><%= t("inventory.unit_conversions.col.on_hand") %></th>
             </tr>
           </thead>
@@ -90,7 +93,9 @@
                     <span class="text-xs text-gray-500"><%= row.ingredient_unit.purchase_unit? ? t("inventory.unit_conversions.purchase_yes") : "—" %></span>
                   <% end %>
                 </td>
+                <% if costs %>
                 <td class="p-3 text-end text-gray-700 whitespace-nowrap"><%= unit_conversion_cost(row) %></td>
+                <% end %>
                 <td class="p-3 pe-5 text-end text-gray-700 whitespace-nowrap"><%= unit_conversion_on_hand(row) %></td>
               </tr>
             <% end %>

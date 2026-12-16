@@ -3,7 +3,7 @@
 <% icon_btn_class = "inline-flex items-center justify-center w-8 h-8 rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-900 transition-colors" %>
 <% delete_icon_btn_class = "inline-flex items-center justify-center w-8 h-8 rounded-lg text-gray-500 hover:bg-red-50 hover:text-red-700 transition-colors" %>
 <% small_btn = "inline-flex items-center text-sm font-semibold text-white bg-gray-900 hover:bg-gray-800 px-4 py-2.5 rounded-xl cursor-pointer" %>
-<% can_edit = can_manage_inventory_settings? %>
+<% can_edit = inventory_permissions.edit_products? %>
 <% used_value_ids = @variants.flat_map { |v| v.ingredient_option_values.map(&:product_option_value_id) }.to_set %>
 <% used_option_ids = @variants.flat_map { |v| v.ingredient_option_values.map(&:product_option_id) }.to_set %>
 <% em_dash = t("accounting.shared.em_dash") %>
@@ -139,7 +139,9 @@
                   <th class="p-3 text-start"><%= option.name %></th>
                 <% end %>
                 <th class="hidden sm:table-cell p-3 text-start"><%= t("inventory.product_families.fields.code") %></th>
+                <% if can_see_selling_prices? %>
                 <th class="p-2 sm:p-3 text-start"><%= t("inventory.product_families.fields.price") %></th>
+                <% end %>
                 <th class="p-2 sm:p-3 text-start"><%= t("inventory.product_families.fields.on_hand") %></th>
                 <th class="p-2 pe-4 sm:p-3 sm:pe-5"></th>
               </tr>
@@ -167,7 +169,9 @@
                     </td>
                   <% end %>
                   <td class="hidden sm:table-cell p-3 text-gray-500 tabular-nums"><%= variant.code %></td>
+                  <% if can_see_selling_prices? %>
                   <td class="p-2 sm:p-3 tabular-nums"><%= format_amount(variant.selling_price_cents) %></td>
+                  <% end %>
                   <td class="p-2 sm:p-3 tabular-nums whitespace-nowrap"><%= format_stock(variant, variant.quantity_on_hand) %></td>
                   <td class="p-2 pe-4 sm:p-3 sm:pe-5 text-end whitespace-nowrap">
                     <% if can_edit %>
@@ -184,7 +188,7 @@
             </tbody>
           </table>
         </div>
-        <% if can_edit %>
+        <% if inventory_permissions.edit_prices? %>
           <%= form_with url: prices_admin_inventory_product_family_path(@family), method: :patch,
                 class: "px-5 py-4 border-t border-gray-100 flex flex-wrap items-end gap-3",
                 data: { turbo_confirm: t("inventory.product_families.show.same_price_confirm") } do %>
@@ -232,12 +236,14 @@
                   <%= select_tag :unit_id, options_for_select(@units.map { |u| [ingredient_unit_label(u.name), u.id] }), class: "#{pos_input_class} appearance-none", required: true %>
                 </div>
               <% end %>
+              <% if inventory_permissions.edit_prices? %>
               <div class="w-40">
                 <%= label_tag :new_price, t("inventory.product_families.fields.price"), class: label_class %>
                 <%= text_field_tag :price_pounds, @template ? format("%.2f", @template.selling_price_cents / 100.0) : nil,
                       id: :new_price, class: pos_input_class, inputmode: "decimal", autocomplete: "off",
                       data: { controller: "arabic-numerals", action: "input->arabic-numerals#normalize" } %>
               </div>
+              <% end %>
               <%= submit_tag t("inventory.product_families.show.create_variants"), class: small_btn %>
             </div>
           <% end %>

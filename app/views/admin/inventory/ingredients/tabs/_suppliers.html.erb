@@ -20,7 +20,9 @@
             <% end %>
           </div>
           <div class="flex items-center gap-2">
-            <span class="text-sm font-semibold text-gray-900 tabular-nums"><%= format_money(link.price_cents) %></span>
+            <% if can_see_inventory_costs? %>
+              <span class="text-sm font-semibold text-gray-900 tabular-nums"><%= format_money(link.price_cents) %></span>
+            <% end %>
             <% if link.preferred? %>
               <span class="text-xs font-semibold uppercase tracking-wide px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-200">
                 <%= t("inventory.ingredients.show.preferred") %>

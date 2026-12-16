@@ -46,7 +46,8 @@ RSpec.describe "Admin::Inventory::Ingredients index status filter", type: :reque
     expect(response.body).not_to include(%(data-inactive-ingredient="#{active_ing.id}"))
   end
 
-  it "shows the Inactive chip on an inactive ingredient's page only" do
+  it "shows the Inactive chip on an inactive ingredient's page only, to someone without the Active switch" do
+    sign_in create(:user, company: company, role: "sub_manager")
     get admin_inventory_ingredient_path(inactive_ing)
     expect(response.body).to include(%(data-inactive-ingredient="#{inactive_ing.id}"))
 

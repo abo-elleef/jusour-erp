@@ -1,7 +1,7 @@
 <% content_for :title, t("inventory.option_presets.title") %>
 <% icon_btn_class = "inline-flex items-center justify-center w-8 h-8 rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-900 transition-colors" %>
 <% delete_icon_btn_class = "inline-flex items-center justify-center w-8 h-8 rounded-lg text-gray-500 hover:bg-red-50 hover:text-red-700 transition-colors" %>
-<% can_edit = can_manage_inventory_settings? %>
+<% can_edit = inventory_permissions.edit_products? %>
 
 <div class="max-w-4xl">
   <div class="flex flex-wrap justify-between items-start gap-4 mb-6">

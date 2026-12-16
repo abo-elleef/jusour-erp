@@ -6,6 +6,8 @@ module Admin
     # item movement card, valued adjustments, stock levels, stagnant items and
     # turnover. Each reads Inventory::Reports::*; every one has CSV and a print
     # view (?print=1 renders every row unpaginated and opens the print dialog).
+    # Adjustments and turnover are measured in money, so they need
+    # inventory:view_costs; the others open without it and leave money out.
     module ValuedReports
       extend ActiveSupport::Concern
 
@@ -54,6 +56,7 @@ module Admin
         @reason = params[:reason].presence
         @result = params[:result].presence || "all"
         @sort = ::Inventory::Reports::CountHistoryService::SORTS.include?(params[:sort]) ? params[:sort] : "date"
+        @sort = "date" if @sort == "value" && !inventory_policy.view_costs?
         @direction = params[:dir] == "asc" ? "asc" : "desc"
 
         report = ::Inventory::Reports::CountHistoryService.new(
@@ -74,7 +77,7 @@ module Admin
       end
 
       def adjustments
-        authorize_inventory_index!
+        authorize_inventory_costs!
         parse_date_range(default_start: Date.current.beginning_of_month)
         load_report_filters
         @types = ::Inventory::Reports::AdjustmentsService.normalize_types(params[:types])
@@ -128,7 +131,7 @@ module Admin
       end
 
       def turnover
-        authorize_inventory_index!
+        authorize_inventory_costs!
         parse_date_range(default_start: Date.current.beginning_of_month)
         load_report_filters
 
@@ -170,6 +173,21 @@ module Admin
         quantity.nil? ? "" : quantity.to_d.round(3).to_s("F")
       end
 
+      # The CSV columns that hold money, by heading.
+      MONEY_CSV_HEADINGS = ["Value", "Unit cost", "In value", "Out value", "Estimated cost",
+                            "Opening value", "Closing value", "Order value"].freeze
+
+      # build_csv, without the money columns for someone who may not see costs.
+      def build_stock_csv(rows)
+        return build_csv(rows) if inventory_policy.view_costs?
+
+        header = rows.index { |row| (row & MONEY_CSV_HEADINGS).any? }
+        return build_csv(rows) unless header
+
+        hidden = rows[header].each_index.select { |i| MONEY_CSV_HEADINGS.include?(rows[header][i]) }
+        build_csv(rows.first(header) + rows.drop(header).map { |row| row.reject.with_index { |_, i| hidden.include?(i) } })
+      end
+
       def count_history_csv
         rows = [[t("admin.pages.reports.count_history_title"), @ingredient&.name, report_scope_line, "#{@start_date} - #{@end_date}"],
                 ["Business day", "Counted at", "Location", "Item", "Unit", "System", "Counted", "Difference", "Value",
@@ -181,7 +199,7 @@ module Admin
                    csv_qty(item.base_counted_quantity), csv_qty(item.variance), csv_amount(item.value_cents),
                    item.reason_label, item.note, take.user&.name, take.id]
         end
-        build_csv(rows)
+        build_stock_csv(rows)
       end
 
       def report_scope_line
@@ -212,11 +230,13 @@ module Admin
           rows << []
           rows << ["", "", t("inventory.reports.item_card.totals"), "", csv_qty(t_.qty_in), csv_qty(t_.qty_out),
                    csv_qty(t_.closing_qty), "", csv_amount(t_.value_in), csv_amount(t_.value_out), "", ""]
-          rows << ["", "", t("inventory.reports.item_card.opening_value"), csv_amount(t_.opening_value)]
-          rows << ["", "", t("inventory.reports.item_card.closing_value"), csv_amount(t_.closing_value)]
-          build_csv(rows)
+          if inventory_policy.view_costs?
+            rows << ["", "", t("inventory.reports.item_card.opening_value"), csv_amount(t_.opening_value)]
+            rows << ["", "", t("inventory.reports.item_card.closing_value"), csv_amount(t_.closing_value)]
+          end
+          build_stock_csv(rows)
         else
-          build_csv([
+          build_stock_csv([
             [t("inventory.reports.item_card.title"), report_scope_line, "#{@start_date} - #{@end_date}"],
             ["Item", "Code", "Category", "Unit", "Opening qty", "Opening value", "In qty", "In value",
              "Out qty", "Out value", "Closing qty", "Closing value"],
@@ -252,7 +272,7 @@ module Admin
       end
 
       def stock_levels_csv
-        build_csv([
+        build_stock_csv([
           [t("inventory.reports.stock_levels.title"), report_scope_line, @supplier&.name, Date.current.to_s],
           ["Item", "Code", "Supplier", "Unit", "On hand", "Min", "Max", "Avg daily usage", "Days of cover",
            "Status", "Target", "Target basis", "Order qty", "Order unit", "Order value"],
@@ -270,7 +290,7 @@ module Admin
       end
 
       def stagnant_items_csv
-        build_csv([
+        build_stock_csv([
           [t("inventory.reports.stagnant_items.title"), report_scope_line,
            t("inventory.reports.stagnant_items.days_value", days: @days), Date.current.to_s],
           ["Item", "Code", "Category", "Unit", "On hand", "Value", "Last used", "Days since used", "Last movement"],

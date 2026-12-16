@@ -45,7 +45,7 @@ RSpec.describe "Running average switch page", type: :request do
   it "does not let a user without inventory settings switch" do
     viewer = create(:user, :manager, company: company)
     allow_any_instance_of(User).to receive(:can?).and_call_original
-    allow_any_instance_of(User).to receive(:can?).with("inventory:settings").and_return(false)
+    allow_any_instance_of(User).to receive(:can?).with("inventory:edit_costs").and_return(false)
     sign_in viewer
 
     post admin_inventory_running_average_switch_path

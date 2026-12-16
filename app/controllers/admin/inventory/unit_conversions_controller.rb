@@ -37,7 +37,7 @@ module Admin
       # touching only the rows whose value actually moved so the audit trail
       # stays a record of real decisions.
       def bulk_update
-        authorize_inventory!(:manage_settings)
+        authorize_inventory!(:edit_units)
         @failures = []
         @updated = save_submitted_rows
 
@@ -195,7 +195,8 @@ module Admin
             t("inventory.unit_conversions.csv.category"), t("inventory.unit_conversions.csv.base_unit"),
             t("inventory.unit_conversions.csv.alt_unit"), t("inventory.unit_conversions.csv.factor"),
             t("inventory.unit_conversions.csv.expected"), t("inventory.unit_conversions.csv.status"),
-            t("inventory.unit_conversions.csv.reason"), t("inventory.unit_conversions.csv.cost_per_unit"),
+            t("inventory.unit_conversions.csv.reason"),
+            *([t("inventory.unit_conversions.csv.cost_per_unit")] if inventory_policy.view_costs?),
             t("inventory.unit_conversions.csv.on_hand")
           ]
           @rows.each do |row|
@@ -207,7 +208,7 @@ module Admin
               row.factor.to_s("F"), row.expected&.round(6)&.to_s("F"),
               t("inventory.unit_conversions.status.#{row.status}"),
               helpers.unit_conversion_reason_text(row),
-              (row.ingredient.cost_per_unit_cents.to_d * row.factor / 100).round(2).to_s("F"),
+              *([(row.ingredient.cost_per_unit_cents.to_d * row.factor / 100).round(2).to_s("F")] if inventory_policy.view_costs?),
               (row.ingredient.quantity_on_hand.to_d / row.factor).round(3).to_s("F")
             ]
           end

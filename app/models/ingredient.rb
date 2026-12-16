@@ -47,6 +47,10 @@ class Ingredient < ApplicationRecord
   # The unit stock takes, count sheets and transfers start in, and the pack the
   # mixed stock display counts in ("83 كيس + 4 قطعة"). Blank: the purchase unit.
   references_unit :count_unit, column: :count_unit_id
+  # Declared before the associations below, so it runs before any of their
+  # dependent rows are removed.
+  before_destroy :ensure_never_used
+
   has_many :ingredient_units, dependent: :destroy
   accepts_nested_attributes_for :ingredient_units, allow_destroy: true,
     reject_if: ->(attrs) { attrs["unit_id"].blank? && attrs["base_units_per_unit"].blank? }
@@ -366,6 +370,26 @@ class Ingredient < ApplicationRecord
     parts
   end
 
+  # Tables whose rows record that a product was really used: stock, documents
+  # and recipes. Deleting it would break or empty them.
+  USAGE_MODELS = %w[
+    StockAdjustment StockBatch StockTakeItem StockTransferLine StockTransferTemplateLine
+    VendorInvoiceLine VendorCreditNoteLine CustomerInvoiceLine CreditNoteLine
+    SupplierPriceHistory Recipe ModifierRecipe CombinationRecipeLine
+    ManufacturingTemplateLine BundleItem
+  ].freeze
+
+  # Only a product that was never used can be deleted; the rest are made
+  # inactive instead, so their history stays whole.
+  def deletable?
+    return true unless persisted?
+
+    quantity_on_hand.to_d.zero? &&
+      ingredient_locations.where.not(quantity_on_hand: 0).none? &&
+      ManufacturingTemplate.unscoped.where(output_ingredient_id: id).or(ManufacturingTemplate.unscoped.where(main_ingredient_id: id)).none? &&
+      USAGE_MODELS.none? { |name| name.constantize.unscoped.where(ingredient_id: id).exists? }
+  end
+
   # True once anything is stored in the main unit: stock, movements, batches,
   # recipes or manufacturing. From then on only the units setup page (which
   # converts all of it) may change the main unit.
@@ -480,6 +504,13 @@ class Ingredient < ApplicationRecord
     return if unit_ref.company_id == company_id
 
     errors.add(:unit, :not_available)
+  end
+
+  def ensure_never_used
+    return if deletable?
+
+    errors.add(:base, :used_cannot_delete)
+    throw :abort
   end
 
   def main_unit_locked_after_use

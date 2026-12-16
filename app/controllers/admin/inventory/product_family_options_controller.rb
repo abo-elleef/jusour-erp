@@ -7,7 +7,7 @@ module Admin
     # value or option no variant uses.
     class ProductFamilyOptionsController < BaseController
       before_action { require_feature!(:variants) }
-      before_action -> { authorize_inventory!(:manage_settings) }
+      before_action -> { authorize_inventory!(:edit_products) }
       before_action :set_family
       before_action :set_option, only: %i[update destroy destroy_value]
 

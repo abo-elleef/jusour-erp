@@ -25,8 +25,24 @@ module Permission
     { key: "customers:delete",        group: "operations" },
     { key: "customers:destroy",       group: "operations" },
 
+    # Products, quantities and stock levels, with no money: costs and selling
+    # prices have their own keys below. See InventoryPolicy.
     { key: "inventory:view",          group: "inventory" },
+    { key: "inventory:edit_products", group: "inventory" },
+    { key: "inventory:delete_products", group: "inventory" },
+    { key: "inventory:edit_units",    group: "inventory" },
+    { key: "inventory:edit_levels",   group: "inventory" },
+    # Cost, average cost, stock value, margin, supplier prices and the pages
+    # that are all about them (supplier invoices, valuation…).
+    { key: "inventory:view_costs",    group: "inventory" },
+    { key: "inventory:edit_costs",    group: "inventory" },
+    { key: "inventory:view_prices",   group: "inventory" },
+    { key: "inventory:edit_prices",   group: "inventory" },
+    { key: "inventory:adjust_stock",  group: "inventory" },
+    { key: "inventory:transfer_stock", group: "inventory" },
+    # Stock takes, supplier invoices and credit notes, manufacturing templates.
     { key: "inventory:manage",        group: "inventory" },
+    # Suppliers, categories and the units list.
     { key: "inventory:settings",      group: "inventory" },
     { key: "inventory:finance",       group: "inventory" },
     { key: "inventory:manufacturing", group: "inventory" },
@@ -107,7 +123,10 @@ module Permission
       name: "Manager",
       permissions: %w[
         dashboard:view orders:view orders:refund orders:complete_unpaid menu:manage customers:manage
-        inventory:view inventory:manage inventory:settings inventory:manufacturing
+        inventory:view inventory:edit_products inventory:delete_products inventory:edit_units inventory:edit_levels
+        inventory:view_costs inventory:edit_costs inventory:view_prices inventory:edit_prices
+        inventory:adjust_stock inventory:transfer_stock
+        inventory:manage inventory:settings inventory:manufacturing
         accounting:transactions accounting:day_close accounting:reports
         attendance:log attendance:view attendance:penalties attendance:waive_penalties attendance:audit staff:view locations:manage printers:manage
         pos:access kitchen:access production:access
@@ -121,7 +140,8 @@ module Permission
       # Runs the floor, logs attendance, and closes out the day's drawers — but no
       # other accounting: recording spend stays with the roles above.
       permissions: %w[
-        dashboard:view orders:view orders:complete_unpaid menu:manage customers:manage inventory:view
+        dashboard:view orders:view orders:complete_unpaid menu:manage customers:manage
+        inventory:view inventory:view_costs inventory:view_prices
         accounting:day_close
         attendance:log attendance:view pos:access kitchen:access
         leads:view leads:manage sales:confirm_payments sales:dispatch sales:see_all sales:coach
@@ -131,7 +151,7 @@ module Permission
     "accountant" => {
       name: "Accountant",
       permissions: %w[
-        dashboard:view orders:view inventory:view inventory:finance inventory:manufacturing
+        dashboard:view orders:view inventory:view inventory:view_costs inventory:view_prices inventory:finance inventory:manufacturing
         accounting:ledgers accounting:transactions accounting:day_close accounting:reassign_shortage accounting:void_documents
         accounting:reports accounting:setup
         attendance:view attendance:penalties attendance:waive_penalties staff:view staff:manage payroll:view payroll:manage

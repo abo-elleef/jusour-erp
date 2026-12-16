@@ -238,7 +238,7 @@ RSpec.describe "Ingredient location access", type: :request do
     it "turns away a user who may read inventory but not reshape it" do
       staff(:manager)
       role = Role.unscoped.find_by!(company_id: company.id, key: "manager")
-      role.update!(permissions: role.permission_keys - ["inventory:settings"])
+      role.update!(permissions: role.permission_keys - ["inventory:edit_products"])
       sign_in User.find_by!(company: company, role: "manager")
 
       get admin_inventory_ingredient_availabilities_path

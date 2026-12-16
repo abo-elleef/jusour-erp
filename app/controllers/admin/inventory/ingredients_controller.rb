@@ -24,7 +24,7 @@ module Admin
 
         # Distribution sells these products on invoices, so its list also shows
         # the selling price and flags the products that have none.
-        @show_selling_price = Current.company&.distribution?
+        @show_selling_price = Current.company&.distribution? && inventory_policy.view_prices?
         stock_filters = %w[low out expiring]
         stock_filters += %w[no_price] if @show_selling_price
         @stock_filter = stock_filters.include?(params[:stock]) ? params[:stock] : nil
@@ -33,6 +33,7 @@ module Admin
         @location_id = resolve_location_filter(params[:location_id])
         @sort = SORT_COLUMNS.include?(params[:sort].to_s) ? params[:sort].to_s : "name"
         @sort = "name" if @sort == "selling_price_cents" && !@show_selling_price
+        @sort = "name" if %w[cost_per_unit_cents stock_value].include?(@sort) && !inventory_policy.view_costs?
         @direction = params[:dir].to_s == "desc" ? "desc" : "asc"
         @q = Ingredient.ransack(params[:q])
         filtered = filtered_scope
@@ -82,7 +83,9 @@ module Admin
 
       def show
         authorize_inventory!(:show)
-        @tab = TABS.include?(params[:tab]) ? params[:tab] : TABS.first
+        # Purchases is invoice prices throughout.
+        @tabs = inventory_policy.view_costs? ? TABS : TABS - %w[purchases]
+        @tab = @tabs.include?(params[:tab]) ? params[:tab] : @tabs.first
         # Both the shell and the tabs use the location list (adjust-stock modal,
         # branch stock, chart filter).
         load_branch_stock
@@ -141,13 +144,13 @@ module Admin
 
       def new
         @ingredient = Ingredient.new
-        authorize_inventory!(:manage_settings)
+        authorize_inventory!(:edit_products)
         load_form_data
       end
 
       def create
+        authorize_inventory!(:edit_products)
         @ingredient = Ingredient.new(ingredient_params)
-        authorize_inventory!(:manage_settings)
         load_form_data
 
         if @ingredient.stocked? && stock_location_required? && stock_location.blank?
@@ -167,13 +170,13 @@ module Admin
       end
 
       def edit
-        authorize_inventory!(:manage_settings)
+        authorize_inventory!(:open_product_form)
         load_form_data
         load_supplier_links_data
       end
 
       def update
-        authorize_inventory!(:manage_settings)
+        authorize_inventory!(:open_product_form)
         if update_ingredient(ingredient_params)
           redirect_to admin_inventory_ingredient_path(@ingredient), notice: t("flash.ingredient.updated")
         else
@@ -185,7 +188,7 @@ module Admin
 
       # The Active switch on the show page: flips the flag without opening the form.
       def toggle_active
-        authorize_inventory!(:manage_settings)
+        authorize_inventory!(:edit_products)
         if @ingredient.update(active: !@ingredient.active?)
           key = @ingredient.active? ? "activated" : "deactivated"
           redirect_to admin_inventory_ingredient_path(@ingredient), notice: t("flash.ingredient.#{key}", name: @ingredient.name)
@@ -196,9 +199,12 @@ module Admin
       end
 
       def destroy
-        authorize_inventory!(:manage_settings)
-        @ingredient.destroy
-        redirect_to admin_inventory_ingredients_path, notice: t("flash.ingredient.removed")
+        authorize_inventory!(:delete_products)
+        if @ingredient.destroy
+          redirect_to admin_inventory_ingredients_path, notice: t("flash.ingredient.removed")
+        else
+          redirect_to admin_inventory_ingredient_path(@ingredient), alert: @ingredient.errors.full_messages.to_sentence
+        end
       end
 
       def adjust
@@ -255,9 +261,10 @@ module Admin
       # Stock items that look like vendor-billed services, for a person to
       # convert one by one from the edit page (Inventory::ServiceCandidates).
       def service_candidates
-        authorize_inventory!(:manage_settings)
+        authorize_inventory!(:edit_products)
         @tab = params[:tab] == "services" ? "services" : "review"
         @sort = SERVICE_CANDIDATE_SORTS.key?(params[:sort].to_s) ? params[:sort].to_s : "billed"
+        @sort = "name" if @sort == "billed" && !inventory_policy.view_costs?
         @direction = %w[asc desc].include?(params[:dir]) ? params[:dir] : "desc"
         # The rows come by name, which stays the order within equal figures.
         @rows = ::Inventory::ServiceCandidates.new.call.sort_by.with_index do |row, index|
@@ -291,7 +298,7 @@ module Admin
       # for an item whose cost was taken over by hand: marking it derived again
       # puts the nightly sweep back in charge.
       def sync_cost_from_batches
-        authorize_inventory!(:manage_settings)
+        authorize_inventory!(:edit_costs)
         return_to = safe_return_to || admin_inventory_ingredient_path(@ingredient)
 
         unless @ingredient.output_manufacturing_templates.exists?
@@ -401,9 +408,10 @@ module Admin
       def load_supplier_assignment
         @available_suppliers = Supplier.active.order(:name)
         @supplier_link_values =
-          if params[:supplier_ingredient].present?
-            params.require(:supplier_ingredient)
-              .permit(:supplier_id, :price_dollars, :preferred, :vendor_product_name, :vendor_sku).to_h
+          if params[:supplier_ingredient].present? && inventory_policy.manage_settings?
+            fields = %i[supplier_id preferred vendor_product_name vendor_sku]
+            fields << :price_dollars if inventory_policy.edit_costs?
+            params.require(:supplier_ingredient).permit(*fields).to_h
           else
             {}.with_indifferent_access
           end
@@ -899,13 +907,34 @@ module Admin
         ).call
       end
 
+      # The product fields this user may set. A field they may not change is
+      # dropped here whatever the request sent, as the form leaves it out.
+      #
+      # On-hand is an opening balance, typed once while adding the product. From
+      # then on stock changes only through movements (Adjust stock, invoices,
+      # counts), so every change leaves a record.
+      def permitted_product_fields
+        policy = inventory_policy
+        adding = @ingredient.nil? || @ingredient.new_record?
+        fields = []
+        if policy.edit_products?
+          fields += [:name, :code, :ingredient_category_id, :active, :shelf_life_days, :all_locations,
+                     :item_type, :expense_category_id, :supply_location_id, { restricted_location_ids: [] }]
+        end
+        fields << :unit_id if policy.edit_units? || adding
+        if policy.edit_units?
+          fields += [:count_unit_id,
+                     { ingredient_units_attributes: %i[id unit_id base_units_per_unit purchase_unit _destroy] }]
+        end
+        fields += %i[reorder_threshold max_quantity] if policy.edit_levels?
+        fields << :cost_per_unit_dollars if policy.edit_costs?
+        fields << :selling_price_pounds if policy.edit_prices?
+        fields << :quantity_on_hand if adding
+        fields
+      end
+
       def ingredient_params
-        permitted = params.require(:ingredient).permit(
-          :name, :code, :ingredient_category_id, :unit_id, :count_unit_id, :reorder_threshold, :max_quantity,
-          :quantity_on_hand, :cost_per_unit_dollars, :selling_price_pounds, :active, :shelf_life_days,
-          :all_locations, :item_type, :expense_category_id, :supply_location_id, restricted_location_ids: [],
-          ingredient_units_attributes: %i[id unit_id base_units_per_unit purchase_unit _destroy]
-        )
+        permitted = params.require(:ingredient).permit(*permitted_product_fields)
         permitted[:restricted_location_ids] = Array(permitted[:restricted_location_ids]).reject(&:blank?) if permitted.key?(:restricted_location_ids)
         # Only touch the cost when the request actually carried the field. Coercing
         # an absent key to 0 would silently wipe a maintained cost — and that value
@@ -926,7 +955,7 @@ module Admin
           permitted[:cost_source] = "manual" if cents != @ingredient&.cost_per_unit_cents.to_d
         end
 
-        permitted[:shelf_life_days] = nil if permitted[:shelf_life_days].blank?
+        permitted[:shelf_life_days] = nil if permitted.key?(:shelf_life_days) && permitted[:shelf_life_days].blank?
         permitted
       end
     end

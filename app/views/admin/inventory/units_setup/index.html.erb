@@ -1,5 +1,5 @@
 <% content_for :title, t("inventory.units_setup.title") %>
-<% editable = can_manage_inventory_settings? %>
+<% editable = inventory_permissions.edit_units? %>
 <% basis_chip = { "smaller_unit" => "bg-sky-50 text-sky-800 border-sky-200", "pack" => "bg-emerald-50 text-emerald-800 border-emerald-200",
                   "measure" => "bg-violet-50 text-violet-800 border-violet-200", "unknown_size" => "bg-red-50 text-red-800 border-red-200" } %>
 
@@ -160,9 +160,11 @@
                   <td class="p-3 text-gray-700 tabular-nums">
                     <% if n && new_label %>
                       <div class="whitespace-nowrap"><%= format_stock_number(ing.quantity_on_hand.to_d * n) %> <%= new_label %></div>
-                      <div class="text-xs text-gray-500 whitespace-nowrap">
-                        <%= t("inventory.units_setup.cost_after", cost: format_amount(ing.cost_per_unit_cents.to_d / n), unit: new_label) %>
-                      </div>
+                      <% if can_see_inventory_costs? %>
+                        <div class="text-xs text-gray-500 whitespace-nowrap">
+                          <%= t("inventory.units_setup.cost_after", cost: format_amount(ing.cost_per_unit_cents.to_d / n), unit: new_label) %>
+                        </div>
+                      <% end %>
                     <% else %>
                       <span class="text-gray-400"><%= t("accounting.shared.em_dash") %></span>
                     <% end %>
