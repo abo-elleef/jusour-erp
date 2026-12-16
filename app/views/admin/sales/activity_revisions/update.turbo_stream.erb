@@ -1,0 +1,14 @@
+<%# The same activity shows on a timeline (lead / customer page) or on Sales >
+    Activities (row + phone card); a stream whose target isn't on the page
+    does nothing. %>
+<% leads = activity.is_a?(LeadActivity) %>
+<%= turbo_stream.replace dom_id(activity), partial: "admin/sales/leads/activity", formats: :html, locals: { activity: activity } %>
+<%= turbo_stream.replace dom_id(activity, :row), partial: "admin/sales/activities/row", formats: :html,
+      locals: { activity: activity, leads: leads, today: Date.current } %>
+<%= turbo_stream.replace dom_id(activity, :card), partial: "admin/sales/activities/card", formats: :html,
+      locals: { activity: activity, leads: leads, today: Date.current } %>
+<% if leads %>
+  <%= turbo_stream.update dom_id(subject, :next_follow_up) do %><%= subject.next_follow_up_at ? l(subject.next_follow_up_at, format: :long) : t("sales.shared.em_dash") %><% end %>
+<% else %>
+  <%= turbo_stream.update dom_id(subject, :next_follow_up), partial: "admin/customers/follow_up_date", formats: :html, locals: { customer: subject } %>
+<% end %>

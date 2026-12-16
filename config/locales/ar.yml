@@ -10555,6 +10555,15 @@ ar:
         one: "موظف"
         other: "موظفون"
     attributes:
+      lead_activity:
+        activity_type: "النوع"
+        note: "الملاحظة"
+        next_follow_up_on: "المتابعة القادمة"
+      customer_activity:
+        activity_type: "النوع"
+        lost_reason: "سبب الفقد"
+        note: "الملاحظة"
+        next_follow_up_on: "المتابعة القادمة"
       bundle:
         name: "الاسم"
         name_ar: "الاسم بالعربية"
@@ -10695,6 +10704,18 @@ ar:
     treasury_flow_section: "حركة الخزينة — اليوم"
     treasury_in_today: "الأموال الواردة"
     treasury_out_today: "الأموال الصادرة"
+  activity_revisions:
+    edit: "تعديل النشاط"
+    edited_at: "عُدّل %{time}"
+    history: "سجل التعديلات"
+    original: "النص الأصلي"
+    close: "إغلاق"
+    saved: "تم تعديل النشاط."
+    fields:
+      activity_type: "النوع"
+      lost_reason: "سبب الفقد"
+      note: "الملاحظة"
+      next_follow_up_on: "المتابعة القادمة"
   activity_comments:
     give_feedback: "أضف تعليقًا"
     reply: "رد"

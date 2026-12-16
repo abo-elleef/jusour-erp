@@ -17,6 +17,7 @@ class CustomerActivity < ApplicationRecord
   # "worked on" rule count only LOGGABLE_TYPES.
   DECISION_TYPE = "at_risk_decision"
   ACTIVITY_TYPES = (LOGGABLE_TYPES + TICKET_TYPES + %w[assignment_change customer_merge] + [DECISION_TYPE]).freeze
+  CORRECTABLE_TYPES = (LOGGABLE_TYPES + [DECISION_TYPE]).freeze
   # will_order_again: the client says they will order on a date (the follow-up
   # moves there). paused: seasonal or closed for a while, until a date. lost:
   # gone, with one of LOST_REASONS (other needs a note); the follow-up is
@@ -40,7 +41,7 @@ class CustomerActivity < ApplicationRecord
   validates :lost_reason, absence: true, if: -> { decision? && !lost? }
   validates :note, presence: true, if: -> { lost? && lost_reason == "other" }
   validates :next_follow_up_on, presence: true, if: -> { decision? && DATED_OUTCOMES.include?(outcome) }
-  validate :decision_date_not_past, on: :create
+  validate :decision_date_not_past, if: :next_follow_up_on_changed?
 
   # next_follow_up_on: the follow-up date this contact set — the one the rep
   # picked on the log form, or, left blank, the cadence (contact day +
@@ -48,7 +49,7 @@ class CustomerActivity < ApplicationRecord
   # show what was agreed at each contact; NULL on rows from before 2026-12-10
   # and on ticket/assignment entries.
   before_create :default_next_follow_up_on
-  after_create :move_customer_follow_up
+  after_create :move_subject_follow_up
 
   def decision? = activity_type == DECISION_TYPE
   def lost? = decision? && outcome == "lost"
@@ -56,6 +57,20 @@ class CustomerActivity < ApplicationRecord
   # The date the log form pre-fills.
   def self.suggested_next_follow_up(contact_on = Date.current)
     Customer.next_follow_up_date_after(contact_on)
+  end
+
+  # A rep-logged contact or an at-risk decision moves the customer's next
+  # follow-up (a lost decision clears it); ticket and assignment entries never
+  # do.
+  def move_subject_follow_up
+    return customer.update_column(:next_follow_up_at, nil) if lost? && customer.next_follow_up_at
+    return unless loggable? || decision?
+
+    date = next_follow_up_on
+    return if date.nil? || date == customer.next_follow_up_at
+
+    # An old customer that fails a newer validation must not block logging.
+    customer.update_column(:next_follow_up_at, date)
   end
 
   private
@@ -69,20 +84,6 @@ class CustomerActivity < ApplicationRecord
     else
       self.next_follow_up_on = nil
     end
-  end
-
-  # A rep-logged contact or an at-risk decision moves the customer's next
-  # follow-up (a lost decision clears it); ticket and assignment entries never
-  # do.
-  def move_customer_follow_up
-    return customer.update_column(:next_follow_up_at, nil) if lost? && customer.next_follow_up_at
-    return unless loggable? || decision?
-
-    date = next_follow_up_on
-    return if date.nil? || date == customer.next_follow_up_at
-
-    # An old customer that fails a newer validation must not block logging.
-    customer.update_column(:next_follow_up_at, date)
   end
 
   def decision_date_not_past

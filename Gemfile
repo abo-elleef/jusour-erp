@@ -19,6 +19,7 @@ gem "image_processing", "~> 1.2"
 gem "devise"
 gem "pundit"
 gem "audited"
+gem "diff-lcs", require: false # word-level changes in an activity's edit history
 
 # Error Tracking
 gem 'rollbar'

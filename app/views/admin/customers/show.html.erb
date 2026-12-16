@@ -31,7 +31,7 @@
             <% end %>
           </span>
           <span class="block text-sm text-gray-500" data-testid="customer-next-follow-up"><%= t("customers.follow_up.label") %>:
-            <%= render "follow_up_date", customer: @customer %>
+            <span id="<%= dom_id(@customer, :next_follow_up) %>"><%= render "follow_up_date", customer: @customer %></span>
           </span>
         <% end %>
         <% if @customer.email.present? %><span class="block"><%= @customer.email %></span><% end %>

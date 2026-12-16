@@ -1,0 +1,4 @@
+<%= link_to t("activity_revisions.edited_at", time: l(activity.edited_at, format: :short)), activity_revision_path_for(activity),
+      title: t("activity_revisions.history"),
+      class: "text-amber-700 hover:text-amber-800 underline decoration-dotted underline-offset-2",
+      data: { turbo_frame: ActivityRevisionsHelper::ACTIVITY_DIALOG_FRAME, testid: "activity-edited" } %>

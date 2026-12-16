@@ -521,6 +521,7 @@ DEPENDENCIES
   csv
   debug
   devise
+  diff-lcs
   dotenv-rails
   factory_bot_rails
   faker

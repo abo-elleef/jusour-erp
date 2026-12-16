@@ -9,7 +9,13 @@ module TimelineActivity
 
   LOGGABLE_TYPES = %w[call whatsapp email meeting note].freeze
 
+  # What a rep may correct after logging (Sales::ActivityCorrection). Every
+  # change is audited as [old, new], which is the activity's edit history.
+  AUDITED_FIELDS = %w[activity_type lost_reason note next_follow_up_on].freeze
+
   included do
+    audited only: AUDITED_FIELDS, on: %i[update]
+
     belongs_to :user, optional: true
     # The coaching thread under this entry (ActivityComment).
     has_many :comments, -> { chronological }, class_name: "ActivityComment", as: :commentable,
@@ -24,6 +30,11 @@ module TimelineActivity
   end
 
   def loggable? = LOGGABLE_TYPES.include?(activity_type)
+
+  # Logged by a person, so they may correct it; system entries never are.
+  def correctable? = self.class::CORRECTABLE_TYPES.include?(activity_type)
+
+  def edited? = edited_at.present?
 
   # The lead or customer this entry is on.
   def subject_record
