@@ -12,7 +12,9 @@
     popular) over a light sheet holding the full menu. Mobile first; wider
     screens get a two-column hero and multi-column grids. --menu-accent is the
     one brand colour; _ordering's buttons pick it up too. %>
-<div data-controller="public-menu<%= " online-order" if @accepting_orders %>"
+<div data-controller="public-menu menu-visit<%= " online-order" if @accepting_orders %>"
+     data-menu-visit-url-value="<%= public_menu_seen_path(company_slug: @company.slug, location_slug: @location.slug) %>"
+     data-action="online-order:step->menu-visit#step"
      class="menu-brand flex min-h-screen flex-col bg-[#17120F] text-[#FFF7EE] [--menu-accent:#C8281C]"
      <% if @accepting_orders %>
        data-online-order-quote-url-value="<%= public_online_order_quote_path(company_slug: @company.slug, location_slug: @location.slug) %>"

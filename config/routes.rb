@@ -189,6 +189,8 @@ Rails.application.routes.draw do
     get ":company_slug", to: "menus#index", as: :public_menus
     get ":company_slug/:location_slug", to: "menus#show", as: :public_menu
     # Customer self-ordering (see Public::OnlineOrdersController).
+    # Visit counting. Not named after visits or tracking: ad blockers drop those.
+    post ":company_slug/:location_slug/seen", to: "menu_visits#create", as: :public_menu_seen
     post ":company_slug/:location_slug/quote", to: "online_orders#quote", as: :public_online_order_quote
     post ":company_slug/:location_slug/orders", to: "online_orders#create", as: :public_online_orders
     get ":company_slug/order/:token", to: "online_orders#show", as: :public_online_order
@@ -428,6 +430,7 @@ Rails.application.routes.draw do
       resources :sales_performance, only: [:index]
       resources :delivery_area_reports, only: [:index]
       resources :upsell_reports, only: [:index]
+      resources :menu_funnels, only: [:index]
       resources :customer_insights, only: [:index]
       resources :pos_discounts, only: [:index]
       resources :food_costs, only: [:index]

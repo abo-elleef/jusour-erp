@@ -6,6 +6,7 @@ module Public
   class OnlineOrdersController < ApplicationController
     include PublicMenuScoped
     include OnlineOrderParams
+    include MenuVisitor
 
     before_action :set_location, except: :show
     before_action :set_request, only: :show
@@ -23,6 +24,8 @@ module Public
         user_agent: request.user_agent
       )
       if result.ok?
+        visit = record_menu_visit(@location, step: "sent")
+        result.request.update_columns(menu_visit_id: visit.id) if visit
         render json: { url: public_online_order_path(company_slug: @company.slug, token: result.request.token) },
                status: :created
       else

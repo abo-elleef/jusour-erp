@@ -8,7 +8,11 @@ module Public
 
     def index
       @locations = Location.publicly_accessible.ordered
-      redirect_to public_menu_path(company_slug: @company.slug, location_slug: @locations.first.slug) if @locations.one?
+      return unless @locations.one?
+
+      # Keep the link's source tag (see MenuVisits::Source).
+      redirect_to public_menu_path(company_slug: @company.slug, location_slug: @locations.first.slug,
+                                   **params.permit(:src, :utm_source).to_h.symbolize_keys)
     end
 
     def show

@@ -25,7 +25,7 @@ module Training
   # - file attachments (payment proofs, waybills, images): the copy would share
   #   the source's stored files, so purging the training company later would
   #   delete the source's files too.
-  # - notifications, model audits, print and receipt logs.
+  # - notifications, model audits, print and receipt logs, public-menu visits.
   # - the storefront's subdomain and custom domain (the copy would take over the
   #   source's public site); the copied storefront starts disabled.
   # - live tokens (payroll links, print agent, receipt/shipment tokens) are
@@ -38,7 +38,7 @@ module Training
       schema_migrations ar_internal_metadata companies super_admin_users
       accounting_integrations notifications audits
       active_storage_attachments active_storage_blobs active_storage_variant_records
-      print_logs receipt_logs
+      print_logs receipt_logs menu_visits
     ].freeze
 
     # Random replacement for a token column that is unique across all companies.

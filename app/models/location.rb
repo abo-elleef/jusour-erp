@@ -49,6 +49,7 @@ class Location < ApplicationRecord
   has_many :location_operating_days, dependent: :destroy
   has_many :delivery_areas, dependent: :destroy
   has_many :online_payment_methods, dependent: :destroy
+  has_many :menu_visits, dependent: :delete_all
   accepts_nested_attributes_for :online_payment_methods
   has_many :outgoing_stock_transfers, class_name: "StockTransfer", foreign_key: :from_location_id, dependent: :restrict_with_error
   has_many :incoming_stock_transfers, class_name: "StockTransfer", foreign_key: :to_location_id, dependent: :restrict_with_error

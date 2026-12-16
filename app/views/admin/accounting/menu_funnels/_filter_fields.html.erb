@@ -1,0 +1,7 @@
+<%= render "admin/accounting/sales_reports/branch_field" if @locations.size > 1 %>
+<div class="min-w-[10rem]">
+  <%= label_tag :source, t("accounting.menu_funnels.source"), class: "block text-xs font-semibold text-gray-600 mb-1.5" %>
+  <%= select_tag :source,
+        options_for_select([[t("accounting.menu_funnels.all_sources"), ""]] + MenuVisit::SOURCES.map { |s| [t("accounting.menu_funnels.sources.#{s}"), s] }, @source),
+        class: pos_input_class %>
+</div>

@@ -1,0 +1,121 @@
+<% content_for :title, t("accounting.menu_funnels.title") %>
+<% scope = "accounting.menu_funnels" %>
+<% steps = ::Accounting::MenuFunnelReportService::STEPS %>
+<% th = "p-3 text-end whitespace-nowrap" %>
+<% td = "p-3 text-end tabular-nums" %>
+<% pct = ->(rate) { rate.nil? ? "—" : "#{number_with_precision(rate, precision: 1)}%" } %>
+<% sort_link = ->(label, key, default_dir: "desc", title: nil) {
+     active = @sort == key
+     next_dir = active ? (@direction == "asc" ? "desc" : "asc") : default_dir
+     link_to admin_accounting_menu_funnels_path(request.query_parameters.merge("sort" => key, "dir" => next_dir)), title: title,
+             class: "inline-flex items-center gap-1 hover:text-gray-900 #{active ? 'text-gray-900' : 'text-gray-500'}" do
+       safe_join([label, tag.span(active ? (@direction == "asc" ? "↑" : "↓") : "", class: "text-amber-600")])
+     end
+   } %>
+
+<div class="max-w-full">
+  <div class="flex flex-wrap justify-between items-center gap-4 mb-4">
+    <h1 class="text-2xl font-bold tracking-tight text-gray-900"><span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[t("reports_hub.title"), admin_reports_path]] %></span><%= t("#{scope}.title") %></h1>
+    <%= link_to t("actions.export_csv"), admin_accounting_menu_funnels_path(request.query_parameters.merge(format: :csv)),
+          class: "inline-flex items-center gap-2 text-sm font-semibold text-gray-700 hover:bg-gray-100 px-4 py-2.5 rounded-xl border border-gray-200 transition-colors" %>
+  </div>
+
+  <%= render "admin/accounting/date_range_form",
+        extra_fields: "admin/accounting/menu_funnels/filter_fields", extra_keys: %i[location_id source] %>
+
+  <% if @rows.empty? %>
+    <section class="rounded-2xl border border-gray-200 bg-white">
+      <p class="p-10 text-center text-sm text-gray-500"><%= t("#{scope}.empty") %></p>
+    </section>
+  <% else %>
+    <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden mb-6">
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm" data-testid="menu-funnel">
+          <thead class="bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-500">
+            <tr>
+              <th class="p-3 ps-5 text-start"><%= t("#{scope}.step") %></th>
+              <th class="<%= th %>"><%= t("#{scope}.visits") %></th>
+              <th class="p-3 w-1/4" aria-hidden="true"></th>
+              <th class="<%= th %>"><%= t("#{scope}.of_visits") %></th>
+              <th class="<%= th %>"><%= t("#{scope}.of_previous") %></th>
+              <th class="<%= th %>" title="<%= t("#{scope}.new_tooltip") %>"><%= t("#{scope}.new") %></th>
+              <th class="<%= th %> pe-5" title="<%= t("#{scope}.repeat_tooltip") %>"><%= t("#{scope}.repeat") %></th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100">
+            <% steps.each do |step| %>
+              <tr data-testid="menu-funnel-step">
+                <td class="p-3 ps-5 font-medium text-gray-900 whitespace-nowrap"><%= t("#{scope}.steps.#{step}") %></td>
+                <td class="<%= td %> font-semibold"><%= @totals.count(step) %></td>
+                <td class="p-3" aria-hidden="true">
+                  <div class="h-2.5 rounded-full bg-gray-100 overflow-hidden"><div class="h-full rounded-full bg-emerald-500" style="width: <%= @totals.rate(step).round(1) %>%"></div></div>
+                </td>
+                <td class="<%= td %>"><%= pct.call(@totals.rate(step)) %></td>
+                <td class="<%= td %>"><%= pct.call(@totals.rate_from_previous(step)) %></td>
+                <td class="<%= td %>"><%= @totals.new_count(step) %></td>
+                <td class="<%= td %> pe-5"><%= @totals.repeat_count(step) %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <%= turbo_frame_tag "menu-funnel-breakdown", data: { turbo_action: "advance" } do %>
+      <nav class="inline-flex gap-1 p-1 rounded-xl bg-gray-100 mb-4">
+        <% ::Accounting::MenuFunnelReportService::GROUPS.each_key do |group| %>
+          <% next if group == "location" && @locations.size < 2 %>
+          <%= link_to t("#{scope}.by_#{group}"), admin_accounting_menu_funnels_path(request.query_parameters.except("sort", "dir").merge("group" => group)),
+                class: "px-4 py-1.5 rounded-lg text-sm font-semibold transition-colors #{group == @group ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900'}" %>
+        <% end %>
+      </nav>
+
+      <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="bg-gray-50 text-xs font-semibold uppercase tracking-wide">
+              <tr>
+                <th class="p-3 ps-5 text-start"><%= sort_link.call(t("#{scope}.#{@group}"), "name", default_dir: "asc") %></th>
+                <th class="<%= th %>"><%= sort_link.call(t("#{scope}.visitors"), "visitors", title: t("#{scope}.visitors_tooltip")) %></th>
+                <% steps.each do |step| %>
+                  <th class="<%= th %>"><%= sort_link.call(t("#{scope}.steps.#{step}"), step) %></th>
+                <% end %>
+                <th class="<%= th %>"><%= sort_link.call(t("#{scope}.new"), "new", title: t("#{scope}.new_tooltip")) %></th>
+                <th class="<%= th %>"><%= sort_link.call(t("#{scope}.repeat"), "repeat", title: t("#{scope}.repeat_tooltip")) %></th>
+                <th class="<%= th %> pe-5"><%= sort_link.call(t("#{scope}.closed"), "closed", title: t("#{scope}.closed_tooltip")) %></th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100 table-zebra">
+              <% @rows.each do |row| %>
+                <tr data-testid="menu-funnel-row">
+                  <td class="p-3 ps-5 font-medium text-gray-900 whitespace-nowrap">
+                    <% if @group == "location" %>
+                      <%= link_to row.name, admin_location_path(row.key), class: "hover:text-amber-700", data: { turbo_frame: "_top" } %>
+                    <% else %>
+                      <%= @group == "day" ? l(row.key) : row.name %>
+                    <% end %>
+                  </td>
+                  <td class="<%= td %>"><%= row.visitors %></td>
+                  <% steps.each do |step| %><td class="<%= td %>"><%= row.count(step) %></td><% end %>
+                  <td class="<%= td %>"><%= row.new_count("menu") %></td>
+                  <td class="<%= td %>"><%= row.repeat_count("menu") %></td>
+                  <td class="<%= td %> pe-5 text-gray-500"><%= row.closed %></td>
+                </tr>
+              <% end %>
+            </tbody>
+            <tfoot class="border-t-2 border-gray-200 bg-gray-50 font-semibold">
+              <tr data-testid="menu-funnel-totals">
+                <td class="p-3 ps-5"><%= t("#{scope}.total") %></td>
+                <td class="<%= td %>"><%= @totals.visitors %></td>
+                <% steps.each do |step| %><td class="<%= td %>"><%= @totals.count(step) %></td><% end %>
+                <td class="<%= td %>"><%= @totals.new_count("menu") %></td>
+                <td class="<%= td %>"><%= @totals.repeat_count("menu") %></td>
+                <td class="<%= td %> pe-5"><%= @totals.closed %></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </section>
+    <% end %>
+  <% end %>
+</div>
