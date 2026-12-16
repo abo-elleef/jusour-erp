@@ -5,7 +5,8 @@ module Admin
     # Product families: one product sold in several versions (shades, sizes).
     # Each version is a normal product (Ingredient); the family groups them and
     # says what varies. Reading needs inventory:view, changing the catalog
-    # inventory:edit_products, and the shared price inventory:edit_prices.
+    # inventory:edit_products, new variants inventory:add_products, and the
+    # shared price inventory:edit_prices.
     class ProductFamiliesController < BaseController
       INDEX_SORTS = {
         "name" => "lower(product_families.name)",
@@ -16,7 +17,8 @@ module Admin
 
       before_action { require_feature!(:variants) }
       before_action :set_family, only: %i[show edit update destroy generate prices]
-      before_action -> { authorize_inventory!(:edit_products) }, except: %i[index show prices]
+      before_action -> { authorize_inventory!(:edit_products) }, except: %i[index show prices generate]
+      before_action -> { authorize_inventory!(:add_products) }, only: :generate
 
       def index
         @sort = INDEX_SORTS.key?(params[:sort]) ? params[:sort] : "name"

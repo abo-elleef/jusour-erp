@@ -28,6 +28,7 @@ module Permission
     # Products, quantities and stock levels, with no money: costs and selling
     # prices have their own keys below. See InventoryPolicy.
     { key: "inventory:view",          group: "inventory" },
+    { key: "inventory:add_products",  group: "inventory" },
     { key: "inventory:edit_products", group: "inventory" },
     { key: "inventory:delete_products", group: "inventory" },
     { key: "inventory:edit_units",    group: "inventory" },
@@ -123,7 +124,7 @@ module Permission
       name: "Manager",
       permissions: %w[
         dashboard:view orders:view orders:refund orders:complete_unpaid menu:manage customers:manage
-        inventory:view inventory:edit_products inventory:delete_products inventory:edit_units inventory:edit_levels
+        inventory:view inventory:add_products inventory:edit_products inventory:delete_products inventory:edit_units inventory:edit_levels
         inventory:view_costs inventory:edit_costs inventory:view_prices inventory:edit_prices
         inventory:adjust_stock inventory:transfer_stock
         inventory:manage inventory:settings inventory:manufacturing

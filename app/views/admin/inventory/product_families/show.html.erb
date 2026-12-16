@@ -209,9 +209,8 @@
       <%= render "stock", stock: @stock %>
     <% end %>
 
-    <% if can_edit %>
-      <%# Missing combinations → new products %>
-      <% if @missing.any? %>
+    <%# Missing combinations → new products %>
+    <% if inventory_permissions.add_products? && @missing.any? %>
         <section id="add-variants" class="rounded-2xl border border-gray-200 bg-white mb-6">
           <h2 class="px-5 pt-4 text-base font-semibold text-gray-900"><%= t("inventory.product_families.show.new_variants", count: @missing.size) %></h2>
           <%= form_with url: generate_admin_inventory_product_family_path(@family), method: :post, class: "p-5 space-y-4" do %>
@@ -248,8 +247,9 @@
             </div>
           <% end %>
         </section>
-      <% end %>
+    <% end %>
 
+    <% if can_edit %>
       <%# An existing product joins the family %>
       <section class="rounded-2xl border border-gray-200 bg-white mb-6">
         <h2 class="px-5 pt-4 text-base font-semibold text-gray-900"><%= t("inventory.product_families.show.add_existing") %></h2>
