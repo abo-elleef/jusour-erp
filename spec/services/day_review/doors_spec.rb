@@ -388,7 +388,7 @@ RSpec.describe "DayReview doors" do
       contact(shop)
       contact(shop, at: day.in_time_zone.change(hour: 1), type: "whatsapp") # after midnight: this calendar day
       contact(cafe, at: (day + 1).in_time_zone.change(hour: 1))             # next calendar day
-      contact(cafe)
+      contact(cafe, at: noon + 1.hour)
       contact(prospect)
       prospect.change_stage!("contacted", by: owner) # system entry: not a contact
 
