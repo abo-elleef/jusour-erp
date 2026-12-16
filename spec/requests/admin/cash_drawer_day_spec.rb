@@ -215,7 +215,7 @@ RSpec.describe "The admin drawer day view", type: :request do
       get admin_accounting_cash_drawer_index_path(date: Date.current, location_id: branch.id, print: "receipt")
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("size: 80mm auto")
+      expect(response.body).to include("size: 80mm 100mm")
       expect(response.body).to include(I18n.t("accounting.cash_drawer.receipt.title"))
       expect(response.body).to include("80.00") # 50 + 30 for Branch A only
     end
