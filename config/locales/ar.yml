@@ -2890,7 +2890,7 @@ ar:
         confirmed: "مؤكد"
         void: "ملغى"
       form:
-        details: "تفاصيل الإشعار"
+        details: "تفاصيل المرتجع"
         lines: "البنود"
         total: "الإجمالي"
     vendor_invoices:
