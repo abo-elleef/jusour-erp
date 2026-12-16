@@ -3920,7 +3920,6 @@ en:
       new_title: "New lead"
       new_hint: "Add a prospect's contact details. It's assigned to you by default — hand it off any time."
       edit_title: "Edit %{name}"
-      back: "Back to leads"
       filter: "Stage"
       all_reps: "All reps"
       filters:
