@@ -354,6 +354,89 @@ RSpec.describe "DayReview doors" do
     end
   end
 
+  describe "sales pipeline doors" do
+    let(:company) { create(:company, business_type: "distribution", timezone: "Cairo") }
+    let(:owner) { create(:user, :owner, company: company) }
+    let(:rep) do
+      role = Role.create!(company: company, name: "Rep", key: "rep", permissions: %w[leads:view accounting:reports])
+      create(:user, company: company, role: role.key, assigned_role: role, name: "Rami")
+    end
+    let(:noon) { day.in_time_zone.change(hour: 12) }
+
+    def lead(name, owner_rep: owner, at: noon - 2.days, **attrs)
+      @phone = (@phone || 1_000_000_000) + 1
+      Lead.create!(company: company, name: name, phone: "0#{@phone}", created_by: owner, assigned_user: owner_rep,
+                   created_at: at, **attrs)
+    end
+
+    def client(name, owner_rep: owner)
+      @phone = (@phone || 1_000_000_000) + 1
+      create(:customer, company: company, name: name, phone: "0#{@phone}", assigned_user: owner_rep)
+    end
+
+    def contact(subject, at: noon, type: "call")
+      attrs = { user: owner, activity_type: type, note: "Spoke", occurred_at: at }
+      subject.is_a?(Lead) ? subject.lead_activities.create!(attrs) : CustomerActivity.create!(customer: subject, **attrs)
+    end
+
+    def figures(door) = door.figures.to_h { |f| [f.key, f.value] }
+
+    it "counts the calendar day's contacts as the Activities page does, and a rep's own only" do
+      shop = client("Shop", owner_rep: rep)
+      cafe = client("Cafe")
+      prospect = lead("Prospect")
+      contact(shop)
+      contact(shop, at: day.in_time_zone.change(hour: 1), type: "whatsapp") # after midnight: this calendar day
+      contact(cafe, at: (day + 1).in_time_zone.change(hour: 1))             # next calendar day
+      contact(cafe)
+      contact(prospect)
+      prospect.change_stage!("contacted", by: owner) # system entry: not a contact
+
+      door = DayReview::Doors::Activities.new(date: day, user: owner)
+      expect(figures(door)).to eq(contacts: 4, customers_reached: 2, leads_reached: 1)
+      expect(door.rows(filter: "customers", sort: "time", direction: "asc").map(&:customer)).to eq([shop, shop, cafe])
+      expect(figures(DayReview::Doors::Activities.new(date: day, user: rep)))
+        .to eq(contacts: 2, customers_reached: 1, leads_reached: 0)
+    end
+
+    it "lists leads added, moved, converted and lost that day, by branch and by rep" do
+      added = lead("Added", at: noon, location: north, owner_rep: rep)
+      moved = lead("Moved", location: south)
+      won = lead("Won")
+      gone = lead("Gone")
+      travel_to(noon) do
+        moved.change_stage!("qualified", by: owner)
+        won.convert!(by: owner)
+        gone.mark_lost!(by: owner, lost_reason: "price")
+      end
+      travel_to(noon + 1.day) { added.change_stage!("contacted", by: owner) }
+
+      door = DayReview::Doors::Leads.new(date: day, user: owner)
+      expect(figures(door)).to eq(created: 1, stage_changes: 3, converted: 1, lost: 1)
+      expect(door.flags.map { |f| [f.key, f.count, f.filter] }).to eq([[:leads_lost, 1, "lost"]])
+      expect(door.rows(filter: "created")).to eq([added])
+      expect(door.rows(filter: "stage_changes").map(&:lead)).to contain_exactly(moved, won, gone)
+      expect(door.rows(filter: "converted")).to eq([won])
+      expect(door.rows(filter: "lost")).to eq([gone])
+
+      expect(figures(DayReview::Doors::Leads.new(date: day, user: owner, location_ids: [south.id])))
+        .to eq(created: 0, stage_changes: 1, converted: 0, lost: 0)
+      expect(figures(DayReview::Doors::Leads.new(date: day, user: rep)))
+        .to eq(created: 1, stage_changes: 0, converted: 0, lost: 0)
+    end
+
+    it "shows them to distribution companies only, with leads:view" do
+      keys = ->(user, co) { DayReview.doors_for(user, co).map(&:key) & %w[activities leads] }
+      expect(keys.call(owner, company)).to eq(%w[activities leads])
+
+      blind = Role.create!(company: company, name: "Blind", key: "blind", permissions: %w[accounting:reports])
+      expect(keys.call(create(:user, company: company, role: blind.key, assigned_role: blind), company)).to be_empty
+
+      restaurant = create(:company, business_type: "restaurant")
+      expect(keys.call(create(:user, :owner, company: restaurant), restaurant)).to be_empty
+    end
+  end
+
   it "puts every flag in one attention group, ranked, and keeps an unknown one" do
     keys = DayReview::FLAG_GROUPS.values.flatten
     expect(keys).to match_array(I18n.t("accounting.day_review.flags", locale: :en).keys)
@@ -365,6 +448,6 @@ RSpec.describe "DayReview doors" do
   end
 
   it "keeps the doors in the agreed lobby order" do
-    expect(DayReview::DOORS.map(&:key)).to eq(%w[sales cash vouchers receivables payables inventory staff setup])
+    expect(DayReview::DOORS.map(&:key)).to eq(%w[sales cash vouchers receivables activities leads payables inventory staff setup])
   end
 end

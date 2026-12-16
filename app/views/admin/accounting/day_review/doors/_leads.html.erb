@@ -1,0 +1,66 @@
+<%# locals: door, rows, totals, filter, sort_opts %>
+<% th = "p-3 text-start" %>
+<% link_cls = "font-semibold text-amber-700 hover:text-amber-800" %>
+<% person = ->(user) { user ? link_to(user.name, admin_user_path(user), class: "hover:text-gray-900 hover:underline", data: { turbo_frame: "_top" }) : "—" } %>
+<% scope = "accounting.day_review.doors.leads.columns" %>
+<% moves = filter == "stage_changes" %>
+<% time_of = { "created" => :created_at, "converted" => :converted_at, "lost" => :lost_at, "stage_changes" => :occurred_at }[filter] %>
+
+<div class="overflow-x-auto">
+  <table class="w-full text-sm">
+    <thead class="border-y border-gray-100 text-xs font-semibold uppercase tracking-wide text-gray-500">
+      <tr>
+        <th class="<%= th %> ps-5"><%= sort_header_link(t("sales.activities.table.when"), :time, **sort_opts) %></th>
+        <th class="<%= th %>"><%= t("sales.activities.table.lead") %></th>
+        <% if moves %>
+          <th class="<%= th %>"><%= t("#{scope}.change") %></th>
+          <th class="<%= th %> pe-5"><%= t("accounting.day_review.columns.by") %></th>
+        <% else %>
+          <% if filter == "converted" %><th class="<%= th %>"><%= t("sales.activities.table.customer") %></th><% end %>
+          <% if filter == "lost" %><th class="<%= th %>"><%= t("#{scope}.reason") %></th><% end %>
+          <% if filter == "created" %>
+            <th class="<%= th %>"><%= t("#{scope}.stage") %></th>
+            <th class="<%= th %>"><%= t("accounting.day_review.columns.by") %></th>
+          <% end %>
+          <th class="<%= th %>"><%= t("#{scope}.source") %></th>
+          <th class="<%= th %> pe-5"><%= t("sales.activities.table.rep") %></th>
+        <% end %>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-gray-100 table-zebra">
+      <% rows.each do |row| %>
+        <% lead = moves ? row.lead : row %>
+        <tr class="align-top">
+          <td class="p-3 ps-5 whitespace-nowrap tabular-nums text-gray-600"><%= l(row.public_send(time_of), format: "%H:%M") %></td>
+          <td class="p-3">
+            <%= link_to lead.name, admin_sales_lead_path(lead), class: link_cls, data: { turbo_frame: "_top" } %>
+            <% if lead.phone.present? %><div class="text-xs text-gray-500 tabular-nums"><bdi dir="ltr"><%= lead.phone %></bdi></div><% end %>
+          </td>
+          <% if moves %>
+            <td class="p-3 text-gray-800"><bdi><%= row.note %></bdi></td>
+            <td class="p-3 pe-5 text-gray-700"><%= person.call(row.user) %></td>
+          <% else %>
+            <% if filter == "converted" %>
+              <td class="p-3"><%= lead.customer ? link_to(lead.customer.name, admin_customer_path(lead.customer), class: link_cls, data: { turbo_frame: "_top" }) : "—" %></td>
+            <% end %>
+            <% if filter == "lost" %>
+              <td class="p-3 max-w-md">
+                <span class="font-semibold text-gray-900"><%= t("sales.leads.lost_reasons.#{lead.lost_reason}", default: lead.lost_reason.to_s) %></span>
+                <% if lead.lost_reason_note.present? %><div class="text-gray-600"><bdi class="whitespace-pre-wrap"><%= lead.lost_reason_note %></bdi></div><% end %>
+              </td>
+            <% end %>
+            <% if filter == "created" %>
+              <td class="p-3 whitespace-nowrap"><span class="rounded-md bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-700"><%= t("sales.leads.stages.#{lead.stage}") %></span></td>
+              <td class="p-3 text-gray-700"><%= person.call(lead.created_by) %></td>
+            <% end %>
+            <td class="p-3 text-gray-600"><%= lead.source.present? ? t("sales.leads.sources.#{lead.source}") : "—" %></td>
+            <td class="p-3 pe-5 text-gray-700"><%= person.call(lead.assigned_user) %></td>
+          <% end %>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>
+<% if rows.empty? %>
+  <p class="p-8 text-center text-sm text-gray-500"><%= t("accounting.day_review.empty") %></p>
+<% end %>
