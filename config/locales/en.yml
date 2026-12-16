@@ -1265,6 +1265,7 @@ en:
       apps: "Apps"
       sales: "Sales"
       tickets: "Tickets"
+      reports: "Reports"
     keys:
       dashboard:
         view: "View dashboard"
@@ -1302,7 +1303,6 @@ en:
         day_close: "Drawers & day close"
         reassign_shortage: "Move drawer shortages between staff"
         void_documents: "Void vouchers, expenses and incomes"
-        reports: "Reports"
         setup: "Setup"
         audit: "Audit log"
       attendance:
@@ -1336,7 +1336,6 @@ en:
       leads:
         view: "View leads"
         manage: "Manage leads"
-        reports: "Leads reports"
       sales:
         confirm_payments: "Confirm online payments"
         dispatch: "Hand deliveries to the shipping company"
@@ -1349,6 +1348,15 @@ en:
       tickets:
         manage: "Open, comment on and resolve tickets"
         assign: "Assign, close and reopen tickets; see every ticket"
+      reports:
+        daily: "Daily performance"
+        statements: "Financial statements"
+        sales: "Sales and customers"
+        menu: "Menu and food cost"
+        inventory: "Inventory"
+        purchases: "Purchases and suppliers"
+        cash: "Cash and expenses"
+        staff: "Staff"
   settings:
     pos_discount:
       title: "POS discount"

@@ -94,7 +94,7 @@ RSpec.describe "Admin::Accounting aging reports", type: :request do
     expect(response).not_to have_http_status(:ok)
   end
 
-  it "needs the accounting:reports permission" do
+  it "needs the reports:purchases permission" do
     cashier = create(:user, company: company, wages_account_code: 2503)
     sign_in cashier
 

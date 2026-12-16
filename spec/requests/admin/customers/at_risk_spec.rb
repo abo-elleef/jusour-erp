@@ -12,11 +12,11 @@ RSpec.describe "Customers > At risk, and no sales reports for reps", type: :requ
   let(:owner) { create(:user, :owner, company: company, name: "Owner") }
   let(:rep_role) do
     Role.create!(company: company, name: "Sales rep", key: "rep",
-                 permissions: %w[dashboard:view customers:manage leads:view leads:manage leads:reports])
+                 permissions: %w[dashboard:view customers:manage leads:view leads:manage])
   end
   let(:boss_role) do
     Role.create!(company: company, name: "Sales manager", key: "boss",
-                 permissions: %w[dashboard:view customers:manage leads:view leads:reports sales:see_all])
+                 permissions: %w[dashboard:view customers:manage leads:view reports:sales sales:see_all])
   end
   let(:rep) { create(:user, company: company, role: "custom", role_id: rep_role.id, name: "Rep Alpha") }
   let(:other_rep) { create(:user, company: company, role: "custom", role_id: rep_role.id, name: "Rep Bravo") }

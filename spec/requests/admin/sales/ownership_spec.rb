@@ -14,11 +14,11 @@ RSpec.describe "Sales ownership (own content only)", type: :request do
   let(:owner) { create(:user, :owner, company: company, name: "Owner") }
   let(:rep_role) do
     Role.create!(company: company, name: "Sales rep", key: "rep",
-                 permissions: %w[dashboard:view customers:manage leads:view leads:manage leads:reports])
+                 permissions: %w[dashboard:view customers:manage leads:view leads:manage reports:sales])
   end
   let(:boss_role) do
     Role.create!(company: company, name: "Sales manager", key: "boss",
-                 permissions: %w[dashboard:view customers:manage leads:view leads:manage leads:reports sales:see_all])
+                 permissions: %w[dashboard:view customers:manage leads:view leads:manage reports:sales sales:see_all])
   end
   let(:rep_a) { create(:user, company: company, role: "custom", role_id: rep_role.id, name: "Rep Alpha") }
   let(:rep_b) { create(:user, company: company, role: "custom", role_id: rep_role.id, name: "Rep Bravo") }
@@ -262,7 +262,7 @@ RSpec.describe "Sales ownership (own content only)", type: :request do
       expect(lead_a.reload.customer.assigned_user).to eq(rep_a)
     end
 
-    it "refuses a rep the lead reports, even with leads:reports" do
+    it "refuses a rep the lead reports, even with reports:sales" do
       sign_in rep_a
       get admin_sales_lead_reports_path
       expect(response).to redirect_to(admin_root_path)

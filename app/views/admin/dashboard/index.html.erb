@@ -23,7 +23,7 @@
             <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span><%= t("dashboard.live.as_of", time: l(live.now, format: "%H:%M")) %>
           </span>
         </h2>
-        <% if current_user.can?(AccountingNav.permission_for("sales_reports").to_s) %>
+        <% if report_permitted?(:admin_accounting_sales_reports_path) %>
           <%= link_to t("dashboard.live.open_report"),
                 admin_accounting_sales_reports_path(start_date: live.business_date, end_date: live.business_date, include_open: "1"),
                 class: "text-xs font-semibold text-indigo-600 hover:text-indigo-800" %>
@@ -215,7 +215,7 @@
       <% if current_user.can?("customers:manage") %>
         <%= link_to t("nav.customers"), admin_customers_path, class: "p-4 bg-white rounded-2xl border border-gray-200 hover:border-gray-300 text-center text-sm font-semibold transition-colors" %>
       <% end %>
-      <% if current_user.can?("customers:manage") && tab_feature_enabled?(feature: :ar_credit_sales) && sales_reports_allowed? %>
+      <% if report_permitted?(:admin_sales_reports_path) && tab_feature_enabled?(feature: :ar_credit_sales) && sales_reports_allowed? %>
         <%= link_to t("sales.reports.title"), admin_sales_reports_path, class: "p-4 bg-white rounded-2xl border border-gray-200 hover:border-gray-300 text-center text-sm font-semibold transition-colors" %>
       <% end %>
       <% if current_user.can?("accounting:transactions") %>

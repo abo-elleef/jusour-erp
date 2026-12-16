@@ -6,7 +6,7 @@ module DayReview
     # date), and the cash vouchers paid to suppliers that day. Purchased and
     # credited totals count posted invoices and confirmed notes only.
     class Payables < Door
-      door key: "payables", permission: "accounting:reports"
+      door key: "payables", permission: "reports:purchases"
 
       FILTERS = %w[invoices credit_notes drafts voided back_dated].freeze
       BACK_DATED_CAP = 500

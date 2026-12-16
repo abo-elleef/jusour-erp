@@ -4,6 +4,11 @@ module Admin
   module Inventory
     class ReportsController < BaseController
       include ValuedReports
+      include ReportSectionAccess
+
+      # Reports open with their Reports page group (ReportSectionAccess), not
+      # inventory:view. The money ones still need inventory:view_costs.
+      skip_before_action :authorize_inventory_access!
 
       # Buckets used by the vendor grouping for ingredients that don't resolve to a
       # single supplier. Symbols so they can't collide with a Supplier record.
@@ -24,7 +29,6 @@ module Admin
       # Quantities are never totalled across items: they are each in their own
       # base unit, so only the per-item rollup adds anything up.
       def movements
-        authorize_inventory_index!
         parse_date_range(default_start: Date.current.beginning_of_month)
 
         # Item, branch, type and user take several values (location_id[]=…); a single
@@ -94,7 +98,6 @@ module Admin
       end
 
       def variance
-        authorize_inventory_index!
         parse_date_range
 
         result = ::Inventory::IngredientConsumptionService.new(@start_date, @end_date).call
@@ -111,7 +114,6 @@ module Admin
 
       # Goods actually moved between locations, from completed transfers only.
       def transfer_trends
-        authorize_inventory_index!
         parse_date_range(default_start: 30.days.ago.to_date)
 
         @from_location = Location.find_by(id: params[:from_location_id])

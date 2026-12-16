@@ -11,9 +11,14 @@ module Admin
 
       # Permission-based section gate: each accounting controller requires its
       # mapped permission (AccountingNav), so e.g. a sub-manager reaches Attendance
-      # (attendance:log) but not the ledgers (accounting:ledgers).
+      # (attendance:log) but not the ledgers (accounting:ledgers). A report asks
+      # its Reports page group instead (ReportsHub), action by action.
       def authorize_accounting!
-        permission = AccountingNav.permission_for(controller_name)
+        permission = if ReportsHub.report_controller?(controller_path)
+                       ReportsHub.permission_for(controller_path, action_name)
+                     else
+                       AccountingNav.permission_for(controller_name)
+                     end
         raise Pundit::NotAuthorizedError if permission.nil? || !current_user.can?(permission)
       end
 

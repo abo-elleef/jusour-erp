@@ -64,7 +64,7 @@ RSpec.describe "Admin::Accounting trial balance and general ledger", type: :requ
     expect(response.body).to include(general_ledger_admin_accounting_ledger_reports_path)
   end
 
-  it "needs the accounting:reports permission" do
+  it "needs the reports:statements permission" do
     sign_in create(:user, company: company, wages_account_code: 2702)
 
     get trial_balance_admin_accounting_ledger_reports_path

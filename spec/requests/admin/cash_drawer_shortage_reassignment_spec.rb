@@ -19,7 +19,7 @@ RSpec.describe "Cash drawer shortage reassignment", type: :request do
   let!(:colleague) { create(:user, company: company, role: "cashier", name: "Omar", all_locations: true) }
   let(:accountant) do
     role = Role.create!(company: company, name: "Acc", key: "acc",
-                        permissions: %w[accounting:day_close accounting:reassign_shortage payroll:view])
+                        permissions: %w[accounting:day_close accounting:reassign_shortage payroll:view reports:staff])
     create(:user, company: company, role: "custom", role_id: role.id, name: "Mona")
   end
   let!(:till) do

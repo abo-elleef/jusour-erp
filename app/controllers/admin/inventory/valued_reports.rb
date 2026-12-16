@@ -18,7 +18,6 @@ module Admin
       end
 
       def item_card
-        authorize_inventory_index!
         parse_date_range(default_start: Date.current.beginning_of_month)
         load_report_filters
         @ingredient = Ingredient.find_by(id: params[:ingredient_id])
@@ -49,7 +48,6 @@ module Admin
       # takes), by business day. Narrow to one item and one branch for that
       # item's daily count history.
       def count_history
-        authorize_inventory_index!
         parse_date_range(default_start: Date.current.beginning_of_month)
         load_report_filters
         @ingredient = Ingredient.find_by(id: params[:ingredient_id])
@@ -94,7 +92,6 @@ module Admin
       end
 
       def stock_levels
-        authorize_inventory_index!
         load_report_filters
         @supplier = Supplier.find_by(id: params[:supplier_id])
         @suppliers = Supplier.active.order(:name)
@@ -115,7 +112,6 @@ module Admin
       end
 
       def stagnant_items
-        authorize_inventory_index!
         load_report_filters
         @days = params[:days].to_i.clamp(1, 365)
         @days = ::Inventory::Reports::StagnantItemsService::DEFAULT_DAYS if params[:days].blank?

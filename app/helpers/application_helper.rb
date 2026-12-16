@@ -2151,7 +2151,9 @@ module ApplicationHelper
     # they see their at-risk clients under Customers instead.
     return items unless sales_reports_allowed?
 
-    if Current.company&.feature_enabled?(:ar_credit_sales) && current_user.can?("customers:manage")
+    return items unless report_permitted?(:admin_sales_reports_path)
+
+    if Current.company&.feature_enabled?(:ar_credit_sales)
       items << { label: t("sales.reports.title"), path: :admin_sales_reports_path, description: t("sales.reports.description") }
       items << { label: t("sales.statements.title"), path: :admin_sales_customer_statements_path,
                  description: t("sales.statements.description") }
@@ -2159,7 +2161,7 @@ module ApplicationHelper
                  description: t("sales.customer_insights.description") }
     end
 
-    if Current.company&.feature_enabled?(:leads) && current_user.can?("leads:reports")
+    if Current.company&.feature_enabled?(:leads)
       items << { label: t("sales.nav.lead_reports"), path: :admin_sales_lead_reports_path,
                  description: t("sales.lead_reports.description") }
     end
@@ -2215,10 +2217,9 @@ module ApplicationHelper
     end
   end
 
-  # Reports about staff and the money that goes to them. Same permission as
-  # the payroll pages they summarise.
+  # Reports about staff and the money that goes to them.
   def staff_report_items
-    return [] unless current_user.can?("payroll:view")
+    return [] unless report_permitted?(:admin_accounting_staff_payments_reports_path)
 
     [{ label: t("accounting.staff_payments_report.title"),
        path: :admin_accounting_staff_payments_reports_path,
@@ -2229,6 +2230,12 @@ module ApplicationHelper
      { label: t("accounting.shortage_moves_report.title"),
        path: :admin_accounting_shortage_moves_reports_path,
        description: t("accounting.shortage_moves_report.description") }]
+  end
+
+  # Whether this user's role opens the hub report at this path helper
+  # (its Reports page group, ReportsHub). Feature switches are checked apart.
+  def report_permitted?(path_name)
+    current_user.can?(ReportsHub.permission_for_path(path_name))
   end
 
   def reports_any_access?
