@@ -2063,7 +2063,7 @@ module ApplicationHelper
     InventoryNav::GROUPS.find { |g| g[:key] == :reports }[:tabs].map { |t| "admin/inventory/#{t[:controller]}" } +
     %w[
       admin/accounting/staff_payments_reports admin/accounting/staff_debts_reports admin/accounting/shortage_moves_reports
-      admin/sales/reports admin/sales/lead_reports admin/sales/customer_statements
+      admin/sales/reports admin/sales/lead_reports admin/sales/customer_statements admin/sales/customer_insights
     ]
   ).uniq.freeze
 
@@ -2113,15 +2113,15 @@ module ApplicationHelper
     return items unless sales_reports_allowed?
 
     if Current.company&.feature_enabled?(:ar_credit_sales) && current_user.can?("customers:manage")
-      items << { label: t("sales.nav.reports"), path: admin_sales_reports_path, description: t("sales.reports.description") }
-      items << { label: t("sales.statements.title"), path: admin_sales_customer_statements_path,
+      items << { label: t("sales.reports.title"), path: :admin_sales_reports_path, description: t("sales.reports.description") }
+      items << { label: t("sales.statements.title"), path: :admin_sales_customer_statements_path,
                  description: t("sales.statements.description") }
-      items << { label: t("sales.customer_insights.title"), path: admin_sales_customer_insights_path,
+      items << { label: t("sales.customer_insights.title"), path: :admin_sales_customer_insights_path,
                  description: t("sales.customer_insights.description") }
     end
 
     if Current.company&.feature_enabled?(:leads) && current_user.can?("leads:reports")
-      items << { label: t("sales.nav.lead_reports"), path: admin_sales_lead_reports_path,
+      items << { label: t("sales.nav.lead_reports"), path: :admin_sales_lead_reports_path,
                  description: t("sales.lead_reports.description") }
     end
 
@@ -2148,30 +2148,25 @@ module ApplicationHelper
 
   def customers_sidebar_items = CUSTOMERS_SIDEBAR_ITEMS
 
+  def reports_hub_items
+    inventory = inventory_report_items.map { |tab| { label: bt_t(tab[:label]), path: tab[:path], description: t(tab[:description]) } }
+    accounting = accounting_report_items.map { |tab| { label: t(tab[:label]), path: tab[:path], description: t(tab[:description]) } }
+
+    inventory + accounting + sales_report_items + staff_report_items
+  end
+
+  # The reports this user can open, arranged by ReportsHub::GROUPS. Groups with
+  # nothing to show are left out.
   def reports_hub_sections
-    sections = []
+    items = reports_hub_items.index_by { |item| item[:path] }
 
-    inv = inventory_report_items
-    if inv.any?
-      sections << { key: :inventory, label: t("nav.inventory"), icon: :inventory,
-                     items: inv.map { |tab| { label: bt_t(tab[:label]), path: public_send(tab[:path]),
-                                               description: tab[:description] && t(tab[:description]) } } }
+    ReportsHub::GROUPS.filter_map do |key, paths|
+      group = items.values_at(*paths).compact
+      next if group.empty?
+
+      { key: key, label: t("reports_hub.groups.#{key}"),
+        items: group.map { |item| item.merge(path: public_send(item[:path])) } }
     end
-
-    acc = accounting_report_items
-    if acc.any?
-      sections << { key: :accounting, label: t("nav.accounting"), icon: :accounting,
-                     items: acc.map { |tab| { label: t(tab[:label]), path: public_send(tab[:path]),
-                                               description: tab[:description] && t(tab[:description]) } } }
-    end
-
-    sales = sales_report_items
-    sections << { key: :sales, label: t("nav.sales"), icon: :orders, items: sales } if sales.any?
-
-    staff = staff_report_items
-    sections << { key: :staff, label: t("reports_hub.staff"), icon: :customers, items: staff } if staff.any?
-
-    sections
   end
 
   # Reports about staff and the money that goes to them. Same permission as
@@ -2180,18 +2175,18 @@ module ApplicationHelper
     return [] unless current_user.can?("payroll:view")
 
     [{ label: t("accounting.staff_payments_report.title"),
-       path: admin_accounting_staff_payments_reports_path,
+       path: :admin_accounting_staff_payments_reports_path,
        description: t("accounting.staff_payments_report.description") },
      { label: t("accounting.staff_debts_report.title"),
-       path: admin_accounting_staff_debts_reports_path,
+       path: :admin_accounting_staff_debts_reports_path,
        description: t("accounting.staff_debts_report.description") },
      { label: t("accounting.shortage_moves_report.title"),
-       path: admin_accounting_shortage_moves_reports_path,
+       path: :admin_accounting_shortage_moves_reports_path,
        description: t("accounting.shortage_moves_report.description") }]
   end
 
   def reports_any_access?
-    reports_hub_sections.any?
+    reports_hub_items.any?
   end
 
   # ── Settings nav — flat, no natural sub-groups ───────────────────
@@ -2281,15 +2276,22 @@ module ApplicationHelper
       items << { label: t("nav.reports"), path: admin_reports_path, group: t("nav.reports") }
     end
 
-    inventory_sidebar_groups.each do |group|
+    inventory_sidebar_groups.reject { |g| g[:key] == :reports }.each do |group|
       group[:tabs].each do |tab|
         items << { label: bt_t(tab[:label]), path: public_send(tab[:path]), group: "#{t('nav.inventory')} · #{t(group[:label])}" }
       end
     end
 
-    accounting_sidebar_groups.each do |group|
+    accounting_sidebar_groups.reject { |g| g[:key] == :reports }.each do |group|
       group[:tabs].each do |tab|
         items << { label: t(tab[:label]), path: public_send(tab[:path]), group: "#{t('nav.accounting')} · #{t(group[:label])}" }
+      end
+    end
+
+    # Every report, under the same names and groups as the Reports page.
+    reports_hub_sections.each do |section|
+      section[:items].each do |item|
+        items << { label: item[:label], path: item[:path], group: "#{t('nav.reports')} · #{section[:label]}" }
       end
     end
 

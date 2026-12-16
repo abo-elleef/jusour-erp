@@ -829,8 +829,17 @@ en:
 
   reports_hub:
     title: "Reports"
-    subtitle: "Every report in the app, in one place."
-    staff: "Staff"
+    search: "Find a report"
+    no_results: "No matching reports"
+    groups:
+      daily: "Daily performance"
+      statements: "Financial statements"
+      sales: "Sales and customers"
+      menu: "Menu and food cost"
+      inventory: "Inventory"
+      purchases: "Purchases and suppliers"
+      cash: "Cash and expenses"
+      staff: "Staff"
 
   order:
     customer_skip_reasons:
@@ -4084,7 +4093,6 @@ en:
       leads: "Leads"
       activities: "Activities"
       lead_reports: "Leads reports"
-      reports: "Reports"
       storefront: "Website settings"
       tickets: "Tickets"
       storefront_listings: "Website products"
@@ -6513,8 +6521,8 @@ en:
     nav_label: "Accounting"
     nav:
       day_review: "Day review"
-      profit_loss_by_branch: "P&L by branch"
-      dashboard: "Dashboard"
+      profit_loss_by_branch: "Profit and loss by branch"
+      dashboard: "Sales analysis"
       sales: "Sales"
       food_cost: "Food cost"
       menu_engineering: "Menu engineering"
@@ -6557,10 +6565,10 @@ en:
       journal_entries: "Journal Entries"
       partners: "Partners"
       loans: "Loans"
-      profit_loss: "P&L"
-      balance_sheet: "Balance Sheet"
-      cash_flow: "Cash Flow"
-      profit_vs_cash: "Profit vs Cash"
+      profit_loss: "Profit and loss"
+      balance_sheet: "Balance sheet"
+      cash_flow: "Cash flow"
+      profit_vs_cash: "Profit vs cash"
       groups:
         ledgers: "Ledgers"
         transactions: "Transactions"

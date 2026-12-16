@@ -4,7 +4,7 @@ ar:
       reports:
         count_history_title: "سجل الجرد"
         item_card_title: "كارت حركة الصنف"
-        adjustments_title: "التسويات المخزنية"
+        adjustments_title: "قيمة التسويات المخزنية"
         stock_levels_title: "مستويات المخزون"
         stagnant_items_title: "الأصناف الراكدة"
         turnover_title: "معدل دوران المخزون"
@@ -12,7 +12,7 @@ ar:
     tools:
       count_history: "سجل الجرد"
       item_card: "كارت الصنف"
-      adjustments: "التسويات"
+      adjustments: "قيمة التسويات المخزنية"
       stock_levels: "مستويات المخزون"
       stagnant_items: "الأصناف الراكدة"
       turnover: "دوران المخزون"
@@ -93,7 +93,7 @@ ar:
         by_reason: "فروق الجرد حسب السبب"
         by_reason_hint: "تسويات الجرد مجمعة حسب السبب الذي اختاره القائم بالجرد، بتكلفة وقت حدوثها."
         reason: "السبب"
-        title: "التسويات المخزنية"
+        title: "قيمة التسويات المخزنية"
         description: "التسويات المخزنية مقيّمة بالتكلفة، مع فصل الزيادة عن العجز حتى لا يغطي أحدهما الآخر."
         types: "أنواع التسويات"
         surplus: "تسويات بالزيادة"
