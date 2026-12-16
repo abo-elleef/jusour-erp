@@ -9,6 +9,7 @@ module Admin
     # with a problem, a few dozen at most, and shrinks as they are fixed.
     # Filtered by branch and problem kind.
     class BatchPriceChecksController < BaseController
+      before_action :authorize_inventory_costs!
       def index
         authorize_inventory_index!
         @locations = Location.ordered
@@ -22,7 +23,7 @@ module Admin
       # Gives one ingredient's fixable batches (or the ones picked) the price of
       # its last invoice. Invoice mismatches are fixed on the invoice instead.
       def fix
-        authorize_inventory!(:manage_settings)
+        authorize_inventory!(:edit_costs)
         ingredient = Ingredient.find(params[:ingredient_id])
         batch_ids = Array(params[:batch_ids]).presence
         fixed = ::Inventory::BatchPriceCheck.fix!(ingredient: ingredient, batch_ids: batch_ids)

@@ -16,10 +16,13 @@
                         when :near then "border-amber-100 bg-amber-50/30"
                         else "border-gray-200 bg-white"
                         end %>
-<% show_price = Current.company&.distribution? && !@ingredient.service? %>
-  <div class="grid grid-cols-2 gap-3 sm:gap-4 mb-6 <%= show_price ? "lg:grid-cols-4" : "sm:grid-cols-3" %>">
-    <%# With three cards, On hand takes the full first row on a phone. %>
-    <div class="rounded-2xl border <%= card_pad %> <%= on_hand_stat_class %> <%= "col-span-2 sm:col-span-1" unless show_price %>">
+<% show_price = Current.company&.distribution? && !@ingredient.service? && can_see_selling_prices? %>
+<%# Cost and stock value only for those who may see costs. %>
+<% show_costs = can_see_inventory_costs? %>
+<% card_count = 1 + (show_costs ? 2 : 0) + (show_price ? 1 : 0) %>
+  <div class="grid grid-cols-2 gap-3 sm:gap-4 mb-6 <%= { 4 => "lg:grid-cols-4", 3 => "sm:grid-cols-3", 2 => "sm:grid-cols-2", 1 => "sm:grid-cols-2" }.fetch(card_count) %>">
+    <%# With an odd number of cards, On hand takes the full first row on a phone. %>
+    <div class="rounded-2xl border <%= card_pad %> <%= on_hand_stat_class %> <%= "col-span-2 sm:col-span-1" if card_count.odd? %>">
       <p class="<%= stat_label %>"><%= t("inventory.ingredients.show.on_hand") %></p>
       <p class="<%= stat_value %>"><%= stock_chips(@ingredient, @ingredient.quantity_on_hand) %></p>
       <% if @ingredient.split_quantity(@ingredient.quantity_on_hand).first %>
@@ -41,6 +44,7 @@
       </dl>
     </div>
 
+    <% if show_costs %>
     <div class="rounded-2xl border border-gray-200 bg-white <%= card_pad %>">
       <p class="<%= stat_label %>"><%= t("inventory.ingredients.show.cost_per_unit") %></p>
       <p class="<%= stat_value %>"><%= format_money(@ingredient.cost_per_unit_cents) %></p>
@@ -63,7 +67,7 @@
             <% end %>
           </p>
           <% if @batch_cost_cents %>
-            <% if can_manage_inventory_settings? %>
+            <% if inventory_permissions.edit_costs? %>
               <%= button_to t("inventory.ingredients.cost_derive.action_refresh"),
                     sync_cost_from_batches_admin_inventory_ingredient_path(@ingredient),
                     method: :post, class: "#{inline_action} text-gray-700" %>
@@ -77,7 +81,7 @@
               <%= t("inventory.ingredients.cost_derive.manual_badge") %> ·
               <%= t("inventory.ingredients.cost_derive.batches_say", amount: format_amount(@batch_cost_cents)) %>
             </p>
-            <% if can_manage_inventory_settings? %>
+            <% if inventory_permissions.edit_costs? %>
               <%= button_to t("inventory.ingredients.cost_derive.action_switch"),
                     sync_cost_from_batches_admin_inventory_ingredient_path(@ingredient),
                     method: :post,
@@ -102,6 +106,7 @@
       <p class="<%= stat_value %>"><%= format_money(@ingredient.stock_value_cents) %></p>
       <p class="text-xs text-gray-500 mt-2 <%= phone_hidden %>"><%= t("inventory.ingredients.show.stock_value_hint") %></p>
     </div>
+    <% end %>
 
     <% if show_price %>
       <% price = @ingredient.selling_price_cents.to_i %>
@@ -110,7 +115,7 @@
         <% if price.positive? %>
           <p class="<%= stat_value %>"><%= format_money(price) %></p>
           <% cost = @ingredient.cost_per_unit_cents.to_d %>
-          <% if cost.positive? %>
+          <% if show_costs && cost.positive? %>
             <% margin = ((price - cost) / price * 100).round(1) %>
             <p class="text-xs mt-2 font-medium <%= margin.negative? ? "text-red-700" : "text-gray-500" %>">
               <% margin_text = number_with_precision(margin, precision: 1, strip_insignificant_zeros: true) %>
@@ -120,7 +125,7 @@
           <% end %>
         <% else %>
           <p class="<%= stat_value %> text-red-700">—</p>
-          <% if can_manage_inventory_settings? %>
+          <% if inventory_permissions.edit_prices? %>
             <%= link_to t("inventory.ingredients.index.no_selling_price"), edit_admin_inventory_ingredient_path(@ingredient),
                   class: "#{inline_action} text-red-700 inline-block" %>
           <% else %>

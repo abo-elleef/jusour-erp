@@ -11,7 +11,7 @@
       </h1>
     </div>
     <div class="flex flex-wrap gap-2 shrink-0">
-      <% if policy(@location).update? && @has_positive_stock && !@location.central_kitchen? %>
+      <% if policy(@location).update? && inventory_permissions.adjust? && @has_positive_stock && !@location.central_kitchen? %>
         <%= button_to t("admin.locations.clear_stock"),
               clear_stock_admin_location_ingredients_path(@location),
               method: :post,
@@ -79,14 +79,16 @@
             <th class="p-3"><%= sort_header_link(t("inventory.ingredients.index.table.status"), :status, **sort_opts) %></th>
             <%# Same columns as the main ingredients list: cost in every unit
                 (sorted on the main-unit cost), then this branch's stock value. %>
+            <% if can_see_inventory_costs? %>
             <th class="p-3 text-right"><%= sort_header_link(t("inventory.ingredients.index.table.cost_per_unit"), :cost_per_unit_cents, **sort_opts) %></th>
             <th class="p-3 pr-4 text-right"><%= sort_header_link(t("inventory.ingredients.index.table.value"), :stock_value, **sort_opts) %></th>
+            <% end %>
           </tr>
         </thead>
         <tbody class="divide-y divide-gray-100 table-zebra">
           <% if @ingredients.empty? %>
             <tr>
-              <td colspan="6" class="p-12 text-center">
+              <td colspan="<%= can_see_inventory_costs? ? 6 : 4 %>" class="p-12 text-center">
                 <p class="text-gray-600 font-medium mb-1"><%= t("inventory.ingredients.index.empty_title") %></p>
                 <p class="text-gray-500 text-sm">
                   <%= @search.present? || @stock_filter.present? ?
@@ -144,10 +146,12 @@
                 <% end %>
               </td>
 
+              <% if can_see_inventory_costs? %>
               <td class="p-3 text-right whitespace-nowrap">
                 <%= render "admin/inventory/ingredients/unit_costs", ingredient: ingredient %>
               </td>
               <td class="p-3 pr-4 text-right font-medium whitespace-nowrap tabular-nums"><%= format_amount(ingredient.value_cents_of(branch_qty)) %></td>
+              <% end %>
             </tr>
           <% end %>
         </tbody>

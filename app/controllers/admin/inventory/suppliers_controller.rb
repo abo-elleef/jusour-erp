@@ -17,7 +17,7 @@ module Admin
         @inactive_count = @total_count - @active_count
         # Toggle: only suppliers we owe, or who owe us (an overpayment) — the
         # ones that need attention. Independent of the active/inactive filter.
-        @balance_nonzero = params[:balance] == "nonzero"
+        @balance_nonzero = view_costs? && params[:balance] == "nonzero"
         @filtered = (params[:q].present? && params[:q].to_unsafe_h.values.any?(&:present?)) ||
           @status != "active" || @balance_nonzero
 
@@ -65,6 +65,7 @@ module Admin
         @outstanding_cents_by_supplier = suppliers.to_h { |s| [s.id, s.ap_balance_cents] }
 
         @sort = SORT_COLUMNS.include?(params[:sort]) ? params[:sort] : "name"
+        @sort = "name" if !view_costs? && %w[invoice_total outstanding].include?(@sort)
         @direction = params[:dir] == "desc" ? "desc" : "asc"
         # Sort in Ruby so DB columns and computed aggregates (ingredient count,
         # invoice total, outstanding) sort the same way. The list is small.
@@ -86,6 +87,8 @@ module Admin
       # ?tab= always opens on the overview — the last tab is not remembered.
       TABS = %w[overview ingredients invoices statement price_history].freeze
       TAB_FRAME = "supplier_tab"
+      # Without inventory:view_costs only the products tab is left.
+      TABS_WITHOUT_COSTS = %w[ingredients].freeze
 
       OVERVIEW_LIST_SIZE = 5
 
@@ -99,7 +102,8 @@ module Admin
 
       def show
         authorize_inventory!(:show)
-        @tab = TABS.include?(params[:tab]) ? params[:tab] : TABS.first
+        @tabs = view_costs? ? TABS : TABS_WITHOUT_COSTS
+        @tab = @tabs.include?(params[:tab]) ? params[:tab] : @tabs.first
 
         if turbo_frame_request_id == TAB_FRAME
           send(:"load_#{@tab}_tab")
@@ -115,7 +119,7 @@ module Admin
       # Standalone, printable statement of account. The statement tab renders
       # the same partial; this page exists to print or send to the supplier.
       def statement
-        authorize_inventory!(:show)
+        authorize_inventory_costs!
         load_statement
       end
 
@@ -201,6 +205,10 @@ module Admin
 
       private
 
+      def view_costs?
+        inventory_policy.view_costs?
+      end
+
       def load_shell_stats
         @ingredient_count = active_supplier_ingredients.count
         @invoice_count = @supplier.vendor_invoices.posted.where.not(payment_status: "void").count
@@ -228,6 +236,7 @@ module Admin
       def load_ingredients_tab
         load_stock_location_filter
         @sort = SHOW_INGREDIENT_SORT_COLUMNS.include?(params[:sort]) ? params[:sort] : nil
+        @sort = nil if @sort == "unit_price" && !view_costs?
         @direction = params[:dir] == "desc" ? "desc" : "asc"
 
         # Count unit and its pack rows: the tab shows stock and price in the
@@ -320,8 +329,8 @@ module Admin
             t("inventory.suppliers.purchase_request.balance"),
             t("inventory.suppliers.purchase_request.max_quantity"),
             t("inventory.suppliers.purchase_request.requested_qty"),
-            t("inventory.suppliers.purchase_request.unit_price"),
-            t("inventory.suppliers.purchase_request.estimated")
+            *([t("inventory.suppliers.purchase_request.unit_price"),
+               t("inventory.suppliers.purchase_request.estimated")] if view_costs?)
           ]
           @lines.each do |line|
             link = line.supplier_ingredient
@@ -334,8 +343,8 @@ module Admin
               line.balance,
               line.max_quantity,
               line.requested_quantity,
-              link.price_cents.to_i.positive? ? (link.price_cents / 100.0) : nil,
-              line.estimated_cents ? (line.estimated_cents / 100.0) : nil
+              *([link.price_cents.to_i.positive? ? (link.price_cents / 100.0) : nil,
+                 line.estimated_cents ? (line.estimated_cents / 100.0) : nil] if view_costs?)
             ]
           end
         end

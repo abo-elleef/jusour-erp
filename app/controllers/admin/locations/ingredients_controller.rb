@@ -14,6 +14,8 @@ module Admin
         @stock_filter = %w[low out expiring].include?(params[:stock]) ? params[:stock] : nil
         @search       = params[:search].to_s.strip
         @sort         = SORT_COLUMNS.include?(params[:sort].to_s) ? params[:sort].to_s : "name"
+        costs_shown   = InventoryPolicy.new(current_user, Ingredient).view_costs?
+        @sort         = "name" if !costs_shown && %w[cost_per_unit_cents stock_value].include?(@sort)
         @direction    = params[:dir].to_s == "desc" ? "desc" : "asc"
 
         # All active ingredients, so every ingredient appears even if the branch
@@ -45,7 +47,9 @@ module Admin
       end
 
       def update
-        authorize @location, :update?, policy_class: LocationPolicy
+        # Branch min/max levels: a permission of its own, not the role's name.
+        authorize @location, :show?, policy_class: LocationPolicy
+        authorize Ingredient, :edit_levels?, policy_class: InventoryPolicy
         if @ingredient_location.update(ingredient_location_params)
           redirect_to admin_location_ingredients_path(@location),
             notice: t("flash.ingredient_location.updated")
@@ -64,6 +68,7 @@ module Admin
 
       def clear_stock
         authorize @location, :update?, policy_class: LocationPolicy
+        authorize Ingredient, :adjust?, policy_class: InventoryPolicy
 
         if @location.central_kitchen?
           return render plain: t("inventory.clear_location_stock.errors.central_kitchen_not_allowed"),

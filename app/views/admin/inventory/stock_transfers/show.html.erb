@@ -1,3 +1,4 @@
+<% can_transfer = inventory_permissions.transfer? %>
 <% content_for :title, @stock_transfer.transfer_number %>
 
 <% count_columns = Current.company.stock_transfer_count_columns? %>
@@ -60,17 +61,17 @@
           <%= t("inventory.stock_transfers.duplicate") %>
         <% end %>
       <% end %>
-      <% if @stock_transfer.editable? %>
+      <% if can_transfer && @stock_transfer.editable? %>
         <%= link_to t("actions.edit"), edit_admin_inventory_stock_transfer_path(@stock_transfer),
               class: "inline-flex text-sm font-semibold text-gray-700 hover:bg-gray-100 px-4 py-2.5 rounded-xl border border-gray-200 transition-colors" %>
       <% end %>
-      <% if @stock_transfer.can_submit? %>
+      <% if can_transfer && @stock_transfer.can_submit? %>
         <%= button_to t("inventory.stock_transfers.submit_request"),
               submit_admin_inventory_stock_transfer_path(@stock_transfer),
               method: :post,
               class: "inline-flex bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition-colors" %>
       <% end %>
-      <% if @stock_transfer.discardable? %>
+      <% if can_transfer && @stock_transfer.discardable? %>
         <%# Drafts are destroyed outright; submitted transfers are cancelled so
             the audit trail survives. %>
         <%= button_to t("inventory.stock_transfers.discard_draft"),
@@ -78,7 +79,7 @@
               method: :delete,
               form: { data: { turbo_confirm: t("inventory.stock_transfers.discard_draft_confirm") } },
               class: "inline-flex text-sm font-semibold text-red-700 hover:bg-red-50 px-4 py-2.5 rounded-xl border border-red-200 transition-colors" %>
-      <% elsif @stock_transfer.requested? %>
+      <% elsif can_transfer && @stock_transfer.requested? %>
         <%= button_to t("inventory.stock_transfers.cancel"),
               cancel_admin_inventory_stock_transfer_path(@stock_transfer),
               method: :post,
@@ -124,7 +125,7 @@
     </div>
   </div>
 
-  <% if @stock_transfer.can_send? %>
+  <% if can_transfer && @stock_transfer.can_send? %>
     <section class="rounded-2xl border border-amber-200 bg-amber-50/40 overflow-hidden mb-6 print-hide">
       <div class="px-5 py-4 border-b border-amber-100">
         <h2 class="text-sm font-semibold text-gray-900"><%= t("inventory.stock_transfers.send_heading") %></h2>
@@ -219,7 +220,7 @@
 
   <%# One receive form per open shipment: several can be in transit at once, so each
       names the shipment it acts on rather than assuming "the latest". %>
-  <% @stock_transfer.open_shipments.each do |open_shipment| %>
+  <% (can_transfer ? @stock_transfer.open_shipments : []).each do |open_shipment| %>
     <section class="rounded-2xl border border-emerald-200 bg-emerald-50/40 overflow-hidden mb-6 print-hide">
       <div class="px-5 py-4 border-b border-emerald-100">
         <h2 class="text-sm font-semibold text-gray-900">
@@ -292,7 +293,7 @@
   <% end %>
   <%# A partially received transfer had no terminal state before this: cancel is only
       reachable from `requested`, so it sat in the Open queue forever. %>
-  <% if @stock_transfer.can_close_short? %>
+  <% if can_transfer && @stock_transfer.can_close_short? %>
     <section class="rounded-2xl border border-red-200 bg-red-50/40 overflow-hidden mb-6 print-hide">
       <div class="px-5 py-4 border-b border-red-100">
         <h2 class="text-sm font-semibold text-gray-900"><%= t("inventory.stock_transfers.close_short_heading") %></h2>
@@ -375,7 +376,7 @@
             <%# A received shipment can still be sent back — a double-sent load has
                 to be correctable after it has arrived. The reason is required
                 because this moves real stock. %>
-            <% if shipment.can_revert? %>
+            <% if can_transfer && shipment.can_revert? %>
               <%= form_with url: revert_shipment_admin_inventory_stock_transfer_path(@stock_transfer),
                     method: :post, class: "flex flex-wrap items-end gap-2 mb-3",
                     data: { controller: "submit-once", action: "submit->submit-once#guard" } do %>

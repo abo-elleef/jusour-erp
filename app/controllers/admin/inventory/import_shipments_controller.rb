@@ -3,6 +3,7 @@
 module Admin
   module Inventory
     class ImportShipmentsController < BaseController
+      before_action :authorize_inventory_costs!
       before_action { require_feature!(:landed_cost) }
       before_action :set_shipment, only: %i[show add_cost remove_cost attach_invoice detach_invoice finalize]
 

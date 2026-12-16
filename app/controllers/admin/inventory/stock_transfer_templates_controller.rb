@@ -24,14 +24,14 @@ module Admin
 
       def new
         @template = StockTransferTemplate.new(active: true)
-        authorize_inventory!(:create)
+        authorize_inventory!(:transfer)
         load_form_data
         build_line_items
       end
 
       def create
         @template = StockTransferTemplate.new(template_params)
-        authorize_inventory!(:create)
+        authorize_inventory!(:transfer)
         if @template.save
           redirect_to admin_inventory_stock_transfer_template_path(@template),
             notice: t("flash.stock_transfer_template.created")
@@ -43,13 +43,13 @@ module Admin
       end
 
       def edit
-        authorize_inventory!(:update)
+        authorize_inventory!(:transfer)
         load_form_data
         build_line_items
       end
 
       def update
-        authorize_inventory!(:update)
+        authorize_inventory!(:transfer)
         if @template.update(template_params)
           redirect_to admin_inventory_stock_transfer_template_path(@template),
             notice: t("flash.stock_transfer_template.updated")
@@ -61,14 +61,14 @@ module Admin
       end
 
       def destroy
-        authorize_inventory!(:destroy)
+        authorize_inventory!(:transfer)
         @template.destroy!
         redirect_to admin_inventory_stock_transfer_templates_path,
           notice: t("flash.stock_transfer_template.removed")
       end
 
       def duplicate
-        authorize_inventory!(:create)
+        authorize_inventory!(:transfer)
         copy = @template.duplicate
         if copy.save
           redirect_to edit_admin_inventory_stock_transfer_template_path(copy),

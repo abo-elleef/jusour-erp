@@ -7,7 +7,7 @@ module Admin
     # its stock and history).
     class ProductFamilyVariantsController < BaseController
       before_action { require_feature!(:variants) }
-      before_action -> { authorize_inventory!(:manage_settings) }
+      before_action -> { authorize_inventory!(:edit_products) }
       before_action :set_family
 
       def create

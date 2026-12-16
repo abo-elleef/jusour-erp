@@ -6,7 +6,7 @@ module Admin
     # sets up a family's option. None are seeded.
     class OptionPresetsController < BaseController
       before_action { require_feature!(:variants) }
-      before_action -> { authorize_inventory!(:manage_settings) }, except: :index
+      before_action -> { authorize_inventory!(:edit_products) }, except: :index
       before_action :set_preset, only: %i[edit update destroy]
 
       def index

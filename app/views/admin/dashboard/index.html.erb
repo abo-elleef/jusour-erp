@@ -147,12 +147,14 @@
                 <%= @out_of_stock_count %>
               </span>
             <% end %>
+            <% if can_see_inventory_costs? %>
             <%= link_to admin_inventory_ingredients_path(q: { no_cost_true: "1" }),
                   class: "flex items-center justify-between px-5 py-4 hover:bg-gray-50 transition-colors" do %>
               <span class="text-sm font-medium text-gray-700"><%= t("dashboard.no_cost") %></span>
               <span class="text-sm font-bold tabular-nums <%= @no_cost_count.positive? ? 'text-orange-600' : 'text-gray-400' %>">
                 <%= @no_cost_count %>
               </span>
+            <% end %>
             <% end %>
           </div>
         </section>
@@ -225,8 +227,10 @@
         <%= link_to t("accounting.nav.treasuries"), treasury_path, class: "p-4 bg-white rounded-2xl border border-gray-200 hover:border-gray-300 text-center text-sm font-semibold transition-colors" %>
       <% end %>
       <% if inventory_any_access? %>
+        <% if can_see_inventory_costs? %>
         <%= link_to t("inventory.tools.vendor_invoices"), admin_inventory_vendor_invoices_path, class: "p-4 bg-white rounded-2xl border border-gray-200 hover:border-gray-300 text-center text-sm font-semibold transition-colors" %>
         <%= link_to t("inventory.tools.vendor_credit_notes"), admin_inventory_vendor_credit_notes_path, class: "p-4 bg-white rounded-2xl border border-gray-200 hover:border-gray-300 text-center text-sm font-semibold transition-colors" %>
+        <% end %>
         <%= link_to t("inventory.tools.stock_transfers"), admin_inventory_stock_transfers_path, class: "p-4 bg-white rounded-2xl border border-gray-200 hover:border-gray-300 text-center text-sm font-semibold transition-colors" %>
         <%= link_to t("nav.inventory"), admin_inventory_ingredients_path, class: "p-4 bg-white rounded-2xl border border-gray-200 hover:border-gray-300 text-center text-sm font-semibold transition-colors" %>
       <% end %>

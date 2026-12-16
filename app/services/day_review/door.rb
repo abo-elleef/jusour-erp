@@ -30,7 +30,7 @@ module DayReview
       attr_reader :key, :permission, :feature
 
       def visible_to?(user, company)
-        return false unless user.can?(permission)
+        return false unless Array(permission).all? { |key| user.can?(key) }
 
         feature.nil? || company.feature_enabled?(feature)
       end

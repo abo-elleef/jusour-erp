@@ -35,7 +35,7 @@ namespace :demo do
         sales_rep:        ["Sales rep",         %w[dashboard:view customers:manage leads:view leads:manage leads:reports]],
         accounts:         ["Accounts",          %w[dashboard:view customers:manage sales:confirm_payments accounting:reports]],
         wallet_holder:    ["Wallet holder",     %w[customers:manage]],
-        warehouse:        ["Warehouse",         %w[customers:manage sales:dispatch inventory:view]],
+        warehouse:        ["Warehouse",         %w[customers:manage sales:dispatch inventory:view inventory:view_costs inventory:view_prices]],
         delivery_checker: ["Delivery checker",  %w[customers:manage sales:complete_shipping]]
       }.to_h do |key, (name, perms)|
         perms += %w[sales:see_all]

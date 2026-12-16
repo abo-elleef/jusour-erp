@@ -1,7 +1,7 @@
 <% content_for :title, t("inventory.ingredient_availabilities.title") %>
 <%
   scope_t = "inventory.ingredient_availabilities"
-  editable = can_manage_inventory_settings?
+  editable = inventory_permissions.edit_products?
   input_class = "w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white"
   button_class = "inline-flex items-center justify-center gap-1.5 whitespace-nowrap bg-white text-xs sm:text-sm font-semibold text-gray-700 hover:bg-gray-50 px-3 py-2 rounded-lg border border-gray-200 transition-colors"
   category_options_json = ([{ value: "", label: t("#{scope_t}.filter.all_categories") }] +

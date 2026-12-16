@@ -46,7 +46,7 @@ module Admin
     def load_pending_stats
       if helpers.inventory_any_access?
         @open_stock_takes    = ::StockTake.active.count
-        @outstanding_invoices = ::VendorInvoice.outstanding.count
+        @outstanding_invoices = ::VendorInvoice.outstanding.count if helpers.can_see_inventory_costs?
       end
       if current_user.can?("payroll:view")
         @payroll_finalized_this_month = ::PayrollSnapshot.for_month(Date.current).exists?

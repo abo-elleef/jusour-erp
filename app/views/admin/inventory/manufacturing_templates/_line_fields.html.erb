@@ -31,6 +31,7 @@
           class: "#{input_class} appearance-none px-2",
           data: { "mfg-line-unit": "", action: "change->manufacturing-units#recalculate" } %>
   </div>
+  <% if can_see_inventory_costs? %>
   <%# Line cost at the ingredient's standard cost, and its share of the
       template's total input cost. Server-drawn first, then kept live. %>
   <div class="md:col-span-2 flex md:block justify-between md:text-end md:pt-2.5 text-sm tabular-nums text-gray-900">
@@ -41,6 +42,7 @@
     <span class="md:hidden text-xs font-semibold text-gray-600"><%= t("inventory.manufacturing.templates.cost_share") %></span>
     <span data-mfg-line-share dir="ltr">—</span>
   </div>
+  <% end %>
   <div class="md:col-span-1 flex md:justify-end md:pt-1.5">
     <button type="button"
             class="inline-flex items-center justify-center w-9 h-9 text-red-700 hover:bg-red-50 rounded-xl border border-red-200 transition-colors"

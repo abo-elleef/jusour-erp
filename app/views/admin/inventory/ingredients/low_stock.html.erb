@@ -146,11 +146,11 @@
             </div>
           <% end %>
           <div class="mt-3 flex flex-wrap gap-2">
-            <% if can_manage_inventory_stock? %>
+            <% if inventory_permissions.adjust? %>
               <%= link_to t("#{scope_t}.adjust_stock"), admin_inventory_ingredient_path(ingredient, anchor: "adjust"),
                     class: "flex-1 text-center rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-800 hover:bg-amber-100" %>
             <% end %>
-            <% if level == "no_level" && can_manage_inventory_settings? %>
+            <% if level == "no_level" && inventory_permissions.edit_levels? %>
               <%= link_to t("#{scope_t}.set_level"), edit_admin_inventory_ingredient_path(ingredient),
                     class: "flex-1 text-center rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50" %>
             <% end %>
@@ -209,11 +209,11 @@
                 <% end %>
               </td>
               <td class="p-3 pe-4 text-end whitespace-nowrap">
-                <% if level == "no_level" && can_manage_inventory_settings? %>
+                <% if level == "no_level" && inventory_permissions.edit_levels? %>
                   <%= link_to t("#{scope_t}.set_level"), edit_admin_inventory_ingredient_path(ingredient),
                         class: "me-3 text-gray-600 hover:underline text-sm font-medium" %>
                 <% end %>
-                <% if can_manage_inventory_stock? %>
+                <% if inventory_permissions.adjust? %>
                   <%= link_to t("#{scope_t}.adjust_stock"), admin_inventory_ingredient_path(ingredient, anchor: "adjust"),
                         class: "text-amber-600 hover:underline text-sm font-medium" %>
                 <% end %>

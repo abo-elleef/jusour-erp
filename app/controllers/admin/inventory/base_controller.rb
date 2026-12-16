@@ -26,6 +26,13 @@ module Admin
         redirect_to admin_inventory_ingredients_path
       end
 
+      # Gate for pages that are all about money spent on stock (supplier
+      # invoices, valuation, landed cost…). Pages that only carry a cost column
+      # stay open and leave the column out (can_see_inventory_costs?).
+      def authorize_inventory_costs!
+        authorize_inventory!(:view_costs)
+      end
+
       def inventory_policy
         InventoryPolicy.new(current_user, record_for_policy)
       end

@@ -61,7 +61,7 @@ module Admin
       end
 
       def valuation
-        authorize_inventory_index!
+        authorize_inventory_costs!
         @group_by = params[:group_by].to_s == "vendor" ? "vendor" : "category"
         @ingredients = Ingredient.active.stocked
           .includes(:ingredient_category, supplier_ingredients: :supplier)
@@ -139,7 +139,7 @@ module Admin
       # What happened to purchase prices between this period and the one before,
       # and how much of the spend change was price rather than buying differently.
       def vendor_basket
-        authorize_inventory_index!
+        authorize_inventory_costs!
         parse_date_range(default_start: Date.current.beginning_of_month)
 
         @supplier = Supplier.find_by(id: params[:supplier_id])
@@ -172,7 +172,7 @@ module Admin
       #   - actually paid:  cash that left via a payment voucher (AP ledger "ap_payment" leg)
       # Net purchases (goods bought minus credit notes) is derived, not stored.
       def vendor_purchases_summary
-        authorize_inventory_index!
+        authorize_inventory_costs!
         parse_date_range(default_start: Date.current.beginning_of_month)
 
         @supplier = Supplier.find_by(id: params[:supplier_id])

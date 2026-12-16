@@ -1,3 +1,4 @@
+<% costs = can_see_inventory_costs? %>
 <% content_for :title, t("inventory.suppliers.purchase_request.title", name: @supplier.name) %>
 
 <div class="max-w-7xl print:max-w-none">
@@ -43,8 +44,10 @@
               <th class="border border-gray-300 print:border-gray-400 p-3 text-end"><%= t("inventory.suppliers.purchase_request.balance") %></th>
               <th class="border border-gray-300 print:border-gray-400 p-3 text-end"><%= t("inventory.suppliers.purchase_request.max_quantity") %></th>
               <th class="border border-gray-300 print:border-gray-400 p-3 text-end"><%= t("inventory.suppliers.purchase_request.requested_qty") %></th>
+              <% if costs %>
               <th class="border border-gray-300 print:border-gray-400 p-3 text-end"><%= t("inventory.suppliers.purchase_request.unit_price") %></th>
               <th class="border border-gray-300 print:border-gray-400 p-3 text-end"><%= t("inventory.suppliers.purchase_request.estimated") %></th>
+              <% end %>
             </tr>
           </thead>
           <tbody>
@@ -70,6 +73,7 @@
                 <td class="border border-gray-300 print:border-gray-400 p-3 text-end tabular-nums text-gray-700"><%= format_purchase_request_qty(line.balance, whole_units: line.requested_whole_units) %></td>
                 <td class="border border-gray-300 print:border-gray-400 p-3 text-end tabular-nums text-gray-700"><%= format_purchase_request_qty(line.max_quantity, whole_units: line.requested_whole_units) %></td>
                 <td class="border border-gray-300 print:border-gray-400 p-3 text-end tabular-nums font-semibold text-gray-900"><%= format_purchase_request_qty(line.requested_quantity, whole_units: line.requested_whole_units) %></td>
+                <% if costs %>
                 <td class="border border-gray-300 print:border-gray-400 p-3 text-end tabular-nums text-gray-700">
                   <% if link.price_cents.to_i.positive? %>
                     <%= format_money(link.price_cents) %>
@@ -84,10 +88,11 @@
                     <span class="text-gray-400"><%= t("accounting.shared.em_dash") %></span>
                   <% end %>
                 </td>
+                <% end %>
               </tr>
             <% end %>
           </tbody>
-          <% if @estimated_total_cents.positive? %>
+          <% if costs && @estimated_total_cents.positive? %>
             <tfoot class="bg-gray-50">
               <tr>
                 <td colspan="7" class="border border-gray-300 print:border-gray-400 p-3 text-end text-sm font-semibold text-gray-700">

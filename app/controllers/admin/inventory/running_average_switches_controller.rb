@@ -9,6 +9,7 @@ module Admin
     # and sorted by how far the average is from the typed cost; it lists only
     # ingredients whose cost would change, so no pagination.
     class RunningAverageSwitchesController < BaseController
+      before_action :authorize_inventory_costs!
       FILTERS = %w[far recipes].freeze
 
       def show
@@ -25,13 +26,13 @@ module Admin
       end
 
       def create
-        authorize_inventory!(:manage_settings)
+        authorize_inventory!(:edit_costs)
         ::Inventory::RunningAverageSwitch.switch_on!
         redirect_to admin_inventory_running_average_switch_path, notice: t("inventory.running_average_switch.switched_on")
       end
 
       def destroy
-        authorize_inventory!(:manage_settings)
+        authorize_inventory!(:edit_costs)
         ::Inventory::RunningAverageSwitch.switch_off!
         redirect_to admin_inventory_running_average_switch_path, notice: t("inventory.running_average_switch.switched_off")
       end

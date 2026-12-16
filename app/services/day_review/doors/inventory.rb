@@ -9,7 +9,7 @@ module DayReview
     # the take's day even when it finished after midnight), and are valued at
     # the cost each movement recorded, as the valued Adjustments report does.
     class Inventory < Door
-      door key: "inventory", permission: "inventory:view"
+      door key: "inventory", permission: %w[inventory:view inventory:view_costs]
 
       CORRECTION_TYPES = ::Inventory::Reports::AdjustmentsService::DEFAULT_TYPES
       WASTE_TYPES = %w[waste_spoilage waste_prep waste_overproduction].freeze

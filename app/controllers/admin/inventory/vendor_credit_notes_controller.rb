@@ -3,6 +3,7 @@
 module Admin
   module Inventory
     class VendorCreditNotesController < BaseController
+      before_action :authorize_inventory_costs!
       before_action :set_vendor_credit_note, only: %i[show confirm void]
 
       def index

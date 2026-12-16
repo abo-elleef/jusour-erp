@@ -18,7 +18,9 @@
     </div>
   </div>
 
-  <div>
-    <%= render "supplier_links" %>
-  </div>
+  <% if can_manage_inventory_settings? %>
+    <div>
+      <%= render "supplier_links" %>
+    </div>
+  <% end %>
 </div>

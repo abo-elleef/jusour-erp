@@ -23,6 +23,7 @@ module Admin
       def show
         authorize_inventory!(:show)
         @sort = SORT_COLUMNS.include?(params[:sort].to_s) ? params[:sort].to_s : "category"
+        @sort = "category" if @sort == "variance_value" && !inventory_policy.view_costs?
         @direction = params[:dir].to_s == "desc" ? "desc" : "asc"
         @group_by = %w[category vendor].include?(params[:group_by].to_s) ? params[:group_by].to_s : "none"
         @items = @stock_take.stock_take_items

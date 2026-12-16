@@ -1,3 +1,4 @@
+<% costs = can_see_inventory_costs? %>
 <% cell = "p-3" %>
 <% label_class = "block text-xs font-semibold text-gray-600 mb-1.5" %>
 <% status_tone = { "below_min" => "bg-red-50 text-red-700 border-red-200", "ok" => "bg-green-50 text-green-700 border-green-200",
@@ -40,8 +41,10 @@
           value: @status_counts.fetch("below_min", 0) %>
     <%= render "admin/inventory/reports/valued/stat", label: t("inventory.reports.stock_levels.statuses.no_levels"), tone: :warn,
           value: @status_counts.fetch("no_levels", 0), hint: t("inventory.reports.stock_levels.no_levels_hint") %>
+    <% if costs %>
     <%= render "admin/inventory/reports/valued/stat", label: t("inventory.reports.stock_levels.order_value"),
           value: format_amount(@rows.sum(&:order_cents)) %>
+    <% end %>
   </div>
 
   <section class="print-flow rounded-2xl border border-gray-200 bg-white overflow-hidden print:rounded-none">
@@ -66,7 +69,9 @@
               <%= sortable_report_th t("inventory.reports.stock_levels.days_cover"), "cover", type: :number %>
               <%= sortable_report_th t("inventory.reports.stock_levels.status"), "status", align: :start %>
               <%= sortable_report_th t("inventory.reports.stock_levels.order_qty"), "order", type: :number %>
+              <% if costs %>
               <%= sortable_report_th t("inventory.reports.stock_levels.order_value"), "order_value", type: :number, pe: true %>
+              <% end %>
             </tr>
           </thead>
           <tbody class="divide-y divide-gray-100" data-sortable-table-target="body">
@@ -101,16 +106,20 @@
                     <span class="text-gray-300">—</span>
                   <% end %>
                 </td>
+                <% if costs %>
                 <td class="<%= cell %> pe-5 text-end tabular-nums" data-sort-key="order_value" data-sort-value="<%= row.order_cents %>"><%= format_amount(row.order_cents) if row.order_quantity.positive? %></td>
+                <% end %>
               </tr>
             <% end %>
           </tbody>
+          <% if costs %>
           <tfoot class="border-t-2 border-gray-200 font-bold text-gray-900">
             <tr>
               <td class="<%= cell %> ps-5" colspan="9"><%= t("inventory.reports.shared.total") %></td>
               <td class="<%= cell %> pe-5 text-end tabular-nums"><%= format_amount(@rows.sum(&:order_cents)) %></td>
             </tr>
           </tfoot>
+          <% end %>
         </table>
       </div>
     <% end %>

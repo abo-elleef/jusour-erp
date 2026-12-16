@@ -1,3 +1,4 @@
+<% costs = can_see_inventory_costs? %>
 <%# Every completed count, one row per counted line (CountHistoryService). %>
 <% cell = "p-3" %>
 <% rs = "inventory.reports.count_history" %>
@@ -46,10 +47,16 @@
           hint: t("#{rs}.counts_hint", n: totals.count - totals.differ_count) %>
     <%= render "admin/inventory/reports/valued/stat", label: t("#{rs}.with_difference"), value: totals.differ_count,
           tone: totals.differ_count.positive? ? :warn : :neutral %>
+    <%# Different items' quantities are never added up, so without money these two
+        need one item picked. %>
+    <% if costs || unit %>
     <%= render "admin/inventory/reports/valued/stat", label: t("#{rs}.shortage"), tone: :bad,
-          value: format_amount(totals.deficit_cents), hint: (unit && "#{report_qty(totals.deficit_qty)} #{unit}") %>
+          value: (costs ? format_amount(totals.deficit_cents) : "#{report_qty(totals.deficit_qty)} #{unit}"),
+          hint: (unit && costs && "#{report_qty(totals.deficit_qty)} #{unit}") %>
     <%= render "admin/inventory/reports/valued/stat", label: t("#{rs}.surplus"), tone: :good,
-          value: format_amount(totals.surplus_cents), hint: (unit && "#{report_qty(totals.surplus_qty)} #{unit}") %>
+          value: (costs ? format_amount(totals.surplus_cents) : "#{report_qty(totals.surplus_qty)} #{unit}"),
+          hint: (unit && costs && "#{report_qty(totals.surplus_qty)} #{unit}") %>
+    <% end %>
   </div>
 
   <section class="print-flow rounded-2xl border border-gray-200 bg-white overflow-hidden print:rounded-none">
@@ -70,7 +77,9 @@
               <th class="<%= cell %> text-end"><%= t("#{rs}.system") %></th>
               <th class="<%= cell %> text-end"><%= t("#{rs}.counted") %></th>
               <th class="<%= cell %> text-end"><%= sort_header_link(t("#{rs}.difference"), :variance, **sort_opts) %></th>
+              <% if costs %>
               <th class="<%= cell %> text-end"><%= sort_header_link(t("inventory.reports.shared.value"), :value, **sort_opts) %></th>
+              <% end %>
               <th class="<%= cell %> text-start"><%= t("#{rs}.reason") %></th>
               <th class="<%= cell %> pe-5 text-start"><%= t("#{rs}.by") %></th>
             </tr>
@@ -99,7 +108,9 @@
                   <span class="text-xs text-gray-400"><%= ingredient_unit_label(item.ingredient.unit) %></span>
                 </td>
                 <td class="<%= cell %> text-end tabular-nums font-semibold <%= tone %>"><%= signed.call(variance) %></td>
+                <% if costs %>
                 <td class="<%= cell %> text-end tabular-nums <%= tone %>"><%= format_amount(item.value_cents.to_i) %></td>
+                <% end %>
                 <td class="<%= cell %> max-w-[16rem]" data-testid="count-history-reason">
                   <% if item.reason.present? %>
                     <span class="font-medium text-gray-800"><%= item.reason_label %></span>

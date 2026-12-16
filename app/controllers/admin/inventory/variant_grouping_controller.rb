@@ -8,7 +8,7 @@ module Admin
     # prices and history stay exactly as they are.
     class VariantGroupingController < BaseController
       before_action { require_feature!(:variants) }
-      before_action -> { authorize_inventory!(:manage_settings) }
+      before_action -> { authorize_inventory!(:edit_products) }
 
       TABS = %w[active inactive].freeze
 

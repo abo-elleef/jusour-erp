@@ -1280,9 +1280,19 @@ en:
         delete: "Delete and restore customers"
         destroy: "Delete customers permanently"
       inventory:
-        view: "View inventory"
-        manage: "Move stock (adjust, consolidate, transfer, void invoices)"
-        settings: "Inventory setup (ingredients, vendors, categories, units)"
+        view: "View products and stock (no money)"
+        manage: "Stock takes, supplier invoices and credit notes"
+        settings: "Inventory setup (suppliers, categories, units list)"
+        edit_products: "Add and edit products"
+        delete_products: "Delete products"
+        edit_units: "Change product units and conversions"
+        edit_levels: "Change min/max stock levels"
+        view_costs: "See costs (cost, stock value, margin, supplier prices and invoices)"
+        edit_costs: "Change costs (needs See costs)"
+        view_prices: "See selling prices"
+        edit_prices: "Change selling prices (needs See selling prices)"
+        adjust_stock: "Adjust stock (adjust, consolidate)"
+        transfer_stock: "Transfer stock between locations"
         finance: "Inventory finance"
         manufacturing: "Manufacturing (production)"
       accounting:
@@ -1696,6 +1706,7 @@ en:
         count_unit: "Count in"
         count_unit_default: "Main unit (%{unit})"
         count_unit_hint: "Vendor invoices, transfers and stock takes start in this unit, and stock shows as whole packs of it plus the rest. Blank: the main unit."
+        stock_heading: "Stock"
         stock_cost_heading: "Stock & cost"
         stock_location: "Stock location"
         stock_location_hint: "On-hand and reorder levels are assigned to this branch or central kitchen."
@@ -1791,6 +1802,8 @@ en:
         no_batches: "No stock left to average — the current cost is kept."
         not_manufactured: "This ingredient is not produced by a manufacturing template."
       show:
+        delete_confirm: "Delete %{name}? It was never used, so nothing else changes."
+        delete_blocked: "This product has stock, movements, invoices or recipes, so it can't be deleted. Make it inactive instead."
         active_switch: "Active"
         more_actions: "More actions"
         tabs:
@@ -9981,6 +9994,8 @@ en:
               blank_target: "Pick a product"
         ingredient:
           attributes:
+            base:
+              used_cannot_delete: "This product was used (stock, movements, invoices or recipes), so it can't be deleted. Make it inactive instead."
             supply_location_id:
               must_be_central_kitchen: "must be a central kitchen"
               outside_location_scope: "is outside this ingredient's locations"

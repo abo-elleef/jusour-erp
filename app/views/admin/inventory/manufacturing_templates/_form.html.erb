@@ -1,3 +1,4 @@
+<% costs = can_see_inventory_costs? %>
 <%# locals: template, disabled: false %>
 <%# disabled: drawn read-only (Details tab for those who may not edit). %>
 <% disabled = local_assigns.fetch(:disabled, false) %>
@@ -123,8 +124,10 @@
       <div class="md:col-span-4"><%= t("inventory.manufacturing.templates.ingredient") %></div>
       <div class="md:col-span-2"><%= t("inventory.manufacturing.templates.quantity") %></div>
       <div class="md:col-span-2"><%= t("inventory.ingredients.alternate_units.unit") %></div>
+      <% if costs %>
       <div class="md:col-span-2 text-end"><%= t("inventory.manufacturing.templates.line_cost") %></div>
       <div class="md:col-span-1 text-end"><%= t("inventory.manufacturing.templates.cost_share") %></div>
+      <% end %>
       <div class="md:col-span-1"></div>
     </div>
 
@@ -134,6 +137,7 @@
       <% end %>
     </div>
 
+    <% if costs %>
     <%# Total of the lines above, kept live by manufacturing-units as lines change. %>
     <% live_lines = template.manufacturing_template_lines.reject(&:marked_for_destruction?) %>
     <% total_cents = live_lines.sum { |line| manufacturing_line_cost_cents(line) } %>
@@ -143,6 +147,7 @@
       <div class="hidden md:block md:col-span-2"></div>
     </div>
     <p class="px-5 py-2 text-xs text-gray-500 border-t border-gray-100"><%= t("inventory.manufacturing.templates.cost_hint") %></p>
+    <% end %>
 
     <template data-manufacturing-units-target="template">
       <%= f.fields_for :manufacturing_template_lines, ManufacturingTemplateLine.new, child_index: "NEW_RECORD" do |line_f| %>

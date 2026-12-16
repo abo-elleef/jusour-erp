@@ -137,6 +137,9 @@ module Admin
         # prices every input line (and its share of the total) as it is typed.
         # The template's own lines are priced too, even when their ingredient
         # is no longer active and so missing from the picker list.
+        # Nothing is priced for someone who may not see costs.
+        return @ingredient_costs = {} unless inventory_policy.view_costs?
+
         line_ingredients = @template.manufacturing_template_lines.filter_map(&:ingredient)
         @ingredient_costs = (@ingredients.to_a | line_ingredients).to_h do |i|
           [i.id, { cost: i.cost_per_unit_cents.to_f,
