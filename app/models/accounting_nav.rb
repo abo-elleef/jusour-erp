@@ -46,6 +46,8 @@ module AccountingNav
           description: "accounting.pos_discounts.description" },
         { controller: "upsell_reports", label: "accounting.nav.upsell", path: :admin_accounting_upsell_reports_path, feature: :menu,
           description: "accounting.upsell_reports.description" },
+        { controller: "menu_funnels", label: "accounting.menu_funnels.title", path: :admin_accounting_menu_funnels_path, feature: :menu,
+          description: "accounting.menu_funnels.description" },
         { controller: "customer_insights", label: "sales.customer_insights.title", path: :admin_accounting_customer_insights_path, feature: :menu,
           description: "sales.customer_insights.restaurant_description" },
         { controller: "food_costs",           label: "accounting.nav.food_cost",     path: :admin_accounting_food_costs_path, feature: :menu,

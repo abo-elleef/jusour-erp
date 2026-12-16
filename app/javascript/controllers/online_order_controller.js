@@ -45,6 +45,7 @@ export default class extends Controller {
 
   open(event) {
     this.item = JSON.parse(event.currentTarget.dataset.item)
+    this.reached("item")
     this.quantity = 1
     this.itemNameTarget.textContent = this.item.name
     this.itemPriceTarget.textContent = this.item.price
@@ -347,6 +348,13 @@ export default class extends Controller {
     this.save()
     this.renderBar()
     this.itemDialogTarget.close()
+    this.reached("basket")
+  }
+
+  // For menu_visit_controller.js, which counts how far visitors get. The
+  // call-center screen has no listener, so nothing is counted there.
+  reached(step) {
+    this.dispatch("step", { detail: { step } })
   }
 
   // ---- cart -------------------------------------------------------------
@@ -453,6 +461,7 @@ export default class extends Controller {
     this.hideError(this.checkoutErrorTarget)
     this.renderLines()
     this.checkoutDialogTarget.showModal()
+    this.reached("checkout")
     this.paymentChanged()
     this.refreshQuote()
   }

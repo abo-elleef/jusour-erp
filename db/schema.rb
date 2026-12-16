@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_16_203801) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_16_213811) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pgcrypto"
   enable_extension "plpgsql"
@@ -1239,6 +1239,23 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_203801) do
     t.index ["modifier_id"], name: "index_menu_promos_on_modifier_id"
   end
 
+  create_table "menu_visits", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "company_id", null: false
+    t.uuid "location_id", null: false
+    t.string "visitor_id", null: false
+    t.string "source", default: "direct", null: false
+    t.integer "furthest_step", default: 0, null: false
+    t.boolean "ordering_open", default: false, null: false
+    t.date "business_date", null: false
+    t.datetime "started_at", null: false
+    t.datetime "last_seen_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["company_id", "business_date"], name: "index_menu_visits_on_company_id_and_business_date"
+    t.index ["company_id", "visitor_id", "started_at"], name: "index_menu_visits_on_company_id_and_visitor_id_and_started_at"
+    t.index ["location_id", "visitor_id", "last_seen_at"], name: "idx_on_location_id_visitor_id_last_seen_at_59502a385e"
+  end
+
   create_table "modifier_groups", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "name", null: false
     t.boolean "required", default: false, null: false
@@ -1328,6 +1345,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_203801) do
     t.string "channel", default: "public", null: false
     t.uuid "created_by_id"
     t.jsonb "upsell", default: {}, null: false
+    t.uuid "menu_visit_id"
     t.index ["company_id", "created_by_id", "created_at"], name: "idx_on_company_id_created_by_id_created_at_f5142bc2c2"
     t.index ["company_id", "ip", "created_at"], name: "idx_on_company_id_ip_created_at_5cc7233531"
     t.index ["company_id", "phone", "created_at"], name: "idx_on_company_id_phone_created_at_09f9c425ff"
@@ -1337,6 +1355,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_203801) do
     t.index ["delivery_area_id"], name: "index_online_order_requests_on_delivery_area_id"
     t.index ["location_id", "status", "created_at"], name: "idx_on_location_id_status_created_at_ce190dd1e3"
     t.index ["location_id"], name: "index_online_order_requests_on_location_id"
+    t.index ["menu_visit_id"], name: "index_online_order_requests_on_menu_visit_id"
     t.index ["order_id"], name: "index_online_order_requests_on_order_id", unique: true
     t.index ["token"], name: "index_online_order_requests_on_token", unique: true
   end
@@ -2884,6 +2903,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_203801) do
   add_foreign_key "menu_promos", "locations"
   add_foreign_key "menu_promos", "menu_items"
   add_foreign_key "menu_promos", "modifiers", on_delete: :cascade
+  add_foreign_key "menu_visits", "companies"
+  add_foreign_key "menu_visits", "locations"
   add_foreign_key "modifier_groups", "companies"
   add_foreign_key "modifier_recipes", "ingredients"
   add_foreign_key "modifier_recipes", "modifiers"
@@ -2895,6 +2916,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_203801) do
   add_foreign_key "online_order_requests", "customers"
   add_foreign_key "online_order_requests", "delivery_areas"
   add_foreign_key "online_order_requests", "locations"
+  add_foreign_key "online_order_requests", "menu_visits", on_delete: :nullify
   add_foreign_key "online_order_requests", "orders"
   add_foreign_key "online_order_requests", "users", column: "created_by_id"
   add_foreign_key "online_order_requests", "users", column: "decided_by_id"

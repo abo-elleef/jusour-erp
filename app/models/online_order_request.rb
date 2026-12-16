@@ -32,6 +32,8 @@ class OnlineOrderRequest < ApplicationRecord
   belongs_to :order, optional: true
   belongs_to :decided_by, class_name: "User", optional: true
   belongs_to :created_by, class_name: "User", optional: true
+  # The public-menu visit it was sent from; none for the call center or staff.
+  belongs_to :menu_visit, optional: true
 
   # Screenshot of the customer's transfer, required when the method they chose
   # is "pay before ordering" (prepaid). Kept after the decision as the record.

@@ -41,6 +41,7 @@ module ReportsHub
       admin_accounting_delivery_area_reports_path
       admin_accounting_pos_discounts_path
       admin_accounting_upsell_reports_path
+      admin_accounting_menu_funnels_path
     ],
     menu: %i[
       admin_accounting_food_costs_path
