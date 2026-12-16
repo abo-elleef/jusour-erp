@@ -1,0 +1,6 @@
+<%# One shared dialog per page: the pencil and "Edited" links load into it. %>
+<dialog class="m-auto rounded-[28px] shadow-2xl border-0 p-0 w-[30rem] max-w-[95vw] max-h-[90vh] overflow-y-auto backdrop:bg-black/50 backdrop:backdrop-blur-sm"
+        data-controller="frame-dialog" data-testid="activity-dialog"
+        data-action="turbo:frame-load->frame-dialog#open turbo:submit-end->frame-dialog#submitted click->frame-dialog#backdropClose close->frame-dialog#clear">
+  <%= turbo_frame_tag ActivityRevisionsHelper::ACTIVITY_DIALOG_FRAME, class: "block", data: { frame_dialog_target: "frame" } %>
+</dialog>

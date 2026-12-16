@@ -1,9 +1,10 @@
-<%# One timeline entry — a lead's (LeadActivity) or a customer's (CustomerActivity). %>
-<li id="<%= dom_id(activity) %>" class="p-4 px-5 flex items-start gap-3">
+<%# One timeline entry — a lead's (LeadActivity) or a customer's (CustomerActivity).
+    editable: false on read-only lists (a customer's lead history). %>
+<li id="<%= dom_id(activity) %>" class="relative p-4 px-5 flex flex-col gap-2 sm:flex-row sm:items-start sm:gap-3">
   <span class="text-xs font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full border bg-gray-50 text-gray-600 border-gray-200 shrink-0 w-36 text-center">
     <%= t("sales.leads.activity_types.#{activity.activity_type}") %>
   </span>
-  <div class="flex-1 text-sm">
+  <div class="w-full sm:flex-1 min-w-0 text-sm">
     <% if activity.respond_to?(:ticket_id) && activity.ticket_id %>
       <%# A ticket opened/resolved/closed — link to it (Bazzar slice G1). %>
       <p class="text-gray-800"><%= link_to activity.note, admin_sales_ticket_path(activity.ticket_id), data: { turbo_frame: "_top" },
@@ -26,7 +27,11 @@
     <% end %>
     <p class="text-xs text-gray-400 mt-0.5">
       <%= l(activity.occurred_at, format: :short) %> · <%= activity.user&.name || t("sales.shared.em_dash") %>
+      <% if activity.edited? %>· <%= render "admin/sales/activity_revisions/edited_link", activity: activity %><% end %>
     </p>
     <%= render "admin/sales/activity_comments/thread", activity: activity %>
   </div>
+  <% if local_assigns.fetch(:editable, true) && activity_editable?(activity) %>
+    <div class="absolute top-3 end-3 sm:static sm:shrink-0 sm:-my-1"><%= render "admin/sales/activity_revisions/edit_link", activity: activity %></div>
+  <% end %>
 </li>

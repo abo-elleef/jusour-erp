@@ -1,0 +1,50 @@
+<%# Every correction, newest first, down to the original text. %>
+<% removed = "bg-red-50 text-red-700 line-through decoration-red-300 rounded px-0.5" %>
+<% added = "bg-emerald-50 text-emerald-800 no-underline rounded px-0.5" %>
+<%= turbo_frame_tag ActivityRevisionsHelper::ACTIVITY_DIALOG_FRAME do %>
+  <div class="flex items-start justify-between gap-3 px-6 pt-6 pb-4 border-b border-gray-100">
+    <div class="min-w-0">
+      <h3 class="text-base font-semibold text-gray-900"><%= t("activity_revisions.history") %></h3>
+      <p class="text-sm text-gray-500 mt-0.5"><%= activity.subject_record.name %></p>
+    </div>
+    <button type="button" class="shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer"
+            aria-label="<%= t("activity_revisions.close") %>" data-action="frame-dialog#close">
+      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <ol class="divide-y divide-gray-100" data-testid="activity-history">
+    <% history.versions.each do |version| %>
+      <li class="px-6 py-4 space-y-2" data-testid="activity-history-version">
+        <p class="text-xs text-gray-500">
+          <%= l(version.at, format: :short) %> · <span class="font-semibold text-gray-700"><%= version.user.try(:name) || t("sales.shared.em_dash") %></span>
+        </p>
+        <% version.changes.each do |change| %>
+          <% if change.field == "note" %>
+            <p class="text-sm leading-relaxed text-gray-800 whitespace-pre-wrap break-words" dir="auto"><% Sales::ActivityHistory.diff(change.from, change.to).each do |kind, text| %><% case kind when :same %><%= text %><% when :removed %><del class="<%= removed %>"><%= text.strip %></del> <% else %><ins class="<%= added %>"><%= text.strip %></ins> <% end %><% end %></p>
+          <% else %>
+            <p class="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm">
+              <span class="text-gray-500"><%= t("activity_revisions.fields.#{change.field}") %></span>
+              <del class="<%= removed %>"><%= activity_field_value(change.field, change.from) %></del>
+              <ins class="<%= added %>"><%= activity_field_value(change.field, change.to) %></ins>
+            </p>
+          <% end %>
+        <% end %>
+      </li>
+    <% end %>
+    <li class="px-6 py-4 space-y-2 bg-gray-50/60" data-testid="activity-history-original">
+      <p class="text-xs text-gray-500">
+        <span class="font-semibold text-gray-700"><%= t("activity_revisions.original") %></span>
+        · <%= l(activity.created_at, format: :short) %> · <%= activity.user&.name || t("sales.shared.em_dash") %>
+      </p>
+      <% if history.original(:note).present? %>
+        <p class="text-sm leading-relaxed text-gray-800 whitespace-pre-wrap break-words" dir="auto"><%= history.original(:note) %></p>
+      <% end %>
+      <% history.changed_fields.each do |field| %>
+        <p class="flex flex-wrap items-baseline gap-x-2 text-sm">
+          <span class="text-gray-500"><%= t("activity_revisions.fields.#{field}") %></span>
+          <span class="text-gray-800"><%= activity_field_value(field, history.original(field)) %></span>
+        </p>
+      <% end %>
+    </li>
+  </ol>
+<% end %>

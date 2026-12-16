@@ -271,6 +271,8 @@ Rails.application.routes.draw do
       # The comment thread under one lead or customer activity (coaching).
       scope "activities/:activity_kind/:activity_id", constraints: { activity_kind: /lead|customer/ } do
         resources :activity_comments, only: %i[create update destroy], path: "comments"
+        # Correcting a logged activity (edit/update) and its change history (show).
+        resource :activity_revision, only: %i[show edit update], path: "revision"
       end
       # Customer tickets (complaints) — Bazzar slice G1.
       resources :tickets, only: %i[index show new create edit update] do

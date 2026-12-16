@@ -1,0 +1,45 @@
+<% field = "w-full rounded-xl border border-gray-200 px-3 py-2 text-sm" %>
+<% label_css = "block text-xs font-semibold text-gray-500 mb-1" %>
+<%= turbo_frame_tag ActivityRevisionsHelper::ACTIVITY_DIALOG_FRAME do %>
+  <%= form_with model: activity, scope: :activity, url: activity_revision_path_for(activity), method: :patch,
+        data: { testid: "activity-edit-form" } do |f| %>
+    <div class="px-6 pt-6 pb-4 border-b border-gray-100">
+      <h3 class="text-base font-semibold text-gray-900"><%= t("activity_revisions.edit") %></h3>
+      <p class="text-sm text-gray-500 mt-0.5"><bdi><%= activity.subject_record.name %></bdi> · <bdi><%= l(activity.occurred_at, format: :short) %></bdi></p>
+    </div>
+    <div class="px-6 py-4 space-y-3">
+      <% if activity.errors.any? %>
+        <p class="text-sm text-red-600" role="alert"><%= activity.errors.full_messages.to_sentence %></p>
+      <% end %>
+      <% if correction.fields.include?(:activity_type) %>
+        <div>
+          <%= f.label :activity_type, t("activity_revisions.fields.activity_type"), class: label_css %>
+          <%= f.select :activity_type, TimelineActivity::LOGGABLE_TYPES.map { |type| [t("sales.leads.activity_types.#{type}"), type] },
+                {}, class: field %>
+        </div>
+      <% end %>
+      <% if correction.fields.include?(:lost_reason) %>
+        <div>
+          <%= f.label :lost_reason, t("activity_revisions.fields.lost_reason"), class: label_css %>
+          <%= f.select :lost_reason, CustomerActivity::LOST_REASONS.map { |reason| [t("customers.at_risk.lost_reasons.#{reason}"), reason] },
+                {}, class: field %>
+        </div>
+      <% end %>
+      <div>
+        <%= f.label :note, t("activity_revisions.fields.note"), class: label_css %>
+        <%= f.text_area :note, rows: 5, required: activity.loggable?, autofocus: true, dir: "auto", class: field %>
+      </div>
+      <% if correction.fields.include?(:next_follow_up_on) %>
+        <div>
+          <%= f.label :next_follow_up_on, t("activity_revisions.fields.next_follow_up_on"), class: label_css %>
+          <%= f.date_field :next_follow_up_on, required: activity.next_follow_up_on_in_database.present?, class: field %>
+        </div>
+      <% end %>
+    </div>
+    <div class="flex justify-end gap-2 px-6 pb-6">
+      <button type="button" class="rounded-full px-5 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer"
+              data-action="frame-dialog#close"><%= t("actions.cancel") %></button>
+      <%= f.submit t("actions.save"), class: "rounded-full px-5 py-2 text-sm font-medium bg-amber-600 text-white hover:bg-amber-700 transition-colors cursor-pointer" %>
+    </div>
+  <% end %>
+<% end %>

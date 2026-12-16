@@ -1,0 +1,46 @@
+<%# One contact. locals: activity, leads, today %>
+<% subject = activity.subject_record %>
+<% subject_path = leads ? admin_sales_lead_path(subject) : admin_customer_path(subject, tab: "activity") %>
+<%# The report loads the count with the list; a single swapped row counts its own. %>
+<% comments_count = activity.has_attribute?(:comments_count) ? activity.comments_count : activity.comments.size %>
+<tr id="<%= dom_id(activity, :row) %>" class="hover:bg-gray-50 transition-colors align-top" data-testid="activity-row">
+  <td class="p-3 ps-5 whitespace-nowrap tabular-nums text-gray-600"><%= l(activity.occurred_at, format: :short) %></td>
+  <td class="p-3 whitespace-nowrap">
+    <% if activity.user %>
+      <%= link_to activity.user.name, admin_user_path(activity.user), class: "text-gray-700 hover:text-gray-900 hover:underline" %>
+    <% else %>
+      <span class="text-gray-400"><%= t("sales.leads.activity.nobody") %></span>
+    <% end %>
+  </td>
+  <td class="p-3">
+    <%= link_to subject.name, subject_path, class: "font-semibold text-amber-700 hover:text-amber-800" %>
+    <% if subject.phone.present? %>
+      <%# The phone reads left-to-right but sits under the name, aligned with it. %>
+      <div class="text-xs text-gray-400 tabular-nums"><span dir="ltr"><%= subject.phone %></span></div>
+    <% end %>
+  </td>
+  <td class="p-3 whitespace-nowrap">
+    <span class="text-xs font-semibold px-2 py-0.5 rounded-full border bg-gray-50 text-gray-600 border-gray-200">
+      <%= t("sales.leads.activity_types.#{activity.activity_type}") %>
+    </span>
+  </td>
+  <td class="p-3 text-gray-800 max-w-md">
+    <div class="whitespace-pre-wrap"><%= activity.note %></div>
+    <% if activity.edited? %>
+      <div class="mt-1 text-xs"><%= render "admin/sales/activity_revisions/edited_link", activity: activity %></div>
+    <% end %>
+  </td>
+  <td class="p-3 whitespace-nowrap tabular-nums text-gray-600">
+    <%= render "admin/sales/activities/follow_up_cell", activity: activity, subject: subject, today: today %>
+  </td>
+  <td class="p-3 text-end tabular-nums">
+    <% if comments_count.positive? %>
+      <%= link_to comments_count, subject_path, class: "font-semibold text-amber-700 hover:underline" %>
+    <% else %>
+      <span class="text-gray-300">0</span>
+    <% end %>
+  </td>
+  <td class="p-3 pe-5 text-end">
+    <% if activity_editable?(activity) %><div class="-my-1.5"><%= render "admin/sales/activity_revisions/edit_link", activity: activity %></div><% end %>
+  </td>
+</tr>

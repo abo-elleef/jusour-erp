@@ -10174,6 +10174,15 @@ en:
         one: "Staff member"
         other: "Staff members"
     attributes:
+      lead_activity:
+        activity_type: "Type"
+        note: "Note"
+        next_follow_up_on: "Next follow-up"
+      customer_activity:
+        activity_type: "Type"
+        lost_reason: "Lost reason"
+        note: "Note"
+        next_follow_up_on: "Next follow-up"
       bundle:
         name: "Name"
         name_ar: "Arabic name"
@@ -10308,6 +10317,18 @@ en:
     treasury_flow_section: "Treasury flow — today"
     treasury_in_today: "Money in"
     treasury_out_today: "Money out"
+  activity_revisions:
+    edit: "Edit activity"
+    edited_at: "Edited %{time}"
+    history: "Change history"
+    original: "Original"
+    close: "Close"
+    saved: "Activity updated."
+    fields:
+      activity_type: "Type"
+      lost_reason: "Lost reason"
+      note: "Note"
+      next_follow_up_on: "Next follow-up"
   activity_comments:
     give_feedback: "Give feedback"
     reply: "Reply"

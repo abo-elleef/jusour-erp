@@ -10,8 +10,9 @@
     <% if @lead_activities.empty? %>
       <li class="p-8 text-center text-sm text-gray-500"><%= t("sales.leads.show.no_activity") %></li>
     <% else %>
-      <%= render partial: "admin/sales/leads/activity", collection: @lead_activities, as: :activity %>
+      <%= render partial: "admin/sales/leads/activity", collection: @lead_activities, as: :activity, locals: { editable: false } %>
     <% end %>
   </ul>
   <%= render "admin/accounting/pagination", pagy: @lead_activities_pagy %>
 </section>
+<%= render "admin/sales/activity_revisions/dialog" %>
