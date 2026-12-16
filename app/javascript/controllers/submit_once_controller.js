@@ -24,11 +24,28 @@ export default class extends Controller {
 
     // Deferred: disabling a submit button while its own submit event is still
     // dispatching drops the button's name/value from the request.
-    setTimeout(() => {
-      this.submitTargets.forEach((button) => {
-        button.disabled = true
-        button.classList.add("opacity-60", "cursor-not-allowed")
-      })
-    }, 0)
+    // Reads the flag again: a request that failed at once has already released it.
+    setTimeout(() => this.setBlocked(this.element.dataset.submitted === "true"), 0)
+  }
+
+  // Optional (turbo:submit-end->submit-once#release): when the request never got
+  // an answer, e.g. the connection dropped, give the buttons back so a long form
+  // can be sent again instead of reloaded and typed again. Any real answer
+  // replaces the page, so the buttons stay blocked — set again here because
+  // Turbo has just re-enabled the clicked one.
+  release(event) {
+    if (event.target !== this.element) return
+
+    const answered = event.detail.success || Boolean(event.detail.fetchResponse)
+    if (!answered) delete this.element.dataset.submitted
+    this.setBlocked(answered)
+  }
+
+  setBlocked(blocked) {
+    this.submitTargets.forEach((button) => {
+      button.disabled = blocked
+      button.classList.toggle("opacity-60", blocked)
+      button.classList.toggle("cursor-not-allowed", blocked)
+    })
   }
 }

@@ -81,6 +81,7 @@ module Admin
 
       def new
         @invoice = CustomerInvoice.new(invoice_date: Date.current, location_id: default_location&.id,
+          submission_token: SecureRandom.uuid,
           fulfillment_method: "delivery",
           customer_id: ownership.customers.kept.find_by(id: params[:customer_id])&.id)
         @invoice.customer_invoice_lines.build
@@ -108,7 +109,10 @@ module Admin
       end
 
       def create
+        return if redirect_to_already_saved
+
         @invoice = CustomerInvoice.new(invoice_params)
+        @invoice.submission_token = params.dig(:customer_invoice, :submission_token)
         @invoice.user = current_user
         @invoice.company ||= Current.company
         @invoice.status = "draft"
@@ -121,10 +125,14 @@ module Admin
             redirect_to admin_sales_customer_invoice_path(@invoice),
               notice: t("sales.customer_invoices.flash.saved")
           end
-        else
+        # The same form may have been saved by a parallel request since the
+        # check above, which then shows up here as a taken invoice number.
+        elsif !redirect_to_already_saved
           load_form_data
           render :new, status: :unprocessable_entity
         end
+      rescue ActiveRecord::RecordNotUnique
+        raise unless redirect_to_already_saved
       end
 
       # A draft hasn't posted anything yet (no stock deducted, no AR/treasury
@@ -291,6 +299,21 @@ module Admin
       end
 
       private
+
+      # The same "new invoice" form sent twice (double tap, network retry): open
+      # the invoice the first one saved instead of saving another. The unique
+      # index on submission_token is what guarantees it; this finds the first.
+      def redirect_to_already_saved
+        token = params.dig(:customer_invoice, :submission_token)
+        return false if token.blank?
+
+        saved = CustomerInvoice.find_by(submission_token: token, user_id: current_user.id)
+        return false unless saved
+
+        redirect_after_change(saved,
+          notice: t("sales.customer_invoices.flash.already_saved", number: saved.invoice_number))
+        true
+      end
 
       # Tickets only where the ticket desk runs and for people who work it —
       # the same gate the tickets tab used as a section.

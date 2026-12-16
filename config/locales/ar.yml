@@ -3955,6 +3955,7 @@ ar:
         payment_proof_required: "اختر صورة لرفعها."
         cannot_attach_payment_proof: "لا يمكن إرفاق صورة بفاتورة ملغاة."
         confirm_failed: "تعذّر تأكيد البيع: %{error}"
+        already_saved: "الفاتورة %{number} محفوظة بالفعل وهذه هي. لعملية بيع أخرى، ابدأ فاتورة جديدة."
         shipping_proof_saved: "تم حفظ بيانات الشحن."
         cannot_update_shipping_proof: "تُضاف صورة البوليصة ورقم الشحنة لفواتير التوصيل بعد شحنها فقط."
       tabs:

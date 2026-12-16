@@ -42,6 +42,79 @@ RSpec.describe "Admin::Sales::CustomerInvoices", type: :request do
     expect(response.body).to include("customer-invoice-lines")
   end
 
+  it "disables both save buttons after the first click, on invoices and credit notes" do
+    [new_admin_sales_customer_invoice_path, new_admin_sales_credit_note_path].each do |path|
+      get path
+      form = Nokogiri::HTML(response.body).at_css('form[data-controller~="submit-once"]')
+      expect(form["data-action"]).to eq("submit->submit-once#guard turbo:submit-end->submit-once#release")
+      expect(form.css('button[data-submit-once-target="submit"]').map { |b| b["value"] }).to match_array(%w[confirm draft])
+    end
+  end
+
+  describe "the same new-invoice form sent twice" do
+    def form_token
+      get new_admin_sales_customer_invoice_path
+      Nokogiri::HTML(response.body).at_css('input[name="customer_invoice[submission_token]"]')["value"]
+    end
+
+    def submit(token, commit_action: "draft", lines: line_attrs)
+      post admin_sales_customer_invoices_path, params: {
+        commit_action: commit_action,
+        customer_invoice: { customer_id: customer.id, location_id: location.id, invoice_date: Date.current,
+                            fulfillment_method: "pickup", payment_method: "on_account",
+                            submission_token: token, customer_invoice_lines_attributes: lines }
+      }
+    end
+
+    def invoices = CustomerInvoice.unscoped.where(company_id: company.id)
+
+    it "saves one invoice, moves stock once and opens the first one" do
+      token = form_token
+      submit(token, commit_action: "confirm")
+      invoice = invoices.sole
+      expect(invoice).to be_confirmed
+
+      submit(token, commit_action: "confirm")
+
+      expect(invoices.sole).to eq(invoice)
+      expect(response).to redirect_to(admin_sales_customer_invoice_path(invoice))
+      expect(flash[:notice]).to include(invoice.invoice_number)
+      expect(StockAdjustment.unscoped.where(source_id: invoice.id).count).to eq(1)
+    end
+
+    it "still saves two identical sales made from two opened forms" do
+      2.times { submit(form_token) }
+      expect(invoices.count).to eq(2)
+    end
+
+    it "keeps the token after a refused save, so the corrected form saves" do
+      token = form_token
+      submit(token, lines: { "0" => line_attrs["0"].merge(quantity: "-1") })
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.body).to include(token)
+
+      submit(token)
+      expect(invoices.count).to eq(1)
+    end
+
+    it "opens the first invoice when both requests passed the first check" do
+      token = form_token
+      submit(token)
+      # The parallel request looked before the first one was saved.
+      calls = 0
+      allow_any_instance_of(Admin::Sales::CustomerInvoicesController)
+        .to receive(:redirect_to_already_saved).and_wrap_original do |original|
+          (calls += 1) == 1 ? false : original.call
+        end
+
+      submit(token)
+
+      expect(calls).to eq(2)
+      expect(invoices.count).to eq(1)
+      expect(response).to redirect_to(admin_sales_customer_invoice_path(invoices.sole))
+    end
+  end
+
   describe "new invoice defaults" do
     it "starts on delivery from the flagged sales branch, not the first location" do
       create(:location, company: company, name: "A Central kitchen", location_type: "central_kitchen", position: 0)
