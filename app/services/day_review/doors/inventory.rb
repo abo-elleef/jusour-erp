@@ -20,21 +20,21 @@ module DayReview
       VALUE_SQL = "(SIGN(stock_adjustments.quantity_delta) * ABS(#{::Inventory::Reports::Ledger::VALUE_SQL}))"
 
       def figures
-        corrections = movements(CORRECTION_TYPES)
+        # Shortage and surplus apart: their net can look small on a bad count.
         [
+          figure(:count_shortage, -deficits.sum(Arel.sql(VALUE_SQL)).to_i, :money),
+          figure(:count_surplus, surpluses.sum(Arel.sql(VALUE_SQL)).to_i, :money),
           figure(:waste, -movements(WASTE_TYPES).sum(Arel.sql(VALUE_SQL)).to_i, :money),
-          figure(:corrections, corrections.sum(Arel.sql(VALUE_SQL)).to_i, :money),
           figure(:transfers, transfers.count),
           (figure(:production_runs, runs.where(reversed_at: nil).count) if manufacturing?)
         ].compact
       end
 
       def flags
-        deficit = movements(CORRECTION_TYPES).where("stock_adjustments.quantity_delta < 0")
         manual = movements(MANUAL_TYPES)
         closed_short = branch_transfers.where(closed_short_at: entered_window)
         list = [
-          flag(:count_deficits, deficit.count, cents: -deficit.sum(Arel.sql(VALUE_SQL)).to_i, filter: "corrections"),
+          flag(:count_deficits, deficits.count, cents: -deficits.sum(Arel.sql(VALUE_SQL)).to_i, filter: "corrections"),
           flag(:manual_adjustments, manual.count, filter: "corrections"),
           flag(:transfers_closed_short, closed_short.count, filter: "transfers")
         ]
@@ -86,6 +86,9 @@ module DayReview
           .on_business_days(date, date)
         scope_to_branches(scope, "stock_adjustments.location_id")
       end
+
+      def deficits = movements(CORRECTION_TYPES).where("stock_adjustments.quantity_delta < 0")
+      def surpluses = movements(CORRECTION_TYPES).where("stock_adjustments.quantity_delta > 0")
 
       def branch_transfers
         scope = StockTransfer.where.not(status: %w[draft cancelled])

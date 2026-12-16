@@ -4,8 +4,9 @@ module DayReview
   # One area of the Day Review page (Sales, Cash & drawers, Vouchers, ...).
   #
   # A door answers three things for one business day:
-  # - figures: the few numbers shown on its lobby row (aggregates only, no rows
-  #   loaded, so the lobby stays cheap however busy the day was)
+  # - figures: the few numbers shown on its lobby row, the headline first (it is
+  #   drawn large, the rest small beside it); aggregates only, no rows loaded,
+  #   so the lobby stays cheap however busy the day was
   # - flags:   the exceptions it raises into "Needs attention"
   # - detail:  what its table shows once the admin opens it (paginated by the
   #   controller; only the opened door ever runs this)
@@ -16,11 +17,13 @@ module DayReview
   # DayReview::DOORS in the position it should take, and add its labels under
   # accounting.day_review.doors.<key>.
   class Door
-    # A number on the lobby row. kind: :money (cents) or :count.
+    # A number on the lobby row. kind: :money (cents), :signed_money (cents that
+    # run over or short) or :count.
     Figure = Struct.new(:key, :value, :kind, keyword_init: true)
 
     # One line in "Needs attention". Opens this door with +filter+ applied.
-    # cents is optional (a count of open drawers has no amount).
+    # cents is optional (a count of open drawers has no amount). Its place on
+    # the page is set by DayReview::FLAG_GROUPS.
     Flag = Struct.new(:key, :door, :count, :cents, :filter, keyword_init: true)
 
     class << self

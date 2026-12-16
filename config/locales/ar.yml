@@ -7828,6 +7828,9 @@ ar:
       loading: "جارٍ التحميل…"
       needs_attention: "يحتاج انتباهك"
       nothing_needs_attention: "لا شيء يحتاج انتباهك في هذا اليوم."
+      flag_groups:
+        money: "فلوس ومخزون"
+        review: "تعديلات للمراجعة"
       no_doors: "لا توجد أقسام متاحة لك في هذا اليوم."
       empty: "لا شيء هنا في هذا اليوم."
       columns:
@@ -8073,7 +8076,8 @@ ar:
           title: "المخزون"
           figures:
             waste: "الهالك"
-            corrections: "تسويات الجرد"
+            count_shortage: "عجز الجرد"
+            count_surplus: "زيادة الجرد"
             transfers: "التحويلات"
             production_runs: "تشغيلات الإنتاج"
           filters:

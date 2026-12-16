@@ -22,6 +22,12 @@ module DayReview
       TYPES = AREAS.values.flatten.freeze
       AREA_OF = AREAS.flat_map { |area, types| types.map { |type| [type, area] } }.to_h.freeze
 
+      STOCK_LEVEL_ONLY_SQL = <<~SQL.squish.freeze
+        audits.auditable_type = 'IngredientLocation' AND audits.action = 'update'
+        AND COALESCE(audits.audited_changes, '{}'::jsonb) ? 'quantity_on_hand'
+        AND COALESCE(audits.audited_changes, '{}'::jsonb) - 'quantity_on_hand' = '{}'::jsonb
+      SQL
+
       # Item price fields: a change to one of these moves the takings of every sale after it.
       PRICE_FIELDS = %w[base_price_cents price_cents price_adjustment_cents promo_price_cents].freeze
       # Fields of a staff account that decide what the person may do.
@@ -64,8 +70,11 @@ module DayReview
 
       # Audits are company-wide (no branch), stamped with the company at write
       # time; created_at is when the change was made.
+      # Every sale moves a branch's stock level and audits it; those rows are
+      # stock movement, not setup, so a change to the level alone is left out.
       def changes
         Audited::Audit.where(company_id: Current.company&.id, created_at: entered_window, auditable_type: TYPES)
+          .where.not(STOCK_LEVEL_ONLY_SQL)
       end
 
       def price_changes

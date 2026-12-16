@@ -39,6 +39,8 @@ RSpec.describe "Admin::Accounting day review", type: :request do
     expect(response).to have_http_status(:ok)
     expect(response.body).to include(I18n.t("accounting.day_review.flags.voids", count: 1))
     expect(response.body).to include(I18n.t("accounting.day_review.doors.sales.title"), I18n.t("accounting.day_review.doors.cash.title"))
+    expect(response.body).to include(I18n.t("accounting.day_review.flag_groups.money"))
+    expect(response.body).not_to include(I18n.t("accounting.day_review.flag_groups.review"))
     expect(response.body).not_to include(%(id="#{Admin::Accounting::DayReviewController::DETAIL_FRAME}"))
   end
 

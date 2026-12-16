@@ -4,27 +4,36 @@
 <% door_url = ->(key, filter = nil) { admin_accounting_day_review_path(base.merge(door: key, filter: filter).compact) } %>
 
 <%= turbo_frame_tag Admin::Accounting::DayReviewController::DOORS_FRAME do %>
-  <section class="rounded-2xl border <%= @flags.any? ? 'border-amber-200 bg-amber-50/60' : 'border-emerald-200 bg-emerald-50/60' %> px-5 py-4 mb-5">
-    <h2 class="text-xs font-semibold uppercase tracking-wide <%= @flags.any? ? 'text-amber-800' : 'text-emerald-800' %> mb-2">
-      <%= t("accounting.day_review.needs_attention") %>
-    </h2>
-    <% if @flags.any? %>
-      <ul class="flex flex-wrap gap-2">
-        <% @flags.each do |flag| %>
-          <li>
-            <%= link_to door_url.call(flag.door, flag.filter),
-                  class: "inline-flex items-center gap-2 rounded-xl bg-white border border-amber-200 px-3 py-1.5 text-sm hover:border-amber-400 hover:bg-amber-50" do %>
-              <span class="font-bold tabular-nums text-gray-900"><%= number_with_delimiter(flag.count) %></span>
-              <span class="text-gray-700"><%= t("accounting.day_review.flags.#{flag.key}", count: flag.count) %></span>
-              <% if flag.cents %><span class="tabular-nums font-semibold text-amber-800"><%= format_amount(flag.cents) %></span><% end %>
+  <h2 class="sr-only"><%= t("accounting.day_review.needs_attention") %></h2>
+  <% groups = DayReview.group_flags(@flags) %>
+  <% if groups.any? %>
+    <div class="grid gap-4 mb-6 items-start <%= 'lg:grid-cols-2' if groups.size > 1 %>">
+      <% groups.each do |group, flags| %>
+        <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
+          <h3 class="px-5 py-2.5 text-sm font-semibold border-b <%= group == :money ? 'bg-amber-50 border-amber-200 text-amber-900' : 'bg-gray-50 border-gray-200 text-gray-700' %>">
+            <%= t("accounting.day_review.flag_groups.#{group}") %>
+          </h3>
+          <ul class="divide-y divide-gray-100">
+            <% flags.each do |flag| %>
+              <li>
+                <%= link_to door_url.call(flag.door, flag.filter),
+                      class: "flex items-center gap-3 px-5 py-2.5 text-sm hover:bg-gray-50" do %>
+                  <span class="w-10 shrink-0 font-bold tabular-nums text-gray-900"><%= number_with_delimiter(flag.count) %></span>
+                  <span class="min-w-0 flex-1 text-gray-700"><%= t("accounting.day_review.flags.#{flag.key}", count: flag.count) %></span>
+                  <% if flag.cents %>
+                    <span class="tabular-nums font-semibold <%= DayReview::LOSS_FLAGS.include?(flag.key) ? 'text-red-700' : 'text-gray-900' %>"><%= format_amount(flag.cents) %></span>
+                  <% end %>
+                  <span class="text-gray-400 font-semibold" aria-hidden="true"><%= rtl? ? "‹" : "›" %></span>
+                <% end %>
+              </li>
             <% end %>
-          </li>
-        <% end %>
-      </ul>
-    <% else %>
-      <p class="text-sm text-emerald-800"><%= t("accounting.day_review.nothing_needs_attention") %></p>
-    <% end %>
-  </section>
+          </ul>
+        </section>
+      <% end %>
+    </div>
+  <% else %>
+    <p class="rounded-2xl border border-emerald-200 bg-emerald-50/60 px-5 py-4 mb-6 text-sm text-emerald-800"><%= t("accounting.day_review.nothing_needs_attention") %></p>
+  <% end %>
 
   <% if @doors.empty? %>
     <p class="rounded-2xl border border-gray-200 bg-white p-8 text-center text-sm text-gray-500"><%= t("accounting.day_review.no_doors") %></p>
@@ -34,18 +43,21 @@
         <% open = door == @open_door %>
         <div>
           <%= link_to (open ? admin_accounting_day_review_path(base) : door_url.call(door.key)),
-                class: "flex flex-wrap items-center gap-x-8 gap-y-2 px-5 py-4 hover:bg-gray-50 #{'bg-gray-50' if open}",
+                class: "grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[11rem_11rem_minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1 px-5 py-4 hover:bg-gray-50 #{'bg-gray-50' if open}",
                 aria: { expanded: open.to_s } do %>
-            <span class="w-40 shrink-0 font-semibold text-gray-900"><%= t("accounting.day_review.doors.#{door.key}.title") %></span>
-            <% door.figures.each do |fig| %>
-              <span class="text-sm">
-                <span class="text-gray-500"><%= t("accounting.day_review.doors.#{door.key}.figures.#{fig.key}") %></span>
-                <span class="font-semibold tabular-nums text-gray-900 ms-1">
-                  <%= fig.kind == :money ? format_amount(fig.value) : number_with_delimiter(fig.value) %>
-                </span>
-              </span>
-            <% end %>
-            <span class="ms-auto text-gray-400 font-semibold" aria-hidden="true"><%= open ? "▾" : (rtl? ? "‹" : "›") %></span>
+            <% headline, *rest = door.figures %>
+            <% label = ->(fig) { t("accounting.day_review.doors.#{door.key}.figures.#{fig.key}") } %>
+            <span class="font-semibold text-gray-900"><%= t("accounting.day_review.doors.#{door.key}.title") %></span>
+            <span class="col-start-1 md:col-start-auto">
+              <span class="block text-xl font-bold tabular-nums leading-tight <%= headline.kind == :signed_money && headline.value.negative? ? 'text-red-700' : 'text-gray-900' %>"><%= day_review_figure(headline) %></span>
+              <span class="block text-xs text-gray-500"><%= label.call(headline) %></span>
+            </span>
+            <span class="col-start-1 md:col-start-auto flex flex-wrap gap-x-6 gap-y-1 text-sm text-gray-500">
+              <% rest.each do |fig| %>
+                <span class="whitespace-nowrap"><%= label.call(fig) %> <span class="tabular-nums font-medium text-gray-700 ms-1"><%= day_review_figure(fig) %></span></span>
+              <% end %>
+            </span>
+            <span class="col-start-2 row-start-1 md:col-start-auto md:row-start-auto text-gray-400 font-semibold" aria-hidden="true"><%= open ? "▾" : (rtl? ? "‹" : "›") %></span>
           <% end %>
 
           <% if open %>

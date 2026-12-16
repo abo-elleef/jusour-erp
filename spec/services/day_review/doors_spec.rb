@@ -214,7 +214,8 @@ RSpec.describe "DayReview doors" do
       door = described_class.new(date: day)
       values = door.figures.to_h { |f| [f.key, f.value] }
 
-      expect(values.slice(:waste, :corrections, :transfers)).to eq(waste: 600, corrections: -300, transfers: 0)
+      expect(values.slice(:count_shortage, :count_surplus, :waste, :transfers))
+        .to eq(count_shortage: 500, count_surplus: 200, waste: 600, transfers: 0)
       expect(door.flags.to_h { |f| [f.key, [f.count, f.cents, f.filter]] })
         .to eq(count_deficits: [1, 500, "corrections"], manual_adjustments: [1, nil, "corrections"])
       expect(door.rows(filter: "waste").map(&:value_cents)).to eq([-600])
@@ -228,7 +229,9 @@ RSpec.describe "DayReview doors" do
       report = Inventory::Reports::AdjustmentsService.new(start_date: day, end_date: day,
                                                           types: Inventory::Reports::AdjustmentsService::DEFAULT_TYPES).call
 
-      expect(door.figures.find { |f| f.key == :corrections }.value).to eq(report.net_cents).and eq(-300)
+      values = door.figures.to_h { |f| [f.key, f.value] }
+      expect(values[:count_shortage]).to eq(report.deficit_cents).and eq(300)
+      expect(values[:count_surplus] - values[:count_shortage]).to eq(report.net_cents)
       expect(door.flags.find { |f| f.key == :count_deficits }.cents).to eq(report.deficit_cents)
     end
 
@@ -311,6 +314,20 @@ RSpec.describe "DayReview doors" do
       expect(door.rows(filter: "items").map(&:auditable_type).uniq).to eq(["MenuItem"])
     end
 
+    it "leaves out stock level moves but keeps changes to a branch's stock limits" do
+      stock = IngredientLocation.create!(ingredient: create(:ingredient, company: company), location: north)
+      during_day do
+        stock.update!(quantity_on_hand: 5)
+        stock.update!(reorder_threshold: 2)
+        stock.update!(quantity_on_hand: 3, max_quantity: 9)
+      end
+
+      door = described_class.new(date: day)
+      expect(door.figures.find { |f| f.key == :changes }.value).to eq(2)
+      expect(door.rows(filter: "ingredients").map { |a| a.audited_changes.keys })
+        .to contain_exactly(["reorder_threshold"], contain_exactly("quantity_on_hand", "max_quantity"))
+    end
+
     it "files every new audit under its company, even with no current company" do
       category = create(:category, company: company)
       Current.company = nil
@@ -335,6 +352,16 @@ RSpec.describe "DayReview doors" do
       expect(setting.audits.flat_map { |a| a.audited_changes.keys }).to include("receipt_footer_text")
       expect(setting.audits.flat_map { |a| a.audited_changes.keys }).not_to include("print_agent_token")
     end
+  end
+
+  it "puts every flag in one attention group, ranked, and keeps an unknown one" do
+    keys = DayReview::FLAG_GROUPS.values.flatten
+    expect(keys).to match_array(I18n.t("accounting.day_review.flags", locale: :en).keys)
+
+    flags = %i[over_drawers brand_new price_changes count_deficits].map { |k| DayReview::Door::Flag.new(key: k, count: 1) }
+    expect(DayReview.group_flags(flags).transform_values { |list| list.map(&:key) })
+      .to eq(money: %i[count_deficits over_drawers], review: %i[price_changes brand_new])
+    expect(DayReview.group_flags([])).to be_empty
   end
 
   it "keeps the doors in the agreed lobby order" do

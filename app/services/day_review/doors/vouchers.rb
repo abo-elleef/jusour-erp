@@ -16,8 +16,8 @@ module DayReview
       def figures
         cash = dated.active
         [
-          figure(:received, cash.receipts.sum(:amount_cents).to_i, :money),
           figure(:paid, cash.payments.sum(:amount_cents).to_i, :money),
+          figure(:received, cash.receipts.sum(:amount_cents).to_i, :money),
           figure(:vouchers, dated.active.count)
         ]
       end

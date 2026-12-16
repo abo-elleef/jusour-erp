@@ -15,8 +15,13 @@
       <%= link_to prev_arrow, admin_accounting_day_review_path(base.merge(date: @date - 1)),
             class: "px-3 py-2 rounded-xl border border-gray-200 text-gray-700 hover:bg-gray-100 font-semibold",
             aria: { label: t("accounting.day_review.previous_day") } %>
-      <%= date_field_tag :date, @date, max: today, class: pos_input_class, onchange: "this.form.requestSubmit()",
-            aria: { label: t("accounting.day_review.business_day") } %>
+      <%# The day in words, with the real date input lying invisible over it. %>
+      <label class="relative inline-flex items-center min-h-11 px-4 rounded-xl border border-gray-200 bg-white font-semibold text-gray-900 whitespace-nowrap hover:bg-gray-100 focus-within:ring-2 focus-within:ring-amber-500/30 focus-within:border-amber-500">
+        <span><%= t("date.day_names")[@date.wday] %> · <%= l(@date, format: :long) %></span>
+        <%= date_field_tag :date, @date, max: today, class: "absolute inset-0 w-full h-full opacity-0 cursor-pointer",
+              onclick: "this.showPicker && this.showPicker()", onchange: "this.form.requestSubmit()",
+              aria: { label: t("accounting.day_review.business_day") } %>
+      </label>
       <% if @date < today %>
         <%= link_to next_arrow, admin_accounting_day_review_path(base.merge(date: @date + 1)),
               class: "px-3 py-2 rounded-xl border border-gray-200 text-gray-700 hover:bg-gray-100 font-semibold",
@@ -26,15 +31,15 @@
       <% end %>
       </div>
       <% if @locations.size > 1 %>
-        <%= select_tag :location_id,
-              options_for_select([[t("accounting.day_review.all_branches"), ""]] + @locations.map { |l| [l.name, l.id] }, @location&.id),
-              class: pos_input_class, onchange: "this.form.requestSubmit()",
-              aria: { label: t("accounting.sales_reports.branch") } %>
+        <div class="w-44">
+          <%= select_tag :location_id,
+                options_for_select([[t("accounting.day_review.all_branches"), ""]] + @locations.map { |l| [l.name, l.id] }, @location&.id),
+                class: pos_input_class, onchange: "this.form.requestSubmit()",
+                aria: { label: t("accounting.sales_reports.branch") } %>
+        </div>
       <% end %>
     <% end %>
   </div>
-
-  <p class="text-sm font-semibold text-gray-700 mb-4"><%= l(@date, format: :long) %> · <%= t("date.day_names")[@date.wday] %></p>
 
   <%# Needs attention + door rows load lazily from this same URL. %>
   <%= turbo_frame_tag Admin::Accounting::DayReviewController::DOORS_FRAME,
