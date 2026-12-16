@@ -17,13 +17,13 @@
             <% flags.each do |flag| %>
               <li>
                 <%= link_to door_url.call(flag.door, flag.filter),
-                      class: "flex items-center gap-3 px-5 py-2.5 text-sm hover:bg-gray-50" do %>
+                      class: "group flex items-center gap-3 px-5 py-2.5 text-sm hover:bg-gray-50" do %>
                   <span class="w-10 shrink-0 font-bold tabular-nums text-gray-900"><%= number_with_delimiter(flag.count) %></span>
                   <span class="min-w-0 flex-1 text-gray-700"><%= t("accounting.day_review.flags.#{flag.key}", count: flag.count) %></span>
                   <% if flag.cents %>
                     <span class="tabular-nums font-semibold <%= DayReview::LOSS_FLAGS.include?(flag.key) ? 'text-red-700' : 'text-gray-900' %>"><%= format_amount(flag.cents) %></span>
                   <% end %>
-                  <span class="text-gray-400 font-semibold" aria-hidden="true"><%= rtl? ? "‹" : "›" %></span>
+                  <span class="text-gray-500 group-hover:text-gray-900"><%= day_review_chevron(:forward, css: "w-4 h-4") %></span>
                 <% end %>
               </li>
             <% end %>
@@ -43,7 +43,7 @@
         <% open = door == @open_door %>
         <div>
           <%= link_to (open ? admin_accounting_day_review_path(base) : door_url.call(door.key)),
-                class: "grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[11rem_11rem_minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1 px-5 py-4 hover:bg-gray-50 #{'bg-gray-50' if open}",
+                class: "group grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[11rem_11rem_minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1 px-5 py-4 hover:bg-gray-50 #{'bg-gray-50' if open}",
                 aria: { expanded: open.to_s } do %>
             <% headline, *rest = door.figures %>
             <% label = ->(fig) { t("accounting.day_review.doors.#{door.key}.figures.#{fig.key}") } %>
@@ -57,7 +57,7 @@
                 <span class="whitespace-nowrap"><%= label.call(fig) %> <span class="tabular-nums font-medium text-gray-700 ms-1"><%= day_review_figure(fig) %></span></span>
               <% end %>
             </span>
-            <span class="col-start-2 row-start-1 md:col-start-auto md:row-start-auto text-gray-400 font-semibold" aria-hidden="true"><%= open ? "▾" : (rtl? ? "‹" : "›") %></span>
+            <span class="col-start-2 row-start-1 md:col-start-auto md:row-start-auto text-gray-500 group-hover:text-gray-900"><%= day_review_chevron(open ? :down : :forward) %></span>
           <% end %>
 
           <% if open %>

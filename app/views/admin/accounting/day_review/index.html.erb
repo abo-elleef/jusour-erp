@@ -10,10 +10,9 @@
 
     <%# Day picker: one business day at a time, the arrows step a day. %>
     <%= form_with url: admin_accounting_day_review_path, method: :get, class: "flex flex-wrap items-center gap-2" do %>
-      <% prev_arrow, next_arrow = rtl? ? %w[→ ←] : %w[← →] %>
       <div class="flex flex-nowrap items-center gap-2">
-      <%= link_to prev_arrow, admin_accounting_day_review_path(base.merge(date: @date - 1)),
-            class: "px-3 py-2 rounded-xl border border-gray-200 text-gray-700 hover:bg-gray-100 font-semibold",
+      <%= link_to day_review_chevron(:back), admin_accounting_day_review_path(base.merge(date: @date - 1)),
+            class: "inline-flex items-center justify-center w-11 h-11 rounded-xl border border-gray-200 bg-white text-gray-700 hover:bg-gray-100",
             aria: { label: t("accounting.day_review.previous_day") } %>
       <%# The day in words, with the real date input lying invisible over it. %>
       <label class="relative inline-flex items-center min-h-11 px-4 rounded-xl border border-gray-200 bg-white font-semibold text-gray-900 whitespace-nowrap hover:bg-gray-100 focus-within:ring-2 focus-within:ring-amber-500/30 focus-within:border-amber-500">
@@ -23,19 +22,20 @@
               aria: { label: t("accounting.day_review.business_day") } %>
       </label>
       <% if @date < today %>
-        <%= link_to next_arrow, admin_accounting_day_review_path(base.merge(date: @date + 1)),
-              class: "px-3 py-2 rounded-xl border border-gray-200 text-gray-700 hover:bg-gray-100 font-semibold",
+        <%= link_to day_review_chevron(:forward), admin_accounting_day_review_path(base.merge(date: @date + 1)),
+              class: "inline-flex items-center justify-center w-11 h-11 rounded-xl border border-gray-200 bg-white text-gray-700 hover:bg-gray-100",
               aria: { label: t("accounting.day_review.next_day") } %>
       <% else %>
-        <span class="px-3 py-2 rounded-xl border border-gray-100 text-gray-300 font-semibold" aria-hidden="true"><%= next_arrow %></span>
+        <span class="inline-flex items-center justify-center w-11 h-11 rounded-xl border border-gray-100 text-gray-300" aria-hidden="true"><%= day_review_chevron(:forward) %></span>
       <% end %>
       </div>
       <% if @locations.size > 1 %>
-        <div class="w-44">
+        <div class="relative w-44">
           <%= select_tag :location_id,
                 options_for_select([[t("accounting.day_review.all_branches"), ""]] + @locations.map { |l| [l.name, l.id] }, @location&.id),
-                class: pos_input_class, onchange: "this.form.requestSubmit()",
+                class: "#{pos_input_class} appearance-none bg-none pe-10 cursor-pointer", onchange: "this.form.requestSubmit()",
                 aria: { label: t("accounting.sales_reports.branch") } %>
+          <span class="pointer-events-none absolute inset-y-0 end-3 flex items-center text-gray-500"><%= day_review_chevron(:down) %></span>
         </div>
       <% end %>
     <% end %>
