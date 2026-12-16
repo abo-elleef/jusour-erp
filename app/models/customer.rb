@@ -161,6 +161,11 @@ class Customer < ApplicationRecord
     unscope(where: :merged_into_id)
   end
 
+  # Only the merged duplicates (the Merged tab).
+  def self.merged_duplicates
+    including_merged.where.not(merged_into_id: nil)
+  end
+
   # The live customer for an old-system code: a merged duplicate's code leads
   # to the customer it was merged into, so legacy imports never re-create it.
   def self.find_by_legacy_code(code)

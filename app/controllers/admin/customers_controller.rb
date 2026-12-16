@@ -5,6 +5,7 @@ require "csv"
 module Admin
   class CustomersController < BaseController
     include DueFollowUpFilter
+    include CustomerListTabs
 
     TAB_FRAME = "customer_tab"
 
@@ -19,7 +20,7 @@ module Admin
       @deleted_tab = @can_view_deleted && params[:deleted].present?
       everyone = ownership.customers
       visible = @deleted_tab ? everyone.deleted.includes(:deleted_by) : everyone.kept
-      @tab_totals = { kept: everyone.kept.count, deleted: everyone.deleted.count } if @can_view_deleted
+      @customer_tabs = customer_list_tabs
       @q = visible.ransack(params[:q])
       @sort = parse_index_sort_param
       @direction = parse_index_sort_direction_param
