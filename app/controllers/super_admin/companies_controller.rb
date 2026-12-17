@@ -7,7 +7,7 @@ module SuperAdmin
     def show
       @locations = Location.unscoped.where(company_id: @company.id).order(:name)
       @owners    = User.unscoped.where(company_id: @company.id, role: "owner").order(:name)
-      @stats     = company_stats(@company)
+      @sales     = CompanySales.call([@company]).fetch(@company.id)
       @storefront = Storefront.unscoped_by_company.find_by(company_id: @company.id)
     end
 
@@ -84,18 +84,6 @@ module SuperAdmin
         when "off" then acc[feature] = false
         end
       end
-    end
-
-    def company_stats(company)
-      Company.unscoped
-        .joins("LEFT JOIN orders ON orders.company_id = companies.id AND orders.status NOT IN ('draft', 'voided')")
-        .where("companies.id = ?", company.id)
-        .group("companies.id")
-        .select(
-          "COUNT(DISTINCT orders.id) AS orders_count",
-          "COALESCE(SUM(orders.total_cents), 0) AS revenue_cents"
-        )
-        .first
     end
   end
 end
