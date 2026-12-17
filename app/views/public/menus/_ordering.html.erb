@@ -44,11 +44,14 @@
   </form>
 </dialog>
 <% else %>
+<%# open:flex + min-h-0 form (here and on the checkout sheet): the browser caps a
+    dialog at the visible screen, but 92vh on a phone ignores the address bar, so
+    the form must shrink to the dialog or its submit button is cut off. %>
 <dialog data-online-order-target="itemDialog"
-        class="group/item w-full max-w-lg overflow-hidden rounded-t-[1.75rem] p-0 m-0 mt-auto backdrop:bg-black/60 backdrop:backdrop-blur-sm sm:m-auto sm:rounded-[1.75rem] data-[photo=on]:md:max-w-4xl
+        class="group/item open:flex flex-col w-full max-w-lg overflow-hidden rounded-t-[1.75rem] p-0 m-0 mt-auto backdrop:bg-black/60 backdrop:backdrop-blur-sm sm:m-auto sm:rounded-[1.75rem] data-[photo=on]:md:max-w-4xl
                translate-y-0 opacity-100 transition-all duration-300 ease-out transition-discrete starting:open:translate-y-6 starting:open:opacity-0">
   <form method="dialog" data-action="submit->online-order#addToCart" data-online-order-target="itemForm"
-        class="flex max-h-[92vh] flex-col overflow-y-auto overscroll-contain
+        class="flex min-h-0 max-h-[92vh] flex-col overflow-y-auto overscroll-contain
                md:group-data-[photo=on]/item:grid md:group-data-[photo=on]/item:h-[min(40rem,88vh)] md:group-data-[photo=on]/item:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:group-data-[photo=on]/item:overflow-hidden">
     <div class="relative hidden aspect-square max-h-[48vh] w-full shrink-0 overflow-hidden bg-[#1D1612] group-data-[photo=on]/item:block md:group-data-[photo=on]/item:aspect-auto md:group-data-[photo=on]/item:h-full md:group-data-[photo=on]/item:max-h-none">
       <img alt="" aria-hidden="true" data-online-order-target="itemImageBlur"
@@ -112,8 +115,8 @@
 
 <%# Checkout sheet %>
 <dialog data-online-order-target="checkoutDialog"
-        class="w-full max-w-lg rounded-t-2xl sm:rounded-2xl p-0 m-0 mt-auto sm:m-auto backdrop:bg-black/40">
-  <form class="flex max-h-[92vh] flex-col" data-action="submit->online-order#send" data-online-order-target="checkoutForm" novalidate>
+        class="open:flex flex-col w-full max-w-lg rounded-t-2xl sm:rounded-2xl p-0 m-0 mt-auto sm:m-auto backdrop:bg-black/40">
+  <form class="flex min-h-0 max-h-[92vh] flex-col" data-action="submit->online-order#send" data-online-order-target="checkoutForm" novalidate>
     <div class="flex items-center justify-between border-b border-stone-200 px-5 py-4">
       <h2 class="text-lg font-semibold text-stone-900"><%= t("#{copy}.your_order") %></h2>
       <button type="button" class="text-2xl leading-none text-stone-400 hover:text-stone-700" data-action="online-order#closeCheckout" aria-label="<%= t("actions.close", default: "Close") %>">&times;</button>
