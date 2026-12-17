@@ -1,21 +1,18 @@
 en:
   errors:
-    not_found:
-      title: "Page not found"
+    page:
       go_home: "Go to home"
       go_back: "Back to the previous page"
       details_heading: "Details for support"
       photo_hint: "If you send a photo of this screen to support, make sure this box is in it."
       signed_out: "Not signed in"
       fields:
-        address: "Address"
-        screen: "Belongs to"
-        missing: "Missing item"
-        reason: "Reason"
-        came_from: "Came from"
         user: "User"
         time: "Time"
         reference: "Reference"
+        rollbar_id: "Rollbar ID"
+    not_found:
+      title: "Page not found"
       reasons:
         missing_record:
           title: "This item no longer exists"
@@ -27,3 +24,19 @@ en:
         no_such_page:
           title: "This page doesn't exist"
           body: "No page in the system has this address. The link may be mistyped or out of date."
+    failure:
+      retry: "Try again"
+      unsure_if_saved: "Your last action may or may not have gone through. Check before you repeat it, especially a payment or an order."
+      reasons:
+        expired:
+          title: "This page has expired"
+          body: "It was open for too long, or you signed in again somewhere else. Nothing was saved. Go back, reload the page, and try again."
+        rejected:
+          title: "This change was not accepted"
+          body: "The system refused this change. Go back, check what you entered, and try again."
+        server_error:
+          title: "Something went wrong on our side"
+          body: "This is an error in the system, not something you did."
+        unavailable:
+          title: "The system is temporarily unavailable"
+          body: "This usually lasts a short time. Wait a minute, then try again."

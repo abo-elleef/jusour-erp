@@ -1,0 +1,29 @@
+<%# Shell of the error pages (ErrorsController). Must render with the database
+    down: nothing here or in errors/ may query. %>
+<% branded = content_for(:unbranded).blank? %>
+<!DOCTYPE html>
+<html lang="<%= html_lang %>" dir="<%= html_dir %>" class="h-full">
+  <head>
+    <title><%= [content_for(:title), (t("brand.name") if branded)].compact.join(" — ") %></title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <meta name="theme-color" content="#0b2a4a">
+    <%= stylesheet_link_tag "tailwind" %>
+  </head>
+  <body class="min-h-full bg-slate-50 text-gray-900">
+    <main class="min-h-screen flex items-center justify-center p-4 sm:p-8">
+      <div class="w-full max-w-2xl">
+        <% if branded %>
+          <div class="flex items-center gap-3 mb-6">
+            <%= render "shared/brand_mark", size: "w-9 h-9" %>
+            <span class="text-lg font-bold tracking-tight text-[#0b2a4a]"><%= t("brand.name") %></span>
+          </div>
+        <% end %>
+
+        <section class="bg-white rounded-2xl shadow-sm ring-1 ring-slate-200 overflow-hidden">
+          <%= yield %>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

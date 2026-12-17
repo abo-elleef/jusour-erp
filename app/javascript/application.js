@@ -13,6 +13,20 @@ document.addEventListener("wheel", (event) => {
   }
 }, { capture: true, passive: true })
 
+// A form submission that ends on one of our error pages (ErrorsController sets
+// the header) must show that page. Turbo would silently reload the current page
+// on a 404 or 422, and print "Content missing" inside a frame.
+document.addEventListener("turbo:before-fetch-response", async (event) => {
+  const { response } = event.detail.fetchResponse
+  if (!response.headers.has("X-Error-Page")) return
+
+  event.preventDefault()
+  const html = await response.clone().text()
+  document.open()
+  document.write(html)
+  document.close()
+})
+
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("/service-worker.js").catch(() => {})
