@@ -5,7 +5,7 @@ module Admin
     class ManufacturingTemplatesController < BaseController
       before_action { require_feature!(:manufacturing) }
       before_action :authorize_manufacturing_access!
-      before_action :set_template, only: %i[show edit update destroy]
+      before_action :set_template, only: %i[show print edit update destroy]
 
       # One page per template: a shell plus a Turbo frame that lazy-loads the
       # active tab from the same URL (?tab=), like the menu item page. The
@@ -40,6 +40,24 @@ module Admin
         # The admin layout is set explicitly and would override turbo-rails'
         # bare frame layout.
         render "tab", layout: "turbo_rails/frame"
+      end
+
+      # A paper sheet of the template's inputs and output, with blank columns
+      # for what the kitchen actually used and produced, signed off by the
+      # store manager. Printed from the browser (or saved as PDF there). No
+      # costs: it goes to the kitchen floor.
+      def print
+        authorize_inventory!(:show)
+        @templates = [@template]
+        render :print, layout: "print_a4"
+      end
+
+      # Every active template's sheet, one per page.
+      def print_all
+        authorize_inventory_index!(ManufacturingTemplate)
+        @templates = ManufacturingTemplate.active.ordered
+          .includes(:output_ingredient, :main_ingredient, manufacturing_template_lines: :ingredient)
+        render :print, layout: "print_a4"
       end
 
       def new

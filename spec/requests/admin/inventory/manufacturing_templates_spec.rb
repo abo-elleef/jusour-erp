@@ -338,4 +338,50 @@ RSpec.describe "Admin::Inventory::ManufacturingTemplates", type: :request do
     expect(frame["src"]).to be_nil
     expect(frame.at_css("[role=alert]")).to be_present
   end
+
+  describe "printable sign-off sheet" do
+    let!(:salt) { create(:ingredient, company: company, ingredient_category: category, name: "Salt") }
+
+    def template_named(name, active: true)
+      t = ManufacturingTemplate.create!(company: company, name: name, yield_quantity: 2.5,
+        active: false, output_ingredient: output, yield_unit: output.unit, notes: "Stir well")
+      t.manufacturing_template_lines.create!(ingredient: input, quantity_used: 1.25, unit: input.unit)
+      t.manufacturing_template_lines.create!(ingredient: salt, quantity_used: 0.1, unit: salt.unit)
+      t.update!(active: true) if active
+      t
+    end
+
+    it "prints one template's inputs, output and sign-off lines on an A4 page" do
+      template = template_named("Sauce")
+
+      get print_admin_inventory_manufacturing_template_path(template)
+
+      expect(response).to have_http_status(:ok)
+      doc = Nokogiri::HTML(response.body)
+      sheets = doc.css("[data-testid=manufacturing-template-sheet]")
+      expect(sheets.size).to eq(1)
+      text = sheets.first.text
+      expect(text).to include("Sauce", "Tomato", "Salt", "Sauce Base", "1.25", "0.1", "2.5", "Stir well")
+      expect(doc.at_css("[data-controller=auto-print]")).to be_present
+      expect(doc.css("[data-testid=print-signatures] div").map { |d| d.text.strip }).to eq(
+        [I18n.t("inventory.manufacturing.templates.sheet.prepared_by"),
+         I18n.t("inventory.manufacturing.templates.sheet.approved_by")]
+      )
+    end
+
+    it "prints every active template, one per page, and leaves inactive ones out" do
+      template_named("Sauce")
+      template_named("Marinade")
+      template_named("Old recipe", active: false)
+
+      get print_all_admin_inventory_manufacturing_templates_path
+
+      expect(response).to have_http_status(:ok)
+      sheets = Nokogiri::HTML(response.body).css("[data-testid=manufacturing-template-sheet]")
+      expect(sheets.size).to eq(2)
+      expect(sheets.map(&:text).join).to include("Sauce", "Marinade")
+      expect(response.body).not_to include("Old recipe")
+      expect(sheets.last["style"]).to include("break-before: page")
+    end
+  end
 end

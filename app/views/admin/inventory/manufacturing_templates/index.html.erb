@@ -17,6 +17,10 @@
               production_path,
               class: "border border-amber-200 bg-amber-50 text-amber-800 text-sm font-semibold px-5 py-2.5 rounded-xl hover:bg-amber-100" %>
       <% end %>
+      <%= link_to t("inventory.manufacturing.templates.print_all_button"),
+            print_all_admin_inventory_manufacturing_templates_path,
+            target: "_blank", rel: "noopener",
+            class: "border border-gray-200 text-gray-700 text-sm font-semibold px-5 py-2.5 rounded-xl hover:bg-gray-50" %>
       <%= link_to t("inventory.manufacturing.runs.history"),
             admin_inventory_manufacturing_runs_path,
             class: "border border-gray-200 text-gray-700 text-sm font-semibold px-5 py-2.5 rounded-xl hover:bg-gray-50" %>

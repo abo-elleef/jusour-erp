@@ -1,0 +1,86 @@
+<%# locals: template:
+    The template on paper for the kitchen floor: each input's standard amount
+    per run with a blank column for what was actually used, the same for the
+    output, and the store manager's sign-off. No costs. %>
+<% scope = "inventory.manufacturing.templates.sheet" %>
+<% cell = "border border-gray-500 px-2 py-1.5 align-middle" %>
+<% qty = ->(value) { number_with_precision(value, precision: 3, strip_insignificant_zeros: true, delimiter: ",") } %>
+<% output = template.output_ingredient %>
+<% lines = template.manufacturing_template_lines.sort_by { |line| line.ingredient.name } %>
+
+<%# The letterhead's number slot is monospace and left-to-right, which breaks
+    an Arabic name apart, so the template name gets its own line. %>
+<%= render "admin/print/letterhead", title: t("#{scope}.title"), number: nil, size: "a4" %>
+<p class="text-xl font-bold -mt-2 mb-5" dir="auto"><%= template.name %></p>
+
+<%# What the pen fills in at the top: when, where and how much. Each label
+    keeps its write-in line beside it. %>
+<div class="flex flex-wrap gap-x-8 gap-y-3 mb-6 text-sm">
+  <% [[t("#{scope}.date"), "w-28"], [t("#{scope}.location"), "w-32"],
+      [template.main_ingredient_controlled? ? t("#{scope}.main_amount") : t("#{scope}.runs_count"), "w-24"]].each do |label, width| %>
+    <div class="flex items-end gap-1 whitespace-nowrap">
+      <span><%= label %>:</span>
+      <span class="inline-block <%= width %> border-b border-gray-500">&nbsp;</span>
+    </div>
+  <% end %>
+</div>
+
+<h2 class="text-sm font-bold mb-2"><%= t("#{scope}.inputs") %></h2>
+<table class="w-full border-collapse text-sm mb-6">
+  <thead>
+    <tr class="bg-gray-100 text-xs font-semibold">
+      <th class="<%= cell %> w-8 text-center"><%= t("shared.row_index") %></th>
+      <th class="<%= cell %> text-start"><%= t("inventory.manufacturing.templates.ingredient") %></th>
+      <th class="<%= cell %> text-end w-[14%]"><%= t("#{scope}.per_run") %></th>
+      <th class="<%= cell %> text-start w-[12%]"><%= t("#{scope}.unit") %></th>
+      <th class="<%= cell %> text-center w-[18%]"><%= t("#{scope}.actual_used") %></th>
+      <th class="<%= cell %> text-center w-[20%]"><%= t("#{scope}.remarks") %></th>
+    </tr>
+  </thead>
+  <tbody>
+    <% lines.each_with_index do |line, index| %>
+      <tr>
+        <td class="<%= cell %> text-center tabular-nums"><%= index + 1 %></td>
+        <td class="<%= cell %> font-medium">
+          <%= line.ingredient.name %>
+          <% if template.main_ingredient_controlled? && line.ingredient_id == template.main_ingredient_id %>
+            <span class="text-xs font-semibold">(<%= t("#{scope}.main_tag") %>)</span>
+          <% end %>
+        </td>
+        <td class="<%= cell %> text-end tabular-nums"><%= qty.(line.quantity_used) %></td>
+        <td class="<%= cell %>"><%= ingredient_unit_label(line.unit.presence || line.ingredient.unit) %></td>
+        <td class="<%= cell %> h-9"></td>
+        <td class="<%= cell %>"></td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>
+
+<h2 class="text-sm font-bold mb-2"><%= t("#{scope}.output") %></h2>
+<table class="w-full border-collapse text-sm mb-6">
+  <thead>
+    <tr class="bg-gray-100 text-xs font-semibold">
+      <th class="<%= cell %> text-start"><%= t("inventory.manufacturing.templates.ingredient") %></th>
+      <th class="<%= cell %> text-end w-[14%]"><%= t("#{scope}.per_run") %></th>
+      <th class="<%= cell %> text-start w-[12%]"><%= t("#{scope}.unit") %></th>
+      <th class="<%= cell %> text-center w-[18%]"><%= t("#{scope}.actual_produced") %></th>
+      <th class="<%= cell %> text-center w-[20%]"><%= t("#{scope}.remarks") %></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="<%= cell %> font-medium"><%= output.name %></td>
+      <td class="<%= cell %> text-end tabular-nums"><%= qty.(template.yield_quantity) %></td>
+      <td class="<%= cell %>"><%= ingredient_unit_label(template.yield_unit.presence || output.unit) %></td>
+      <td class="<%= cell %> h-9"></td>
+      <td class="<%= cell %>"></td>
+    </tr>
+  </tbody>
+</table>
+
+<% if template.notes.present? %>
+  <p class="text-sm mb-4" dir="auto"><span class="font-semibold"><%= t("inventory.manufacturing.templates.notes") %>:</span> <%= template.notes %></p>
+<% end %>
+
+<%= render "admin/print/signatures", labels: [t("#{scope}.prepared_by"), t("#{scope}.approved_by")] %>
+<%= render "admin/print/printed_by" %>
