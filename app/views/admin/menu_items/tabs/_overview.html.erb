@@ -120,7 +120,13 @@
       </div>
       <div class="p-5">
         <% if @menu_item.image.attached? %>
-          <%= image_tag @menu_item.image, alt: @menu_item.name, class: "w-full max-h-64 object-contain rounded-xl bg-gray-50" %>
+          <div class="flex items-end gap-2">
+            <%= link_to rails_blob_path(@menu_item.image, disposition: "inline"), target: "_blank", rel: "noopener",
+                  class: "block flex-1 min-w-0 hover:opacity-90", title: t("admin.menu_items.open_image") do %>
+              <%= image_tag @menu_item.image, alt: @menu_item.name, class: "w-full max-h-64 object-contain rounded-xl bg-gray-50" %>
+            <% end %>
+            <%= render "admin/menu_items/image_download", image: @menu_item.image %>
+          </div>
         <% else %>
           <p class="text-sm text-gray-500"><%= t("admin.menu_items.show.no_image") %></p>
         <% end %>

@@ -6165,6 +6165,8 @@ en:
       available_label: "Available on POS"
       available_hint: "Unavailable items are hidden from cashiers"
       image: "Image"
+      open_image: "Open full size"
+      download_image: "Download original image"
       tax_category: "Tax category"
       tax_categories:
         food: "Food"

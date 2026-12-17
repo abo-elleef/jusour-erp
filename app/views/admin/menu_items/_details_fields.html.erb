@@ -93,9 +93,18 @@
             class: "text-sm text-gray-600 file:me-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-gray-100 file:font-semibold file:text-gray-700 hover:file:bg-gray-200",
             data: { image_preview_target: "input", action: "change->image-preview#preview" } %>
       <% existing_src = (url_for(menu_item.image) if menu_item.image.attached? && menu_item.image.persisted?) %>
-      <img data-image-preview-target="preview" alt="<%= t("admin.menu_items.image") %>"
-           <% if existing_src %>src="<%= existing_src %>" data-existing-src="<%= existing_src %>"<% end %>
-           class="<%= "hidden " unless existing_src %>mt-3 h-32 rounded-xl border border-gray-200 object-cover" data-menu-item-image-preview>
+      <%# The picture opens full size in a new tab; the icon downloads the saved original. %>
+      <div class="mt-3 flex items-end gap-2">
+        <a data-image-preview-target="link" <% if existing_src %>href="<%= existing_src %>"<% end %> target="_blank" rel="noopener"
+           title="<%= t("admin.menu_items.open_image") %>" class="block hover:opacity-90">
+          <img data-image-preview-target="preview" alt="<%= t("admin.menu_items.image") %>"
+               <% if existing_src %>src="<%= existing_src %>" data-existing-src="<%= existing_src %>"<% end %>
+               class="<%= "hidden " unless existing_src %>h-32 rounded-xl border border-gray-200 object-cover" data-menu-item-image-preview>
+        </a>
+        <% if existing_src %>
+          <div data-image-preview-target="saved"><%= render "admin/menu_items/image_download", image: menu_item.image %></div>
+        <% end %>
+      </div>
     </div>
   </div>
 </section>
