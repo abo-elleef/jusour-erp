@@ -12,7 +12,7 @@
       <legend class="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500"><%= t("#{scope}.channels") %></legend>
       <div class="flex flex-wrap gap-x-5 gap-y-2">
         <% UpsellSettings::CHANNELS.each do |channel| %>
-          <label class="inline-flex items-center gap-2 cursor-pointer text-sm font-medium text-gray-800">
+          <label class="relative inline-flex items-center gap-2 cursor-pointer text-sm font-medium text-gray-800">
             <%= hidden_field_tag "upsell_settings[upsell_#{channel}_enabled]", "0", id: nil %>
             <%= check_box_tag "upsell_settings[upsell_#{channel}_enabled]", "1", settings.enabled?(channel),
                   id: "upsell_#{channel}_enabled", class: "sr-only peer", data: { testid: "upsell-channel-#{channel}" } %>
@@ -27,7 +27,7 @@
       <legend class="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500"><%= t("#{scope}.max_shown") %></legend>
       <div class="inline-flex gap-1 rounded-xl bg-gray-100 p-1">
         <% UpsellSettings::MAX_RANGE.each do |count| %>
-          <label>
+          <label class="relative">
             <%= radio_button_tag "upsell_settings[upsell_max_shown]", count, settings.max_shown == count,
                   class: "sr-only peer", data: { testid: "upsell-max-#{count}" } %>
             <span class="<%= segment %> tabular-nums"><%= count %></span>
@@ -40,7 +40,7 @@
       <legend class="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500"><%= t("#{scope}.pos_trigger") %></legend>
       <div class="inline-flex gap-1 rounded-xl bg-gray-100 p-1">
         <% UpsellSettings::TRIGGERS.each do |trigger| %>
-          <label>
+          <label class="relative">
             <%= radio_button_tag "upsell_settings[upsell_pos_trigger]", trigger, settings.pos_trigger == trigger,
                   class: "sr-only peer", data: { testid: "upsell-trigger-#{trigger}" } %>
             <span class="<%= segment %>"><%= t("#{scope}.trigger_#{trigger}") %></span>
