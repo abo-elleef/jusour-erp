@@ -157,6 +157,7 @@ en:
         bad_proof: "The picture must be a JPG, PNG or WebP of 10 MB or less."
     menu:
       meta_description: "Browse our menu"
+      share_title: "%{company} — Menu"
       choose_branch: "Choose a branch to view the menu"
       no_branches: "No branches are available right now."
       empty: "No menu items are available at %{branch} yet."

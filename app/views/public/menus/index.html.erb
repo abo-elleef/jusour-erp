@@ -1,5 +1,7 @@
 <% content_for :title, @company.name %>
 <% content_for :meta_description, t("public.menu.choose_branch", company: @company.name) %>
+<% content_for :og_title, t("public.menu.share_title", company: @company.name) %>
+<% content_for :og_image, public_menu_share_image_url(@share_item) if @share_item %>
 
 <main class="max-w-lg mx-auto px-4 py-10" data-controller="menu-visit">
   <header class="text-center mb-10">
