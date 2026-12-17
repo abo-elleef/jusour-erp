@@ -2516,6 +2516,15 @@ module ApplicationHelper
     t("notifications.keys.#{key}", default: key.humanize)
   end
 
+  # A price on a price-change alert. Under one pound it keeps 3 significant
+  # digits (0.0213), as two decimals would show a gram's old and new price alike.
+  def format_small_price(cents)
+    pounds = cents.to_d / 100
+    return format_amount(cents.to_d.round) if pounds.zero? || pounds.abs >= 1
+
+    number_with_precision(pounds, precision: 3, significant: true, strip_insignificant_zeros: true)
+  end
+
   # Customer-invoice notifications that name the customer ("<key>_with_customer").
   CUSTOMER_NAMED_INVOICE_KEYS = %w[customer_invoice_stage_entered customer_invoice_payment_pending].freeze
 
@@ -2556,10 +2565,15 @@ module ApplicationHelper
       raw[:unit] = ingredient_unit_label(raw[:unit])
     end
     if raw[:old_price_cents].present?
-      raw[:old_price] = format_money(raw[:old_price_cents].to_i)
+      raw[:old_price] = format_small_price(raw[:old_price_cents])
     end
     if raw[:new_price_cents].present?
-      raw[:new_price] = format_money(raw[:new_price_cents].to_i)
+      raw[:new_price] = format_small_price(raw[:new_price_cents])
+      # Alerts from before 2026-12-17 carry no unit. Typed by staff, and the
+      # message is marked html_safe below.
+      if raw[:price_unit].present?
+        raw[:new_price] = "#{raw[:new_price]} / #{ERB::Util.html_escape(ingredient_unit_label(raw[:price_unit]))}"
+      end
     end
     if raw[:direction].present?
       raw[:arrow] = raw[:direction] == "up" ? "▲" : "▼"
@@ -2615,6 +2629,11 @@ module ApplicationHelper
       raw[:lead_name] = link_to(raw[:lead_name], admin_sales_lead_path(raw[:lead_id]),
                                 class: "font-medium text-blue-600 hover:underline").html_safe
       has_links = true
+    end
+    if key == "price_change"
+      # Either can be missing: an invoice may have no number.
+      source = [raw[:supplier], raw[:invoice_number]].compact_blank.join(t("notifications.source_separator"))
+      raw[:source] = source.present? ? " (#{source})" : ""
     end
     # Alerts from before the branch limit carry no counted/expected figures.
     key = "cash_variance_detailed" if key == "cash_variance" && raw[:counted].present?
