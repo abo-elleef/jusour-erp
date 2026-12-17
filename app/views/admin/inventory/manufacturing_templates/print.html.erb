@@ -1,0 +1,14 @@
+<%# One template's sheet (from its page) or every active template's (from the
+    list), one per A4 page. Opens the print dialog on load. %>
+<% content_for :title, @templates.one? ? "#{t("inventory.manufacturing.templates.sheet.title")} — #{@templates.first.name}" : t("inventory.manufacturing.templates.sheet.all_title") %>
+<div data-controller="auto-print" data-testid="manufacturing-template-print">
+  <% if @templates.empty? %>
+    <p class="text-center text-gray-600 py-12"><%= t("inventory.manufacturing.templates.sheet.empty") %></p>
+  <% else %>
+    <% @templates.each_with_index do |template, index| %>
+      <section style="<%= "break-before: page;" if index.positive? %>" data-testid="manufacturing-template-sheet">
+        <%= render "sign_off_sheet", template: template %>
+      </section>
+    <% end %>
+  <% end %>
+</div>

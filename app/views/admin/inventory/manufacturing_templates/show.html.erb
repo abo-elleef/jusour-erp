@@ -25,6 +25,10 @@
         <%= link_to t("inventory.manufacturing.templates.open_production_screen"), production_path,
               class: "bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-4 py-2 rounded-xl" %>
       <% end %>
+      <%= link_to t("inventory.manufacturing.templates.print_button"),
+            print_admin_inventory_manufacturing_template_path(@template),
+            target: "_blank", rel: "noopener",
+            class: "text-sm font-semibold text-gray-700 hover:bg-gray-50 border border-gray-200 px-4 py-2 rounded-xl" %>
       <% if InventoryPolicy.new(current_user, @template).destroy? %>
         <%= button_to t("inventory.manufacturing.templates.delete"),
               admin_inventory_manufacturing_template_path(@template),
