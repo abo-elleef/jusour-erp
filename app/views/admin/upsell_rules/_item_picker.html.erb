@@ -11,7 +11,7 @@
     <% items = items_by_category[category.id] || [] %>
     <% next if items.empty? %>
     <div class="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-start sm:gap-4" data-controller="check-all">
-      <label class="cursor-pointer shrink-0 sm:w-44">
+      <label class="relative cursor-pointer shrink-0 sm:w-44">
         <input type="checkbox" class="peer sr-only" data-check-all-target="all" data-action="change->check-all#toggle"
                <%= "checked" if items.all? { |item| selected.include?(item.id) } %>>
         <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-transparent text-sm font-semibold text-gray-800 hover:bg-gray-50 transition-colors <%= all_on %>">
@@ -21,7 +21,7 @@
       </label>
       <div class="flex flex-wrap gap-2">
         <% items.each do |item| %>
-          <label class="cursor-pointer">
+          <label class="relative cursor-pointer">
             <%= check_box_tag "upsell_rule[#{field}][]", item.id, selected.include?(item.id),
                   id: "#{field}_#{item.id}", class: "peer sr-only",
                   data: { check_all_target: "item", action: "change->check-all#sync" } %>

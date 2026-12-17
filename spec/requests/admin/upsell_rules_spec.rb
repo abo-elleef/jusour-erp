@@ -101,4 +101,20 @@ RSpec.describe "Admin upsell rules", type: :request do
     expect(row.at("a[href='#{admin_menu_item_path(meal)}']").text).to eq("Chicken meal")
     expect(row.at("a[href='#{admin_menu_item_path(wings)}']")).to be_nil
   end
+
+  # A hidden (sr-only) input is absolutely positioned: without a positioned
+  # label it sits outside the scroll area, and focusing it scrolls the whole
+  # page out of view.
+  it "keeps every hidden checkbox inside a positioned label" do
+    meal
+    rule = UpsellRule.create!(company: company, menu_item: cola, modifier: medium)
+
+    [edit_admin_upsell_rule_path(rule), admin_upsell_rules_path].each do |path|
+      get path
+      inputs = Nokogiri::HTML(response.body).css("main input.sr-only")
+      expect(inputs).not_to be_empty
+      loose = inputs.reject { |input| input.ancestors("label").first&.classes&.include?("relative") }
+      expect(loose.map { |input| input["name"] }).to eq([])
+    end
+  end
 end
