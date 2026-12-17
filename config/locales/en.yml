@@ -4773,6 +4773,7 @@ en:
         cannot_void: "This credit note is already void."
         cannot_edit: "Only a draft credit note can be edited."
   notifications:
+    source_separator: ", "
     popup:
       open: "Open"
       all: "All notifications"
@@ -4873,7 +4874,7 @@ en:
       low_stock: "%{name} is low: %{on_hand} %{unit} remaining (threshold: %{threshold})"
       low_stock_digest: "%{count} items are at or below their reorder level (%{out_of_stock} of them out of stock)."
       batch_expiring: "%{name} batch (%{ref}) expires on %{date}. %{remaining} %{unit} remaining."
-      price_change: "%{name}: price %{arrow} %{percent}% — %{old_price} → %{new_price} (%{supplier}, %{invoice_number})"
+      price_change: "%{name}: price %{arrow} %{percent}% — %{old_price} → %{new_price}%{source}"
       overtime_weekly: "%{name} has exceeded %{hours} hours this week (OT threshold: %{threshold}h)."
       overtime_shift: "%{name} has gone into overtime this week."
       cash_variance: "Cash drawer variance of %{variance} detected for %{name} on %{date}."

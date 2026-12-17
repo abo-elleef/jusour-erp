@@ -4907,6 +4907,7 @@ ar:
         cannot_void: "يمكن إلغاء المسودات فقط."
         cannot_edit: "يمكن تعديل فواتير المرتجع المسودة فقط."
   notifications:
+    source_separator: "، "
     popup:
       open: "فتح"
       all: "كل الإشعارات"
@@ -5014,7 +5015,7 @@ ar:
       low_stock: "%{name} منخفض: %{on_hand} %{unit} متبقية (الحد: %{threshold})"
       low_stock_digest: "%{count} صنف عند حد إعادة الطلب أو أقل (منها %{out_of_stock} نفد مخزونها)."
       batch_expiring: "دفعة %{name} (%{ref}) تنتهي في %{date}. %{remaining} %{unit} متبقية."
-      price_change: "%{name}: السعر %{arrow} %{percent}% — %{old_price} ← %{new_price} (%{supplier}، %{invoice_number})"
+      price_change: "%{name}: السعر %{arrow} %{percent}% — %{old_price} ← %{new_price}%{source}"
       overtime_weekly: "تجاوز %{name} %{hours} ساعة هذا الأسبوع (حد الساعات الإضافية: %{threshold} س)."
       overtime_shift: "دخل %{name} في وقت إضافي هذا الأسبوع."
       cash_variance: "فرق درج نقدي بقيمة %{variance} لـ %{name} بتاريخ %{date}."

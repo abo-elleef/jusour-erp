@@ -330,6 +330,13 @@ class Ingredient < ApplicationRecord
     row || ingredient_units.max_by { |iu| iu.base_units_per_unit.to_d }
   end
 
+  # The unit a price is quoted in on price-change alerts: the purchase unit when
+  # one is set, else the biggest unit (user's rule, 2026-12-17). A price per
+  # gram is too small to read.
+  def price_unit
+    purchase_unit_record&.unit || available_units.max_by { |u| base_units_per(u) || 0 }
+  end
+
   # A main-unit quantity as [whole packs, pack unit, leftover main units].
   # 1000 pieces with a 12-piece bag → [83, "كيس", 4]. The sign stays on both
   # parts (-1000 → [-83, "كيس", -4]). With no pack (or a pack smaller than the

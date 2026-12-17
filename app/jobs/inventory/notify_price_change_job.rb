@@ -8,8 +8,10 @@ module Inventory
       ingredient = Ingredient.unscoped.find(ingredient_id)
 
       with_company(ingredient.company) do
-        old_cents = old_cents.to_i
-        new_cents = new_cents.to_i
+        # Per main unit, so often a fraction of a piastre (a gram of flour is
+        # 2.125): never cut to whole cents.
+        old_cents = old_cents.to_d
+        new_cents = new_cents.to_d
         return if old_cents.zero?
 
         supplier = Supplier.find_by(id: supplier_id)
@@ -17,6 +19,8 @@ module Inventory
 
         percent = (((new_cents - old_cents).to_d / old_cents) * 100).round(1).to_f
         direction = new_cents >= old_cents ? "up" : "down"
+        price_unit = ingredient.price_unit
+        factor = ingredient.base_units_per(price_unit)
 
         Inventory::NotifyService.deliver_to_managers(
           ingredient: ingredient,
@@ -26,8 +30,9 @@ module Inventory
             name: ingredient.name,
             supplier: supplier&.name,
             supplier_id: supplier&.id,
-            old_price_cents: old_cents,
-            new_price_cents: new_cents,
+            old_price_cents: UnitCost.round(old_cents * factor),
+            new_price_cents: UnitCost.round(new_cents * factor),
+            price_unit: price_unit,
             percent: percent.abs,
             direction: direction,
             invoice_number: invoice&.invoice_number,
