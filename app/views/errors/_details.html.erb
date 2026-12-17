@@ -1,0 +1,19 @@
+<%# Only what a person needs to pass on, so a phone photo is enough to trace the
+    problem. The address, screen, error and previous page are technical details
+    customers must not see: find them from the reference, in Rollbar or in the
+    log line ErrorsController writes. rows: { field key => text }; blank ones are
+    left out. %>
+<div class="border-t border-slate-200 bg-slate-50 px-6 sm:px-8 py-5">
+  <p class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-3"><%= t("errors.page.details_heading") %></p>
+  <dl class="grid grid-cols-1 sm:grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 sm:gap-y-2 text-sm">
+    <% rows.compact_blank.each do |field, text| %>
+      <dt class="text-slate-500 pt-2 sm:pt-0"><%= t("errors.page.fields.#{field}") %></dt>
+      <% if field == :user %>
+        <dd class="text-gray-900"><%= text %></dd>
+      <% else %>
+        <dd dir="ltr" class="font-mono text-gray-900 break-all text-start"><%= text %></dd>
+      <% end %>
+    <% end %>
+  </dl>
+  <p class="mt-4 text-xs text-slate-500"><%= t("errors.page.photo_hint") %></p>
+</div>

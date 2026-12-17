@@ -1,0 +1,41 @@
+<%# 422, 500 and 503 — rendered by ErrorsController#render_failure. Public pages
+    (d[:staff] false) get no brand and no internals. %>
+<% d = @details %>
+<% content_for :title, t("errors.failure.reasons.#{d[:reason]}.title") %>
+<% content_for :unbranded, "1" unless d[:staff] %>
+<% badge = d[:status] == 500 ? "bg-red-50 text-red-600" : "bg-amber-50 text-amber-600" %>
+<% primary = "inline-flex items-center bg-[#0b2a4a] hover:bg-[#123b63] text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors" %>
+<% secondary = "inline-flex items-center bg-white hover:bg-slate-50 text-gray-800 ring-1 ring-slate-300 px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors" %>
+<%# An empty href is the address in the browser bar, query string included, so a
+    retry needs nothing from it printed here. Never offered for a button press:
+    it could repeat a payment. %>
+<% links = [
+  ([t("errors.failure.retry"), ""] if d[:retry]),
+  ([t("errors.page.go_back"), d[:back_path]] if d[:back_path])
+].compact %>
+<%# Home can be our sign-in page, no place for a client's customer: on public
+    pages it is only the last resort. %>
+<% links << [t("errors.page.go_home"), @home_path] if d[:staff] || links.empty? %>
+<div class="p-6 sm:p-8">
+  <div class="flex items-start gap-4">
+    <div class="shrink-0 w-12 h-12 rounded-xl <%= badge %> flex items-center justify-center text-lg font-bold"><%= d[:status] %></div>
+    <div class="min-w-0">
+      <h1 class="text-xl sm:text-2xl font-bold text-gray-900"><%= t("errors.failure.reasons.#{d[:reason]}.title") %></h1>
+      <p class="mt-2 text-gray-600 leading-relaxed"><%= t("errors.failure.reasons.#{d[:reason]}.body") %></p>
+      <% if d[:unsure_if_saved] %>
+        <p class="mt-2 font-semibold text-gray-900 leading-relaxed"><%= t("errors.failure.unsure_if_saved") %></p>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="mt-6 flex flex-wrap gap-3">
+    <% links.each_with_index do |(label, href), index| %>
+      <a href="<%= href %>" class="<%= index.zero? ? primary : secondary %>"><%= label %></a>
+    <% end %>
+  </div>
+</div>
+
+<% rows = {} %>
+<% rows[:user] = error_user_text(d) if d[:staff] && d[:status] != 503 %>
+<% rows.merge!(time: error_time_text(d[:at]), reference: d[:request_id], rollbar_id: d[:rollbar_id]) %>
+<%= render "errors/details", rows: rows %>

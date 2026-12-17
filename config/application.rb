@@ -41,16 +41,20 @@ module SaqrPos
     # check and every weekly report must agree on where a week starts.
     config.beginning_of_week = :saturday
 
-    # 404s get an app page that explains what the address was for and carries
-    # the request id (ErrorsController); every other status keeps the static
-    # public/*.html pages.
-    config.exceptions_app = lambda do |env|
-      if env["PATH_INFO"] == "/404"
-        ErrorsController.action(:not_found).call(env)
-      else
-        ActionDispatch::PublicExceptions.new(Rails.public_path).call(env)
-      end
-    end
+    # An unreachable database is a temporary outage, not a bug: answer 503 so the
+    # two are told apart on screen, in the router log and by the browser. The
+    # lookup is by exact class name, so every subclass is listed.
+    config.action_dispatch.rescue_responses.merge!(
+      "ActiveRecord::ConnectionNotEstablished" => :service_unavailable,
+      "ActiveRecord::DatabaseConnectionError" => :service_unavailable,
+      "ActiveRecord::ConnectionTimeoutError" => :service_unavailable,
+      "ActiveRecord::ConnectionFailed" => :service_unavailable
+    )
+
+    # 404, 422, 500 and 503 get an app page that says what happened and carries
+    # the request id (ErrorsController); the static public/*.html pages are the
+    # fallback, and answer every other status.
+    config.exceptions_app = ->(env) { ErrorsController.exceptions_app(env) }
     # config.eager_load_paths << Rails.root.join("extras")
 
     # Don't generate system test files.
