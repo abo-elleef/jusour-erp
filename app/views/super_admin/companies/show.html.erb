@@ -60,13 +60,13 @@
     <p class="text-2xl font-bold text-white mt-1"><%= @owners.size %></p>
   </div>
   <div class="rounded-xl border border-gray-800 bg-gray-900 px-5 py-4">
-    <p class="text-xs text-gray-500 uppercase tracking-wide">Orders</p>
-    <p class="text-2xl font-bold text-white mt-1"><%= @stats&.orders_count || 0 %></p>
+    <p class="text-xs text-gray-500 uppercase tracking-wide"><%= @company.distribution? ? "Invoices" : "Orders" %></p>
+    <p class="text-2xl font-bold text-white mt-1"><%= @sales.count %></p>
   </div>
   <div class="rounded-xl border border-gray-800 bg-gray-900 px-5 py-4">
     <p class="text-xs text-gray-500 uppercase tracking-wide">Revenue</p>
     <p class="text-2xl font-bold text-white mt-1">
-      <%= number_to_currency((@stats&.revenue_cents || 0) / 100.0, unit: @company.currency, format: "%n %u") %>
+      <%= number_to_currency(@sales.revenue_cents / 100.0, unit: @company.currency, format: "%n %u") %>
     </p>
   </div>
 </div>

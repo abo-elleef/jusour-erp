@@ -11,7 +11,7 @@
         <th class="px-5 py-3 text-left">Company</th>
         <th class="px-5 py-3 text-left">Slug</th>
         <th class="px-5 py-3 text-center">Branches</th>
-        <th class="px-5 py-3 text-center">Orders</th>
+        <th class="px-5 py-3 text-center">Orders / invoices</th>
         <th class="px-5 py-3 text-right">Revenue</th>
         <th class="px-5 py-3 text-center">Paid until</th>
         <th class="px-5 py-3 text-center">Status</th>
@@ -25,10 +25,10 @@
             <%= link_to company.name, super_admin_company_path(company), class: "hover:text-indigo-400" %>
           </td>
           <td class="px-5 py-4 text-gray-400 font-mono text-xs"><%= company.slug %></td>
-          <td class="px-5 py-4 text-center text-gray-300"><%= company.locations_count %></td>
-          <td class="px-5 py-4 text-center text-gray-300"><%= company.orders_count %></td>
+          <td class="px-5 py-4 text-center text-gray-300"><%= @branch_counts.fetch(company.id, 0) %></td>
+          <td class="px-5 py-4 text-center text-gray-300"><%= @sales[company.id].count %></td>
           <td class="px-5 py-4 text-right text-gray-300">
-            <%= number_to_currency(company.revenue_cents / 100.0, unit: company.currency, format: "%n %u") %>
+            <%= number_to_currency(@sales[company.id].revenue_cents / 100.0, unit: company.currency, format: "%n %u") %>
           </td>
           <td class="px-5 py-4 text-center text-gray-300 text-xs"><%= company.paid_until || "—" %></td>
           <td class="px-5 py-4 text-center">
