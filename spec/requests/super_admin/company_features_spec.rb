@@ -41,6 +41,15 @@ RSpec.describe "SuperAdmin company feature control", type: :request do
     expect(company.reload.direct_stock_transfers).to be(true)
   end
 
+  it "turns exact stock transfers on from the edit form" do
+    get edit_super_admin_company_path(company)
+    expect(response.body).to include("company[exact_stock_transfers]")
+
+    patch super_admin_company_path(company), params: { company: { exact_stock_transfers: "1" } }
+
+    expect(company.reload.exact_stock_transfers).to be(true)
+  end
+
   it "clears an override back to inherit" do
     company.update!(feature_overrides: { "ar_credit_sales" => true })
 

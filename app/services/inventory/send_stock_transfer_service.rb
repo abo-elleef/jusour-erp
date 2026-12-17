@@ -23,6 +23,8 @@ module Inventory
         raise ActiveRecord::RecordInvalid, @transfer
       end
 
+      validate_exact_quantities! if @transfer.company.exact_stock_transfers?
+
       ActiveRecord::Base.transaction do
         shipment_lines = build_shipment_lines
         if shipment_lines.empty?
@@ -60,6 +62,21 @@ module Inventory
 
     private
 
+    # Exact transfers: what the sender's page showed must be every outstanding
+    # line at its full quantity. Catches an altered quantity, and also a request
+    # its owner edited after the sender opened the page. No quantities at all
+    # means "send everything", which is what one-step transfers pass.
+    def validate_exact_quantities!
+      return if @line_quantities.empty?
+
+      pending = @transfer.stock_transfer_lines.reject { |line| line.quantity_pending_send.zero? }
+      return if pending.map { |line| line.id.to_s }.sort == @line_quantities.keys.sort &&
+                pending.all? { |line| line.same_quantity?(@line_quantities[line.id.to_s], line.quantity_pending_send) }
+
+      @transfer.errors.add(:base, I18n.t("inventory.stock_transfers.errors.exact_send"))
+      raise ActiveRecord::RecordInvalid, @transfer
+    end
+
     def build_shipment_lines
       lines = {}
 
@@ -77,7 +94,7 @@ module Inventory
 
     def shipment_quantity_for(line)
       raw = @line_quantities[line.id.to_s]
-      qty = if raw.present?
+      qty = if raw.present? && !@transfer.company.exact_stock_transfers?
               raw.to_d
             else
               line.quantity_pending_send

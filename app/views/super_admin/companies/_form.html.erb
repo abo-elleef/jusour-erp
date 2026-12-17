@@ -52,16 +52,25 @@
       <%= f.date_field :paid_until, class: field_class %>
       <p class="text-xs text-gray-500 mt-1.5">Leave blank for no expiry (internal / demo). After this date there is a <%= Company::SUBSCRIPTION_GRACE_DAYS %>-day grace period, then sign-in is locked.</p>
     </div>
+    <% switch_class = "mt-0.5 h-4 w-4 shrink-0 rounded border-gray-600 bg-gray-800 text-indigo-600 focus:ring-indigo-500/40" %>
+    <% switch_label_class = "block text-sm text-gray-300" %>
     <div class="flex items-start gap-3 pt-6">
-      <%= f.check_box :direct_stock_transfers, class: "mt-0.5 rounded border-gray-600 bg-gray-800 text-indigo-600 focus:ring-indigo-500/40" %>
+      <%= f.check_box :direct_stock_transfers, class: switch_class %>
       <div>
-        <%= f.label :direct_stock_transfers, "One-step stock transfers", class: "text-sm text-gray-300" %>
+        <%= f.label :direct_stock_transfers, "One-step stock transfers", class: switch_label_class %>
         <p class="text-xs text-gray-500 mt-1">No request, send and receive steps: a transfer is done (stock moved) as soon as it is saved.</p>
       </div>
     </div>
-    <div class="flex items-center gap-3 pt-6">
-      <%= f.check_box :active, class: "rounded border-gray-600 bg-gray-800 text-indigo-600 focus:ring-indigo-500/40" %>
-      <%= f.label :active, "Active (untick to suspend immediately)", class: "text-sm text-gray-300" %>
+    <div class="flex items-start gap-3 pt-6">
+      <%= f.check_box :exact_stock_transfers, class: switch_class %>
+      <div>
+        <%= f.label :exact_stock_transfers, "Exact stock transfers", class: switch_label_class %>
+        <p class="text-xs text-gray-500 mt-1">Send and receive exactly what was requested, or cancel. Only the requester can edit, until it is sent.</p>
+      </div>
+    </div>
+    <div class="flex items-start gap-3 pt-6">
+      <%= f.check_box :active, class: switch_class %>
+      <%= f.label :active, "Active (untick to suspend immediately)", class: switch_label_class %>
     </div>
   </div>
 

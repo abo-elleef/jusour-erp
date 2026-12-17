@@ -59,6 +59,13 @@ class StockTransferLine < ApplicationRecord
     ingredient.to_base(quantity.to_d, unit)
   end
 
+  # Whether two base quantities read the same on screen. A quantity posted from
+  # a page was rounded to 3 places in the line's unit, so an untouched one can
+  # differ from the stored figure in the last decimals.
+  def same_quantity?(base_quantity, other_base_quantity)
+    in_line_unit(base_quantity).round(3) == in_line_unit(other_base_quantity).round(3)
+  end
+
   # Where this line's stock is taken from.
   def source_location
     dedicated_source || stock_transfer.from_location
