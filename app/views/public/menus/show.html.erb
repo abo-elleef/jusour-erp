@@ -6,6 +6,8 @@
 <% has_offers = offer_items.any? || offer_combos.any? %>
 <% items_by_category = @menu_items.group_by(&:category_id) %>
 <% hero_item = public_menu_hero_item(@top_seller_items, @menu_items) %>
+<% content_for :og_title, t("public.menu.share_title", company: @company.name) %>
+<% content_for :og_image, public_menu_share_image_url(hero_item) if hero_item %>
 <% has_filters = @categories.any? || @combos.any? || has_offers %>
 
 <%# "Brand stage" design: a dark branded top (header, hero, category tiles, most

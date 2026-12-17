@@ -159,6 +159,7 @@ ar:
         bad_proof: "الصورة يجب أن تكون JPG أو PNG أو WebP وحجمها 10 ميجا أو أقل."
     menu:
       meta_description: "تصفح قائمتنا"
+      share_title: "%{company} — المنيو"
       choose_branch: "اختر فرعاً لعرض القائمة"
       no_branches: "لا توجد فروع متاحة حالياً."
       empty: "لا توجد عناصر في القائمة في %{branch} بعد."

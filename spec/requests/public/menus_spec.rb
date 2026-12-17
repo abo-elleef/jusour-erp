@@ -20,6 +20,45 @@ RSpec.describe "Public menus", type: :request do
 
   before { Current.company = company }
 
+  describe "link preview tags" do
+    def tag(property)
+      Nokogiri::HTML(response.body).at_css("meta[property='#{property}'], meta[name='#{property}']")&.[]("content")
+    end
+
+    def attach_photo
+      menu_item.image.attach(io: Rails.root.join("public/apple-touch-icon.png").open, filename: "burger.png", content_type: "image/png")
+    end
+
+    it "describes the branch menu with a full image address" do
+      attach_photo
+
+      get public_menu_path(company_slug: company.slug, location_slug: branch.slug)
+
+      expect(tag("og:title")).to eq(I18n.t("public.menu.share_title", company: "Acme Cafe", locale: :ar))
+      expect(tag("og:description")).to be_present
+      expect(tag("og:image")).to start_with("http://www.example.com/rails/active_storage/representations/")
+      expect(tag("twitter:card")).to eq("summary_large_image")
+    end
+
+    it "leaves the image out when no dish has a photo" do
+      get public_menu_path(company_slug: company.slug, location_slug: branch.slug)
+
+      expect(tag("og:title")).to be_present
+      expect(tag("og:image")).to be_nil
+      expect(tag("twitter:card")).to be_nil
+    end
+
+    it "gives the branch list a photo from the first branch that has one" do
+      attach_photo
+      create(:location, company: company, name: "Annex", slug: "annex", location_type: "branch",
+        active: true, public_menu_enabled: true, position: branch.position)
+
+      get public_menus_path(company_slug: company.slug)
+
+      expect(tag("og:image")).to start_with("http://www.example.com/rails/active_storage/representations/")
+    end
+  end
+
   describe "GET /m/:company_slug" do
     it "shows branch picker without login" do
       create(:location, company: company, name: "Uptown", slug: "uptown", location_type: "branch",

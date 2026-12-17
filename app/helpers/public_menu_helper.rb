@@ -75,4 +75,9 @@ module PublicMenuHelper
   def public_menu_hero_item(top_sellers, menu_items)
     Array(top_sellers).find { |item| item.image.attached? } || menu_items.find { |item| item.image.attached? }
   end
+
+  # Full address: the apps that read og:image ignore a bare path.
+  def public_menu_share_image_url(item)
+    polymorphic_url(item.image_for(:share))
+  end
 end
