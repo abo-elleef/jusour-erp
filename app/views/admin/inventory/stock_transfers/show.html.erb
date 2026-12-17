@@ -1,6 +1,7 @@
 <% can_transfer = inventory_permissions.transfer? %>
 <% content_for :title, @stock_transfer.transfer_number %>
 
+<% exact = Current.company.exact_stock_transfers? %>
 <% count_columns = Current.company.stock_transfer_count_columns? %>
 <% status_label, status_class = stock_transfer_status_badge(@stock_transfer.status) %>
 
@@ -61,7 +62,7 @@
           <%= t("inventory.stock_transfers.duplicate") %>
         <% end %>
       <% end %>
-      <% if can_transfer && @stock_transfer.editable? %>
+      <% if can_transfer && @stock_transfer.editable_by?(current_user) %>
         <%= link_to t("actions.edit"), edit_admin_inventory_stock_transfer_path(@stock_transfer),
               class: "inline-flex text-sm font-semibold text-gray-700 hover:bg-gray-100 px-4 py-2.5 rounded-xl border border-gray-200 transition-colors" %>
       <% end %>
@@ -125,13 +126,17 @@
     </div>
   </div>
 
-  <% if can_transfer && @stock_transfer.can_send? %>
+  <% pending_send_lines = @lines.reject { |l| l.quantity_pending_send.zero? } %>
+  <%# Exact transfers have nothing to enter once everything is on its way. %>
+  <% if can_transfer && @stock_transfer.can_send? && (!exact || pending_send_lines.any?) %>
     <section class="rounded-2xl border border-amber-200 bg-amber-50/40 overflow-hidden mb-6 print-hide">
       <div class="px-5 py-4 border-b border-amber-100">
         <h2 class="text-sm font-semibold text-gray-900"><%= t("inventory.stock_transfers.send_heading") %></h2>
+        <% unless exact %>
         <p class="text-xs text-gray-600 mt-0.5">
           <%= @restrict_stock_transfers_to_source ? t("inventory.stock_transfers.send_partial_hint") : t("inventory.stock_transfers.send_unrestricted_hint") %>
         </p>
+        <% end %>
       </div>
       <%# The kitchen may send more than was requested; the controller confirms it
           with the sender and only then sets allow_overage, which the service needs
@@ -161,7 +166,6 @@
               </tr>
             </thead>
             <tbody class="divide-y divide-amber-100/80">
-              <% pending_send_lines = @lines.reject { |l| l.quantity_pending_send.zero? } %>
               <% send_row_number = 0 %>
               <% group_transfer_lines_by_source(pending_send_lines, @stock_transfer).each do |source, source_lines| %>
                 <%= render "source_header", location: source, count: source_lines.size, colspan: 9 if source %>
@@ -171,7 +175,7 @@
                   <% send_row_number += 1 %>
                   <% short_at_source = line.short_at_source? %>
                   <tr class="<%= 'bg-red-50' if short_at_source %>" data-short-at-source="<%= short_at_source %>">
-                    <% send_now_base = if @restrict_stock_transfers_to_source
+                    <% send_now_base = if @restrict_stock_transfers_to_source && !exact
                                          [line.quantity_pending_send, line.transferable_quantity_at_source].min
                                        else
                                          line.quantity_pending_send
@@ -190,6 +194,13 @@
                     <td class="p-3 text-end tabular-nums font-semibold text-amber-800"><%= transfer_line_amount(line, line.quantity_pending_send) %></td>
                     <td class="p-3 text-end tabular-nums <%= short_at_source ? 'font-semibold text-red-700' : 'text-gray-600' %>"><%= transfer_line_amount(line, line.transferable_quantity_at_source) %></td>
                     <td class="p-3 text-end">
+                      <% if exact %>
+                        <%# Posted back only so the server can refuse a page that no
+                            longer matches the request. %>
+                        <%= hidden_field_tag "lines[#{line.id}]",
+                              number_with_precision(line.in_line_unit(send_now_base), precision: 3), id: nil %>
+                        <span class="tabular-nums font-semibold text-gray-900"><%= transfer_line_amount(line, send_now_base) %></span>
+                      <% else %>
                       <%# max is the physical stock at source, not the outstanding amount:
                           sending above what was requested is allowed (with confirmation),
                           sending stock the kitchen does not have is not. %>
@@ -201,6 +212,7 @@
                                     pending: number_with_precision(line.in_line_unit(line.quantity_pending_send), precision: 3, strip_insignificant_zeros: true),
                                     ingredient: line.ingredient.name },
                             class: "#{pos_input_class} w-28 text-end ms-auto" %>
+                      <% end %>
                     </td>
                   </tr>
                 <% end %>
@@ -227,7 +239,9 @@
           <%= t("inventory.stock_transfers.confirm_heading") %>
           <span class="text-gray-500 font-normal">— <%= t("inventory.stock_transfers.shipment_number", number: open_shipment.sequence) %></span>
         </h2>
-        <p class="text-xs text-gray-600 mt-0.5"><%= t("inventory.stock_transfers.confirm_partial_hint") %></p>
+        <% unless exact %>
+          <p class="text-xs text-gray-600 mt-0.5"><%= t("inventory.stock_transfers.confirm_partial_hint") %></p>
+        <% end %>
       </div>
       <%= form_with url: confirm_receipt_admin_inventory_stock_transfer_path(@stock_transfer), method: :post, class: "p-0" do %>
         <%= hidden_field_tag :shipment_id, open_shipment.id %>
@@ -258,12 +272,16 @@
                     <td class="p-3 text-gray-700"><%= transfer_line_unit_label(line) %></td>
                     <td class="p-3 text-end tabular-nums text-gray-700"><%= transfer_line_amount(line, shipment_line.quantity_sent) %></td>
                     <td class="p-3 text-end">
+                      <% if exact %>
+                        <span class="tabular-nums font-semibold text-gray-900"><%= transfer_line_amount(line, shipment_line.quantity_sent) %></span>
+                      <% else %>
                       <%# No max: the receiver counts what actually arrived and is trusted
                           over the dispatch note, including when more turns up. %>
                       <%= number_field_tag "lines[#{line.id}]",
                             number_with_precision(line.in_line_unit(shipment_line.quantity_sent), precision: 3, strip_insignificant_zeros: true),
                             step: 0.001, min: 0,
                             class: "#{pos_input_class} w-28 text-end ms-auto" %>
+                      <% end %>
                     </td>
                   </tr>
                 <% end %>
@@ -282,12 +300,16 @@
         </div>
         <div class="px-5 py-4 border-t border-emerald-100 flex flex-wrap items-center gap-3">
           <%= submit_tag t("inventory.stock_transfers.confirm_receipt"), class: "bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-xl text-sm font-semibold" %>
-          <%= button_to t("inventory.stock_transfers.void_shipment"),
-                void_shipment_admin_inventory_stock_transfer_path(@stock_transfer, shipment_id: open_shipment.id),
-                method: :post,
-                form: { data: { turbo_confirm: t("inventory.stock_transfers.void_shipment_confirm", number: open_shipment.sequence) }, class: "inline" },
+          <%# Belongs to the form below: a form inside this one is dropped by the
+              browser, and the button would confirm the receipt instead. %>
+          <%= button_tag t("inventory.stock_transfers.void_shipment"),
+                type: "submit", name: nil, form: "void_shipment_#{open_shipment.id}",
                 class: "inline-flex text-sm font-semibold text-red-700 hover:bg-red-50 px-5 py-2.5 rounded-xl border border-red-200 transition-colors" %>
         </div>
+      <% end %>
+      <%= form_with url: void_shipment_admin_inventory_stock_transfer_path(@stock_transfer, shipment_id: open_shipment.id),
+            method: :post, id: "void_shipment_#{open_shipment.id}",
+            data: { turbo_confirm: t("inventory.stock_transfers.void_shipment_confirm", number: open_shipment.sequence) } do %>
       <% end %>
     </section>
   <% end %>

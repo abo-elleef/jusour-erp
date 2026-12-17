@@ -56,10 +56,21 @@ module Inventory
     def received_quantity_for(shipment_line)
       line = shipment_line.stock_transfer_line
       raw = @line_quantities[line.id.to_s]
+      return exact_quantity_for(shipment_line, raw) if @transfer.company.exact_stock_transfers?
+
       qty = raw.present? ? raw.to_d : shipment_line.quantity_sent.to_d
       raise ActiveRecord::RecordInvalid, shipment_line if qty.negative?
 
       qty
+    end
+
+    # Exact transfers: the receiver accepts the shipment as sent or voids it.
+    def exact_quantity_for(shipment_line, raw)
+      sent = shipment_line.quantity_sent.to_d
+      return sent if raw.blank? || shipment_line.stock_transfer_line.same_quantity?(raw, sent)
+
+      @transfer.errors.add(:base, I18n.t("inventory.stock_transfers.errors.exact_receive"))
+      raise ActiveRecord::RecordInvalid, @transfer
     end
 
     # Each line leaves from its own source: a dedicated item is taken from its

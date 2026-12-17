@@ -70,7 +70,7 @@ module SuperAdmin
 
     def company_params
       params.require(:company).permit(:name, :slug, :timezone, :currency, :locale, :active, :business_type, :paid_until, :plan_name,
-        :direct_stock_transfers)
+        :direct_stock_transfers, :exact_stock_transfers)
     end
 
     # Turn the per-feature Inherit/On/Off selects into the jsonb overrides hash:

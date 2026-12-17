@@ -112,22 +112,15 @@ module Admin
 
       def edit
         authorize_inventory!(:transfer)
-        unless @stock_transfer.editable?
-          redirect_to admin_inventory_stock_transfer_path(@stock_transfer),
-            alert: t("inventory.stock_transfers.errors.not_editable")
-          return
-        end
+        return redirect_not_editable unless @stock_transfer.editable_by?(current_user)
+
         build_line_items
         load_form_data
       end
 
       def update
         authorize_inventory!(:transfer)
-        unless @stock_transfer.editable?
-          redirect_to admin_inventory_stock_transfer_path(@stock_transfer),
-            alert: t("inventory.stock_transfers.errors.not_editable")
-          return
-        end
+        return redirect_not_editable unless @stock_transfer.editable_by?(current_user)
 
         was_draft = @stock_transfer.draft?
         promoting = was_draft && !save_as_draft?
@@ -286,6 +279,14 @@ module Admin
       end
 
       private
+
+      # A request still open to edits was refused because of who is asking, so
+      # say that rather than "can no longer be edited".
+      def redirect_not_editable
+        key = @stock_transfer.editable? ? "requester_only" : "not_editable"
+        redirect_to admin_inventory_stock_transfer_path(@stock_transfer),
+          alert: t("inventory.stock_transfers.errors.#{key}")
+      end
 
       # A transfer has just become a request. Normally it now waits for the
       # source to send it. A company with one-step transfers sends and receives

@@ -94,6 +94,16 @@ class StockTransfer < ApplicationRecord
     draft? || requested?
   end
 
+  # With exact transfers on, a submitted request belongs to whoever raised it:
+  # the kitchen must not rewrite what it was asked for. A draft is not a request
+  # yet, so it stays open to everyone who can edit transfers.
+  def editable_by?(user)
+    return false unless editable?
+    return true if draft? || !company.exact_stock_transfers?
+
+    user.present? && requested_by_id == user.id
+  end
+
   def can_submit?
     draft?
   end
