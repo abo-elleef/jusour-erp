@@ -1,7 +1,9 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["input", "preview"]
+  // Optional: "link" opens the shown picture full size; "saved" holds actions on
+  // the saved image, hidden while a newly picked file is shown instead.
+  static targets = ["input", "preview", "link", "saved"]
 
   connect() {
     this.objectUrl = null
@@ -26,10 +28,14 @@ export default class extends Controller {
     this.objectUrl = URL.createObjectURL(file)
     this.previewTarget.src = this.objectUrl
     this.previewTarget.classList.remove("hidden")
+    if (this.hasLinkTarget) this.linkTarget.href = this.objectUrl
+    this.savedTargets.forEach((el) => el.classList.add("hidden"))
   }
 
   restoreExistingPreview() {
+    this.savedTargets.forEach((el) => el.classList.remove("hidden"))
     if (this.existingSrc) {
+      if (this.hasLinkTarget) this.linkTarget.href = this.existingSrc
       this.previewTarget.src = this.existingSrc
       this.previewTarget.classList.remove("hidden")
       return
@@ -37,6 +43,7 @@ export default class extends Controller {
 
     this.previewTarget.classList.add("hidden")
     this.previewTarget.removeAttribute("src")
+    if (this.hasLinkTarget) this.linkTarget.removeAttribute("href")
   }
 
   revokeObjectUrl() {

@@ -1,0 +1,9 @@
+<%# locals: image — downloads the original uploaded file. Turbo leaves links
+    with a download attribute alone, so it works inside the tab frame. %>
+<%= link_to rails_blob_path(image, disposition: "attachment"), download: image.filename.to_s,
+      class: "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-gray-400 hover:bg-gray-100 hover:text-amber-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500",
+      title: t("admin.menu_items.download_image"), aria: { label: t("admin.menu_items.download_image") } do %>
+  <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M7 11l5 5 5-5M12 4v12"/>
+  </svg>
+<% end %>

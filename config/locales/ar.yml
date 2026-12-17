@@ -6376,6 +6376,8 @@ ar:
       available_label: "متاح على نقطة البيع"
       available_hint: "الأصناف غير المتاحة مخفية عن الكاشير"
       image: "الصورة"
+      open_image: "فتح بالحجم الكامل"
+      download_image: "تنزيل الصورة الأصلية"
       tax_category: "فئة الضريبة"
       tax_categories:
         food: "طعام"

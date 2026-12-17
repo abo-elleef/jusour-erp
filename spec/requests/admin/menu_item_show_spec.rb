@@ -87,6 +87,34 @@ RSpec.describe "Admin menu item show page", type: :request do
     expect(Nokogiri::HTML(response.body).at_css("[data-controller='image-preview'] img[data-image-preview-target='preview']")).to be_present
   end
 
+  it "opens the saved image full size and downloads the original, for editors and viewers" do
+    get admin_menu_item_path(sandwich), headers: frame
+    expect(Nokogiri::HTML(response.body).at_css("a[download]")).to be_nil
+    expect(Nokogiri::HTML(response.body).at_css("a[data-image-preview-target='link']")["href"]).to be_nil
+
+    sandwich.image.attach(io: StringIO.new(Rails.root.join("spec/fixtures/files/storefront_product.png").binread), filename: "a.png", content_type: "image/png")
+
+    [true, false].each do |can_edit|
+      allow_any_instance_of(MenuItemPolicy).to receive(:update?).and_return(can_edit)
+      get admin_menu_item_path(sandwich), headers: frame
+      doc = Nokogiri::HTML(response.body)
+      expect(doc.css("input[type=file]").any?).to eq(can_edit)
+
+      picture = doc.at_css("a[target=_blank]:has(img)")
+      get picture["href"]
+      get response.location
+      expect(response.headers["Content-Disposition"]).to start_with("inline")
+
+      download = doc.at_css("a[download='a.png']")
+      expect(download["aria-label"]).to eq(I18n.t("admin.menu_items.download_image"))
+      expect(download["href"]).to include("disposition=attachment")
+      get download["href"]
+      get response.location
+      expect(response.headers["Content-Disposition"]).to start_with("attachment")
+      expect(response.body.b).to eq(sandwich.image.download)
+    end
+  end
+
   it "draws the Details tab in place with the errors when a save fails" do
     patch admin_menu_item_path(sandwich), params: { menu_item: { name: "" } }
     expect(response).to have_http_status(:unprocessable_entity)
