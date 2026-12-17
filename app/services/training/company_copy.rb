@@ -633,6 +633,16 @@ module Training
 
         track!(:menu_promos, src, record)
       end
+
+      from_source(CheapestFreeOffer).each do |src|
+        record = CheapestFreeOffer.new(attrs_of(src, except: %w[location_id category_ids excluded_menu_item_ids]))
+        record.location_id = mapped(:locations, src.location_id)
+        record.category_ids = src.category_ids.filter_map { |id| mapped(:categories, id) }
+        record.excluded_menu_item_ids = src.excluded_menu_item_ids.filter_map { |id| mapped(:menu_items, id) }
+        next if record.category_ids.empty?
+
+        track!(:cheapest_free_offers, src, record)
+      end
     end
 
     # ------------------------------------------------------------------- users

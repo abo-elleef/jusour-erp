@@ -3,7 +3,8 @@
 // the server arrives at when the order syncs.
 //
 //   line     = (unit price + modifiers) × quantity
-//   discount = promo markdown per unit × quantity
+//   discount = promo markdown per unit × quantity, plus the line's free pieces
+//              (offer_discount_cents, set by utils/cheapest_free.js)
 //   tax      = Σ per line, per active rate of that line's tax category:
 //              round(line × rate)          (rounded half up, rate a decimal)
 //              then, with a discount, round(tax × (subtotal − discount) ÷ subtotal)
@@ -33,7 +34,7 @@ export function lineTotal(line) {
 }
 
 export function lineDiscount(line) {
-  return (line.promo_discount_cents || 0) * (line.quantity || 0)
+  return (line.promo_discount_cents || 0) * (line.quantity || 0) + (line.offer_discount_cents || 0)
 }
 
 function parseRate(text) {

@@ -11,7 +11,7 @@ module DayReview
       door key: "setup", permission: "settings:general"
 
       AREAS = {
-        "items" => %w[MenuItem MenuPromo Bundle BundleItem ProductFamily ProductOption ProductOptionValue OptionPreset],
+        "items" => %w[MenuItem MenuPromo CheapestFreeOffer Bundle BundleItem ProductFamily ProductOption ProductOptionValue OptionPreset],
         "recipes" => %w[Recipe ModifierRecipe CombinationRecipe CombinationRecipeLine ManufacturingTemplate ManufacturingTemplateLine],
         "ingredients" => %w[Ingredient IngredientLocation StockBatch],
         "staff" => %w[User],

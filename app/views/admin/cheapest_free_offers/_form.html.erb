@@ -1,0 +1,80 @@
+<%# locals: offer %>
+<% input_class = "w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition-shadow" %>
+<% label_class = "block text-xs font-semibold text-gray-600 mb-1.5" %>
+
+<%= form_with model: [:admin, offer], class: "space-y-6" do |f| %>
+  <% if offer.errors.any? %>
+    <div class="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
+      <%= offer.errors.full_messages.to_sentence %>
+    </div>
+  <% end %>
+
+  <section class="rounded-2xl border border-gray-200 bg-white p-5 space-y-5">
+    <div>
+      <%= f.label :name, t("admin.cheapest_free_offers.name"), class: label_class %>
+      <%= f.text_field :name, class: input_class, autofocus: true, required: true %>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <%= f.label :set_size, t("admin.cheapest_free_offers.set_size"), class: label_class %>
+        <%= f.text_field :set_size, inputmode: "numeric", autocomplete: "off", required: true, class: input_class,
+              data: { controller: "arabic-numerals", action: "input->arabic-numerals#normalize" } %>
+      </div>
+      <div>
+        <%= f.label :location_id, t("admin.menu_promos.location"), class: label_class %>
+        <%= f.collection_select :location_id, @locations, :id, :name,
+              { include_blank: t("admin.menu_promos.all_branches") }, class: "#{input_class} appearance-none" %>
+      </div>
+    </div>
+    <fieldset>
+      <legend class="<%= label_class %>"><%= t("admin.cheapest_free_offers.categories") %></legend>
+      <%= hidden_field_tag "cheapest_free_offer[category_ids][]", "", id: nil %>
+      <%= hidden_field_tag "cheapest_free_offer[excluded_menu_item_ids][]", "", id: nil %>
+      <%# Ticking a category opens its items; a ticked item there is left out. %>
+      <div class="divide-y divide-gray-100 rounded-xl border border-gray-200">
+        <% @categories.each do |category| %>
+          <div class="group/category px-4 py-2.5">
+            <label class="inline-flex items-center gap-2.5 text-sm font-semibold text-gray-800 cursor-pointer">
+              <%= check_box_tag "cheapest_free_offer[category_ids][]", category.id, offer.category_ids.include?(category.id),
+                    id: "offer_category_#{category.id}", data: { category: true }, class: "rounded border-gray-300 text-amber-600 focus:ring-amber-500/40" %>
+              <%= category.name %>
+            </label>
+            <% if (items = @items_by_category[category.id]) %>
+              <div class="hidden group-has-[[data-category]:checked]/category:flex flex-wrap items-center gap-2 mt-2.5 ps-6">
+                <span class="text-xs font-semibold text-gray-500"><%= t("admin.cheapest_free_offers.except") %></span>
+                <% items.each do |item| %>
+                  <label class="relative cursor-pointer">
+                    <%= check_box_tag "cheapest_free_offer[excluded_menu_item_ids][]", item.id, offer.excluded_menu_item_ids.include?(item.id),
+                          id: "offer_excluded_#{item.id}", class: "peer sr-only" %>
+                    <span class="inline-flex px-3 py-1 rounded-full border border-gray-200 bg-white text-xs font-medium text-gray-700 hover:border-rose-300 transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-rose-300 peer-checked:bg-rose-50 peer-checked:border-rose-300 peer-checked:text-rose-700 peer-checked:line-through"><%= item.name %></span>
+                  </label>
+                <% end %>
+              </div>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+    </fieldset>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <%= f.label :starts_at, t("admin.menu_promos.starts_at"), class: label_class %>
+        <%= f.datetime_local_field :starts_at, class: input_class, required: true %>
+      </div>
+      <div>
+        <%= f.label :ends_at, t("admin.menu_promos.ends_at"), class: label_class %>
+        <%= f.datetime_local_field :ends_at, class: input_class, required: true %>
+      </div>
+    </div>
+    <label class="inline-flex items-center gap-3 cursor-pointer">
+      <%= f.check_box :active, class: "rounded border-gray-300 text-amber-600 focus:ring-amber-500/40" %>
+      <span class="text-sm font-semibold text-gray-900"><%= t("admin.menu_promos.active_label") %></span>
+    </label>
+  </section>
+
+  <div class="flex flex-wrap items-center gap-3">
+    <%= f.submit offer.persisted? ? t("actions.save_changes") : t("admin.cheapest_free_offers.create_button"),
+          class: "bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-6 py-2.5 rounded-xl shadow-sm transition-colors cursor-pointer" %>
+    <%= link_to t("actions.cancel"), admin_cheapest_free_offers_path,
+          class: "text-sm font-medium text-gray-700 hover:bg-gray-100 px-4 py-2.5 rounded-xl transition-colors" %>
+  </div>
+<% end %>

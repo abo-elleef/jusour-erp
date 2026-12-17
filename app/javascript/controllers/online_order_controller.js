@@ -420,6 +420,13 @@ export default class extends Controller {
         detail.textContent = extra
         info.append(detail)
       }
+      const offer = quoteLines && !errors[index] && quoteLines[priced]?.offer
+      if (offer) {
+        const tag = document.createElement("p")
+        tag.className = "text-xs font-medium text-rose-700"
+        tag.textContent = offer
+        info.append(tag)
+      }
       if (errors[index]) {
         const err = document.createElement("p")
         err.className = "text-xs font-medium text-rose-700"

@@ -119,6 +119,29 @@ RSpec.describe "POS offline mode", type: :request do
       expect(order.payments.sole).to have_attributes(payment_method: "instapay", amount_cents: 1200 + 168 + 2500)
     end
 
+    # 4 hot of 12: a dropped count saves one piece of each, so both the price of
+    # a paid choice and the stock it uses come off short.
+    it "keeps how many pieces each choice of a split group got" do
+      spice = ModifierGroup.create!(company: company, name: "Hot or cold", split: true)
+      hot = spice.modifiers.create!(company: company, name: "Hot", position: 0, price_adjustment_cents: 100)
+      cold = spice.modifiers.create!(company: company, name: "Cold", position: 1)
+      burger.menu_item_modifier_groups.create!(modifier_group: spice, position: 0, split_count: 12)
+
+      post pos_offline_orders_path, params: { order: {
+        client_uuid: SecureRandom.uuid, offline_number: "OFF-A3", user_id: cashier.id, location_id: branch.id,
+        order_type: "pickup", tendered_cents: 2000,
+        items: [{ menu_item_id: burger.id, quantity: 1, unit_price_cents: 1200, modifiers: [
+          { id: hot.id, name: "Hot", price_adjustment_cents: 100, quantity: 4 },
+          { id: cold.id, name: "Cold", price_adjustment_cents: 0, quantity: 8 }
+        ] }]
+      } }, as: :json
+
+      expect(response).to have_http_status(:created)
+      order = Order.find(response.parsed_body["order_id"])
+      expect(order.order_items.sole.order_item_modifiers.to_h { |m| [m.name, m.quantity] }).to eq("Hot" => 4, "Cold" => 8)
+      expect(order.subtotal_cents).to eq(1200 + (4 * 100))
+    end
+
     describe "carrying the open order over when the internet drops" do
       before { open_drawer_for(cashier, location: branch) }
 

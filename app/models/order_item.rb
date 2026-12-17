@@ -35,6 +35,11 @@ class OrderItem < ApplicationRecord
     order_discounts.any? { |discount| discount.menu_promo_id.present? }
   end
 
+  # The "cheapest free" offer row on this line, if any of its pieces are free.
+  def cheapest_free_discount
+    order_discounts.find(&:cheapest_free_offer_id)
+  end
+
   def menu_sort_key
     category = menu_item&.category
     group = if offer_line? then 0

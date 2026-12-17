@@ -12,7 +12,7 @@ module Promos
     end
 
     def call
-      existing = @order.order_discounts.find_by(order_item_id: @order_item.id)
+      existing = @order.order_discounts.find_by(order_item_id: @order_item.id, cheapest_free_offer_id: nil)
 
       if @order_item.menu_item_id.blank?
         existing&.destroy!

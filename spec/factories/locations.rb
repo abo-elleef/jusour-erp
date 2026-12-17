@@ -50,6 +50,14 @@ FactoryBot.define do
     available { false }
   end
 
+  factory :cheapest_free_offer do
+    company { Current.company }
+    sequence(:name) { |n| "Cheapest free #{n}" }
+    set_size { 3 }
+    starts_at { 1.hour.ago }
+    ends_at { 2.days.from_now }
+  end
+
   factory :menu_promo do
     company { Current.company }
     menu_item

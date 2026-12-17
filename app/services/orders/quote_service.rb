@@ -32,7 +32,8 @@ module Orders
                                                         "quantity" => line.quantity_for(m) } },
               "quantity" => line.quantity, "notes" => line.notes,
               "unit_price_cents" => line.unit_price_cents, "line_total_cents" => line.line_total_cents,
-              "discount_cents" => line.discount_cents
+              "discount_cents" => line.discount_cents,
+              "offer_name" => line.cheapest_free&.offer&.name
             }
           end,
           "subtotal_cents" => subtotal_cents, "discount_cents" => discount_cents,
@@ -67,12 +68,32 @@ module Orders
         errors[index] = e.code
       end
 
+      apply_cheapest_free(lines)
+
       Result.new(
         lines: lines, errors: errors,
         subtotal_cents: lines.sum(&:line_total_cents),
         discount_cents: lines.sum(&:discount_cents),
         delivery_fee_cents: @delivery_fee_cents
       )
+    end
+
+    private
+
+    # The same rule the order gets from Promos::SyncCheapestFree once accepted.
+    def apply_cheapest_free(lines)
+      offers = CheapestFreeOffer.active_at.for_location(@location).ordered.to_a
+      return if offers.empty?
+
+      candidates = lines.each_with_index.filter_map do |line, index|
+        next unless line.menu_item
+
+        Promos::CheapestFree::Line.new(key: index, menu_item_id: line.menu_item.id,
+                                       category_id: line.menu_item.category_id, quantity: line.quantity,
+                                       unit_cents: line.unit_price_cents + line.modifier_total_cents,
+                                       on_promo: line.promo_discount_cents.positive?)
+      end
+      Promos::CheapestFree.call(candidates, offers).each { |index, free| lines[index].cheapest_free = free }
     end
   end
 end
