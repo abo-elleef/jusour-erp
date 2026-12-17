@@ -6419,6 +6419,7 @@ ar:
       modifier_groups: "مجموعات المعدّلات"
       combos: "الوجبات المركبة"
       menu_promos: "العروض"
+      cheapest_free_offers: "الأرخص مجاناً"
       upsell_rules: "اقتراحات البيع"
     upsell_rules:
       settings:
@@ -6457,6 +6458,21 @@ ar:
       turn_off: "إيقاف"
       stats: "آخر %{days} يومًا: ظهر %{shown} · أُضيف %{added} (%{rate}%)"
       no_stats: "لم يظهر خلال آخر %{days} يومًا"
+    cheapest_free_offers:
+      new_button: "عرض جديد"
+      create_button: "إنشاء العرض"
+      name: "اسم العرض"
+      rule: "القاعدة"
+      rule_text: "خذ %{take} وادفع ثمن %{pay}"
+      categories: "التصنيفات المشمولة"
+      except: "ما عدا:"
+      set_size: "عدد القطع في العرض شامل المجانية"
+      filter_all: "الكل"
+      filter_running: "يعمل الآن"
+      filter_off: "لا يعمل"
+      empty_title: "لا توجد عروض بعد"
+      none_in_filter: "لا توجد عروض هنا"
+      delete_confirm: "حذف هذا العرض؟"
     menu_promos:
       new_button: "عرض جديد"
       create_button: "إنشاء العرض"
@@ -6498,6 +6514,10 @@ ar:
         title: "اقتراحات البيع"
         new: "اقتراح جديد"
         edit: "تعديل الاقتراح"
+      cheapest_free_offers:
+        title: "الأرخص مجاناً"
+        new: "عرض جديد"
+        edit: "تعديل العرض"
       menu_promos:
         title: "العروض"
         new: "عرض جديد"
@@ -9971,6 +9991,11 @@ ar:
       created: "تم إنشاء الاقتراح."
       updated: "تم تحديث الاقتراح."
       removed: "تم حذف الاقتراح."
+    cheapest_free_offer:
+      created: "تم إنشاء العرض."
+      updated: "تم تحديث العرض."
+      removed: "تم حذف العرض."
+      used: "استُخدم هذا العرض في طلبات، فلا يمكن حذفه. يمكنك إيقافه بدلاً من ذلك."
     menu_promo:
       created: "تم إنشاء العرض."
       updated: "تم تحديث العرض."
@@ -10384,6 +10409,12 @@ ar:
             modifier_id:
               not_on_item: "ليس من اختيارات هذا الصنف"
               required_for_item: "مطلوب: لهذا الصنف اختيار إجباري"
+        cheapest_free_offer:
+          attributes:
+            ends_at:
+              must_be_after_starts: "يجب أن يكون بعد وقت البداية"
+            category_ids:
+              in_another_offer: "موجودة في عرض «%{name}» في نفس الفترة"
         menu_promo:
           attributes:
             ends_at:
@@ -10687,6 +10718,10 @@ ar:
         one: "موظف"
         other: "موظفون"
     attributes:
+      cheapest_free_offer:
+        name: "اسم العرض"
+        category_ids: "التصنيفات"
+        set_size: "عدد القطع في العرض"
       lead_activity:
         activity_type: "النوع"
         note: "الملاحظة"

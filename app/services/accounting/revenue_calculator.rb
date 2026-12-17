@@ -10,14 +10,14 @@ module Accounting
          WHERE order_item_modifiers.order_item_id = order_items.id), 0))
     SQL
 
-    # A line's promo discount (Promos::SyncOrderItemDiscount keeps one row per
-    # promo'd line). Order-wide discounts have no line, so they are not here.
+    # A line's promo discount: a menu promo (Promos::SyncOrderItemDiscount) or its
+    # free pieces under a "cheapest free" offer (Promos::SyncCheapestFree). Order-wide discounts have no line, so they are not here.
     ORDER_ITEM_PROMO_DISCOUNT = <<~SQL.squish.freeze
       COALESCE(
         (SELECT SUM(order_discounts.amount_cents)
          FROM order_discounts
          WHERE order_discounts.order_item_id = order_items.id
-           AND order_discounts.menu_promo_id IS NOT NULL), 0)
+           AND (order_discounts.menu_promo_id IS NOT NULL OR order_discounts.cheapest_free_offer_id IS NOT NULL)), 0)
     SQL
 
     ORDER_NET_SALES = "(orders.subtotal_cents - orders.discount_cents)"

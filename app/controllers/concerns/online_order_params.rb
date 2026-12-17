@@ -41,7 +41,7 @@ module OnlineOrderParams
     area = location.delivery_areas.active.find_by(id: params[:delivery_area_id]) if params[:fulfillment] == "delivery"
     result = Orders::QuoteService.call(location: location, items: cart_items, delivery_fee_cents: area&.fee_cents.to_i)
     render json: {
-      lines: result.lines.map { |line| { name: line.name, quantity: line.quantity, total: helpers.format_money(line.line_total_cents - line.discount_cents) } },
+      lines: result.lines.map { |line| { name: line.name, quantity: line.quantity, total: helpers.format_money(line.line_total_cents - line.discount_cents), offer: line.cheapest_free&.offer&.name } },
       errors: result.errors.transform_values { |code| t("public.online_order.line_errors.#{code}") },
       subtotal: helpers.format_money(result.subtotal_cents - result.discount_cents),
       delivery_fee: helpers.format_money(result.delivery_fee_cents),

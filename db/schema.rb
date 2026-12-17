@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_17_054625) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_17_090931) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pgcrypto"
   enable_extension "plpgsql"
@@ -236,6 +236,23 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_054625) do
     t.index ["company_id"], name: "index_categories_on_company_id"
     t.index ["position"], name: "index_categories_on_position"
     t.check_constraint "menu_visibility::text = ANY (ARRAY['both'::character varying::text, 'pos'::character varying::text, 'public'::character varying::text])", name: "categories_menu_visibility_check"
+  end
+
+  create_table "cheapest_free_offers", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "company_id", null: false
+    t.uuid "location_id"
+    t.string "name", null: false
+    t.integer "set_size", default: 3, null: false
+    t.uuid "category_ids", default: [], null: false, array: true
+    t.uuid "excluded_menu_item_ids", default: [], null: false, array: true
+    t.datetime "starts_at", null: false
+    t.datetime "ends_at", null: false
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["company_id", "starts_at", "ends_at"], name: "idx_on_company_id_starts_at_ends_at_f4a1fc0d00"
+    t.index ["company_id"], name: "index_cheapest_free_offers_on_company_id"
+    t.index ["location_id"], name: "index_cheapest_free_offers_on_location_id"
   end
 
   create_table "combination_recipe_lines", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -1401,7 +1418,9 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_054625) do
     t.uuid "applied_by_id"
     t.boolean "pin_approved", default: false, null: false
     t.integer "rounding_cents", default: 0, null: false
+    t.uuid "cheapest_free_offer_id"
     t.index ["applied_by_id"], name: "index_order_discounts_on_applied_by_id"
+    t.index ["cheapest_free_offer_id"], name: "index_order_discounts_on_cheapest_free_offer_id"
     t.index ["discount_rule_id"], name: "index_order_discounts_on_discount_rule_id"
     t.index ["menu_promo_id"], name: "index_order_discounts_on_menu_promo_id"
     t.index ["order_id"], name: "index_order_discounts_on_order_id"
@@ -2778,6 +2797,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_054625) do
   add_foreign_key "cash_drawer_sessions", "users", column: "shortage_waived_by_id"
   add_foreign_key "cash_drawer_sessions", "vouchers", column: "shortage_voucher_id"
   add_foreign_key "categories", "companies"
+  add_foreign_key "cheapest_free_offers", "companies"
+  add_foreign_key "cheapest_free_offers", "locations"
   add_foreign_key "combination_recipe_lines", "combination_recipes"
   add_foreign_key "combination_recipe_lines", "companies"
   add_foreign_key "combination_recipe_lines", "ingredients"
@@ -2924,11 +2945,12 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_054625) do
   add_foreign_key "online_payment_methods", "companies"
   add_foreign_key "online_payment_methods", "locations"
   add_foreign_key "option_presets", "companies"
+  add_foreign_key "order_discounts", "cheapest_free_offers"
   add_foreign_key "order_discounts", "discount_rules"
-  add_foreign_key "order_discounts", "users", column: "applied_by_id"
   add_foreign_key "order_discounts", "menu_promos"
   add_foreign_key "order_discounts", "order_items"
   add_foreign_key "order_discounts", "orders"
+  add_foreign_key "order_discounts", "users", column: "applied_by_id"
   add_foreign_key "order_events", "orders"
   add_foreign_key "order_events", "users"
   add_foreign_key "order_item_modifiers", "modifiers"

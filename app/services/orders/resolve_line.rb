@@ -25,7 +25,7 @@ module Orders
     # other choice counts once.
     Line = Struct.new(
       :menu_item, :combo, :modifiers, :quantity, :notes,
-      :unit_price_cents, :promo, :quantities, keyword_init: true
+      :unit_price_cents, :promo, :quantities, :cheapest_free, keyword_init: true
     ) do
       def modifier_ids = modifiers.map(&:id).sort
       def quantity_for(modifier) = (quantities || {}).fetch(modifier.id, 1)
@@ -33,7 +33,9 @@ module Orders
       def choice_key = modifiers.map { |m| [m.id, quantity_for(m)] }.sort
       def modifier_total_cents = modifiers.sum { |m| m.price_adjustment_cents * quantity_for(m) }
       def line_total_cents = (unit_price_cents + modifier_total_cents) * quantity
-      def discount_cents = promo && promo.discount_cents.positive? ? promo.discount_cents * quantity : 0
+      def promo_discount_cents = promo && promo.discount_cents.positive? ? promo.discount_cents * quantity : 0
+      # cheapest_free is set by Orders::QuoteService, which sees the whole cart.
+      def discount_cents = promo_discount_cents + (cheapest_free&.amount_cents || 0)
       def name = menu_item&.name || combo&.name
     end
 

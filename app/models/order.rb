@@ -264,6 +264,7 @@ class Order < ApplicationRecord
     # for all lines instead of one per line, and nothing preloaded is left on the
     # order for later code to read stale.
     subtotal = order_items.includes(:order_item_modifiers).sum(&:line_total_cents)
+    Promos::SyncCheapestFree.call(self)
     cashier_discount = refresh_cashier_discount!(subtotal)
     self.subtotal_cents = subtotal
     apply_discount_and_tax!

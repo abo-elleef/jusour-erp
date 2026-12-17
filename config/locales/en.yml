@@ -6208,6 +6208,7 @@ en:
       modifier_groups: "Modifier groups"
       combos: "Combos"
       menu_promos: "Promos"
+      cheapest_free_offers: "Cheapest free"
       upsell_rules: "Upsell"
     upsell_rules:
       settings:
@@ -6246,6 +6247,21 @@ en:
       turn_off: "Turn off"
       stats: "Last %{days} days: shown %{shown} · added %{added} (%{rate}%)"
       no_stats: "Not shown in the last %{days} days"
+    cheapest_free_offers:
+      new_button: "New offer"
+      create_button: "Create offer"
+      name: "Offer name"
+      rule: "Rule"
+      rule_text: "Take %{take}, pay for %{pay}"
+      categories: "Categories that count"
+      except: "Except:"
+      set_size: "Pieces in the offer, the free one included"
+      filter_all: "All"
+      filter_running: "Running"
+      filter_off: "Not running"
+      empty_title: "No offers yet"
+      none_in_filter: "No offers here"
+      delete_confirm: "Delete this offer?"
     menu_promos:
       new_button: "New promo"
       create_button: "Create promo"
@@ -6287,6 +6303,10 @@ en:
         title: "Upsell"
         new: "New suggestion"
         edit: "Edit suggestion"
+      cheapest_free_offers:
+        title: "Cheapest free"
+        new: "New offer"
+        edit: "Edit offer"
       menu_promos:
         title: "Promos"
         new: "New promo"
@@ -9600,6 +9620,11 @@ en:
       created: "Suggestion created."
       updated: "Suggestion updated."
       removed: "Suggestion deleted."
+    cheapest_free_offer:
+      created: "Offer created."
+      updated: "Offer updated."
+      removed: "Offer removed."
+      used: "This offer was used on orders, so it can't be deleted. Switch it off instead."
     menu_promo:
       created: "Promo created."
       updated: "Promo updated."
@@ -9974,6 +9999,12 @@ en:
             modifier_id:
               not_on_item: "is not one of this item's choices"
               required_for_item: "is needed: this item has a required choice"
+        cheapest_free_offer:
+          attributes:
+            ends_at:
+              must_be_after_starts: "must be after the start time"
+            category_ids:
+              in_another_offer: "are already in the offer “%{name}” at the same time"
         menu_promo:
           attributes:
             ends_at:
@@ -10302,6 +10333,10 @@ en:
         one: "Staff member"
         other: "Staff members"
     attributes:
+      cheapest_free_offer:
+        name: "Offer name"
+        category_ids: "Categories"
+        set_size: "Pieces in the offer"
       lead_activity:
         activity_type: "Type"
         note: "Note"

@@ -130,6 +130,7 @@ module Orders
       end
 
       record_promo(order, item, line, quantity)
+      record_cheapest_free(order, item, line)
     end
 
     # Pieces a choice got on a split group (4 hot of 12). The sale already
@@ -217,6 +218,21 @@ module Orders
         menu_promo_id: promo&.id,
         description: I18n.t("promos.order_discount_description", name: line[:promo_label].presence || promo&.name),
         amount_cents: per_unit * quantity
+      )
+    end
+
+    # The free pieces of this line, as the register worked them out and printed them
+    # on the receipt. Never more than the line itself.
+    def record_cheapest_free(order, item, line)
+      amount = [line[:offer_discount_cents].to_i, item.line_total_cents].min
+      return unless amount.positive?
+
+      offer = CheapestFreeOffer.find_by(id: line[:offer_id])
+      order.order_discounts.create!(
+        order_item_id: item.id,
+        cheapest_free_offer: offer,
+        description: I18n.t("promos.order_discount_description", name: line[:offer_label].presence || offer&.name),
+        amount_cents: amount
       )
     end
 

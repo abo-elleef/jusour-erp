@@ -331,6 +331,7 @@ Rails.application.routes.draw do
       end
     end
     resources :menu_promos, except: [:show]
+    resources :cheapest_free_offers, except: [:show]
     resources :upsell_rules, except: [:show]
     resource :upsell_settings, only: [:update]
     resources :modifier_groups, except: [] do

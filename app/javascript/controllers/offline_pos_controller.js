@@ -1,5 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 import { allOrders, deleteMeta, deviceCode, getMeta, getOrder, nextCounter, putOrder } from "utils/offline_db"
+import { applyCheapestFree } from "utils/cheapest_free"
 import { computeTotals, formatMoney, lineTotal, modifierLabels, parseAmountToCents } from "utils/offline_totals"
 import { groupShowsPrices } from "utils/modifier_pricing"
 import { buildProductionTicket, buildReceipt, toBase64, widthCharsFor } from "utils/escpos_canvas"
@@ -239,6 +240,7 @@ export default class extends Controller {
 
   cartHtml() {
     const lines = this.cart.lines
+    this.applyOffers()
     const totals = this.cartTotals()
     const empty = lines.length === 0
     const isTable = this.cart.order_type === "table"
@@ -374,6 +376,9 @@ export default class extends Controller {
     const mods = modifierLabels(line.modifiers).map((label) => `<p class="text-xs text-gray-500">+ ${esc(label)}</p>`).join("")
     const note = line.notes ? `<p class="text-xs text-gray-500 italic">${esc(line.notes)}</p>` : ""
     const promo = line.promo_discount_cents ? `<p class="text-xs text-rose-700">${esc(line.promo_label || "")}</p>` : ""
+    const offer = line.offer_discount_cents
+      ? `<p class="flex justify-between gap-2 text-xs text-rose-700"><span>${esc(line.offer_label)}</span><span class="tabular-nums">-${formatMoney(line.offer_discount_cents)}</span></p>`
+      : ""
     const round = "w-9 h-9 rounded-full border border-gray-200 bg-white text-lg leading-none hover:bg-gray-50"
 
     const added = line.uid === this.addedUid
@@ -385,7 +390,7 @@ export default class extends Controller {
           <p class="font-semibold text-sm text-gray-900">${esc(line.name)}</p>
           <p class="text-sm tabular-nums text-gray-900">${formatMoney(lineTotal(line))}</p>
         </div>
-        ${mods}${note}${promo}
+        ${mods}${note}${promo}${offer}
         <div class="flex items-center gap-2 mt-1.5">
           <button type="button" data-act="qty" data-uid="${esc(line.uid)}" data-delta="-1" class="${round}" aria-label="-">−</button>
           <span class="w-6 text-center text-sm font-semibold tabular-nums">${line.quantity}</span>
@@ -768,6 +773,14 @@ export default class extends Controller {
   forgetHandoff() {
     if (!this.cart.server_order_id) return
     deleteMeta("handoff").catch(() => {})
+  }
+
+  // Every basket change redraws the cart, so this is where the free pieces are
+  // worked out. Paying uses what the cashier last saw, even if the offer has just
+  // ended.
+  applyOffers() {
+    const categories = new Map(this.snapshot.menu.items.map((item) => [item.id, item.category_id]))
+    applyCheapestFree(this.cart.lines, this.snapshot.cheapest_free_offers, (line) => categories.get(line.menu_item_id))
   }
 
   cartTotals() {

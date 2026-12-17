@@ -1988,6 +1988,7 @@ module ApplicationHelper
     { controllers: %w[modifier_groups modifiers], label: "admin.menu_nav.modifier_groups", path: :admin_modifier_groups_path },
     { controllers: %w[combos], label: "admin.menu_nav.combos", path: :admin_combos_path },
     { controllers: %w[menu_promos], label: "admin.menu_nav.menu_promos", path: :admin_menu_promos_path },
+    { controllers: %w[cheapest_free_offers], label: "admin.menu_nav.cheapest_free_offers", path: :admin_cheapest_free_offers_path },
     { controllers: %w[upsell_rules], label: "admin.menu_nav.upsell_rules", path: :admin_upsell_rules_path }
   ].freeze
 
@@ -1996,7 +1997,7 @@ module ApplicationHelper
   end
 
   def menu_section_active?
-    admin_nav_active?("admin/menu_items", "admin/categories", "admin/combos", "admin/menu_promos", "admin/upsell_rules",
+    admin_nav_active?("admin/menu_items", "admin/categories", "admin/combos", "admin/menu_promos", "admin/cheapest_free_offers", "admin/upsell_rules",
       "admin/modifiers", "admin/modifier_groups", "admin/tax_rates")
   end
 

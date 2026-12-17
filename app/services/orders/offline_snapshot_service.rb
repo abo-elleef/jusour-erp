@@ -38,6 +38,7 @@ module Orders
         agent: agent,
         print: print_settings,
         menu: menu,
+        cheapest_free_offers: cheapest_free_offers,
         tax_rates: tax_rates,
         printers: printers,
         staff_meal: staff_meal,
@@ -120,6 +121,19 @@ module Orders
         end,
         combos: result.combos.includes(:combo_items).map { |combo| combo_json(combo) }
       }
+    end
+
+    # "Take 3, cheapest free" (utils/cheapest_free.js). Offers starting within a day
+    # go too, with their times, so an outage that crosses the start or the end of
+    # one still charges the right price.
+    def cheapest_free_offers
+      now = Time.current
+      CheapestFreeOffer.active.for_location(@location).where("ends_at >= ? AND starts_at <= ?", now, now + 1.day)
+                       .ordered.map do |offer|
+        { id: offer.id, name: offer.name, set_size: offer.set_size, category_ids: offer.category_ids,
+          excluded_menu_item_ids: offer.excluded_menu_item_ids,
+          starts_at: offer.starts_at.iso8601, ends_at: offer.ends_at.iso8601 }
+      end
     end
 
     def promo_finder

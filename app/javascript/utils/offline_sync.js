@@ -136,6 +136,9 @@ function orderPayload(order) {
       promo_id: line.promo_id,
       promo_label: line.promo_label,
       promo_discount_cents: line.promo_discount_cents,
+      offer_id: line.offer_id || null,
+      offer_label: line.offer_label || null,
+      offer_discount_cents: line.offer_discount_cents || 0,
       modifiers: (line.modifiers || []).map((m) => ({ id: m.id, name: m.name, price_adjustment_cents: m.price_adjustment_cents, quantity: m.quantity || 1 }))
     }))
   }
