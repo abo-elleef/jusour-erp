@@ -71,7 +71,7 @@ module Admin
         # The "other ingredients convert this pair differently" check has to see
         # the whole company, not just the filtered page, or narrowing the list
         # would quietly silence it.
-        peers = IngredientUnit.includes(:unit_ref, ingredient: :unit_ref).to_a
+        peers = IngredientUnit.of_stocked_items.includes(:unit_ref, ingredient: :unit_ref).to_a
         @review = ::Inventory::UnitConversionReview.new(filtered_conversions, peers: peers)
         @rows = sort_rows(apply_flag(@review.rows))
         @counts = @review.rows.group_by(&:status).transform_values(&:size)
@@ -79,9 +79,8 @@ module Admin
       end
 
       def filtered_conversions
-        scope = IngredientUnit
+        scope = IngredientUnit.of_stocked_items
           .includes(:unit_ref, ingredient: %i[unit_ref ingredient_category])
-          .joins(:ingredient)
 
         scope = scope.where(ingredients: { active: true }) if @status == "active"
         scope = scope.where(ingredients: { active: false }) if @status == "inactive"
@@ -128,7 +127,7 @@ module Admin
       # the gap is part of the review: a purchase unit no one set is why a
       # vendor invoice gets entered in the wrong measure.
       def load_missing
-        scope = Ingredient.where.missing(:ingredient_units)
+        scope = Ingredient.stocked.where.missing(:ingredient_units)
           .includes(:unit_ref, :ingredient_category)
         scope = scope.active if @status == "active"
         scope = scope.where(active: false) if @status == "inactive"

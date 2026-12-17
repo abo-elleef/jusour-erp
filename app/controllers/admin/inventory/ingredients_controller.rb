@@ -353,7 +353,7 @@ module Admin
       # as peers so the "other ingredients convert this pair differently" check
       # still sees them all.
       def conversion_check_count
-        peers = IngredientUnit.includes(:unit_ref, ingredient: :unit_ref).to_a
+        peers = IngredientUnit.of_stocked_items.includes(:unit_ref, ingredient: :unit_ref).to_a
         rows = case @status
         when "active" then peers.select { |iu| iu.ingredient&.active? }
         when "inactive" then peers.reject { |iu| iu.ingredient&.active? }

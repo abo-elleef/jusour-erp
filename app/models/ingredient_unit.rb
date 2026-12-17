@@ -22,6 +22,10 @@ class IngredientUnit < ApplicationRecord
   validate :not_smaller_than_main_unit, if: -> { new_record? || will_save_change_to_base_units_per_unit? }
   validate :unit_belongs_to_company
 
+  # Service items (delivery, design…) are never counted or measured, so their
+  # units have no rate worth reviewing.
+  scope :of_stocked_items, -> { joins(:ingredient).merge(Ingredient.stocked) }
+
   before_save  :clear_other_purchase_units, if: :purchase_unit?
   after_create  :audit_unit_added
   after_update  :audit_unit_changed, if: :saved_change_to_purchase_unit?

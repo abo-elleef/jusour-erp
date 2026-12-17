@@ -61,6 +61,34 @@ RSpec.describe "Unit conversion review", type: :request do
     expect(response.body).not_to include("<bdi>") # markup belongs on the page, not in the file
   end
 
+  describe "service items" do
+    before do
+      converted = create(:ingredient, company: company, ingredient_category: category, name: "Delivery fee", unit: "kg")
+      converted.ingredient_units.create!(unit: "g", base_units_per_unit: 77, company: company)
+      unconverted = create(:ingredient, company: company, ingredient_category: category, name: "Design work", unit: "kg")
+      Ingredient.where(id: [converted.id, unconverted.id]).update_all(item_type: "service")
+    end
+
+    it "are left out of the conversions, the file and the list without an alternate unit" do
+      get admin_inventory_unit_conversions_path(status: "all")
+      expect(response.body).to include("Mushrooms")
+      expect(response.body).not_to include("Delivery fee")
+
+      get admin_inventory_unit_conversions_path(format: :csv, status: "all")
+      expect(response.body).not_to include("Delivery fee")
+
+      get admin_inventory_unit_conversions_path(view: "missing", status: "all")
+      expect(response.body).to include("Carrots")
+      expect(response.body).not_to include("Design work")
+    end
+
+    it "are not counted in the ingredients page's pointer here" do
+      get setup_issues_admin_inventory_ingredients_path
+
+      expect(response.body).to include(I18n.t("inventory.ingredients.index.conversion_checks", count: 1))
+    end
+  end
+
   describe "correcting rates in bulk" do
     it "saves the rows that changed and leaves the rest alone" do
       untouched_at = right.updated_at
