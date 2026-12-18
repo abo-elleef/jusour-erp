@@ -53,7 +53,9 @@ module Admin
 
     def destroy
       authorize @location
-      if @location.destroy
+      if @location.history?
+        redirect_to new_admin_location_merge_path(@location), alert: t("admin.locations.delete_blocked", name: @location.name)
+      elsif @location.destroy
         redirect_to admin_locations_path, notice: t("flash.location.removed")
       else
         redirect_to admin_location_path(@location), alert: @location.errors.full_messages.to_sentence
