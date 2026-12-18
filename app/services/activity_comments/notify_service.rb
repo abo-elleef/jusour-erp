@@ -33,7 +33,7 @@ module ActivityComments
     end
 
     def deliver(user)
-      ::Notification.create!(
+      ::Notification.deliver!(
         recipient: user, company: @subject.company, notification_type: "sales",
         params: { message_key: MESSAGE_KEY,
                   message_params: { by: @comment.user.name.to_s, name: @subject.name.to_s,

@@ -206,7 +206,7 @@
       <p class="text-xs text-gray-500 mt-0.5"><%= t("settings.notifications.hint") %></p>
     </div>
     <div class="p-5">
-      <ul class="mb-4 grid gap-2 sm:grid-cols-3 text-xs text-gray-600">
+      <ul class="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4 text-xs text-gray-600">
         <% Notifications::Levels::LEVELS.each do |level| %>
           <li class="rounded-xl bg-gray-50 px-3 py-2">
             <span class="block font-semibold text-gray-900"><%= t("notifications.levels.#{level}") %></span>

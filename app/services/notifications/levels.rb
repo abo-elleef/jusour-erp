@@ -1,18 +1,19 @@
 # frozen_string_literal: true
 
 module Notifications
-  # How a live notification reaches the user, per kind (message_key):
+  # How a notification reaches the user, per kind (message_key):
   #
   #   alert — the card stays until opened or closed, and rings.
   #   popup — the card shows with a soft tone and fades after a few seconds.
   #   quiet — only the bell count goes up.
+  #   none  — off: the notification is not created at all (Notification.deliver!).
   #
   # Defaults live here; the owner can override any kind for the company on the
   # Settings page (company_settings.notification_levels, overrides only).
   module Levels
     module_function
 
-    LEVELS = %w[alert popup quiet].freeze
+    LEVELS = %w[alert popup quiet none].freeze
     FALLBACK = "popup"
 
     DEFAULTS = {
@@ -52,6 +53,12 @@ module Notifications
       return level if LEVELS.include?(level)
 
       DEFAULTS.fetch(key, FALLBACK)
+    end
+
+    # False when the company turned this kind off.
+    def enabled?(message_key, company:)
+      setting = CompanySetting.unscoped.find_by(company_id: company.id)
+      self.for(message_key, overrides: setting&.notification_levels || {}) != "none"
     end
 
     # Every kind with its level, for the Settings form.

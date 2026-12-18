@@ -77,7 +77,7 @@ module Sales
         # A rep limited to their own content isn't told about other reps' invoices.
         next unless OwnershipScope.for(user).owns_invoice?(invoice)
 
-        Notification.create!(
+        Notification.deliver!(
           recipient: user, company: invoice.company, notification_type: "sales",
           params: { message_key: "customer_invoice_stage_entered",
                     message_params: { invoice_number: invoice.invoice_number,

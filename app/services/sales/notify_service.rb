@@ -12,7 +12,7 @@ module Sales
     # sales:confirm_payments — the rule lives in Sales::PaymentApproval.
     def self.deliver_payment_pending(invoice)
       Sales::PaymentApproval.approvers_for(invoice).find_each do |user|
-        Notification.create!(
+        Notification.deliver!(
           recipient: user, company: invoice.company, notification_type: "sales",
           # customer_invoice_id lives in both places on purpose: top-level is
           # what Notification#customer_invoice reads (mirrors #ingredient /

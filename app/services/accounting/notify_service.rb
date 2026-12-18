@@ -4,7 +4,7 @@ module Accounting
   class NotifyService
     def self.deliver_to_managers(message_key:, message_params: {})
       User.where(role: %w[owner manager]).find_each do |user|
-        Notification.create!(
+        Notification.deliver!(
           recipient: user,
           company: user.company,
           notification_type: "accounting",

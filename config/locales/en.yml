@@ -1416,7 +1416,7 @@ en:
       allow_fractions_hint: "Off: invoices and returns take whole numbers only (sold by the piece). Turn on if you sell by weight or length, e.g. 2.5 kg."
     notifications:
       title: "Notifications"
-      hint: "How each kind of alert reaches owners and managers while they are in the system. Every alert is always kept in the notifications list."
+      hint: "How each kind of alert reaches owners and managers while they are in the system. Every alert is kept in the notifications list, except kinds set to Off."
       default: "default"
     drawer_close:
       title: "Drawer close"
@@ -4808,6 +4808,8 @@ en:
       popup_hint: "A card that disappears on its own after a few seconds, with a soft sound."
       quiet: "Quiet"
       quiet_hint: "Only the bell count goes up."
+      none: "Off"
+      none_hint: "Not created at all: no card, no bell count, nothing in the list."
     types:
       inventory: "Inventory"
       accounting: "Accounting"

@@ -15,6 +15,15 @@ class Notification < ApplicationRecord
   after_create_commit -> { push_live(popup: true) }
   after_update_commit -> { push_live(popup: false) }, if: :saved_change_to_read_at?
 
+  # How the app sends a notification. Returns nil, creating nothing, when the
+  # company turned this kind off (Notifications::Levels "none"). Use this, never
+  # create!, so the owner's choice always holds.
+  def self.deliver!(company:, params:, **attributes)
+    return unless Notifications::Levels.enabled?(params.with_indifferent_access[:message_key], company: company)
+
+    create!(company: company, params: params, **attributes)
+  end
+
   # update_all (mark all read) skips callbacks; callers use this afterwards.
   def self.refresh_badge_for(user)
     Notifications::BroadcastJob.perform_later(user.id) if user.is_a?(User)
