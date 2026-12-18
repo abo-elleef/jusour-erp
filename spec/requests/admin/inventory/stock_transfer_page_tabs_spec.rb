@@ -104,16 +104,27 @@ RSpec.describe "Stock transfer page tabs", type: :request do
     expect(sheet.ancestors("[data-controller=tabs]")).to be_empty
   end
 
-  it "moves the truck with the goods: waiting, driving, arrived" do
-    truck = -> { page.at_css(".transfer-truck")&.[]("data-truck") }
+  it "acts out the transfer's status with the truck" do
+    truck = -> { page.at_css(".transfer-truck")["data-truck"] }
 
-    expect(truck.call).to eq("waiting")
+    expect(truck.call).to eq("loading")
     send_goods(10)
     expect(truck.call).to eq("driving")
-    receive_goods(10)
+    receive_goods(6)
+    expect(truck.call).to eq("returning")
+    send_goods(4)
+    expect(truck.call).to eq("driving")
+    receive_goods(4)
     expect(truck.call).to eq("arrived")
-    transfer.update_columns(status: "cancelled")
-    expect(truck.call).to be_nil
+    transfer.update_columns(closed_short_at: Time.current, closed_short_by_id: owner.id)
+    expect(truck.call).to eq("short")
+  end
+
+  it "keeps the truck home for a draft and a cancelled transfer" do
+    { "draft" => "sleeping", "cancelled" => "cancelled" }.each do |status, state|
+      transfer.update_columns(status: status)
+      expect(page.at_css(".transfer-truck")["data-truck"]).to eq(state)
+    end
   end
 
   it "prints from an icon that names itself" do

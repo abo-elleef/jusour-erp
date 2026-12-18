@@ -9,23 +9,23 @@
    ] %>
 <% dot = { done: "bg-emerald-600", partly: "bg-amber-500", todo: "bg-white border-2 border-gray-300" } %>
 <% line_tone = { done: "bg-emerald-600", partly: "bg-amber-500", todo: "bg-gray-200" } %>
-<%# The truck stands at the source until goods leave, drives while a shipment is
-    on the road, and pulls in once when the transfer is done. %>
 <% truck = if @shipments.any?(&:in_transit?) then "driving"
+           elsif transfer.draft? then "sleeping"
+           elsif transfer.cancelled? then "cancelled"
+           elsif transfer.closed_short? then "short"
            elsif transfer.completed? then "arrived"
-           elsif !transfer.draft? && !transfer.cancelled? then "waiting"
+           elsif transfer.partially_received? then "returning" # for what is still to send
+           else "loading"
            end %>
-<ol class="freeze-still grid grid-cols-3 mb-4 print-hide <%= "pt-4" if truck %>">
+<ol class="freeze-still grid grid-cols-3 mb-4 pt-5 print-hide">
   <% steps.each_with_index do |(label, state, user, at), index| %>
     <li>
       <div class="flex items-center" aria-hidden="true">
         <span class="w-3 h-3 shrink-0 rounded-full <%= dot.fetch(state) %>"></span>
         <% if index < steps.size - 1 %>
           <span class="relative h-0.5 flex-1 mx-2 <%= line_tone.fetch(steps[index + 1][1]) %>">
-            <% if truck && index == 1 %>
-              <span class="transfer-truck" data-truck="<%= truck %>">
-                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.375 4.5C2.339 4.5 1.5 5.34 1.5 6.375V13.5h12V6.375c0-1.036-.84-1.875-1.875-1.875h-8.25ZM13.5 15h-12v2.625c0 1.035.84 1.875 1.875 1.875h.375a3 3 0 1 1 6 0h3a.75.75 0 0 0 .75-.75V15Z"/><path d="M8.25 19.5a1.5 1.5 0 1 0-3 0 1.5 1.5 0 0 0 3 0ZM15.75 6.75a.75.75 0 0 0-.75.75v11.25c0 .087.015.17.042.248a3 3 0 0 1 5.958.464c.853-.175 1.522-.935 1.464-1.883a18.659 18.659 0 0 0-3.732-10.104 1.837 1.837 0 0 0-1.47-.725H15.75ZM19.5 19.5a1.5 1.5 0 1 0-3 0 1.5 1.5 0 0 0 3 0Z"/></svg>
-              </span>
+            <% if index == 1 %>
+              <%= render "truck", state: truck %>
             <% end %>
           </span>
         <% end %>

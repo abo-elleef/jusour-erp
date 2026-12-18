@@ -598,55 +598,210 @@ td [data-tip]::after {
   }
 }
 
-/* The truck on a stock transfer's progress line. Only transform and opacity
-   move, so the browser animates it without redrawing the page. The box is as
-   long as its road, so moving it by 100% of itself reaches the end. */
+/* The truck on a stock transfer's progress line, acting out the transfer's
+   status. Only transform and opacity move, so the browser animates it without
+   redrawing the page. Drawn left to right and mirrored as a whole for Arabic.
+   The road is as long as the way to go, so moving it by 100% of itself reaches
+   the end. Resting styles are the end state, which is what people who turned
+   animations off see. */
 .transfer-truck {
   --truck: 1.75rem;
-  --road: 100%;
   position: absolute;
   bottom: -1px;
-  inset-inline-start: 0;
+  left: 0;
   width: calc(100% - var(--truck));
+  height: var(--truck);
+  direction: ltr;
   color: #b45309;
   pointer-events: none;
 }
-.transfer-truck svg {
-  display: block;
+[dir="rtl"] .transfer-truck {
+  /* By hand: direction: ltr above would turn inset-inline-start into left. */
+  left: auto;
+  right: 0;
+  transform: scaleX(-1);
+}
+.truck-road,
+.truck-rig,
+.truck-body,
+.truck-prop {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+}
+.truck-road {
+  width: 100%;
+  height: 100%;
+}
+.truck-rig,
+.truck-body {
   width: var(--truck);
   height: var(--truck);
 }
-[dir="rtl"] .transfer-truck {
-  --road: -100%;
+.truck-body svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
-[dir="rtl"] .transfer-truck svg {
-  transform: scaleX(-1);
+.truck-box {
+  bottom: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 1px;
+  background: linear-gradient(90deg, #d6a35c 40%, #92400e 40% 60%, #d6a35c 60%);
 }
-.transfer-truck[data-truck="waiting"] {
+.truck-mark {
+  bottom: 100%;
+  left: 7px;
+  width: 14px;
+  height: 14px;
+}
+[dir="rtl"] .truck-mark svg,
+[dir="rtl"] .truck-zzz {
+  scale: -1 1;
+}
+
+/* Draft: asleep. */
+.transfer-truck[data-truck="sleeping"] {
   color: #9ca3af;
 }
-.transfer-truck[data-truck="driving"] {
-  animation: transfer-truck-drive 5s ease-in-out infinite;
+.truck-zzz {
+  bottom: 80%;
+  left: 18px;
+  font: 700 10px/1 sans-serif;
+  opacity: 0;
+  animation: truck-zzz 3s ease-out infinite;
 }
-.transfer-truck[data-truck="arrived"] {
-  color: #059669;
-  transform: translateX(var(--road));
-  animation: transfer-truck-arrive 1.8s ease-out;
+.truck-zzz + .truck-zzz {
+  animation-delay: 1.5s;
 }
-@keyframes transfer-truck-drive {
+@keyframes truck-zzz {
+  0% { transform: translate(0, 4px) scale(0.6); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: translate(8px, -10px) scale(1.2); opacity: 0; }
+}
+
+/* Requested: boxes hop in, and the truck sinks a little under each. */
+.transfer-truck[data-truck="loading"] .truck-road {
+  transform: translateX(1rem);
+}
+.transfer-truck[data-truck="loading"] .truck-box {
+  opacity: 0;
+  animation: truck-load 2.2s linear infinite;
+}
+.transfer-truck[data-truck="loading"] .truck-body {
+  animation: truck-sink 2.2s ease-out infinite;
+}
+@keyframes truck-load {
+  0% { transform: translate(-14px, 0); opacity: 0; }
+  15%, 25% { transform: translate(-14px, 0); opacity: 1; }
+  45% { transform: translate(-5px, -20px) rotate(-60deg); opacity: 1; }
+  60% { transform: translate(5px, -14px) rotate(-90deg); opacity: 1; }
+  65%, 100% { transform: translate(5px, -9px) rotate(-90deg); opacity: 0; }
+}
+@keyframes truck-sink {
+  0%, 62%, 85%, 100% { transform: none; }
+  70% { transform: translateY(1.5px) rotate(-3deg); }
+}
+
+/* On the road, and going back for the rest: bumps and smoke. */
+.transfer-truck[data-truck="driving"] .truck-road {
+  transform: translateX(50%);
+  animation: truck-drive 5s ease-in-out infinite;
+}
+.transfer-truck[data-truck="returning"] {
+  color: #d97706;
+}
+.transfer-truck[data-truck="returning"] .truck-road {
+  transform: translateX(50%);
+  animation: truck-drive 5s ease-in-out infinite reverse;
+}
+.transfer-truck[data-truck="returning"] .truck-rig {
+  transform: scaleX(-1);
+}
+.transfer-truck:is([data-truck="driving"], [data-truck="returning"]) .truck-body {
+  animation: truck-bump 0.45s ease-in-out infinite alternate;
+}
+.truck-smoke {
+  bottom: 3px;
+  left: -5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: #9ca3af;
+  opacity: 0;
+  animation: truck-smoke 1.2s ease-out infinite;
+}
+.truck-smoke + .truck-smoke {
+  animation-delay: 0.6s;
+}
+@keyframes truck-drive {
   0% { transform: translateX(0); opacity: 0; }
   12%, 88% { opacity: 1; }
-  100% { transform: translateX(var(--road)); opacity: 0; }
+  100% { transform: translateX(100%); opacity: 0; }
 }
-@keyframes transfer-truck-arrive {
+@keyframes truck-bump {
+  from { transform: none; }
+  to { transform: translateY(-1.5px) rotate(-1.5deg); }
+}
+@keyframes truck-smoke {
+  0% { transform: scale(0.4); opacity: 0.8; }
+  100% { transform: translate(-12px, -8px) scale(1.4); opacity: 0; }
+}
+
+/* Completed: pulls in, drops the box, gets its tick. Closed short: the same in
+   amber, with no tick. */
+.transfer-truck[data-truck="arrived"] {
+  color: #059669;
+}
+.transfer-truck[data-truck="short"] {
+  color: #d97706;
+}
+.transfer-truck:is([data-truck="arrived"], [data-truck="short"]) .truck-road {
+  transform: translateX(100%);
+  animation: truck-arrive 1.8s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+.transfer-truck:is([data-truck="arrived"], [data-truck="short"]) .truck-box {
+  transform: translateX(-9px);
+  animation: truck-unload 0.6s ease-in 1.7s backwards;
+}
+.truck-mark {
+  animation: truck-pop 0.45s ease-out 2.3s backwards;
+}
+@keyframes truck-arrive {
   from { transform: translateX(0); }
 }
+@keyframes truck-unload {
+  0% { transform: translate(4px, -9px); opacity: 0; }
+  20% { opacity: 1; }
+  45% { transform: translate(-5px, -14px) rotate(-45deg); }
+  80% { transform: translate(-9px, 0) rotate(-90deg); }
+  90% { transform: translate(-9px, -3px) rotate(-90deg); }
+  100% { transform: translate(-9px, 0) rotate(-90deg); }
+}
+@keyframes truck-pop {
+  0% { transform: scale(0); }
+  65% { transform: scale(1.35); }
+}
+
+/* Cancelled: shakes its head and stays home. */
+.transfer-truck[data-truck="cancelled"] {
+  color: #9ca3af;
+}
+.transfer-truck[data-truck="cancelled"] .truck-body {
+  animation: truck-no 0.8s ease-in-out 0.4s;
+}
+.transfer-truck[data-truck="cancelled"] .truck-mark {
+  animation-delay: 1.2s;
+}
+@keyframes truck-no {
+  20%, 60% { transform: translateX(-3px) rotate(-3deg); }
+  40%, 80% { transform: translateX(3px) rotate(3deg); }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .transfer-truck[data-truck] {
-    animation: none;
-  }
-  .transfer-truck[data-truck="driving"] {
-    transform: translateX(calc(var(--road) / 2));
+  .transfer-truck * {
+    animation: none !important;
   }
 }
 
