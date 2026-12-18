@@ -15,7 +15,7 @@ module Admin
 
       before_action :require_ticket_area
       before_action :require_ticket_access
-      before_action :set_ticket, only: %i[show edit update change_status reassign]
+      before_action :set_ticket, only: %i[show edit update destroy change_status reassign]
 
       def index
         base = ownership.tickets(::Ticket.all)
@@ -89,6 +89,15 @@ module Admin
           load_form_data
           render :edit, status: :unprocessable_entity
         end
+      end
+
+      # Owner only, and permanent (Ticket#destroy_permanently!). Closing is the
+      # normal end of a ticket; this is for one opened by mistake.
+      def destroy
+        @ticket.destroy_permanently!(by: current_user, ip_address: request.remote_ip)
+        redirect_to admin_sales_tickets_path, notice: t("tickets.flash.deleted", number: @ticket.display_number)
+      rescue ::Ticket::NotAllowed
+        redirect_to admin_sales_ticket_path(@ticket), alert: t("tickets.flash.not_allowed")
       end
 
       def change_status

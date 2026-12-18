@@ -27,7 +27,7 @@ module Tickets
     def self.deliver(ticket, recipient, message_key, by:)
       return if recipient.nil? || !recipient.active? || recipient.id == by&.id
 
-      Notification.create!(
+      Notification.deliver!(
         recipient: recipient, company: ticket.company, notification_type: "sales",
         params: { message_key: message_key,
                   message_params: { ticket_id: ticket.id, ticket_number: ticket.display_number,

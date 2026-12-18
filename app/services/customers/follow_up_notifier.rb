@@ -37,8 +37,7 @@ module Customers
       ::User.where(id: totals.keys).find_each do |user|
         next if !user.active? || already.include?(user.id)
 
-        notify(user, totals[user.id], overdue[user.id].to_i)
-        count += 1
+        count += 1 if notify(user, totals[user.id], overdue[user.id].to_i)
       end
       count
     ensure
@@ -48,7 +47,7 @@ module Customers
     private
 
     def notify(user, total, overdue)
-      ::Notification.create!(
+      ::Notification.deliver!(
         recipient: user, company: @company, notification_type: "sales",
         params: { message_key: MESSAGE_KEY,
                   message_params: { count: total, overdue_count: overdue },

@@ -277,7 +277,7 @@ Rails.application.routes.draw do
         resource :activity_revision, only: %i[show edit update], path: "revision"
       end
       # Customer tickets (complaints) — Bazzar slice G1.
-      resources :tickets, only: %i[index show new create edit update] do
+      resources :tickets, only: %i[index show new create edit update destroy] do
         member do
           patch :change_status
           patch :reassign

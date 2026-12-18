@@ -93,7 +93,7 @@ module Accounting
     end
 
     def notify(user, key, other:, reassignment:)
-      Notification.create!(
+      Notification.deliver!(
         recipient: user,
         company: @session.company,
         notification_type: "accounting",

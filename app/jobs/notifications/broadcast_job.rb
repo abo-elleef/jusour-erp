@@ -5,7 +5,7 @@ module Notifications
   # without a page reload (the same idea as the online-order badge on the POS).
   #
   # popup: true  — a new notification: refresh the bell count and, unless its
-  #                kind is quiet (Notifications::Levels), show a card.
+  #                kind is quiet or off (Notifications::Levels), show a card.
   # popup: false — read state changed (mark read / mark all read): refresh the
   #                bell count only, so every open tab drops the badge together.
   #
@@ -26,7 +26,7 @@ module Notifications
         Broadcast.badge(user)
         if popup
           level = Levels.for(notification.params&.dig("message_key"))
-          Broadcast.popup(user, notification, level: level) unless level == "quiet"
+          Broadcast.popup(user, notification, level: level) unless %w[quiet none].include?(level)
         end
       end
     end

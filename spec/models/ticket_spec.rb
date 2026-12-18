@@ -39,20 +39,29 @@ RSpec.describe Ticket, type: :model do
       expect(Ticket.create!(customer: other_customer, opened_by: other_user, subject: "x").number).to eq(1)
     end
 
-    # Transactional tests share one connection across threads, so this is a
-    # smoke check; the advisory lock and the unique index are the guarantee.
-    it "hands out distinct numbers when tickets are opened at once" do
+    # Threads would share this test's one connection, which never waits on its
+    # own advisory lock; so the other person here is a real second connection.
+    it "waits while someone else is numbering a ticket for the same company" do
       customer_id = customer.id
-      opener_id = rep.id
-      numbers = Array.new(4) do |i|
-        Thread.new do
-          ActiveRecord::Base.connection_pool.with_connection do
-            Current.company = company
-            Ticket.create!(customer_id: customer_id, opened_by_id: opener_id, subject: "race #{i}").number
-          end
+      opener = rep
+      key = Zlib.crc32("tickets:#{company.id}")
+      key -= 2**32 if key >= 2**31
+      other = PG.connect(**ActiveRecord::Base.connection.raw_connection.conninfo_hash.compact)
+      other.exec("BEGIN")
+      other.exec("SELECT pg_advisory_xact_lock(#{Ticket::NUMBER_LOCK_NAMESPACE}, #{key})")
+      create = -> { Ticket.create!(customer_id: customer_id, opened_by: opener, subject: "race") }
+
+      expect do
+        Ticket.transaction(requires_new: true) do
+          Ticket.connection.execute("SET LOCAL lock_timeout = '200ms'")
+          create.call
         end
-      end.map(&:value)
-      expect(numbers.sort).to eq([1, 2, 3, 4])
+      end.to raise_error(ActiveRecord::LockWaitTimeout)
+
+      other.exec("ROLLBACK")
+      expect(create.call.number).to eq(1)
+    ensure
+      other&.close
     end
   end
 

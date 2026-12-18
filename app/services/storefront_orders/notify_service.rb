@@ -49,7 +49,7 @@ module StorefrontOrders
     def notify(user, request, key, message_params)
       return if user.nil? || !user.active?
 
-      Notification.create!(
+      Notification.deliver!(
         recipient: user, company: request.company, notification_type: "sales",
         params: { message_key: key, message_params: message_params,
                   path: Rails.application.routes.url_helpers.admin_sales_storefront_order_request_path(request) }

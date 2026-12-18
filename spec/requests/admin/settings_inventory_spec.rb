@@ -82,5 +82,15 @@ RSpec.describe "Admin settings inventory", type: :request do
       expect(response).to redirect_to(admin_settings_path)
       expect(CompanySetting.find_by!(company: company).notification_levels).to eq("low_stock" => "popup")
     end
+
+    it "offers Off for every kind and saves it" do
+      get admin_settings_path
+      selects = Nokogiri::HTML(response.body).css("[data-testid=settings-notification-levels] select")
+      expect(selects).to all(satisfy { |select| select.at("option[value=none]") })
+
+      patch admin_settings_path, params: { notification_levels: { low_stock: "none" } }
+
+      expect(CompanySetting.find_by!(company: company).notification_levels).to eq("low_stock" => "none")
+    end
   end
 end

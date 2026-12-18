@@ -32,8 +32,7 @@ module Leads
         user = lead.assigned_user
         next if user.nil? || !user.active? || already.include?(lead.id)
 
-        notify(lead, user)
-        count += 1
+        count += 1 if notify(lead, user)
       end
       count
     ensure
@@ -43,7 +42,7 @@ module Leads
     private
 
     def notify(lead, user)
-      ::Notification.create!(
+      ::Notification.deliver!(
         recipient: user, company: @company, notification_type: "sales",
         params: { message_key: MESSAGE_KEY,
                   message_params: { lead_id: lead.id, lead_name: lead.name,

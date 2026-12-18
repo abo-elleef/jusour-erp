@@ -41,6 +41,8 @@ class Ticket < ApplicationRecord
   # Advisory-lock namespace for numbering (Order uses 8_301/8_302).
   NUMBER_LOCK_NAMESPACE = 8_303
 
+  DELETED_ACTION = "ticket.destroy"
+
   class NotAllowed < StandardError; end
 
   belongs_to :customer
@@ -138,6 +140,28 @@ class Ticket < ApplicationRecord
     comment
   end
 
+  # The owner removes a ticket opened by mistake, for good: its comments and
+  # images, its entries on the customer's timeline, and the notifications that
+  # would open it. Invoices and credit notes are only references and stay. The
+  # audit log keeps who deleted what, and the number, so it is never reused
+  # (#assign_number).
+  def destroy_permanently!(by:, ip_address: nil)
+    raise NotAllowed, "delete" unless by&.owner?
+
+    notifications = Notification.where("params->>'ticket_id' = ?", id)
+    notified = User.where(id: notifications.unread.select(:recipient_id)).to_a
+    transaction do
+      AuditLogEntry.record!(action: DELETED_ACTION, record: self, user: by, ip_address: ip_address,
+        changes_snapshot: { number: number, subject: subject, customer_id: customer_id,
+                            customer_name: customer.display_name, status: status })
+      notifications.delete_all
+      customer_activities.destroy_all
+      destroy!
+    end
+    notified.each { |user| Notification.refresh_badge_for(user) }
+    self
+  end
+
   def self.ransackable_attributes(_auth_object = nil)
     %w[number subject status priority created_at]
   end
@@ -171,7 +195,16 @@ class Ticket < ApplicationRecord
     key = Zlib.crc32("tickets:#{company_id}")
     key -= 2**32 if key >= 2**31 # pg_advisory_xact_lock takes a signed int4
     self.class.connection.execute("SELECT pg_advisory_xact_lock(#{NUMBER_LOCK_NAMESPACE}, #{key})")
-    self.number = Ticket.unscoped.where(company_id: company_id).maximum(:number).to_i + 1
+    # One statement, so a delete committing meanwhile is seen on both sides or
+    # neither: its number is in the tickets or in the audit log, never lost.
+    sql = self.class.sanitize_sql([<<~SQL.squish, { company_id: company_id, action: DELETED_ACTION }])
+      SELECT GREATEST(
+        (SELECT MAX(number) FROM tickets WHERE company_id = :company_id),
+        (SELECT MAX((changes_snapshot->>'number')::integer) FROM audit_log_entries
+          WHERE company_id = :company_id AND action = :action)
+      )
+    SQL
+    self.number = self.class.connection.select_value(sql).to_i + 1
   end
 
   def record_opened

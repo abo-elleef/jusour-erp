@@ -259,6 +259,57 @@ RSpec.describe "Customer tickets", type: :request do
     end
   end
 
+  describe "deleting for good" do
+    let!(:ticket) do
+      Ticket.create!(company: company, customer: cust_a, opened_by: owner, assigned_user: rep_a,
+        subject: "Opened by mistake", customer_invoice: invoice_for(cust_a), images: [image])
+    end
+
+    it "lets the owner remove the ticket with everything that hangs on it, and keeps the rest" do
+      ticket.add_comment!(by: owner, body: "Oops", images: [image])
+      ticket.change_status!("resolved", by: rep_a)
+      other = Ticket.create!(company: company, customer: cust_a, opened_by: owner, assigned_user: rep_a, subject: "Real")
+      invoice = ticket.customer_invoice
+      note = CustomerActivity.create!(customer: cust_a, user: rep_a, activity_type: "note", note: "Called")
+      expect(Notification.where("params->>'ticket_id' = ?", ticket.id)).to be_present
+
+      sign_in owner
+      get admin_sales_ticket_path(ticket)
+      expect(response.body).to include("ticket-delete")
+      delete admin_sales_ticket_path(ticket)
+
+      expect(response).to redirect_to(admin_sales_tickets_path)
+      expect(Ticket.all).to eq([other])
+      expect(TicketComment.where(ticket_id: ticket.id)).to be_empty
+      expect(ActiveStorage::Attachment.where(record_type: %w[Ticket TicketComment])).to be_empty
+      expect(Notification.where("params->>'ticket_id' = ?", ticket.id)).to be_empty
+      expect(Notification.where("params->>'ticket_id' = ?", other.id)).to be_present
+      expect(CustomerActivity.where(customer: cust_a)).to contain_exactly(note, other.customer_activities.first)
+      expect(CustomerInvoice.exists?(invoice.id)).to be(true)
+      entry = AuditLogEntry.find_by!(action: "ticket.destroy", record_id: ticket.id)
+      expect(entry.user).to eq(owner)
+      expect(entry.changes_snapshot).to include("number" => ticket.number, "subject" => "Opened by mistake")
+    end
+
+    it "never gives the deleted ticket's number to a new one" do
+      ticket.destroy_permanently!(by: owner)
+
+      fresh = Ticket.create!(company: company, customer: cust_a, opened_by: owner, subject: "Next")
+      expect(fresh.number).to eq(ticket.number + 1)
+    end
+
+    it "refuses everyone else, managers included, and hides the button" do
+      [boss, rep_a].each do |user|
+        sign_in user
+        get admin_sales_ticket_path(ticket)
+        expect(response.body).not_to include("ticket-delete")
+        delete admin_sales_ticket_path(ticket)
+        expect(response).to redirect_to(admin_sales_ticket_path(ticket))
+      end
+      expect(Ticket.exists?(ticket.id)).to be(true)
+    end
+  end
+
   describe "restaurants" do
     let(:restaurant) { create(:company, business_type: "restaurant") }
 

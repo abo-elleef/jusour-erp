@@ -34,6 +34,19 @@ RSpec.describe Notifications::Levels do
     expect(stored).to eq("low_stock" => "popup")
   end
 
+  it "is off only for a kind the given company set to none" do
+    CompanySetting.create!(company: company, notification_levels: { "low_stock" => "none" })
+
+    expect(described_class.enabled?("low_stock", company: company)).to be(false)
+    expect(described_class.enabled?("price_change", company: company)).to be(true)
+    expect(described_class.enabled?("low_stock", company: create(:company))).to be(true)
+  end
+
+  it "is respected by every sender: nothing in the app calls Notification.create! directly" do
+    direct = Dir[Rails.root.join("{app,lib}/**/*.{rb,rake}")].select { |f| File.read(f).include?("Notification.create!") }
+    expect(direct).to be_empty, "Use Notification.deliver! in: #{direct.join(", ")}"
+  end
+
   # A new kind of notification still pops up (unknown keys fall back to popup),
   # but it only appears on the Settings page once it is in DEFAULTS. This scans
   # the code for every literal message_key so a new one can't be forgotten.

@@ -56,7 +56,7 @@ module Staff
     def notify_successor
       return if moved.values.sum.zero? || successor.id == by&.id
 
-      Notification.create!(
+      Notification.deliver!(
         recipient: successor, company: user.company, notification_type: "sales",
         params: { message_key: "staff_work_moved_to_you",
                   message_params: { name: user.name, by: by&.name.to_s, handed_over: moved } }
