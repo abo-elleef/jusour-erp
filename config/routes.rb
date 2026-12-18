@@ -408,6 +408,7 @@ Rails.application.routes.draw do
         collection { post :clear_stock }
       end
       resources :delivery_areas, except: [:show], module: :locations
+      resource :merge, only: %i[new create], module: :locations
     end
 
     resources :notifications, only: [:index] do

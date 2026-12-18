@@ -249,5 +249,16 @@ RSpec.describe "Admin::Locations", type: :request do
 
       expect(response).to redirect_to(admin_locations_path)
     end
+
+    it "offers to move the records when the location has accounting history" do
+      location = create(:location, company: company)
+      JournalEntry.create!(company: company, created_by: owner, date: Date.current,
+                           entry_number: "JE-1", description: "Daily close", location: location)
+
+      expect { delete admin_location_path(location) }.not_to change(Location, :count)
+
+      expect(response).to redirect_to(new_admin_location_merge_path(location))
+      expect(flash[:alert]).to eq(I18n.t("admin.locations.delete_blocked", name: location.name))
+    end
   end
 end

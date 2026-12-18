@@ -20,6 +20,17 @@ class Location < ApplicationRecord
   CUSTOMER_MODES = %w[off optional prompt required].freeze
   CUSTOMER_MODE_ORDER_TYPES = %w[pickup table].freeze
 
+  # Records that are history: a location holding any of them cannot be deleted
+  # until they move to another one (Locations::Merge moves everything listed).
+  HISTORY_ASSOCIATIONS = %i[
+    journal_entries expenses incomes fixed_assets
+    orders cash_drawer_sessions digital_wallet_day_closes upsell_events
+    online_order_requests storefront_order_requests
+    customer_invoices credit_notes vendor_invoices vendor_credit_notes import_shipments
+    stock_batches stock_adjustments stock_takes manufacturing_runs
+    outgoing_stock_transfers incoming_stock_transfers sourced_transfer_lines
+  ].freeze
+
   belongs_to :company
   # Where this branch's drawers are banked when a shift closes. Set by an admin,
   # not chosen at the till — see #deposit_treasury_or_default.
@@ -32,20 +43,23 @@ class Location < ApplicationRecord
   belongs_to :cash_over_treasury, class_name: "Treasury", optional: true
   belongs_to :cash_over_income_category, class_name: "IncomeCategory", optional: true
   belongs_to :cash_short_expense_category, class_name: "ExpenseCategory", optional: true
+  # Declared before the associations so it answers first, with one clear message,
+  # before any dependent: :destroy below has run.
+  before_destroy :refuse_when_it_has_history
   has_many :ingredient_locations, dependent: :destroy
   has_many :ingredients, through: :ingredient_locations
   has_many :location_menu_items, dependent: :destroy
   has_many :menu_items, through: :location_menu_items
   has_many :menu_promos, dependent: :nullify
   has_many :cheapest_free_offers, dependent: :restrict_with_error
-  has_many :stock_batches, dependent: :nullify
-  has_many :stock_adjustments, dependent: :nullify
-  has_many :stock_takes, dependent: :nullify
-  has_many :manufacturing_runs, dependent: :nullify
-  has_many :orders, dependent: :nullify
+  has_many :stock_batches, dependent: :restrict_with_error
+  has_many :stock_adjustments, dependent: :restrict_with_error
+  has_many :stock_takes, dependent: :restrict_with_error
+  has_many :manufacturing_runs, dependent: :restrict_with_error
+  has_many :orders, dependent: :restrict_with_error
   has_many :vendor_invoices, dependent: :restrict_with_error
   has_many :printers, dependent: :restrict_with_error
-  has_many :cash_drawer_sessions, dependent: :nullify
+  has_many :cash_drawer_sessions, dependent: :restrict_with_error
   has_many :workstations, dependent: :destroy
   has_many :location_operating_days, dependent: :destroy
   has_many :delivery_areas, dependent: :destroy
@@ -56,6 +70,23 @@ class Location < ApplicationRecord
   has_many :incoming_stock_transfers, class_name: "StockTransfer", foreign_key: :to_location_id, dependent: :restrict_with_error
 
   has_many :supplied_ingredients, class_name: "Ingredient", foreign_key: :supply_location_id, dependent: :nullify
+  has_many :journal_entries, dependent: :restrict_with_error
+  has_many :expenses, dependent: :restrict_with_error
+  has_many :incomes, dependent: :restrict_with_error
+  has_many :fixed_assets, dependent: :restrict_with_error
+  has_many :customer_invoices, dependent: :restrict_with_error
+  has_many :credit_notes, dependent: :restrict_with_error
+  has_many :vendor_credit_notes, dependent: :restrict_with_error
+  has_many :import_shipments, dependent: :restrict_with_error
+  has_many :digital_wallet_day_closes, dependent: :restrict_with_error
+  has_many :online_order_requests, dependent: :restrict_with_error
+  has_many :storefront_order_requests, dependent: :restrict_with_error
+  has_many :upsell_events, dependent: :restrict_with_error
+  has_many :leads, dependent: :nullify
+  has_many :user_locations, dependent: :destroy
+  has_many :ingredient_location_accesses, dependent: :destroy
+  has_many :outgoing_transfer_templates, class_name: "StockTransferTemplate", foreign_key: :default_from_location_id, dependent: :nullify
+  has_many :incoming_transfer_templates, class_name: "StockTransferTemplate", foreign_key: :default_to_location_id, dependent: :nullify
   has_many :sourced_transfer_lines, class_name: "StockTransferLine", foreign_key: :source_location_id, dependent: :restrict_with_error
 
   validates :name, presence: true, uniqueness: { scope: :company_id }
@@ -343,7 +374,19 @@ class Location < ApplicationRecord
     channel.to_sym == :pos ? pos_top_sellers_enabled? : online_top_sellers_enabled?
   end
 
+  def history?
+    HISTORY_ASSOCIATIONS.any? { |name| public_send(name).exists? } ||
+      ingredient_locations.where.not(quantity_on_hand: 0).exists?
+  end
+
   private
+
+  def refuse_when_it_has_history
+    return unless history?
+
+    errors.add(:base, I18n.t("admin.locations.delete_blocked", name: name))
+    throw :abort
+  end
 
   # The form sends one hidden blank so an emptied list still saves; drop it and
   # any repeat, keeping the order the manager set.
