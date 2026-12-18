@@ -10637,6 +10637,7 @@ en:
       status_note_placeholder: "Note (optional), shown on the timeline"
       close_needs_manager: "Closing is a manager's step (tickets:assign)."
       closed_hint: "This ticket is closed. A manager can reopen it."
+      delete_confirm: "Delete ticket %{number} for good, with its comments and images? This cannot be undone."
       timeline: "Timeline and comments"
       no_comments: "No comments yet."
       comment_placeholder: "Write a comment…"
@@ -10652,6 +10653,7 @@ en:
       none: "No tickets linked to this invoice."
     flash:
       created: "Ticket %{number} opened."
+      deleted: "Ticket %{number} deleted."
       updated: "Ticket saved."
       status_changed: "Ticket is now %{status}."
       reassigned: "Ticket assigned to %{name}."

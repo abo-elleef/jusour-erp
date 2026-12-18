@@ -11028,6 +11028,7 @@ ar:
       status_note_placeholder: "ملاحظة (اختيارية) تظهر في السجل"
       close_needs_manager: "الإغلاق للمدير (صلاحية إسناد التذاكر)."
       closed_hint: "التذكرة مغلقة. إعادة فتحها للمدير."
+      delete_confirm: "حذف التذكرة %{number} نهائياً مع تعليقاتها وصورها؟ لا يمكن التراجع عن ذلك."
       timeline: "السجل والتعليقات"
       no_comments: "لا توجد تعليقات بعد."
       comment_placeholder: "اكتب تعليقاً…"
@@ -11043,6 +11044,7 @@ ar:
       none: "لا توجد تذاكر مرتبطة بهذه الفاتورة."
     flash:
       created: "تم فتح التذكرة %{number}."
+      deleted: "تم حذف التذكرة %{number}."
       updated: "تم حفظ التذكرة."
       status_changed: "أصبحت التذكرة: %{status}."
       reassigned: "تم إسناد التذكرة إلى %{name}."
