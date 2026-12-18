@@ -1,0 +1,120 @@
+<%# locals: can_transfer %>
+<section class="rounded-2xl border border-gray-200 bg-white overflow-clip print-hide">
+  <div class="divide-y divide-gray-100">
+    <% @shipments.each do |shipment| %>
+      <%# One line per shipment, opened for its items; a lone shipment starts open. %>
+      <details class="group" <%= "open" if @shipments.one? %>>
+        <summary class="freeze-still px-5 py-4 flex flex-wrap items-center gap-2 cursor-pointer list-none [&::-webkit-details-marker]:hidden hover:bg-gray-50">
+          <svg class="w-4 h-4 text-gray-400 transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          <span class="text-sm font-semibold text-gray-900"><%= t("inventory.stock_transfers.shipment_number", number: shipment.sequence) %></span>
+          <% ship_label, ship_class = stock_transfer_shipment_status_badge(shipment.status) %>
+          <span class="text-xs font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full border <%= ship_class %>"><%= ship_label %></span>
+          <span class="text-xs text-gray-500">
+            <%= t("inventory.stock_transfers.shipment_sent_by", name: shipment.sent_by.name, at: l(shipment.sent_at, format: :short)) %>
+            <% if shipment.received_at %>
+              · <%= t("inventory.stock_transfers.shipment_received_by", name: shipment.received_by.name, at: l(shipment.received_at, format: :short)) %>
+            <% elsif shipment.voided_at %>
+              · <%= t("inventory.stock_transfers.shipment_voided_by", name: shipment.voided_by.name, at: l(shipment.voided_at, format: :short)) %>
+            <% end %>
+            <% if shipment.reverted_at %>
+              · <%= t("inventory.stock_transfers.shipment_reverted_by", name: shipment.reverted_by&.name, at: l(shipment.reverted_at, format: :short)) %>
+            <% end %>
+          </span>
+          <% if shipment.short? %>
+            <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-800 border border-red-200">
+              <%= t("inventory.stock_transfers.shipment_shortfall") %>
+            </span>
+          <% end %>
+          <% if shipment.surplus? %>
+            <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-blue-100 text-blue-900 border border-blue-200">
+              <%= t("inventory.stock_transfers.shipment_surplus") %>
+            </span>
+          <% end %>
+        </summary>
+        <div class="px-5 pb-4">
+        <% if shipment.receipt_notes.present? %>
+          <p class="text-xs text-gray-600 mb-3">
+            <span class="font-semibold"><%= t("inventory.stock_transfers.shipment_notes") %>:</span>
+            <%= shipment.receipt_notes %>
+          </p>
+        <% end %>
+        <% if shipment.reverted_reason.present? %>
+          <p class="text-xs text-purple-800 mb-3">
+            <span class="font-semibold"><%= t("inventory.stock_transfers.shipment_revert_reason") %>:</span>
+            <%= shipment.reverted_reason %>
+          </p>
+        <% end %>
+        <%# A received shipment can still be sent back — a double-sent load has
+            to be correctable after it has arrived. The reason is required
+            because this moves real stock. %>
+        <% if can_transfer && shipment.can_revert? %>
+          <details class="mb-3">
+            <summary class="inline-flex list-none [&::-webkit-details-marker]:hidden cursor-pointer text-sm font-semibold text-purple-800 hover:bg-purple-50 px-4 py-2 rounded-xl border border-purple-300">
+              <%= t("inventory.stock_transfers.revert_shipment") %>
+            </summary>
+            <%= form_with url: revert_shipment_admin_inventory_stock_transfer_path(@stock_transfer),
+                  method: :post, class: "flex flex-wrap items-end gap-2 mt-3",
+                  data: { controller: "submit-once", action: "submit->submit-once#guard" } do %>
+              <%= hidden_field_tag :shipment_id, shipment.id %>
+              <div class="min-w-[16rem] flex-1">
+                <%= label_tag "revert_reason_#{shipment.id}", t("inventory.stock_transfers.revert_reason"),
+                      class: "block text-xs font-semibold text-gray-600 mb-1" %>
+                <%= text_field_tag :revert_reason, nil,
+                      id: "revert_reason_#{shipment.id}",
+                      placeholder: t("inventory.stock_transfers.revert_reason_placeholder"),
+                      class: "#{pos_input_class} text-sm" %>
+              </div>
+              <%= submit_tag t("inventory.stock_transfers.revert_shipment"),
+                    data: { submit_once_target: "submit",
+                            turbo_confirm: t("inventory.stock_transfers.revert_shipment_confirm",
+                                             number: shipment.sequence,
+                                             from: @stock_transfer.to_location.name,
+                                             to: @stock_transfer.from_location.name) },
+                    class: "shrink-0 border border-purple-300 text-purple-800 hover:bg-purple-50 px-4 py-2.5 rounded-xl text-sm font-semibold cursor-pointer" %>
+            <% end %>
+          </details>
+        <% end %>
+        <div class="-mx-1">
+          <table class="freeze-table w-full text-sm">
+            <thead class="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+              <tr>
+                <th class="py-2 px-1 text-start w-12 text-gray-400"><%= t("shared.row_index") %></th>
+                <th class="py-2 px-1 text-start"><%= t("inventory.stock_transfers.ingredient") %></th>
+                <th class="py-2 px-1 text-start"><%= t("inventory.stock_transfers.unit") %></th>
+                <th class="py-2 px-1 text-end"><%= t("inventory.stock_transfers.quantity_sent") %></th>
+                <th class="py-2 px-1 text-end"><%= t("inventory.stock_transfers.quantity_received") %></th>
+              </tr>
+            </thead>
+            <tbody>
+              <% history_row_number = 0 %>
+              <% group_records_by_ingredient_category(shipment.stock_transfer_shipment_lines).each do |category_name, shipment_lines| %>
+                <%= render "category_header", name: category_name, count: shipment_lines.size, tag: :tr, colspan: 5 %>
+                <% shipment_lines.each do |shipment_line| %>
+                  <% history_row_number += 1 %>
+                  <% ship_line = shipment_line.stock_transfer_line %>
+                  <tr>
+                    <td class="py-1 px-1 text-gray-400 tabular-nums"><%= history_row_number %></td>
+                    <td class="py-1 px-1 text-gray-900">
+                      <%= render "ingredient_name", ingredient: shipment_line.ingredient, category_name: category_name, link: true %>
+                      <%= render "source_badge", line: ship_line %>
+                    </td>
+                    <td class="py-1 px-1 text-gray-700"><%= transfer_line_unit_label(ship_line) %></td>
+                    <td class="py-1 px-1 text-end tabular-nums"><%= transfer_line_amount(ship_line, shipment_line.quantity_sent) %></td>
+                    <% short_by = shipment.received? ? shipment_line.quantity_sent.to_d - shipment_line.quantity_received.to_d : 0 %>
+                    <td class="py-1 px-1 text-end tabular-nums <%= short_by.positive? ? "font-semibold text-red-700" : "text-gray-600" %>">
+                      <%= shipment_line.quantity_received ? transfer_line_amount(ship_line, shipment_line.quantity_received) : "—" %>
+                      <% if short_by.positive? %>
+                        <span class="block text-xs font-normal"><%= t("inventory.stock_transfers.short_by", quantity: transfer_line_amount(ship_line, short_by)) %></span>
+                      <% end %>
+                    </td>
+                  </tr>
+                <% end %>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+        </div>
+      </details>
+    <% end %>
+  </div>
+</section>

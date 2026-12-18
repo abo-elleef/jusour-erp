@@ -33,7 +33,7 @@ RSpec.describe "Stock transfer line grouping", type: :request do
   # send/receive/shipment tables group unconditionally. So assertions must be
   # scoped to those two sections, or they pass for the wrong reason.
   def progress_section(body)
-    body[/<h2[^>]*>\s*#{Regexp.escape(I18n.t("inventory.stock_transfers.line_items"))}.*?<\/section>/m]
+    body[/data-tab-panel="items".*?<\/section>/m]
   end
 
   def print_section(body)

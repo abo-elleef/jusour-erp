@@ -6,13 +6,13 @@ import { Controller } from "@hotwired/stimulus"
 // Remembers the last selected tab in localStorage (per storageKey value), so it
 // survives a full page reload triggered by something else on the same page —
 // e.g. applying a date range or a filter — instead of always resetting to the
-// first tab.
+// first tab. Without a stored one it opens on the initial value, if given.
 export default class extends Controller {
   static targets = ["tab", "panel"]
-  static values = { storageKey: String }
+  static values = { storageKey: String, initial: String }
 
   connect() {
-    const remembered = this.readStoredTab()
+    const remembered = this.readStoredTab() || this.initialValue
     const initial = this.tabTargets.find((tab) => tab.dataset.tabsNameParam === remembered) || this.tabTargets[0]
     if (initial) this.select(initial.dataset.tabsNameParam)
   }
