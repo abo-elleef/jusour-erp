@@ -3,7 +3,7 @@
 class StockTransferTemplateLine < ApplicationRecord
   include UnitReferenced
 
-  belongs_to :stock_transfer_template, inverse_of: :stock_transfer_template_lines
+  belongs_to :stock_transfer_template, inverse_of: :stock_transfer_template_lines, touch: true
   belongs_to :ingredient
   references_unit :unit, column: :unit_id
 
@@ -15,6 +15,12 @@ class StockTransferTemplateLine < ApplicationRecord
 
   scope :ordered, -> { order(:position, :created_at) }
 
+  # The item's units changed after the line was saved, so it can't be saved
+  # again until someone picks one of its units.
+  def unit_unavailable?
+    unit.present? && ingredient.present? && ingredient.available_units.exclude?(unit)
+  end
+
   private
 
   def assign_default_unit
@@ -24,9 +30,6 @@ class StockTransferTemplateLine < ApplicationRecord
   end
 
   def unit_valid_for_ingredient
-    return if unit.blank? || ingredient.blank?
-    return if ingredient.available_units.include?(unit)
-
-    errors.add(:unit, :invalid)
+    errors.add(:unit, :invalid) if unit_unavailable?
   end
 end

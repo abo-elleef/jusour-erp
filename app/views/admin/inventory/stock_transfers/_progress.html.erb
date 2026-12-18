@@ -1,0 +1,40 @@
+<%# Requested, sent, received: who and when. Amber is a step only partly done. %>
+<% transfer = @stock_transfer %>
+<% all_sent = @lines.all? { |line| line.quantity_sent.to_d >= line.quantity_requested.to_d } %>
+<% all_received = transfer.completed? && !transfer.closed_short? %>
+<% steps = [
+     ["step_requested", (transfer.draft? ? :todo : :done), transfer.requested_by, transfer.requested_at],
+     [*(transfer.sent_at ? (all_sent ? ["step_sent", :done] : ["step_partly_sent", :partly]) : ["step_sent", :todo]), transfer.sent_by, transfer.sent_at],
+     [*(transfer.received_at ? (all_received ? ["step_received", :done] : ["step_partly_received", :partly]) : ["step_received", :todo]), transfer.received_by, transfer.received_at]
+   ] %>
+<% dot = { done: "bg-emerald-600", partly: "bg-amber-500", todo: "bg-white border-2 border-gray-300" } %>
+<% line_tone = { done: "bg-emerald-600", partly: "bg-amber-500", todo: "bg-gray-200" } %>
+<% truck = if @shipments.any?(&:in_transit?) then "driving"
+           elsif transfer.draft? then "sleeping"
+           elsif transfer.cancelled? then "cancelled"
+           elsif transfer.closed_short? then "short"
+           elsif transfer.completed? then "arrived"
+           elsif transfer.partially_received? then "returning" # for what is still to send
+           else "loading"
+           end %>
+<ol class="freeze-still grid grid-cols-3 mb-4 pt-5 print-hide">
+  <% steps.each_with_index do |(label, state, user, at), index| %>
+    <li>
+      <div class="flex items-center" aria-hidden="true">
+        <span class="w-3 h-3 shrink-0 rounded-full <%= dot.fetch(state) %>"></span>
+        <% if index < steps.size - 1 %>
+          <span class="relative h-0.5 flex-1 mx-2 <%= line_tone.fetch(steps[index + 1][1]) %>">
+            <% if index == 1 %>
+              <%= render "truck", state: truck %>
+            <% end %>
+          </span>
+        <% end %>
+      </div>
+      <p class="mt-2 text-sm font-semibold <%= state == :todo ? "text-gray-400" : "text-gray-900" %>"><%= t("inventory.stock_transfers.#{label}") %></p>
+      <% unless state == :todo %>
+        <p class="text-xs text-gray-600 pe-2"><%= user&.name %></p>
+        <p class="text-xs text-gray-500 pe-2"><%= l(at, format: :short) %></p>
+      <% end %>
+    </li>
+  <% end %>
+</ol>

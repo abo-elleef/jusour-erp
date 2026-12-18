@@ -1,0 +1,8 @@
+<%# locals: from, to — locations, either may be nil. The arrow follows the reading direction. %>
+<% if from || to %>
+  <%= from ? link_to(from.name, admin_location_path(from), class: "hover:text-gray-900 hover:underline") : "—" %>
+  <span aria-hidden="true"><%= rtl? ? "←" : "→" %></span>
+  <%= to ? link_to(to.name, admin_location_path(to), class: "hover:text-gray-900 hover:underline") : "—" %>
+<% else %>
+  <span class="text-gray-400"><%= t("accounting.shared.em_dash") %></span>
+<% end %>

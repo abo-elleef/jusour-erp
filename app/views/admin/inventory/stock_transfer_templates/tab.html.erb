@@ -1,0 +1,9 @@
+<%# Frame responses use turbo-rails' bare frame layout; the frame advances the
+    URL and Turbo takes the document title from this response. %>
+<% content_for :head, tag.title(@template.name) %>
+<%= turbo_frame_tag Admin::Inventory::StockTransferTemplatesController::TAB_FRAME, data: { turbo_action: "advance" } do %>
+  <%= render "admin/inventory/stock_transfer_templates/tab_nav" %>
+  <div class="mt-6">
+    <%= render "admin/inventory/stock_transfer_templates/tabs/#{@tab}" %>
+  </div>
+<% end %>

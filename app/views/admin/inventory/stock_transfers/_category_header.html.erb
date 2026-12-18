@@ -13,10 +13,12 @@
       data-category-id="<%= category_key %>"
       data-category-position="<%= category_position.to_i %>">
     <td colspan="<%= colspan %>" class="px-3 py-2 text-xs font-semibold text-gray-600 uppercase tracking-wide">
-      <%= name %>
-      <% if count %>
-        <span class="font-normal text-gray-400 normal-case tracking-normal ms-1" data-transfer-category-count>(<%= count %>)</span>
-      <% end %>
+      <span class="freeze-label">
+        <%= name %>
+        <% if count %>
+          <span class="font-normal text-gray-400 normal-case tracking-normal ms-1" data-transfer-category-count>(<%= count %>)</span>
+        <% end %>
+      </span>
     </td>
   </tr>
 <% else %>

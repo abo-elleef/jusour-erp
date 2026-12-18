@@ -3,10 +3,27 @@
 
 <% exact = Current.company.exact_stock_transfers? %>
 <% count_columns = Current.company.stock_transfer_count_columns? %>
+<%# Grouped by category is the default for both the items tab and the print sheet:
+    that is the order people pick and count stock in. Opting out is explicit:
+    `grouped=0`. %>
+<% grouped_view = params[:grouped] != "0" %>
+<% lines_to_send = can_transfer && @stock_transfer.can_send? ? @lines.reject { |line| line.quantity_pending_send.zero? } : [] %>
+<% open_shipments = can_transfer ? @shipments.select(&:in_transit?) : [] %>
+<% can_close_short = can_transfer && @stock_transfer.can_close_short? %>
+<%# Each tab shows only when it has something in it. What's waiting to be done
+    comes first, so it is what the page opens on. %>
+<% tabs = [
+     ("now" if lines_to_send.any? || open_shipments.any? || can_close_short),
+     "items",
+     ("shipments" if @shipments.any?),
+     ("shortage" if @source_shortage_lines.any?)
+   ].compact %>
+<% tab_counts = { "items" => @lines.size, "shipments" => @shipments.size, "shortage" => @source_shortage_lines.size } %>
+<% initial_tab = params[:tab].presence_in(tabs) || tabs.first %>
 <% status_label, status_class = stock_transfer_status_badge(@stock_transfer.status) %>
 
-<div class="max-w-5xl">
-  <div class="flex flex-wrap justify-between items-start gap-4 mb-6 print-hide">
+<div class="freeze-page">
+  <div class="freeze-still flex flex-wrap justify-between items-start gap-4 mb-5 print-hide">
     <div>
       <div class="flex flex-wrap items-center gap-3">
         <%# The way back sits in the title line as a breadcrumb, so it costs no row. %>
@@ -34,37 +51,48 @@
         <%= safe_join(([@stock_transfer.from_location] | @line_sources).map { |location|
               link_to(location.name, admin_location_path(location), class: "font-medium text-amber-700 hover:text-amber-800")
             }, " + ") %>
-        →
+        <%= rtl? ? "←" : "→" %>
         <%= t("inventory.stock_transfers.to_location") %>
         <%= link_to @stock_transfer.to_location.name, admin_location_path(@stock_transfer.to_location), class: "font-medium text-amber-700 hover:text-amber-800" %>
         ·
         <%= t("inventory.stock_transfers.transferred_on") %>
         <%= l(@stock_transfer.transferred_on, format: :long) %>
+        <% if @stock_transfer.stock_transfer_template %>
+          ·
+          <%= t("inventory.stock_transfers.built_from_template") %>
+          <%= link_to @stock_transfer.stock_transfer_template.name,
+                admin_inventory_stock_transfer_template_path(@stock_transfer.stock_transfer_template),
+                class: "font-medium text-amber-700 hover:text-amber-800" %>
+        <% end %>
       </p>
+      <% if @stock_transfer.notes.present? %>
+        <p class="text-sm text-gray-600 mt-1 whitespace-pre-line"><%= @stock_transfer.notes %></p>
+      <% end %>
     </div>
     <div class="flex flex-wrap items-center gap-2 print-hide">
       <button type="button" onclick="window.print()"
-              class="inline-flex items-center gap-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-100 px-4 py-2.5 rounded-xl border border-gray-200 transition-colors">
+              class="inline-flex items-center justify-center w-8 h-8 rounded-lg text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900 cursor-pointer"
+              data-tip="<%= t("inventory.stock_transfers.print") %>" aria-label="<%= t("inventory.stock_transfers.print") %>">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4" aria-hidden="true">
           <path fill-rule="evenodd" d="M5 2.75C5 1.784 5.784 1 6.75 1h6.5c.966 0 1.75.784 1.75 1.75v3.552c.377.046.752.097 1.126.153A2.212 2.212 0 0 1 18 8.653v4.097A2.25 2.25 0 0 1 15.75 15h-.241l.305 1.984A1.75 1.75 0 0 1 14.084 19H5.916a1.75 1.75 0 0 1-1.73-2.016L4.491 15H4.25A2.25 2.25 0 0 1 2 12.75V8.653c0-1.082.775-2.034 1.874-2.198.374-.056.75-.107 1.126-.153V2.75Zm8.5 3.397a41.533 41.533 0 0 0-7 0V2.75a.25.25 0 0 1 .25-.25h6.5a.25.25 0 0 1 .25.25v3.397ZM6.608 12.5a.25.25 0 0 0-.247.212l-.693 4.5a.25.25 0 0 0 .247.288h8.168a.25.25 0 0 0 .247-.288l-.693-4.5a.25.25 0 0 0-.247-.212H6.608Z" clip-rule="evenodd" />
         </svg>
-        <%= t("inventory.stock_transfers.print") %>
       </button>
       <%# Owners only — opens a pre-filled new request for review, saves nothing. %>
       <% if InventoryPolicy.new(current_user, @stock_transfer).duplicate? %>
         <%= link_to duplicate_admin_inventory_stock_transfer_path(@stock_transfer),
-              class: "inline-flex items-center gap-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-100 px-4 py-2.5 rounded-xl border border-gray-200 transition-colors",
-              title: t("inventory.stock_transfers.duplicate_hint") do %>
+              class: "inline-flex items-center justify-center w-8 h-8 rounded-lg text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900",
+              data: { tip: t("inventory.stock_transfers.duplicate") }, aria: { label: t("inventory.stock_transfers.duplicate") } do %>
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4" aria-hidden="true">
             <path d="M7 3.5A1.5 1.5 0 0 1 8.5 2h3.879a1.5 1.5 0 0 1 1.06.44l3.122 3.12A1.5 1.5 0 0 1 17 6.622V12.5a1.5 1.5 0 0 1-1.5 1.5h-1v-3.379a3 3 0 0 0-.879-2.121L10.5 5.379A3 3 0 0 0 8.379 4.5H7v-1Z" />
             <path d="M4.5 6A1.5 1.5 0 0 0 3 7.5v9A1.5 1.5 0 0 0 4.5 18h7a1.5 1.5 0 0 0 1.5-1.5v-5.879a1.5 1.5 0 0 0-.44-1.06L9.44 6.439A1.5 1.5 0 0 0 8.378 6H4.5Z" />
           </svg>
-          <%= t("inventory.stock_transfers.duplicate") %>
         <% end %>
       <% end %>
       <% if can_transfer && @stock_transfer.editable_by?(current_user) %>
-        <%= link_to t("actions.edit"), edit_admin_inventory_stock_transfer_path(@stock_transfer),
-              class: "inline-flex text-sm font-semibold text-gray-700 hover:bg-gray-100 px-4 py-2.5 rounded-xl border border-gray-200 transition-colors" %>
+        <%= link_to edit_admin_inventory_stock_transfer_path(@stock_transfer),
+              class: "inline-flex items-center justify-center w-8 h-8 rounded-lg text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900", data: { tip: t("actions.edit") }, aria: { label: t("actions.edit") } do %>
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z"/></svg>
+        <% end %>
       <% end %>
       <% if can_transfer && @stock_transfer.can_submit? %>
         <%= button_to t("inventory.stock_transfers.submit_request"),
@@ -75,602 +103,53 @@
       <% if can_transfer && @stock_transfer.discardable? %>
         <%# Drafts are destroyed outright; submitted transfers are cancelled so
             the audit trail survives. %>
-        <%= button_to t("inventory.stock_transfers.discard_draft"),
-              admin_inventory_stock_transfer_path(@stock_transfer),
+        <%= button_to admin_inventory_stock_transfer_path(@stock_transfer),
               method: :delete,
-              form: { data: { turbo_confirm: t("inventory.stock_transfers.discard_draft_confirm") } },
-              class: "inline-flex text-sm font-semibold text-red-700 hover:bg-red-50 px-4 py-2.5 rounded-xl border border-red-200 transition-colors" %>
+              form: { class: "inline-flex", data: { turbo_confirm: t("inventory.stock_transfers.discard_draft_confirm") } },
+              class: "inline-flex items-center justify-center w-8 h-8 rounded-lg text-gray-500 transition-colors hover:bg-red-50 hover:text-red-700 cursor-pointer",
+              data: { tip: t("inventory.stock_transfers.discard_draft") }, aria: { label: t("inventory.stock_transfers.discard_draft") } do %>
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/></svg>
+        <% end %>
       <% elsif can_transfer && @stock_transfer.requested? %>
-        <%= button_to t("inventory.stock_transfers.cancel"),
-              cancel_admin_inventory_stock_transfer_path(@stock_transfer),
+        <%= button_to cancel_admin_inventory_stock_transfer_path(@stock_transfer),
               method: :post,
-              form: { data: { turbo_confirm: t("inventory.stock_transfers.cancel_confirm") } },
-              class: "inline-flex text-sm font-semibold text-red-700 hover:bg-red-50 px-4 py-2.5 rounded-xl border border-red-200 transition-colors" %>
+              form: { class: "inline-flex", data: { turbo_confirm: t("inventory.stock_transfers.cancel_confirm") } },
+              class: "inline-flex items-center justify-center w-8 h-8 rounded-lg text-gray-500 transition-colors hover:bg-red-50 hover:text-red-700 cursor-pointer",
+              data: { tip: t("inventory.stock_transfers.cancel") }, aria: { label: t("inventory.stock_transfers.cancel") } do %>
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9.75 9.75l4.5 4.5m0-4.5l-4.5 4.5M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <% end %>
       <% end %>
     </div>
   </div>
 
-  <% if @stock_transfer.notes.present? %>
-    <div class="rounded-2xl border border-gray-200 bg-white px-5 py-4 mb-6 text-sm text-gray-700 print-hide">
-      <%= simple_format(@stock_transfer.notes) %>
-    </div>
-  <% end %>
+  <%= render "progress" %>
 
-  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6 print-hide">
-    <div class="rounded-2xl border border-gray-200 bg-white p-4">
-      <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide"><%= t("inventory.stock_transfers.transferred_on") %></p>
-      <p class="text-sm font-semibold mt-1 text-gray-900"><%= l(@stock_transfer.transferred_on, format: :long) %></p>
-    </div>
-    <div class="rounded-2xl border border-gray-200 bg-white p-4">
-      <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide"><%= t("inventory.stock_transfers.requested_at") %></p>
-      <p class="text-sm font-semibold mt-1 text-gray-900"><%= l(@stock_transfer.requested_at, format: :short) %></p>
-      <p class="text-xs text-gray-500 mt-0.5"><%= @stock_transfer.requested_by.name %></p>
-    </div>
-    <div class="rounded-2xl border border-gray-200 bg-white p-4">
-      <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide"><%= t("inventory.stock_transfers.last_sent_at") %></p>
-      <% if @stock_transfer.sent_at %>
-        <p class="text-sm font-semibold mt-1 text-gray-900"><%= l(@stock_transfer.sent_at, format: :short) %></p>
-        <p class="text-xs text-gray-500 mt-0.5"><%= @stock_transfer.sent_by&.name %></p>
-      <% else %>
-        <p class="text-sm text-gray-400 mt-1">—</p>
+  <%# Switched in the page, not from the server: quantities typed in the send or
+      receive form must survive a look at another tab. %>
+  <div data-controller="tabs" data-tabs-initial-value="<%= initial_tab %>" class="print-hide">
+    <nav class="freeze-still flex gap-1 overflow-x-auto border-b border-gray-200" aria-label="<%= t("inventory.stock_transfers.tabs.label") %>">
+      <% tabs.each do |name| %>
+        <button type="button"
+                data-tabs-target="tab" data-tabs-name-param="<%= name %>" data-action="tabs#switch"
+                class="inline-flex items-center px-4 py-3 text-sm font-medium border-b-2 -mb-px transition-colors whitespace-nowrap cursor-pointer <%= name == initial_tab ? "border-amber-600 text-amber-700" : "border-transparent text-gray-500" %>">
+          <%= t("inventory.stock_transfers.tabs.#{name}") %>
+          <% if tab_counts.key?(name) %>
+            <span class="ms-2 text-xs font-semibold tabular-nums px-1.5 py-0.5 rounded-md <%= name == "shortage" ? "bg-red-100 text-red-800" : "bg-gray-100 text-gray-600" %>"><%= tab_counts[name] %></span>
+          <% end %>
+        </button>
       <% end %>
-    </div>
-    <div class="rounded-2xl border border-gray-200 bg-white p-4">
-      <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide"><%= t("inventory.stock_transfers.last_received_at") %></p>
-      <% if @stock_transfer.received_at %>
-        <p class="text-sm font-semibold mt-1 text-gray-900"><%= l(@stock_transfer.received_at, format: :short) %></p>
-        <p class="text-xs text-gray-500 mt-0.5"><%= @stock_transfer.received_by&.name %></p>
-      <% else %>
-        <p class="text-sm text-gray-400 mt-1">—</p>
-      <% end %>
-    </div>
+    </nav>
+    <% panel_locals = {
+         "now" => { pending_send_lines: lines_to_send, open_shipments: open_shipments, can_close_short: can_close_short, exact: exact },
+         "items" => { grouped_view: grouped_view, count_columns: count_columns },
+         "shipments" => { can_transfer: can_transfer }
+       } %>
+    <% tabs.each do |name| %>
+      <div class="mt-6" data-tabs-target="panel" data-tab-panel="<%= name %>" <%= "hidden" unless name == initial_tab %>>
+        <%= render "admin/inventory/stock_transfers/tabs/#{name}", **panel_locals.fetch(name, {}) %>
+      </div>
+    <% end %>
   </div>
 
-  <% pending_send_lines = @lines.reject { |l| l.quantity_pending_send.zero? } %>
-  <%# Exact transfers have nothing to enter once everything is on its way. %>
-  <% if can_transfer && @stock_transfer.can_send? && (!exact || pending_send_lines.any?) %>
-    <section class="rounded-2xl border border-amber-200 bg-amber-50/40 overflow-hidden mb-6 print-hide">
-      <div class="px-5 py-4 border-b border-amber-100">
-        <h2 class="text-sm font-semibold text-gray-900"><%= t("inventory.stock_transfers.send_heading") %></h2>
-        <% unless exact %>
-        <p class="text-xs text-gray-600 mt-0.5">
-          <%= @restrict_stock_transfers_to_source ? t("inventory.stock_transfers.send_partial_hint") : t("inventory.stock_transfers.send_unrestricted_hint") %>
-        </p>
-        <% end %>
-      </div>
-      <%# The kitchen may send more than was requested; the controller confirms it
-          with the sender and only then sets allow_overage, which the service needs
-          before it will accept a quantity above the outstanding amount. %>
-      <%= form_with url: send_transfer_admin_inventory_stock_transfer_path(@stock_transfer), method: :post, class: "p-0",
-            data: { controller: "transfer-overage submit-once",
-                    action: "submit->transfer-overage#confirm input->transfer-overage#reset submit->submit-once#guard",
-                    transfer_overage_message_value: t("inventory.stock_transfers.confirm_overage") } do %>
-        <%= hidden_field_tag :allow_overage, "0", data: { transfer_overage_target: "flag" } %>
-        <%# One-shot idempotency key: a double click posts it twice and the second
-            insert loses to the unique index, so the goods cannot be dispatched
-            twice by mistake. A deliberate second send renders a fresh token. %>
-        <%= hidden_field_tag :send_token, SecureRandom.uuid %>
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm">
-            <thead class="border-b border-amber-100 bg-white/60 text-xs font-semibold text-gray-500 uppercase tracking-wide">
-              <tr>
-                <th class="p-3 text-start w-12 text-gray-400"><%= t("shared.row_index") %></th>
-                <th class="p-3 text-start"><%= t("inventory.stock_transfers.ingredient") %></th>
-                <th class="p-3 text-start"><%= t("inventory.stock_transfers.unit") %></th>
-                <th class="p-3 text-end"><%= t("inventory.stock_transfers.quantity_requested") %></th>
-                <th class="p-3 text-end"><%= t("inventory.stock_transfers.quantity_sent_total") %></th>
-                <th class="p-3 text-end"><%= t("inventory.stock_transfers.quantity_received_total") %></th>
-                <th class="p-3 text-end"><%= t("inventory.stock_transfers.quantity_pending_send") %></th>
-                <th class="p-3 text-end"><%= t("inventory.stock_transfers.available_at_source") %></th>
-                <th class="p-3 text-end"><%= t("inventory.stock_transfers.send_now") %></th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-amber-100/80">
-              <% send_row_number = 0 %>
-              <% group_transfer_lines_by_source(pending_send_lines, @stock_transfer).each do |source, source_lines| %>
-                <%= render "source_header", location: source, count: source_lines.size, colspan: 9 if source %>
-              <% group_records_by_ingredient_category(source_lines).each do |category_name, lines| %>
-                <%= render "category_header", name: category_name, count: lines.size, tag: :tr, colspan: 9 %>
-                <% lines.each do |line| %>
-                  <% send_row_number += 1 %>
-                  <% short_at_source = line.short_at_source? %>
-                  <tr class="<%= 'bg-red-50' if short_at_source %>" data-short-at-source="<%= short_at_source %>">
-                    <% send_now_base = if @restrict_stock_transfers_to_source && !exact
-                                         [line.quantity_pending_send, line.transferable_quantity_at_source].min
-                                       else
-                                         line.quantity_pending_send
-                                       end %>
-                    <td class="p-3 text-gray-400 tabular-nums"><%= send_row_number %></td>
-                    <td class="p-3 font-medium text-gray-900">
-                      <%= render "ingredient_name", ingredient: line.ingredient, category_name: category_name, link: true %>
-                      <% if short_at_source %>
-                        <span class="mt-1 inline-block text-xs font-semibold text-red-700"><%= t("inventory.stock_transfers.short_at_source") %></span>
-                      <% end %>
-                    </td>
-                    <td class="p-3 text-gray-700"><%= transfer_line_unit_label(line) %></td>
-                    <td class="p-3 text-end tabular-nums text-gray-700"><%= transfer_line_amount(line, line.quantity_requested) %></td>
-                    <td class="p-3 text-end tabular-nums text-gray-600"><%= transfer_line_amount(line, line.quantity_sent) %></td>
-                    <td class="p-3 text-end tabular-nums text-gray-600"><%= transfer_line_amount(line, line.quantity_received) %></td>
-                    <td class="p-3 text-end tabular-nums font-semibold text-amber-800"><%= transfer_line_amount(line, line.quantity_pending_send) %></td>
-                    <td class="p-3 text-end tabular-nums <%= short_at_source ? 'font-semibold text-red-700' : 'text-gray-600' %>"><%= transfer_line_amount(line, line.transferable_quantity_at_source) %></td>
-                    <td class="p-3 text-end">
-                      <% if exact %>
-                        <%# Posted back only so the server can refuse a page that no
-                            longer matches the request. %>
-                        <%= hidden_field_tag "lines[#{line.id}]",
-                              number_with_precision(line.in_line_unit(send_now_base), precision: 3), id: nil %>
-                        <span class="tabular-nums font-semibold text-gray-900"><%= transfer_line_amount(line, send_now_base) %></span>
-                      <% else %>
-                      <%# max is the physical stock at source, not the outstanding amount:
-                          sending above what was requested is allowed (with confirmation),
-                          sending stock the kitchen does not have is not. %>
-                      <%= number_field_tag "lines[#{line.id}]",
-                            number_with_precision(line.in_line_unit(send_now_base), precision: 3, strip_insignificant_zeros: true),
-                            step: 0.001, min: 0,
-                            **(@restrict_stock_transfers_to_source ? { max: line.in_line_unit(line.transferable_quantity_at_source) } : {}),
-                            data: { transfer_overage_target: "input",
-                                    pending: number_with_precision(line.in_line_unit(line.quantity_pending_send), precision: 3, strip_insignificant_zeros: true),
-                                    ingredient: line.ingredient.name },
-                            class: "#{pos_input_class} w-28 text-end ms-auto" %>
-                      <% end %>
-                    </td>
-                  </tr>
-                <% end %>
-              <% end %>
-              <% end %>
-            </tbody>
-          </table>
-        </div>
-        <div class="px-5 py-4 border-t border-amber-100">
-          <%= submit_tag t("inventory.stock_transfers.mark_sent"),
-                data: { submit_once_target: "submit" },
-                class: "bg-amber-600 hover:bg-amber-700 text-white px-5 py-2.5 rounded-xl text-sm font-semibold cursor-pointer" %>
-        </div>
-      <% end %>
-    </section>
-  <% end %>
-
-  <%# One receive form per open shipment: several can be in transit at once, so each
-      names the shipment it acts on rather than assuming "the latest". %>
-  <% (can_transfer ? @stock_transfer.open_shipments : []).each do |open_shipment| %>
-    <section class="rounded-2xl border border-emerald-200 bg-emerald-50/40 overflow-hidden mb-6 print-hide">
-      <div class="px-5 py-4 border-b border-emerald-100">
-        <h2 class="text-sm font-semibold text-gray-900">
-          <%= t("inventory.stock_transfers.confirm_heading") %>
-          <span class="text-gray-500 font-normal">— <%= t("inventory.stock_transfers.shipment_number", number: open_shipment.sequence) %></span>
-        </h2>
-        <% unless exact %>
-          <p class="text-xs text-gray-600 mt-0.5"><%= t("inventory.stock_transfers.confirm_partial_hint") %></p>
-        <% end %>
-      </div>
-      <%= form_with url: confirm_receipt_admin_inventory_stock_transfer_path(@stock_transfer), method: :post, class: "p-0" do %>
-        <%= hidden_field_tag :shipment_id, open_shipment.id %>
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm">
-            <thead class="border-b border-emerald-100 bg-white/60 text-xs font-semibold text-gray-500 uppercase tracking-wide">
-              <tr>
-                <th class="p-3 text-start w-12 text-gray-400"><%= t("shared.row_index") %></th>
-                <th class="p-3 text-start"><%= t("inventory.stock_transfers.ingredient") %></th>
-                <th class="p-3 text-start"><%= t("inventory.stock_transfers.unit") %></th>
-                <th class="p-3 text-end"><%= t("inventory.stock_transfers.quantity_sent_this_shipment") %></th>
-                <th class="p-3 text-end"><%= t("inventory.stock_transfers.quantity_received") %></th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-emerald-100/80">
-              <% confirm_row_number = 0 %>
-              <% group_records_by_ingredient_category(open_shipment.stock_transfer_shipment_lines).each do |category_name, shipment_lines| %>
-                <%= render "category_header", name: category_name, count: shipment_lines.size, tag: :tr, colspan: 5 %>
-                <% shipment_lines.each do |shipment_line| %>
-                  <% confirm_row_number += 1 %>
-                  <% line = shipment_line.stock_transfer_line %>
-                  <tr>
-                    <td class="p-3 text-gray-400 tabular-nums"><%= confirm_row_number %></td>
-                    <td class="p-3 font-medium text-gray-900">
-                      <%= render "ingredient_name", ingredient: line.ingredient, category_name: category_name, link: true %>
-                      <%= render "source_badge", line: line %>
-                    </td>
-                    <td class="p-3 text-gray-700"><%= transfer_line_unit_label(line) %></td>
-                    <td class="p-3 text-end tabular-nums text-gray-700"><%= transfer_line_amount(line, shipment_line.quantity_sent) %></td>
-                    <td class="p-3 text-end">
-                      <% if exact %>
-                        <span class="tabular-nums font-semibold text-gray-900"><%= transfer_line_amount(line, shipment_line.quantity_sent) %></span>
-                      <% else %>
-                      <%# No max: the receiver counts what actually arrived and is trusted
-                          over the dispatch note, including when more turns up. %>
-                      <%= number_field_tag "lines[#{line.id}]",
-                            number_with_precision(line.in_line_unit(shipment_line.quantity_sent), precision: 3, strip_insignificant_zeros: true),
-                            step: 0.001, min: 0,
-                            class: "#{pos_input_class} w-28 text-end ms-auto" %>
-                      <% end %>
-                    </td>
-                  </tr>
-                <% end %>
-              <% end %>
-            </tbody>
-          </table>
-        </div>
-        <%# Captured at confirm time — a shortfall is only explainable by the person
-            standing in front of the delivery. %>
-        <div class="px-5 pt-4">
-          <%= label_tag :receipt_notes, t("inventory.stock_transfers.receipt_notes"),
-                class: "block text-xs font-semibold text-gray-600 mb-1.5" %>
-          <%= text_field_tag :receipt_notes, nil,
-                placeholder: t("inventory.stock_transfers.receipt_notes_placeholder"),
-                class: pos_input_class %>
-        </div>
-        <div class="px-5 py-4 border-t border-emerald-100 flex flex-wrap items-center gap-3">
-          <%= submit_tag t("inventory.stock_transfers.confirm_receipt"), class: "bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-xl text-sm font-semibold" %>
-          <%# Belongs to the form below: a form inside this one is dropped by the
-              browser, and the button would confirm the receipt instead. %>
-          <%= button_tag t("inventory.stock_transfers.void_shipment"),
-                type: "submit", name: nil, form: "void_shipment_#{open_shipment.id}",
-                class: "inline-flex text-sm font-semibold text-red-700 hover:bg-red-50 px-5 py-2.5 rounded-xl border border-red-200 transition-colors" %>
-        </div>
-      <% end %>
-      <%= form_with url: void_shipment_admin_inventory_stock_transfer_path(@stock_transfer, shipment_id: open_shipment.id),
-            method: :post, id: "void_shipment_#{open_shipment.id}",
-            data: { turbo_confirm: t("inventory.stock_transfers.void_shipment_confirm", number: open_shipment.sequence) } do %>
-      <% end %>
-    </section>
-  <% end %>
-  <%# A partially received transfer had no terminal state before this: cancel is only
-      reachable from `requested`, so it sat in the Open queue forever. %>
-  <% if can_transfer && @stock_transfer.can_close_short? %>
-    <section class="rounded-2xl border border-red-200 bg-red-50/40 overflow-hidden mb-6 print-hide">
-      <div class="px-5 py-4 border-b border-red-100">
-        <h2 class="text-sm font-semibold text-gray-900"><%= t("inventory.stock_transfers.close_short_heading") %></h2>
-        <p class="text-xs text-gray-600 mt-0.5"><%= t("inventory.stock_transfers.close_short_hint") %></p>
-      </div>
-      <div class="p-5">
-        <% short = @stock_transfer.short_lines %>
-        <% if short.any? %>
-          <p class="text-xs text-red-800 mb-3">
-            <%= short.map { |line|
-                  "#{line.ingredient.name} — " +
-                  t("inventory.stock_transfers.short_by",
-                    quantity: transfer_line_amount(line, line.quantity_requested.to_d - line.quantity_received.to_d))
-                }.join(" · ") %>
-          </p>
-        <% end %>
-        <%= form_with url: close_short_admin_inventory_stock_transfer_path(@stock_transfer),
-              method: :post, class: "flex flex-wrap items-end gap-3",
-              data: { turbo_confirm: t("inventory.stock_transfers.close_short_confirm") } do %>
-          <div class="flex-1 min-w-[16rem]">
-            <%= label_tag :closed_short_reason, t("inventory.stock_transfers.close_short_reason"),
-                  class: "block text-xs font-semibold text-gray-600 mb-1.5" %>
-            <%= text_field_tag :closed_short_reason, nil, required: true,
-                  placeholder: t("inventory.stock_transfers.close_short_reason_placeholder"),
-                  class: pos_input_class %>
-          </div>
-          <%= submit_tag t("inventory.stock_transfers.close_short_action"),
-                class: "bg-red-700 hover:bg-red-800 text-white px-5 py-2.5 rounded-xl text-sm font-semibold cursor-pointer" %>
-        <% end %>
-      </div>
-    </section>
-  <% end %>
-
-  <% if @shipments.any? %>
-    <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden mb-6 print-hide">
-      <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80">
-        <h2 class="text-sm font-semibold text-gray-900"><%= t("inventory.stock_transfers.shipment_history") %></h2>
-      </div>
-      <div class="divide-y divide-gray-100">
-        <% @shipments.each do |shipment| %>
-          <div class="px-5 py-4">
-            <div class="flex flex-wrap items-center gap-2 mb-3">
-              <span class="text-sm font-semibold text-gray-900"><%= t("inventory.stock_transfers.shipment_number", number: shipment.sequence) %></span>
-              <% ship_label, ship_class = stock_transfer_shipment_status_badge(shipment.status) %>
-              <span class="text-xs font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full border <%= ship_class %>"><%= ship_label %></span>
-              <span class="text-xs text-gray-500">
-                <%= t("inventory.stock_transfers.shipment_sent_by", name: shipment.sent_by.name, at: l(shipment.sent_at, format: :short)) %>
-                <% if shipment.received_at %>
-                  · <%= t("inventory.stock_transfers.shipment_received_by", name: shipment.received_by.name, at: l(shipment.received_at, format: :short)) %>
-                <% elsif shipment.voided_at %>
-                  · <%= t("inventory.stock_transfers.shipment_voided_by", name: shipment.voided_by.name, at: l(shipment.voided_at, format: :short)) %>
-                <% end %>
-                <% if shipment.reverted_at %>
-                  · <%= t("inventory.stock_transfers.shipment_reverted_by", name: shipment.reverted_by&.name, at: l(shipment.reverted_at, format: :short)) %>
-                <% end %>
-              </span>
-              <% if shipment.short? %>
-                <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-800 border border-red-200">
-                  <%= t("inventory.stock_transfers.shipment_shortfall") %>
-                </span>
-              <% end %>
-              <% if shipment.surplus? %>
-                <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-blue-100 text-blue-900 border border-blue-200">
-                  <%= t("inventory.stock_transfers.shipment_surplus") %>
-                </span>
-              <% end %>
-            </div>
-            <% if shipment.receipt_notes.present? %>
-              <p class="text-xs text-gray-600 mb-3">
-                <span class="font-semibold"><%= t("inventory.stock_transfers.shipment_notes") %>:</span>
-                <%= shipment.receipt_notes %>
-              </p>
-            <% end %>
-            <% if shipment.reverted_reason.present? %>
-              <p class="text-xs text-purple-800 mb-3">
-                <span class="font-semibold"><%= t("inventory.stock_transfers.shipment_revert_reason") %>:</span>
-                <%= shipment.reverted_reason %>
-              </p>
-            <% end %>
-            <%# A received shipment can still be sent back — a double-sent load has
-                to be correctable after it has arrived. The reason is required
-                because this moves real stock. %>
-            <% if can_transfer && shipment.can_revert? %>
-              <%= form_with url: revert_shipment_admin_inventory_stock_transfer_path(@stock_transfer),
-                    method: :post, class: "flex flex-wrap items-end gap-2 mb-3",
-                    data: { controller: "submit-once", action: "submit->submit-once#guard" } do %>
-                <%= hidden_field_tag :shipment_id, shipment.id %>
-                <div class="min-w-[16rem] flex-1">
-                  <%= label_tag "revert_reason_#{shipment.id}", t("inventory.stock_transfers.revert_reason"),
-                        class: "block text-xs font-semibold text-gray-600 mb-1" %>
-                  <%= text_field_tag :revert_reason, nil,
-                        id: "revert_reason_#{shipment.id}",
-                        placeholder: t("inventory.stock_transfers.revert_reason_placeholder"),
-                        class: "#{pos_input_class} text-sm" %>
-                </div>
-                <%= submit_tag t("inventory.stock_transfers.revert_shipment"),
-                      data: { submit_once_target: "submit",
-                              turbo_confirm: t("inventory.stock_transfers.revert_shipment_confirm",
-                                               number: shipment.sequence,
-                                               from: @stock_transfer.to_location.name,
-                                               to: @stock_transfer.from_location.name) },
-                      class: "shrink-0 border border-purple-300 text-purple-800 hover:bg-purple-50 px-4 py-2.5 rounded-xl text-sm font-semibold cursor-pointer" %>
-              <% end %>
-            <% end %>
-            <% if shipment.short? %>
-              <p class="text-xs text-red-700 mb-3">
-                <%= shipment.short_lines.map { |sl|
-                      "#{sl.stock_transfer_line.ingredient.name} — " +
-                      t("inventory.stock_transfers.short_by",
-                        quantity: transfer_line_amount(sl.stock_transfer_line,
-                                                       sl.quantity_sent.to_d - sl.quantity_received.to_d))
-                    }.join(" · ") %>
-              </p>
-            <% end %>
-            <div class="overflow-auto max-h-[60vh] relative -mx-1">
-              <table class="w-full text-sm">
-                <thead class="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-                  <tr>
-                    <th class="sticky top-0 z-10 bg-white/95 backdrop-blur-sm py-2 px-1 text-start w-12 text-gray-400 border-b border-gray-200"><%= t("shared.row_index") %></th>
-                    <th class="sticky top-0 z-10 bg-white/95 backdrop-blur-sm py-2 px-1 text-start border-b border-gray-200"><%= t("inventory.stock_transfers.ingredient") %></th>
-                    <th class="sticky top-0 z-10 bg-white/95 backdrop-blur-sm py-2 px-1 text-start border-b border-gray-200"><%= t("inventory.stock_transfers.unit") %></th>
-                    <th class="sticky top-0 z-10 bg-white/95 backdrop-blur-sm py-2 px-1 text-end border-b border-gray-200"><%= t("inventory.stock_transfers.quantity_sent") %></th>
-                    <th class="sticky top-0 z-10 bg-white/95 backdrop-blur-sm py-2 px-1 text-end border-b border-gray-200"><%= t("inventory.stock_transfers.quantity_received") %></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <% history_row_number = 0 %>
-                  <% group_records_by_ingredient_category(shipment.stock_transfer_shipment_lines).each do |category_name, shipment_lines| %>
-                    <%= render "category_header", name: category_name, count: shipment_lines.size, tag: :tr, colspan: 5 %>
-                    <% shipment_lines.each do |shipment_line| %>
-                      <% history_row_number += 1 %>
-                      <% ship_line = shipment_line.stock_transfer_line %>
-                      <tr>
-                        <td class="py-1 px-1 text-gray-400 tabular-nums"><%= history_row_number %></td>
-                        <td class="py-1 px-1 text-gray-900">
-                          <%= render "ingredient_name", ingredient: shipment_line.ingredient, category_name: category_name, link: true %>
-                          <%= render "source_badge", line: ship_line %>
-                        </td>
-                        <td class="py-1 px-1 text-gray-700"><%= transfer_line_unit_label(ship_line) %></td>
-                        <td class="py-1 px-1 text-end tabular-nums"><%= transfer_line_amount(ship_line, shipment_line.quantity_sent) %></td>
-                        <td class="py-1 px-1 text-end tabular-nums text-gray-600">
-                          <%= shipment_line.quantity_received ? transfer_line_amount(ship_line, shipment_line.quantity_received) : "—" %>
-                        </td>
-                      </tr>
-                    <% end %>
-                  <% end %>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        <% end %>
-      </div>
-    </section>
-  <% end %>
-
-  <%# Grouped by category is the default for both the on-screen table and the
-      print sheet below (which renders the same `display_lines`) — that is the
-      order people pick and count stock in. Opting out is explicit: `grouped=0`.
-      An old `?grouped=1` bookmark still resolves to grouped. %>
-  <% grouped_view = params[:grouped] != "0" %>
-  <% display_lines = grouped_view ? group_records_by_ingredient_category(@lines) : [[nil, @lines.sort_by(&:position)]] %>
-  <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden print-hide">
-    <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80 flex flex-wrap items-center justify-between gap-2">
-      <h2 class="text-sm font-semibold text-gray-900"><%= t("inventory.stock_transfers.line_items") %></h2>
-      <div class="flex items-center gap-1 print-hide">
-        <%= link_to t("inventory.stock_transfers.flat_list"),
-              admin_inventory_stock_transfer_path(@stock_transfer, grouped: 0),
-              class: "text-xs font-semibold px-3 py-1.5 rounded-lg border transition-colors #{grouped_view ? 'border-gray-200 text-gray-600 hover:bg-gray-50' : 'border-amber-500 bg-amber-50 text-amber-800'}" %>
-        <%= link_to t("inventory.stock_transfers.group_by_category"),
-              admin_inventory_stock_transfer_path(@stock_transfer),
-              class: "text-xs font-semibold px-3 py-1.5 rounded-lg border transition-colors #{grouped_view ? 'border-amber-500 bg-amber-50 text-amber-800' : 'border-gray-200 text-gray-600 hover:bg-gray-50'}" %>
-      </div>
-    </div>
-    <div class="overflow-auto max-h-[60vh] relative">
-      <table class="w-full text-sm">
-        <thead class="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-          <tr>
-            <th class="sticky top-0 z-10 bg-white/95 backdrop-blur-sm p-3 text-start w-12 text-gray-400 border-b border-gray-200"><%= t("shared.row_index") %></th>
-            <th class="sticky top-0 z-10 bg-white/95 backdrop-blur-sm p-3 text-start border-b border-gray-200"><%= t("inventory.stock_transfers.ingredient") %></th>
-            <th class="sticky top-0 z-10 bg-white/95 backdrop-blur-sm p-3 text-start border-b border-gray-200"><%= t("inventory.stock_transfers.unit") %></th>
-            <% if count_columns %>
-            <th class="sticky top-0 z-10 bg-white/95 backdrop-blur-sm p-3 text-end border-b border-gray-200"><%= t("inventory.stock_transfers.order_limit") %></th>
-            <th class="sticky top-0 z-10 bg-white/95 backdrop-blur-sm p-3 text-end border-b border-gray-200"><%= t("inventory.stock_transfers.counted_quantity") %></th>
-            <% end %>
-            <th class="sticky top-0 z-10 bg-white/95 backdrop-blur-sm p-3 text-end border-b border-gray-200"><%= t("inventory.stock_transfers.quantity_requested") %></th>
-            <th class="sticky top-0 z-10 bg-white/95 backdrop-blur-sm p-3 text-end print-hide border-b border-gray-200"><%= t("inventory.stock_transfers.quantity_sent_total") %></th>
-            <th class="sticky top-0 z-10 bg-white/95 backdrop-blur-sm p-3 text-end print-hide border-b border-gray-200"><%= t("inventory.stock_transfers.quantity_received_total") %></th>
-            <th class="sticky top-0 z-10 bg-white/95 backdrop-blur-sm p-3 text-end print-hide border-b border-gray-200"><%= t("inventory.stock_transfers.quantity_in_transit") %></th>
-            <th class="sticky top-0 z-10 bg-white/95 backdrop-blur-sm p-3 text-end print-hide border-b border-gray-200"><%= t("inventory.stock_transfers.quantity_pending_send") %></th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-gray-100 table-zebra">
-          <% progress_row_number = 0 %>
-          <% display_lines.each do |category_name, lines| %>
-            <%= render "category_header", name: category_name, count: lines.size, tag: :tr, colspan: (count_columns ? 10 : 8) if category_name %>
-            <% lines.each do |line| %>
-              <% progress_row_number += 1 %>
-              <% short_at_source = line.short_at_source? %>
-              <tr class="<%= 'bg-red-50 print:bg-transparent' if short_at_source %>" data-short-at-source="<%= short_at_source %>">
-                <td class="p-3 text-gray-400 tabular-nums"><%= progress_row_number %></td>
-                <td class="p-3 font-medium text-gray-900">
-                  <%= render "ingredient_name", ingredient: line.ingredient, category_name: category_name, link: true %>
-                  <%= render "source_badge", line: line %>
-                  <% if short_at_source %>
-                    <span class="mt-1 inline-block text-xs font-semibold text-red-700 print-hide"><%= t("inventory.stock_transfers.short_at_source") %></span>
-                  <% end %>
-                </td>
-                <td class="p-3 text-gray-700"><%= transfer_line_unit_label(line) %></td>
-                <% if count_columns %>
-                <td class="p-3 text-end tabular-nums text-gray-700">
-                  <%= number_with_precision(line.order_limit, precision: 3, strip_insignificant_zeros: true).presence || "—" %>
-                </td>
-                <td class="p-3 text-end tabular-nums text-gray-700">
-                  <%= number_with_precision(line.counted_quantity, precision: 3, strip_insignificant_zeros: true).presence || "—" %>
-                </td>
-                <% end %>
-                <td class="p-3 text-end tabular-nums"><%= transfer_line_amount(line, line.quantity_requested) %></td>
-                <td class="p-3 text-end tabular-nums text-gray-600 print-hide"><%= transfer_line_amount(line, line.quantity_sent) %></td>
-                <td class="p-3 text-end tabular-nums text-gray-600 print-hide"><%= transfer_line_amount(line, line.quantity_received) %></td>
-                <td class="p-3 text-end tabular-nums text-blue-700 print-hide"><%= transfer_line_amount(line, line.quantity_in_transit) %></td>
-                <td class="p-3 text-end tabular-nums text-amber-700 print-hide"><%= transfer_line_amount(line, line.quantity_pending_send) %></td>
-              </tr>
-            <% end %>
-          <% end %>
-        </tbody>
-      </table>
-    </div>
-  </section>
-
-  <%# Print-only color-coded grid (same visual language as the daily manufacturing card). %>
-  <% print_cell = "border border-gray-800 print:border-black p-2.5 align-middle" %>
-  <% print_th_item = "#{print_cell} bg-emerald-100 text-emerald-950 font-bold text-sm text-start" %>
-  <% print_th_unit = "#{print_cell} bg-amber-100 text-amber-950 font-bold text-sm text-start" %>
-  <% print_th_limit = "#{print_cell} bg-sky-100 text-sky-950 font-bold text-sm text-end" %>
-  <% print_th_counted = "#{print_cell} bg-orange-100 text-orange-950 font-bold text-sm text-end" %>
-  <% print_th_qty = "#{print_cell} bg-rose-100 text-rose-950 font-bold text-sm text-end" %>
-  <section class="print-only stock-transfer-print overflow-hidden border border-gray-800 print:border-black bg-white">
-    <div class="border-b border-gray-800 print:border-black bg-sky-200 px-4 py-3 text-center">
-      <p class="text-lg font-bold text-sky-950"><%= Current.company.name %></p>
-      <h2 class="text-base font-bold text-sky-950 tracking-wide mt-0.5">
-        <%= t("inventory.stock_transfers.print_document_title") %>
-        · <%= @stock_transfer.transfer_number %>
-      </h2>
-      <p class="text-xs text-sky-900 mt-0.5">
-        <%= ([@stock_transfer.from_location] | @line_sources).map(&:name).join(" + ") %> → <%= @stock_transfer.to_location.name %>
-        · <%= l(@stock_transfer.transferred_on, format: :long) %>
-      </p>
-      <% if @stock_transfer.notes.present? %>
-        <p class="text-xs text-sky-900 mt-1"><%= @stock_transfer.notes %></p>
-      <% end %>
-      <p class="text-xs text-sky-800/80 mt-1"><%= t("inventory.stock_transfers.printed_at", at: l(Time.current, format: :short)) %></p>
-    </div>
-    <table class="w-full border-collapse text-sm">
-      <thead>
-        <tr>
-          <th class="<%= print_cell %> bg-gray-100 text-gray-800 font-bold text-sm w-12"><%= t("shared.row_index") %></th>
-          <th class="<%= print_th_item %>"><%= t("inventory.stock_transfers.ingredient") %></th>
-          <th class="<%= print_th_unit %> w-[14%]"><%= t("inventory.stock_transfers.unit") %></th>
-          <% if count_columns %>
-          <th class="<%= print_th_limit %> w-[14%]"><%= t("inventory.stock_transfers.order_limit") %></th>
-          <th class="<%= print_th_counted %> w-[14%]"><%= t("inventory.stock_transfers.counted_quantity") %></th>
-          <% end %>
-          <th class="<%= print_th_qty %> w-[16%]"><%= t("inventory.stock_transfers.quantity_requested") %></th>
-        </tr>
-      </thead>
-      <tbody>
-        <% print_row_number = 0 %>
-        <% group_transfer_lines_by_source(@lines, @stock_transfer).each do |source, source_lines| %>
-        <% if source %>
-          <tr>
-            <td colspan="<%= count_columns ? 6 : 4 %>" class="<%= print_cell %> bg-violet-200 text-violet-950 text-sm font-bold text-start">
-              <%= t("inventory.stock_transfers.from_kitchen", location: source.name) %>
-              <span class="font-normal">(<%= source_lines.size %>)</span>
-            </td>
-          </tr>
-        <% end %>
-        <% (grouped_view ? group_records_by_ingredient_category(source_lines) : [[nil, source_lines.sort_by(&:position)]]).each do |category_name, lines| %>
-          <% if category_name %>
-            <tr>
-              <td colspan="<%= count_columns ? 6 : 4 %>" class="<%= print_cell %> bg-gray-200 text-gray-800 text-xs font-bold uppercase tracking-wide text-start">
-                <%= category_name %>
-                <span class="font-normal normal-case tracking-normal">(<%= lines.size %>)</span>
-              </td>
-            </tr>
-          <% end %>
-          <% lines.each do |line| %>
-            <% print_row_number += 1 %>
-            <tr>
-              <td class="<%= print_cell %> bg-gray-50 text-gray-600 tabular-nums text-center"><%= print_row_number %></td>
-              <td class="<%= print_cell %> bg-emerald-50/80 text-gray-900 font-semibold">
-                <%= render "ingredient_name", ingredient: line.ingredient, category_name: category_name, subtitle_class: "text-emerald-800" %>
-              </td>
-              <td class="<%= print_cell %> bg-amber-50/60 text-gray-800"><%= transfer_line_unit_label(line) %></td>
-              <% if count_columns %>
-              <td class="<%= print_cell %> bg-sky-50/70 text-sky-950 tabular-nums text-end font-semibold">
-                <%= number_with_precision(line.order_limit, precision: 3, strip_insignificant_zeros: true).presence || "—" %>
-              </td>
-              <td class="<%= print_cell %> bg-orange-50/70 text-orange-950 tabular-nums text-end font-semibold">
-                <%= number_with_precision(line.counted_quantity, precision: 3, strip_insignificant_zeros: true).presence || "—" %>
-              </td>
-              <% end %>
-              <td class="<%= print_cell %> bg-rose-50/50 text-gray-900 tabular-nums text-end font-bold text-base">
-                <%= transfer_line_amount(line, line.quantity_requested) %>
-              </td>
-            </tr>
-          <% end %>
-        <% end %>
-        <% end %>
-      </tbody>
-    </table>
-  </section>
-
-  <% if @stock_transfer.completed? && @source_shortage_lines.any? %>
-    <section class="rounded-2xl border border-red-200 bg-red-50/40 overflow-hidden mt-6 print-hide" data-source-shortage-report>
-      <div class="px-5 py-4 border-b border-red-100">
-        <h2 class="text-sm font-semibold text-gray-900"><%= t("inventory.stock_transfers.source_shortage_heading") %></h2>
-        <p class="text-xs text-gray-600 mt-0.5"><%= t("inventory.stock_transfers.source_shortage_hint", location: @source_shortage_lines.map { |line| line.source_location.name }.uniq.to_sentence) %></p>
-      </div>
-      <div class="overflow-auto max-h-[60vh] relative">
-        <table class="w-full text-sm">
-          <thead class="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-            <tr>
-              <th class="sticky top-0 z-10 bg-red-50 py-2 px-3 text-start w-12 text-gray-400 border-b border-red-100"><%= t("shared.row_index") %></th>
-              <th class="sticky top-0 z-10 bg-red-50 py-2 px-3 text-start border-b border-red-100"><%= t("inventory.stock_transfers.ingredient") %></th>
-              <th class="sticky top-0 z-10 bg-red-50 py-2 px-3 text-start border-b border-red-100"><%= t("inventory.stock_transfers.unit") %></th>
-              <th class="sticky top-0 z-10 bg-red-50 py-2 px-3 text-end border-b border-red-100"><%= t("inventory.stock_transfers.quantity_received_total") %></th>
-              <th class="sticky top-0 z-10 bg-red-50 py-2 px-3 text-end border-b border-red-100"><%= t("inventory.stock_transfers.source_on_hand") %></th>
-              <th class="sticky top-0 z-10 bg-red-50 py-2 px-3 text-end border-b border-red-100 print-hide"></th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-red-100/80 bg-white/60">
-            <% shortage_row_number = 0 %>
-            <% group_records_by_ingredient_category(@source_shortage_lines).each do |category_name, lines| %>
-              <%= render "category_header", name: category_name, count: lines.size, tag: :tr, colspan: 6 %>
-              <% lines.each do |line| %>
-                <% shortage_row_number += 1 %>
-                <tr data-source-shortage="true">
-                  <td class="p-3 text-gray-400 tabular-nums"><%= shortage_row_number %></td>
-                  <td class="p-3 font-medium text-gray-900">
-                    <%= render "ingredient_name", ingredient: line.ingredient, category_name: category_name, link: true %>
-                  </td>
-                  <td class="p-3 text-gray-700"><%= transfer_line_unit_label(line) %></td>
-                  <td class="p-3 text-end tabular-nums text-gray-700"><%= transfer_line_amount(line, line.quantity_received) %></td>
-                  <td class="p-3 text-end tabular-nums font-semibold text-red-700"><%= transfer_line_amount(line, line.available_at_source) %></td>
-                  <td class="p-3 text-end print-hide">
-                    <%= link_to t("inventory.stock_transfers.adjust_source"),
-                          admin_inventory_ingredient_path(line.ingredient, anchor: "adjust"),
-                          class: "inline-flex text-xs font-semibold text-amber-800 hover:bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200 transition-colors" %>
-                  </td>
-                </tr>
-              <% end %>
-            <% end %>
-          </tbody>
-        </table>
-      </div>
-    </section>
-  <% end %>
+  <%= render "print_sheet", grouped_view: grouped_view, count_columns: count_columns %>
 </div>

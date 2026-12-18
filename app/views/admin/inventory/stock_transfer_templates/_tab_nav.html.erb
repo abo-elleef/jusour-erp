@@ -1,0 +1,11 @@
+<%# Tab links live inside the frame, so a click swaps only the frame and the
+    page keeps its scroll. Each tab starts clean: its own params only. %>
+<nav class="flex gap-1 overflow-x-auto border-b border-gray-200" aria-label="<%= t("inventory.stock_transfer_templates.tabs.label") %>">
+  <% Admin::Inventory::StockTransferTemplatesController::TABS.each_with_index do |name, index| %>
+    <% current = name == @tab %>
+    <%= link_to admin_inventory_stock_transfer_template_path(@template, (index.zero? ? {} : { tab: name })),
+          class: admin_section_tab_class(current), aria: { current: ("page" if current) } do %>
+      <%= t("inventory.stock_transfer_templates.tabs.#{name}") %><%= admin_tab_count(@tab_counts[name], active: current) if @tab_counts.key?(name) %>
+    <% end %>
+  <% end %>
+</nav>
