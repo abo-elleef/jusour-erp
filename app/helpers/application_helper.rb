@@ -320,6 +320,15 @@ module ApplicationHelper
     t("inventory.stock_transfer_templates.#{key}")
   end
 
+  # Stock in the template line's own unit, so it reads against the line's
+  # quantity; with its unit named when the line's unit no longer converts.
+  def template_line_on_hand(line, base_quantity)
+    quantity = line.ingredient.from_base(base_quantity, line.unit.presence || line.ingredient.unit)
+    tag.span(format_stock_number(quantity), class: "tabular-nums", dir: "ltr")
+  rescue ArgumentError
+    stock_chip(base_quantity, line.ingredient.unit)
+  end
+
   def transfer_line_unit_label(line)
     ingredient_unit_label(line.unit.presence || line.ingredient.unit)
   end

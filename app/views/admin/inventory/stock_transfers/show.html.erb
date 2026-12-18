@@ -40,6 +40,13 @@
         ·
         <%= t("inventory.stock_transfers.transferred_on") %>
         <%= l(@stock_transfer.transferred_on, format: :long) %>
+        <% if @stock_transfer.stock_transfer_template %>
+          ·
+          <%= t("inventory.stock_transfers.built_from_template") %>
+          <%= link_to @stock_transfer.stock_transfer_template.name,
+                admin_inventory_stock_transfer_template_path(@stock_transfer.stock_transfer_template),
+                class: "font-medium text-amber-700 hover:text-amber-800" %>
+        <% end %>
       </p>
     </div>
     <div class="flex flex-wrap items-center gap-2 print-hide">

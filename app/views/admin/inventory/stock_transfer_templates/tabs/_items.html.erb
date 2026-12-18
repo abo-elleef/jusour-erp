@@ -1,0 +1,77 @@
+<% sort_opts = { sort: @sort, direction: @direction } %>
+<% display_lines = @grouped_view ? group_preserving_line_order_by_ingredient_category(@lines) : [[nil, @lines]] %>
+<% stock_locations = [@template.default_from_location, @template.default_to_location].compact %>
+<% duplicate_ids = @duplicate_ingredient_ids.to_set %>
+
+<section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
+  <div class="px-5 py-3 border-b border-gray-100 bg-gray-50/80">
+    <div class="flex items-center gap-1">
+      <%= link_to t("inventory.stock_transfers.flat_list"),
+            admin_inventory_stock_transfer_template_path(@template, request.query_parameters.except("grouped")),
+            class: "text-xs font-semibold px-3 py-1.5 rounded-lg border transition-colors #{@grouped_view ? 'border-gray-200 text-gray-600 hover:bg-gray-50' : 'border-amber-500 bg-amber-50 text-amber-800'}" %>
+      <%= link_to t("inventory.stock_transfers.group_by_category"),
+            admin_inventory_stock_transfer_template_path(@template, request.query_parameters.merge("grouped" => "1")),
+            class: "text-xs font-semibold px-3 py-1.5 rounded-lg border transition-colors #{@grouped_view ? 'border-amber-500 bg-amber-50 text-amber-800' : 'border-gray-200 text-gray-600 hover:bg-gray-50'}" %>
+    </div>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="border-b border-gray-100 text-xs font-semibold text-gray-500 uppercase">
+        <tr>
+          <th class="p-3 ps-5 text-start w-12 text-gray-400"><%= t("shared.row_index") %></th>
+          <th class="p-3 text-start"><%= sort_header_link(t("inventory.stock_transfers.ingredient"), :ingredient, **sort_opts) %></th>
+          <th class="p-3 text-end"><%= sort_header_link(transfer_template_quantity_label, :order_limit, **sort_opts) %></th>
+          <th class="p-3 text-start"><%= t("inventory.ingredients.alternate_units.unit") %></th>
+          <% stock_locations.each do |loc| %>
+            <th class="p-3 text-start"><%= t("inventory.stock_transfer_templates.on_hand_at", location: loc.name) %></th>
+          <% end %>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100 table-zebra">
+        <% template_row_number = 0 %>
+        <% display_lines.each do |category_name, lines| %>
+          <%= render "admin/inventory/stock_transfers/category_header", name: category_name, count: lines.size, tag: :tr, colspan: 4 + stock_locations.size if category_name %>
+          <% lines.each do |line| %>
+            <% template_row_number += 1 %>
+            <% repeated = duplicate_ids.include?(line.ingredient_id) %>
+            <tr class="<%= 'bg-amber-50/80' if repeated %>">
+              <td class="p-3 ps-5 text-gray-400 tabular-nums"><%= template_row_number %></td>
+              <td class="p-3 font-medium text-gray-900">
+                <%= link_to line.ingredient.name, admin_inventory_ingredient_path(line.ingredient),
+                      class: "text-amber-700 hover:text-amber-800 font-semibold", data: { turbo_frame: "_top" } %>
+                <% if repeated %>
+                  <span class="inline-flex ms-1 align-middle text-[10px] font-semibold uppercase tracking-wide text-amber-900 bg-amber-100 border border-amber-300 rounded px-1.5 py-0.5">
+                    <%= t("inventory.stock_transfer_templates.repeated") %>
+                  </span>
+                <% end %>
+                <% unless category_name %>
+                  <span class="block text-xs font-normal text-gray-500 mt-0.5"><%= line.ingredient.ingredient_category.name %></span>
+                <% end %>
+                <% unless line.ingredient.active? %>
+                  <span class="block text-xs font-semibold text-red-700 mt-0.5"><%= t("inventory.stock_transfer_templates.inactive_item") %></span>
+                <% end %>
+              </td>
+              <td class="p-3 text-end tabular-nums"><%= format_stock_number(line.default_quantity) %></td>
+              <td class="p-3 text-gray-600"><%= ingredient_unit_label(line.unit.presence || line.ingredient.unit) %>
+                <% if line.unit_unavailable? %>
+                  <span class="block text-xs font-semibold text-red-700 mt-0.5"><%= t("inventory.stock_transfer_templates.unit_unavailable") %></span>
+                <% end %>
+              </td>
+              <% stock_locations.each do |loc| %>
+                <%# An item its own kitchen supplies shows that kitchen's stock, named. %>
+                <% source = loc == @template.default_from_location ? @line_sources[line.id] : loc %>
+                <% on_hand = @on_hand[[line.ingredient_id, source.id]] %>
+                <td class="p-3 text-gray-600">
+                  <%= on_hand ? template_line_on_hand(line, on_hand) : t("accounting.shared.em_dash") %>
+                  <% if source != loc %>
+                    <span class="block text-xs text-amber-800 mt-0.5"><%= t("inventory.stock_transfer_templates.supplied_from", location: source.name) %></span>
+                  <% end %>
+                </td>
+              <% end %>
+            </tr>
+          <% end %>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</section>
