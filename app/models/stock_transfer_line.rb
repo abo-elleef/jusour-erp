@@ -66,6 +66,29 @@ class StockTransferLine < ApplicationRecord
     in_line_unit(base_quantity).round(3) == in_line_unit(other_base_quantity).round(3)
   end
 
+  # Read the stock at each line's source in two queries rather than two per line.
+  # For pages that only show lines: the figures are kept, so never use it on
+  # lines that stock is about to be moved for.
+  def self.preload_source_stock(lines)
+    lines = lines.to_a
+    at = { ingredient_id: lines.map(&:ingredient_id).uniq, location_id: lines.map { |line| line.source_location.id }.uniq }
+    on_hand = IngredientLocation.where(at).pluck(:ingredient_id, :location_id, :quantity_on_hand)
+      .to_h { |ingredient_id, location_id, quantity| [[ingredient_id, location_id], quantity] }
+    batches = StockBatch.with_stock.where(at).group(:ingredient_id, :location_id).sum(:quantity_remaining)
+
+    lines.each do |line|
+      key = [line.ingredient_id, line.source_location.id]
+      line.source_stock = { on_hand: on_hand[key].to_d, batches: batches[key].to_d }
+    end
+  end
+
+  attr_writer :source_stock
+
+  def reload(*)
+    @source_stock = nil
+    super
+  end
+
   # Where this line's stock is taken from.
   def source_location
     dedicated_source || stock_transfer.from_location
@@ -83,11 +106,15 @@ class StockTransferLine < ApplicationRecord
   end
 
   def available_at_source
+    return @source_stock[:on_hand] if @source_stock
+
     il = source_location.ingredient_stock(ingredient)
     il&.quantity_on_hand.to_d
   end
 
   def available_batches_at_source
+    return @source_stock[:batches] if @source_stock
+
     ingredient.stock_batches
       .where(location: source_location)
       .with_stock

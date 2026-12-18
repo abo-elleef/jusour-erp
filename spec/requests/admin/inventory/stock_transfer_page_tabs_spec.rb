@@ -163,4 +163,44 @@ RSpec.describe "Stock transfer page tabs", type: :request do
     boxes = tables.flat_map { |table| table.ancestors.take_while { |box| box.name != "main" } }
     expect(boxes.map { |box| box["class"].to_s }.grep(/overflow-(?!clip)/)).to be_empty
   end
+
+  it "loads a longer transfer with no more queries" do
+    count_queries = lambda do
+      count = 0
+      counter = ->(*, payload) { count += 1 unless payload[:name] == "SCHEMA" || payload[:cached] }
+      ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { page }
+      count
+    end
+    pack = Unit.find_or_create_by!(company: company, name: "test pack")
+    add_line = lambda do |name|
+      Current.company = company # a visit clears it
+      item = create(:ingredient, company: company, name: name)
+      item.ingredient_units.create!(unit_ref: pack, base_units_per_unit: 5)
+      create(:stock_transfer_line, stock_transfer: transfer, ingredient: item, unit: pack, quantity_requested: 10)
+    end
+
+    add_line.call("Sugar")
+    page # first visit fills caches
+    short = count_queries.call
+    5.times { |i| add_line.call("Item #{i}") }
+
+    expect(count_queries.call).to eq(short)
+  end
+
+  it "shows each item's stock at the kitchen it leaves from" do
+    other_kitchen = create(:location, :central_kitchen, company: company, name: "Bakery")
+    bread = create(:ingredient, company: company, name: "Bread")
+    dedicated = create(:stock_transfer_line, stock_transfer: transfer, ingredient: bread, quantity_requested: 5)
+    dedicated.update_columns(source_location_id: other_kitchen.id)
+    { [ingredient, kitchen] => 7, [ingredient, other_kitchen] => 70, [bread, other_kitchen] => 3, [bread, kitchen] => 30 }.each do |(item, place), quantity|
+      IngredientLocation.find_or_initialize_by(ingredient: item, location: place).update!(quantity_on_hand: quantity)
+    end
+
+    lines = StockTransferLine.where(stock_transfer: transfer).to_a
+    one_by_one = lines.to_h { |row| [row.ingredient.name, [row.available_at_source, row.available_batches_at_source]] }
+    StockTransferLine.preload_source_stock(lines)
+
+    expect(lines.to_h { |row| [row.ingredient.name, row.available_at_source] }).to eq("Flour" => 7, "Bread" => 3)
+    expect(lines.to_h { |row| [row.ingredient.name, [row.available_at_source, row.available_batches_at_source]] }).to eq(one_by_one)
+  end
 end

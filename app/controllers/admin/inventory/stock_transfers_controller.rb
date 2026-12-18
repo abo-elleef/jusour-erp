@@ -39,17 +39,22 @@ module Admin
         # Shipment lines are preloaded because quantity_open_in_transit reads them per
         # line; without this the progress table fires a query per row.
         @lines = @stock_transfer.stock_transfer_lines
-          .includes(:dedicated_source, ingredient: :ingredient_category,
+          .includes(:dedicated_source, :unit_ref,
+                    ingredient: [:ingredient_category, :unit_ref, { ingredient_units: :unit_ref }],
                     stock_transfer_shipment_lines: :stock_transfer_shipment)
           .ordered
+        ::StockTransferLine.preload_source_stock(@lines)
         @line_sources = @lines.map(&:source_location).uniq
           .sort_by { |location| [location.id == @stock_transfer.from_location_id ? 0 : 1, location.name] }
         @shipments = @stock_transfer.stock_transfer_shipments.ordered
-          .includes(:sent_by, :received_by, :voided_by,
-            stock_transfer_shipment_lines: { stock_transfer_line: [:dedicated_source, { ingredient: :ingredient_category }] })
+          .includes(:sent_by, :received_by, :voided_by, :reverted_by, :stock_transfer_shipment_lines)
+        # The same line objects as above, with all they already loaded.
+        lines_by_id = @lines.index_by(&:id)
+        @shipments.flat_map(&:stock_transfer_shipment_lines).each do |shipment_line|
+          shipment_line.association(:stock_transfer_line).target = lines_by_id.fetch(shipment_line.stock_transfer_line_id)
+        end
         @restrict_stock_transfers_to_source = Setting.restrict_stock_transfers_to_source?
         @source_shortage_lines = if @stock_transfer.completed?
-          preload_source_ingredient_locations
           @lines.select(&:source_on_hand_short?)
         else
           []
@@ -476,10 +481,6 @@ module Admin
             (ingredient.can_access_location?(ingredient.dedicated_source_for(from: from, to: to) || from) &&
               ingredient.can_access_location?(to))
         end
-      end
-
-      def preload_source_ingredient_locations
-        @stock_transfer.from_location.ingredient_locations.load
       end
 
       def with_index_associations
