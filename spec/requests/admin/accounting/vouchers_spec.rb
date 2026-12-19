@@ -257,11 +257,12 @@ RSpec.describe "Admin::Accounting::Vouchers", type: :request do
       expect(expense.reload.outstanding_cents).to eq(20_000)
     end
 
-    it "records money moved on account when nothing is selected" do
+    it "puts money on a party's account when that is what was picked" do
       post admin_accounting_vouchers_path, params: {
+        voucher_for: "account",
         voucher: { direction: Voucher::RECEIPT, treasury_id: cash.id,
-                   voucher_date: Date.current.to_s, amount_pounds: "50.00" },
-        settles: ""
+                   voucher_date: Date.current.to_s, amount_pounds: "50.00",
+                   party_selection: "User:#{owner.id}" }
       }
 
       voucher = Voucher.sole

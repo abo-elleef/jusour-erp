@@ -15,8 +15,9 @@ module Admin
 
       def index
         parse_date_range(default_start: Date.current.beginning_of_month)
-        @q = Expense.ransack(params[:q])
-        scope = @q.result.includes(:expense_category, :user, :treasury, :source_record, :location)
+        # The records and the vouchers paid straight to a category, in one list.
+        @q = ExpenseMovement.ransack(params[:q])
+        scope = @q.result.includes(:expense_category, :user, :treasury, :location, :voucher)
         scope = scope.on_date_range(@start_date, @end_date)
         scope = scope.where(is_auto_generated: false) if params[:manual_only] == "1"
         scope = scope.where(expense_category_id: params[:category_id]) if params[:category_id].present?
@@ -50,11 +51,12 @@ module Admin
 
         @pagy, @expenses = pagy(:offset, ordered, limit: 50)
         @active_category_id = params[:category_id].presence
-        totals_by_category_scope = Expense.joins(:expense_category).on_date_range(@start_date, @end_date)
+        totals_by_category_scope = ExpenseMovement.joins(:expense_category).on_date_range(@start_date, @end_date)
         totals_by_category_scope = totals_by_category_scope.where(treasury_id: params[:treasury_id]) if params[:treasury_id].present?
         totals_by_category_scope = totals_by_category_scope.for_location(params[:location_id]) if params[:location_id].present?
         @totals_by_category = totals_by_category_scope
           .group("expense_categories.id", "expense_categories.name")
+          .order("expense_categories.name")
           .sum(:amount_cents)
         @categories = ExpenseCategory.ordered
         # Filter list: AR/AP ledgers never hold an expense or income.

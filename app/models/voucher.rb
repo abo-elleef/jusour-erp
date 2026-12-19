@@ -9,6 +9,7 @@ class Voucher < ApplicationRecord
   include Tenantable
   include MoneyInputs
   include Partyable
+  include VoucherCategory
 
   audited associated_with: :company
 
@@ -213,6 +214,8 @@ class Voucher < ApplicationRecord
   # What this voucher has not been applied to anything — money received on
   # account, or paid ahead of the bill it will eventually clear.
   def unallocated_cents
+    return 0 if direct?
+
     amount_cents - payment_allocations.sum(:amount_cents)
   end
 
@@ -253,8 +256,11 @@ class Voucher < ApplicationRecord
     via_customer_invoice = where(id: settled.where(settles_type: "CustomerInvoice", settles_id:
       CustomerInvoice.where(customer_id: named.call(Customer)).or(CustomerInvoice.where("invoice_number ILIKE ?", like)).select(:id)))
 
+    own_category = [where(expense_category_id: named.call(ExpenseCategory)),
+                    where(income_category_id: named.call(IncomeCategory))]
+
     text = where("vouchers.number ILIKE :q OR vouchers.notes ILIKE :q OR vouchers.counterparty ILIKE :q", q: like)
-    [*own_party, via_vendor_invoice, via_customer_invoice].inject(text) { |scope, other| scope.or(other) }
+    [*own_party, *own_category, via_vendor_invoice, via_customer_invoice].inject(text) { |scope, other| scope.or(other) }
   end
 
   def self.ransackable_attributes(_auth_object = nil)

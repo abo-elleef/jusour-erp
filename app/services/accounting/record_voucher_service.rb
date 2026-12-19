@@ -12,12 +12,16 @@ module Accounting
   # clears and for how much. One voucher may settle several things. Anything not
   # allocated is money received or paid on account, and stays readable as
   # `voucher.unallocated_cents`.
+  #
+  # Or the voucher is for a `category` (an ExpenseCategory or IncomeCategory) and
+  # settles nothing: it is the whole record by itself. See VoucherCategory.
   class RecordVoucherService
     class Error < StandardError; end
 
     def initialize(direction:, treasury:, user:, amount_cents:, voucher_date: Date.current,
                    allocations: [], notes: nil, counterparty: nil, company: nil,
-                   purpose: Voucher::SETTLEMENT, party_type: nil, party_id: nil)
+                   purpose: Voucher::SETTLEMENT, party_type: nil, party_id: nil,
+                   category: nil, location_id: nil)
       @direction = direction
       @treasury = treasury
       @user = user
@@ -30,6 +34,8 @@ module Accounting
       @purpose = purpose
       @party_type = party_type
       @party_id = party_id
+      @category = category
+      @location_id = location_id.presence
     end
 
     def call
@@ -41,7 +47,8 @@ module Accounting
           company: @company, direction: @direction, treasury: @treasury, user: @user,
           amount_cents: @amount_cents, voucher_date: @voucher_date,
           notes: @notes, counterparty: @counterparty, purpose: @purpose,
-          party_type: @party_type, party_id: @party_id
+          party_type: @party_type, party_id: @party_id,
+          category: @category, location_id: @location_id
         )
 
         @allocations.each do |allocation|
@@ -119,6 +126,10 @@ module Accounting
       if @treasury.blank?
         raise Error, I18n.t("accounting.vouchers.errors.treasury_required",
                             default: "A treasury is required.")
+      end
+
+      if @category && @allocations.any?
+        raise Error, I18n.t("accounting.vouchers.errors.category_settles_nothing")
       end
 
       allocated = @allocations.sum { |a| a.fetch(:amount_cents).to_i }

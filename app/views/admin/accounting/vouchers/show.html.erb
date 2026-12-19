@@ -22,6 +22,12 @@
     </div>
     <div class="flex items-center gap-2">
       <%= render "admin/print/size_buttons", path: ->(size) { print_admin_accounting_voucher_path(@voucher, size: size) } %>
+      <% if policy(@voucher).update? %>
+        <%= link_to edit_admin_accounting_voucher_path(@voucher), title: t("actions.edit"), aria: { label: t("actions.edit") },
+              class: "inline-flex items-center justify-center w-8 h-8 rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-900 transition-colors" do %>
+          <%= render "admin/inventory/product_families/icon", name: :pencil %>
+        <% end %>
+      <% end %>
       <% if policy(@voucher).destroy? %>
         <%= button_to t("accounting.vouchers.actions.void"), admin_accounting_voucher_path(@voucher),
               method: :delete,
@@ -70,7 +76,8 @@
   <%# ── The document itself ─────────────────────────────────────── %>
   <%= render "admin/accounting/vouchers/document", voucher: @voucher %>
 
-  <%# ── What it settled ─────────────────────────────────────────── %>
+  <%# ── What it settled (a voucher for a category says so in the document) ── %>
+  <% unless @voucher.direct? %>
   <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden mb-6 print:hidden">
     <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80">
       <h2 class="text-sm font-semibold text-gray-900"><%= t("accounting.vouchers.settles") %></h2>
@@ -109,6 +116,7 @@
       <p class="p-5 text-sm text-gray-500 italic"><%= t("accounting.vouchers.settles_nothing") %></p>
     <% end %>
   </section>
+  <% end %>
 
   <%# ── The entry it wrote ──────────────────────────────────────── %>
   <% if @journal_entry %>
@@ -143,5 +151,20 @@
     <div class="rounded-2xl border border-gray-200 bg-gray-50 p-5 text-sm text-gray-600 print:hidden">
       <%= t("accounting.vouchers.backfilled_note") %>
     </div>
+  <% end %>
+
+  <% if @voucher.receipt_image.attached? %>
+    <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden mt-6 print:hidden">
+      <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80">
+        <h2 class="text-sm font-semibold text-gray-900"><%= t("accounting.shared.receipt") %></h2>
+      </div>
+      <div class="p-5">
+        <%= image_tag url_for(@voucher.receipt_image), alt: t("accounting.shared.receipt"), class: "max-w-full rounded-xl border border-gray-200" %>
+      </div>
+    </section>
+  <% end %>
+
+  <% if @audits %>
+    <div class="print:hidden"><%= render "shared/audit_history", audits: @audits %></div>
   <% end %>
 </div>

@@ -13,7 +13,7 @@ module Admin
         end
 
         @actuals = Hash.new(0)
-        Expense.where(expense_date: Date.new(@year, 1, 1)..Date.new(@year, 12, 31))
+        ExpenseMovement.where(expense_date: Date.new(@year, 1, 1)..Date.new(@year, 12, 31))
           .pluck(:expense_category_id, :expense_date, :amount_cents)
           .each do |cat_id, date, cents|
             @actuals[[cat_id, date.month]] += cents

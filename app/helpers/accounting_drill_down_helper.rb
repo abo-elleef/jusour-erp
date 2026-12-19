@@ -4,8 +4,9 @@
 #
 # Every P&L number is a sum of journal entry lines, so the journal was the only
 # honest destination while an entry's source was anyone's guess. It no longer is:
-# a category account is written solely by Expense or Income records, and those
-# have pages of their own that are far easier to read than a ledger listing.
+# a category account is written by Expense or Income records, or by a voucher
+# paid straight to it, and both are listed on pages that are far easier to read
+# than a ledger listing.
 #
 # Only category accounts are rerouted. 5100 is written by vendor invoices, 5500
 # by payroll advances and 5501 by payroll snapshots — none of them have an Expense
@@ -25,6 +26,14 @@ module AccountingDrillDownHelper
     else
       admin_accounting_journal_entries_path(range.merge(account_code: account_code))
     end
+  end
+
+  # A row of the expenses or incomes list: the record's page, or the voucher's
+  # when the voucher was paid straight to the category.
+  def category_movement_path(row)
+    return admin_accounting_voucher_path(row.voucher_id) if row.voucher?
+
+    row.is_a?(ExpenseMovement) ? admin_accounting_expense_path(row.id) : admin_accounting_income_path(row.id)
   end
 
   # The hint has to match where the click actually goes, or it promises the ledger

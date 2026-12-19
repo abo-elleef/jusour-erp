@@ -186,7 +186,8 @@ module Accounting
       @ledger_only_expenses_cents ||= coa.total_other_expense_cents - non_vendor_expense_records_cents
     end
 
-    # Every expense record in the period. There is no longer a second state to
+    # Every expense record in the period, and every voucher paid straight to a
+    # category: its cash left with it, so it is never a ledger-only charge. There is no longer a second state to
     # filter out: an expense that should not stand is deleted, not flagged, so
     # the rows here and the journal entries they wrote move together.
     def active_expense_records_cents
@@ -194,7 +195,7 @@ module Accounting
     end
 
     def expense_records_in_period
-      Expense
+      ExpenseMovement
         .where(company_id: Current.company.id)
         .where(expense_date: @start_date..@end_date)
     end

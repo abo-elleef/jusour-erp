@@ -11,6 +11,7 @@ class IncomeCategory < ApplicationRecord
   ACCOUNT_CODE_BASE = 4000
 
   has_many :incomes, dependent: :restrict_with_error
+  has_many :vouchers, dependent: :restrict_with_error
 
   validates :name, presence: true, uniqueness: { scope: :company_id }
   validates :category_type, presence: true, inclusion: { in: CATEGORY_TYPES }

@@ -23,7 +23,7 @@ class Location < ApplicationRecord
   # Records that are history: a location holding any of them cannot be deleted
   # until they move to another one (Locations::Merge moves everything listed).
   HISTORY_ASSOCIATIONS = %i[
-    journal_entries expenses incomes fixed_assets
+    journal_entries expenses incomes vouchers fixed_assets
     orders cash_drawer_sessions digital_wallet_day_closes upsell_events
     online_order_requests storefront_order_requests
     customer_invoices credit_notes vendor_invoices vendor_credit_notes import_shipments
@@ -73,6 +73,7 @@ class Location < ApplicationRecord
   has_many :journal_entries, dependent: :restrict_with_error
   has_many :expenses, dependent: :restrict_with_error
   has_many :incomes, dependent: :restrict_with_error
+  has_many :vouchers, dependent: :restrict_with_error
   has_many :fixed_assets, dependent: :restrict_with_error
   has_many :customer_invoices, dependent: :restrict_with_error
   has_many :credit_notes, dependent: :restrict_with_error

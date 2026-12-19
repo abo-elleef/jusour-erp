@@ -136,8 +136,24 @@ class MoneyPathChecker
     expense.destroy!
     check "expense — deleted"
 
+    direct = lambda do |direction, for_category|
+      Accounting::RecordVoucherService.new(
+        direction: direction, treasury: safe, user: owner, amount_cents: 1_234, company: @company,
+        category: for_category, location_id: location&.id, notes: "verify"
+      ).call
+    end
+    voucher = direct.call(Voucher::PAYMENT, ExpenseCategory.manual.ordered.first || category)
+    check "expense category — paid by voucher"
+    voucher.void_by_hand!(user: owner)
+    check "expense category — voucher voided"
+
     income_category = IncomeCategory.ordered.first
     return skip("income", "no income category") if income_category.blank?
+
+    voucher = direct.call(Voucher::RECEIPT, IncomeCategory.manual.ordered.first || income_category)
+    check "income category — received by voucher"
+    voucher.void_by_hand!(user: owner)
+    check "income category — voucher voided"
 
     income = Income.create!(company: @company, user: owner, treasury: safe,
                             income_category: income_category, description: "verify",
