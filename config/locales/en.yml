@@ -8683,6 +8683,8 @@ en:
         invalid_amount: "Voucher amount must be positive."
         treasury_required: "A treasury is required."
         over_allocated: "A voucher cannot settle more than its own amount."
+        already_paid_by_voucher: "This was already paid by a voucher, so it can't name a treasury. Pay what's left with another voucher."
+        below_paid: "The amount can't be less than the %{amount} already paid by voucher."
         invoice_not_payable: "This invoice cannot be settled by this voucher."
         exceeds_invoice_balance: "The amount settled exceeds the invoice balance due (%{amount})."
         oldest_first_needs_party: "To spread a voucher across open invoices, pay a supplier or receive from a customer as its party."

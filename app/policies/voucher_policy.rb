@@ -9,7 +9,7 @@ class VoucherPolicy < AccountingPolicy
   def destroy?
     return false if record.is_a?(Voucher) && (record.backfilled? || record.voided?)
     return false if record.is_a?(Voucher) && (record.drawer_variance_document? || record.order_refund? ||
-                                              record.payroll_payout?)
+                                              record.payroll_payout? || record.drawer_paid_out?)
 
     user.can?("accounting:void_documents")
   end

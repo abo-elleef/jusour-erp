@@ -15,6 +15,11 @@
 # what was there. Nothing is ever destroyed — a voided document stays in the
 # book so its number is never reused. A voucher that also settled something else
 # is left alone; it is a real document about more than this record.
+#
+# A record on account is different: its vouchers were issued by a person, for cash
+# that really moved. Editing the record never touches them — what is left to pay
+# moves instead — so it cannot go below what was already paid, nor name a
+# treasury, which would claim the whole amount was paid from there.
 module VoucherSettleable
   extend ActiveSupport::Concern
 
@@ -22,6 +27,8 @@ module VoucherSettleable
     # The vouchers that have settled this, and for how much. What is left is what
     # is still owed — the balance sitting on the accrual account.
     has_many :payment_allocations, as: :settles, dependent: :destroy
+
+    validate :keep_payments_on_account, on: :update
 
     after_commit :create_settling_voucher, on: :create
     after_commit :resync_settling_voucher, on: :update
@@ -42,7 +49,35 @@ module VoucherSettleable
     amount_cents - settled_cents
   end
 
+  # The voucher that paid this was voided by hand, so no money moved from the
+  # treasury it names: it goes back on account, where a voucher can settle it.
+  # Validation is skipped because a setting changed since (a category that now
+  # needs a branch) must not stop a void. System-made records keep their
+  # treasury; they follow the document that wrote them.
+  def put_back_on_account!
+    return if treasury_id.blank? || is_auto_generated?
+
+    self.treasury = nil
+    save!(validate: false)
+  end
+
   private
+
+  def keep_payments_on_account
+    return if treasury_id_in_database.present?
+    return unless will_save_change_to_amount_cents? || will_save_change_to_treasury_id?
+
+    paid = settled_cents
+    return unless paid.positive?
+
+    if treasury_id.present?
+      errors.add(:base, I18n.t("accounting.vouchers.errors.already_paid_by_voucher"))
+    end
+    return unless amount_cents.to_i < paid
+
+    errors.add(:base, I18n.t("accounting.vouchers.errors.below_paid",
+                             amount: ApplicationController.helpers.format_amount(paid)))
+  end
 
   # Implemented by the including model.
   def voucher_direction    = raise(NotImplementedError)
@@ -66,6 +101,8 @@ module VoucherSettleable
     return unless saved_change_to_amount_cents? ||
                   saved_change_to_treasury_id? ||
                   settlement_date_changed?
+    # On account before and after: whatever paid it is somebody's own document.
+    return if treasury_id.blank? && treasury_id_before_last_save.blank?
 
     # Void and reissue, rather than destroy and reissue. The voided document
     # stays in the book, marked, pointing at the one that replaced it: the

@@ -70,6 +70,16 @@ RSpec.describe "Drawer paid-outs", type: :request do
       add_paid_out_at_pos!
     end
 
+    it "keeps its voucher from being voided on its own" do
+      voucher = drawer.paid_out_expenses.sole.payment_allocations.sole.payment
+      expect(VoucherPolicy.new(owner, voucher).destroy?).to be(false)
+
+      sign_in owner
+      delete admin_accounting_voucher_path(voucher)
+      Current.company = company
+      expect(voucher.reload).not_to be_voided
+    end
+
     it "records an expense in the picked category, paid from the drawer, linked to it" do
       expense = drawer.paid_out_expenses.sole
 
