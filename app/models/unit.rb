@@ -22,19 +22,10 @@ class Unit < ApplicationRecord
     scoped.where(unit_id: id).or(scoped.where(id: alt_ids))
   end
 
-  # True when any record — an ingredient, recipe, transfer, count, adjustment,
-  # invoice line or template — still references this unit by id (an FK would
+  # True when any record still points at this unit (a foreign key would
   # otherwise block deletion).
   def in_use?
-    return true if ingredients_using.exists?
-
-    Recipe.where(unit_id: id).exists? ||
-      ManufacturingTemplateLine.where(unit_id: id).exists? ||
-      ManufacturingTemplate.unscoped_by_company.where(yield_unit_id: id).exists? ||
-      StockTransferLine.where(unit_id: id).exists? ||
-      StockTakeItem.where(counted_unit_id: id).exists? ||
-      StockAdjustment.where(unit_id: id).exists? ||
-      VendorInvoiceLine.where(unit_id: id).exists?
+    ::Inventory::UnitUsage.referenced?(self)
   end
 
   # Any unit that isn't referenced anywhere can be deleted (built-in and custom

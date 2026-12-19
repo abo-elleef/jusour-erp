@@ -44,7 +44,7 @@
         <% @units.each do |unit| %>
           <% in_use = unit.in_use? %>
           <tr class="hover:bg-gray-100">
-            <td class="p-3 ps-5 font-semibold text-gray-900"><%= ingredient_unit_label(unit.name) %></td>
+            <td class="p-3 ps-5 font-semibold"><%= link_to ingredient_unit_label(unit.name), admin_inventory_unit_path(unit), class: "text-amber-700 hover:text-amber-800 hover:underline" %></td>
             <td class="p-3 text-gray-600">
               <%= unit.system? ? t("inventory.units.built_in") : t("inventory.units.custom") %>
             </td>
