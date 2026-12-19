@@ -45,7 +45,9 @@
         <tbody class="divide-y divide-gray-100">
           <% matrix.rows.each do |row| %>
             <% open = open_key == row.key %>
-            <tr class="align-top <%= open ? "bg-amber-50/60" : "hover:bg-gray-50" %>" data-matrix-row="<%= row.key.join(",") %>">
+            <%# A row with a switched-off choice cannot be sold: grayed out until opened. %>
+            <% inactive = row.choices.any? { |choice| choice.modifier && !choice.modifier.active? } %>
+            <tr class="align-top <%= open ? "bg-amber-50/60" : "hover:bg-gray-50" %> <%= "opacity-50 grayscale" if inactive && !open %>" data-matrix-row="<%= row.key.join(",") %>">
               <% row.choices.each_with_index do |choice, index| %>
                 <td class="px-4 py-3 whitespace-nowrap <%= choice.modifier ? "font-semibold text-gray-900" : "text-gray-500" %>">
                   <% if choice.modifier %>

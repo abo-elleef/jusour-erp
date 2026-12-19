@@ -590,7 +590,7 @@ Rails.application.routes.draw do
     end
 
     namespace :inventory do
-      resources :units, except: %i[show]
+      resources :units
       resources :unit_conversions, only: %i[index] do
         collection { patch :bulk_update }
       end
