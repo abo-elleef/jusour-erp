@@ -130,7 +130,7 @@ module Inventory
         row
       end
 
-      # The preferred link, else the only link; several unranked vendors give none
+      # The main vendor, else the only link; several unranked vendors give none
       # rather than a guess.
       def supplier_for(ingredient)
         links = ingredient.supplier_ingredients

@@ -47,6 +47,8 @@ module Admin
         respond_to do |format|
           format.html do
             @suppliers = Supplier.active.order(:name)
+            # How many vendors each listed item has, for its "choose main vendor" link.
+            @vendor_counts = @supplier_id == "no_main" ? SupplierIngredient.where(ingredient_id: @ingredients.map(&:id)).group(:ingredient_id).count : {}
             @filtered = @stock_filter.present? || params[:q].present? || @status != "active" ||
               @supplier_id.present? || @location_id.present?
             # Each stock chip counts the rows it would list if clicked, so the
@@ -255,6 +257,7 @@ module Admin
         @units_setup_needed = ::Inventory::UnitsSetupProposal.new(
           ingredients: Ingredient.includes(:unit_ref, :count_unit_ref, ingredient_units: :unit_ref)
         ).needed_count
+        @no_main_vendor_count = no_main_vendor_count
         render partial: "setup_issues", layout: false
       end
 
@@ -352,6 +355,13 @@ module Admin
       # rather than queried per status, and every row in the company is passed
       # as peers so the "other ingredients convert this pair differently" check
       # still sees them all.
+      # The same rows the "no main vendor" filter lists under this status.
+      def no_main_vendor_count
+        scope = Ingredient.without_main_vendor
+        scope = scope.where(active: @status == "active") unless @status == "all"
+        scope.count
+      end
+
       def conversion_check_count
         peers = IngredientUnit.of_stocked_items.includes(:unit_ref, ingredient: :unit_ref).to_a
         rows = case @status
@@ -481,11 +491,12 @@ module Admin
         end
       end
 
-      # Blank = all; "none" = no supplier_ingredients; otherwise a specific active supplier.
+      # Blank = all; "none" = no supplier_ingredients; "no_main" =
+      # nobody is the main vendor; otherwise a specific active supplier.
       def resolve_supplier_filter(raw)
         value = raw.to_s.presence
         return if value.blank?
-        return "none" if value == "none"
+        return value if %w[none no_main].include?(value)
 
         Supplier.active.find_by(id: value)&.id
       end
@@ -494,6 +505,8 @@ module Admin
         case @supplier_id
         when "none"
           scope.where.missing(:supplier_ingredients)
+        when "no_main"
+          scope.merge(Ingredient.without_main_vendor)
         when nil
           scope
         else

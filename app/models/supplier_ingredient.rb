@@ -6,6 +6,11 @@ class SupplierIngredient < ApplicationRecord
 
   monetize :price_cents
 
+  # The "main vendor" of an ingredient: the one its purchase request goes to and
+  # whose page lists it. The column kept its first name, `preferred`; everything
+  # people read says "main vendor". At most one per ingredient.
+  scope :main_vendor, -> { where(preferred: true) }
+
   validates :ingredient_id, uniqueness: { scope: :supplier_id }
 
   before_save :clear_other_preferred_links, if: :preferred?

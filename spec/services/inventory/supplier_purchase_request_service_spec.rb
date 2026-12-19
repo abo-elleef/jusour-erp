@@ -46,6 +46,20 @@ RSpec.describe Inventory::SupplierPurchaseRequestService do
     expect(line.estimated_cents).to eq(3_000)
   end
 
+  it "asks only the main vendor for an ingredient several vendors supply" do
+    ingredient = make_ingredient(name: "Chicken", on_hand: 4, max: 10)
+    second = Supplier.create!(name: "Second Co", company: company, lead_time_days: 2)
+    link = SupplierIngredient.create!(supplier: second, ingredient: ingredient, price_cents: 450)
+
+    expect(described_class.new(supplier: supplier).call.map(&:requested_quantity)).to eq([6])
+    expect(described_class.new(supplier: second).call).to eq([])
+    expect(described_class.new(supplier: second, location: location).call).to eq([])
+
+    link.update!(preferred: true)
+    expect(described_class.new(supplier: supplier).call).to eq([])
+    expect(described_class.new(supplier: second).call.map(&:requested_quantity)).to eq([6])
+  end
+
   it "uses location balance and max when a location is provided" do
     make_ingredient(name: "Chicken", on_hand: 15, max: 20, location_on_hand: 3, location_max: 12)
 

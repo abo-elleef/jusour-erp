@@ -123,10 +123,10 @@ module Inventory
     # A received line is proof this vendor actually supplies this ingredient, so
     # the supplier's catalogue learns it here instead of waiting for someone to
     # type the link by hand. An existing link is left exactly as it is: its
-    # price, vendor product name and preferred flag are maintained on the
+    # price, vendor product name and main vendor flag are maintained on the
     # ingredient page, and a receipt is no reason to overwrite that.
     def link_supplier_to_ingredient(line)
-      # The first vendor to deliver an ingredient becomes its preferred source.
+      # The first vendor to deliver an ingredient becomes its main vendor.
       # Once any link exists the choice belongs to whoever set it, so later
       # vendors link without touching it.
       first_supplier = line.ingredient.supplier_ingredients.none?

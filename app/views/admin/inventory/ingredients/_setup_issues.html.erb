@@ -1,7 +1,7 @@
 <%# The list's "setup issues" link, loaded after the table (see
     IngredientsController#setup_issues). Empty when nothing needs fixing. %>
 <%= turbo_frame_tag "ingredient_setup_issues", target: "_top" do %>
-  <% total = @units_setup_needed.to_i + @conversion_check_count.to_i %>
+  <% total = @units_setup_needed.to_i + @conversion_check_count.to_i + @no_main_vendor_count.to_i %>
   <% if total.positive? %>
     <details class="relative">
       <summary class="list-none cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-amber-200 bg-amber-50 text-amber-800 font-medium hover:bg-amber-100 [&::-webkit-details-marker]:hidden">
@@ -11,6 +11,13 @@
         <%= t("inventory.ingredients.index.setup_issues", count: total) %>
       </summary>
       <div class="absolute end-0 z-20 mt-2 w-80 rounded-xl border border-gray-200 bg-white shadow-lg p-2 space-y-1">
+        <% if @no_main_vendor_count.to_i.positive? %>
+          <%= link_to admin_inventory_ingredients_path(supplier_id: "no_main", status: (@status unless @status == "active")),
+                class: "block rounded-lg px-3 py-2 hover:bg-amber-50" do %>
+            <span class="block font-semibold text-amber-900"><%= t("inventory.ingredients.index.no_main_vendor_count", count: @no_main_vendor_count) %></span>
+            <span class="block text-amber-700 text-xs mt-0.5"><%= t("inventory.ingredients.index.no_main_vendor_action") %></span>
+          <% end %>
+        <% end %>
         <% if @units_setup_needed.to_i.positive? %>
           <%= link_to admin_inventory_units_setup_index_path,
                 class: "block rounded-lg px-3 py-2 hover:bg-amber-50" do %>

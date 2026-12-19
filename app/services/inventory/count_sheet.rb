@@ -9,6 +9,9 @@ module Inventory
   # IngredientLocation at this location. If the two diverge, counts written on
   # paper won't line up with the take they get typed into.
   #
+  # A vendor sheet lists the ingredients that vendor is the main vendor of, like
+  # its page, its purchase request and a stock take started for it.
+  #
   # +with_stock_only+ drops lines whose on-hand is exactly zero, the same rule a
   # take started with "Only items with stock" uses. Negative balances stay.
   class CountSheet
@@ -73,7 +76,7 @@ module Inventory
     private
 
     def build_rows
-      links_by_ingredient = supplier_links
+      links_by_ingredient = supplier_links.select { |_, link| link.preferred? }
       scope = IngredientLocation
         .where(location_id: @location.id)
         .includes(ingredient: [:ingredient_category, :unit_ref, :count_unit_ref, { ingredient_units: :unit_ref, supplier_ingredients: :supplier }])
@@ -112,6 +115,8 @@ module Inventory
         end
     end
 
+    # Every link, not only the main ones: an open take keeps the items it was
+    # started with, and this vendor's names for them, if a main vendor changes.
     def supplier_links
       return {} if @supplier.blank?
 
@@ -131,7 +136,7 @@ module Inventory
     end
 
     # The same vendor rule the stock take page groups by: the only link, else the
-    # one preferred link, else "multiple vendors"; no link at all is "no vendor".
+    # main vendor, else "multiple vendors"; no link at all is "no vendor".
     # Groups alphabetically, as that page does.
     def group_by_vendor(rows)
       rows

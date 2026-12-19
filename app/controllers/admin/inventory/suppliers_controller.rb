@@ -21,7 +21,7 @@ module Admin
         @filtered = (params[:q].present? && params[:q].to_unsafe_h.values.any?(&:present?)) ||
           @status != "active" || @balance_nonzero
 
-        scope = @q.result.includes(:supplier_ingredients, :ap_treasury)
+        scope = @q.result.includes({ supplier_ingredients: :ingredient }, :ap_treasury)
         scope = scope.where(active: true) if @status == "active"
         scope = scope.where(active: false) if @status == "inactive"
         scope = scope.where(treasury_id: Treasury.where.not(balance_cents: 0).select(:id)) if @balance_nonzero
@@ -228,8 +228,10 @@ module Admin
         payments.where(party: @supplier).or(payments.where(id: settled)).recent.first
       end
 
+      # Only what this supplier is the main vendor of, so an item bought from
+      # several vendors shows on one page and is never ordered twice.
       def active_supplier_ingredients
-        @supplier.supplier_ingredients.joins(:ingredient).merge(Ingredient.where(active: true))
+        @supplier.supplier_ingredients.main_vendor.joins(:ingredient).merge(Ingredient.where(active: true))
       end
 
       def load_overview_tab
@@ -432,7 +434,7 @@ module Admin
         case @sort
         when "contact"       then supplier.contact_name.presence&.downcase || supplier.email.to_s.downcase
         when "lead_time"     then supplier.lead_time_days.to_i
-        when "ingredients"   then supplier.supplier_ingredients.size
+        when "ingredients"   then helpers.main_vendor_item_count(supplier)
         when "invoice_total" then @invoice_total_cents_by_supplier[supplier.id] || 0
         when "outstanding"   then @outstanding_cents_by_supplier[supplier.id] || 0
         when "status"        then supplier.active? ? 1 : 0
