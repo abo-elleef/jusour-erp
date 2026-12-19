@@ -6,7 +6,7 @@ module Admin
   module Inventory
     class IngredientsController < BaseController
       before_action :set_ingredient,
-        only: %i[show edit update destroy adjust adjustments batches sync_cost_from_batches toggle_active]
+        only: %i[show edit update destroy adjust adjustments batches sync_cost_from_batches use_rate_change_cost toggle_active]
 
       SORT_COLUMNS = %w[name count_unit quantity_on_hand status cost_per_unit_cents selling_price_cents stock_value].freeze
       LOW_STOCK_LEVELS = %w[out low no_level].freeze
@@ -329,6 +329,20 @@ module Admin
             notice: t("inventory.ingredients.cost_derive.applied",
               from: helpers.format_money(previous_cents),
               to: helpers.format_money(result.new_cents))
+        end
+      end
+
+      # A unit's rate was corrected: take the cost the last invoice gives at the
+      # new rate (Inventory::RateChangeCost).
+      def use_rate_change_cost
+        authorize_inventory!(:edit_costs)
+        applied = ::Inventory::RateChangeCost.apply!(@ingredient)
+        if applied
+          redirect_to admin_inventory_ingredient_path(@ingredient),
+            notice: t("inventory.ingredients.rate_change_cost.applied",
+              from: helpers.format_money(applied.from_cents), to: helpers.format_money(applied.to_cents))
+        else
+          redirect_to admin_inventory_ingredient_path(@ingredient), alert: t("inventory.ingredients.rate_change_cost.nothing")
         end
       end
 
@@ -723,6 +737,7 @@ module Admin
       # The stat cards live on Overview only, so their figures load with it.
       def load_overview_tab
         load_shell_stats
+        @rate_change_cost = ::Inventory::RateChangeCost.offer(@ingredient) if inventory_policy.edit_costs?
         load_balance_history_chart
       end
 

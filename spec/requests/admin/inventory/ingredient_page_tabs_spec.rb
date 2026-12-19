@@ -58,6 +58,23 @@ RSpec.describe "Ingredient page tabs", type: :request do
   describe "stat cards (on hand, cost, stock value)" do
     let(:card_label) { I18n.t("inventory.ingredients.show.stock_value") }
 
+    it "prices every unit on the cost card, biggest first, under the main unit's price" do
+      { "crate" => 10, "pallet" => 200 }.each do |name, size|
+        ingredient.ingredient_units.create!(unit: Unit.create!(name: name, company: company),
+          base_units_per_unit: size, company: company)
+      end
+
+      get admin_inventory_ingredient_path(ingredient)
+
+      rows = Nokogiri::HTML(response.body).css("[data-testid=cost-per-other-unit] li").map { |li| li.text.squish }
+      expect(rows).to eq(["500.00 / pallet", "25.00 / crate"])
+    end
+
+    it "shows one price when the ingredient has only its main unit" do
+      get admin_inventory_ingredient_path(ingredient)
+      expect(response.body).not_to include("cost-per-other-unit")
+    end
+
     it "shows them on the Overview tab, on the full page and in the frame" do
       get admin_inventory_ingredient_path(ingredient)
       expect(response.body).to include(card_label)

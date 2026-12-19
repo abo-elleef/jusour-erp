@@ -1806,6 +1806,12 @@ en:
         vendor_product_name_placeholder: "What this supplier calls it"
         vendor_sku: "Vendor code / SKU"
         vendor_sku_placeholder: "Supplier's item code"
+      rate_change_cost:
+        notice: "%{unit} rate changed on %{date}. The last invoice now gives %{cost}."
+        action: "Use %{cost}"
+        confirm: "Change the cost per unit from %{from} to %{to} (invoice %{invoice} at the new rate)? Stock priced at the old cost is repriced too."
+        applied: "Cost per unit changed from %{from} to %{to}."
+        nothing: "The cost already matches the last invoice."
       cost_derive:
         running_average: "Cost follows the running average now: manufacturing runs move it."
         derived_badge: "Derived from stock batches"
@@ -1845,7 +1851,6 @@ en:
         max_quantity: "Max quantity"
         max_quantity_hint: "Target stock for purchase requests"
         cost_per_unit: "Cost per unit"
-        cost_per_pack: "%{cost} per %{unit} (the figure above is per %{main})"
         cost_hint: "Typed by hand until this ingredient is first bought; from then on it follows the running average of your purchases."
         cost_locked_hint: "Running average of your purchases, updated with every receipt."
         cost_hint_manufactured: "Averaged from this item's own stock batches. Refreshes after production and every night."

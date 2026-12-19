@@ -626,6 +626,7 @@ Rails.application.routes.draw do
           get :adjustments
           get :batches
           post :sync_cost_from_batches
+          post :use_rate_change_cost
           patch :toggle_active
         end
         collection do
