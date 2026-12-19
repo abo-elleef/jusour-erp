@@ -115,7 +115,7 @@
                       <div class="text-xs text-red-700 font-medium mt-0.5"><%= t("inventory.units_setup.row_blocked") %></div>
                     <% end %>
                     <div class="text-xs text-gray-400 mt-0.5"><%= ing.code %><%= " · #{ing.ingredient_category.name}" if ing.ingredient_category %></div>
-                    <span class="inline-block mt-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border <%= basis_chip[p.basis.to_s] %>">
+                    <span class="inline-block mt-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border <%= p.basis == :unknown_size && !p.needed? ? "bg-gray-100 text-gray-700 border-gray-200" : basis_chip[p.basis.to_s] %>">
                       <%= t("inventory.units_setup.basis.#{p.basis}") %>
                     </span>
                   </td>
@@ -154,7 +154,7 @@
                       </p>
                     <% end %>
                     <% if p.basis == :unknown_size %>
-                      <p class="text-xs text-red-700 mt-1.5 max-w-xs"><%= t("inventory.units_setup.unknown_size", unit: old_label) %></p>
+                      <p class="text-xs <%= p.needed? ? "text-red-700" : "text-gray-600" %> mt-1.5 max-w-xs"><%= t("inventory.units_setup.unknown_size", unit: old_label) %></p>
                     <% end %>
                   </td>
                   <td class="p-3 text-gray-700 tabular-nums">

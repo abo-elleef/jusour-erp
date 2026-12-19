@@ -12,7 +12,9 @@ module Inventory
   #   - a count in the main unit's name ("كيس عيش * ١٢", "(٢٠ قطعة)") → the
   #     piece, N = that count;
   #   - otherwise its smallest existing unit, N = 1 ÷ that unit's rate (and
-  #     on to the piece when that unit is itself a pack: "عمود * 50").
+  #     on to the piece when that unit is itself a pack: "عمود * 50");
+  #   - nothing to go by ("كرتونة" with no other unit): listed with the unit and
+  #     N left blank for the owner to fill in.
   #
   # A rate typed by hand that disagrees with the unit names is reported
   # (rate_says) so the owner sees both and picks; the names win by default.
@@ -20,7 +22,8 @@ module Inventory
   # need:
   #   :needed    a unit is smaller than the main unit, or the main unit is a pack
   #   :optional  the main unit is a plain kg / litre: exact to the gram already,
-  #              moving to the gram is a choice
+  #              moving to the gram is a choice; or nothing says whether a
+  #              smaller unit exists, so the main unit may already be right
   class UnitsSetupProposal
     Proposal = Struct.new(:ingredient, :new_unit, :per_old_unit, :basis, :need, :rate_says, :preview,
       keyword_init: true) do
@@ -110,7 +113,11 @@ module Inventory
         return result(unit_named(PIECE), main_count, :pack, need, rate_check(ingredient, smaller, unit_named(PIECE), main_count))
       end
 
-      return nil if smaller.empty?
+      if smaller.empty?
+        return nil if ingredient.service? || main.blank?
+
+        return result(nil, nil, :unknown_size, :optional, nil)
+      end
 
       row = smaller.min_by { |iu| iu.base_units_per_unit.to_d }
       if (inner = piece_count(row.unit.to_s))
