@@ -47,12 +47,28 @@
     <% if show_costs %>
     <div class="rounded-2xl border border-gray-200 bg-white <%= card_pad %>">
       <p class="<%= stat_label %>"><%= t("inventory.ingredients.show.cost_per_unit") %></p>
-      <p class="<%= stat_value %>"><%= format_money(@ingredient.cost_per_unit_cents) %></p>
-      <% if (pack = @ingredient.display_pack_unit_record) && pack.base_units_per_unit.to_d >= 1 %>
-        <p class="text-xs text-gray-600 mt-0.5 tabular-nums">
-          <%= t("inventory.ingredients.show.cost_per_pack", cost: format_money((@ingredient.cost_per_unit_cents.to_d * pack.base_units_per_unit.to_d).round),
-                unit: ingredient_unit_label(pack.unit), main: ingredient_unit_label(@ingredient.unit)) %>
+      <% if @ingredient.available_units.many? %>
+        <p class="<%= stat_value %> flex flex-wrap items-center gap-x-2">
+          <%= format_money(@ingredient.cost_per_unit_cents) %>
+          <span class="<%= ApplicationHelper::STOCK_UNIT_CHIP_CLASS %>"><%= ingredient_unit_label(@ingredient.unit) %></span>
         </p>
+        <div class="mt-2" data-testid="cost-per-other-unit"><%= render "unit_costs", ingredient: @ingredient, except: @ingredient.unit, wrap: true %></div>
+      <% else %>
+        <p class="<%= stat_value %>"><%= format_money(@ingredient.cost_per_unit_cents) %></p>
+      <% end %>
+      <% if (offer = @rate_change_cost) %>
+        <div class="mt-2 text-xs text-amber-800" data-testid="rate-change-cost">
+          <p class="font-medium">
+            <%= t("inventory.ingredients.rate_change_cost.notice", unit: ingredient_unit_label(offer.unit),
+                  date: l(offer.changed_on), cost: format_amount(offer.to_cents)) %>
+          </p>
+          <%= button_to t("inventory.ingredients.rate_change_cost.action", cost: format_amount(offer.to_cents)),
+                use_rate_change_cost_admin_inventory_ingredient_path(@ingredient), method: :post,
+                form: { data: { turbo_frame: "_top", turbo_confirm: t("inventory.ingredients.rate_change_cost.confirm",
+                        from: format_money(offer.from_cents), to: format_money(offer.to_cents),
+                        invoice: offer.invoice.invoice_number) } },
+                class: "#{inline_action} text-amber-800" %>
+        </div>
       <% end %>
       <%# One status line: where the cost comes from, or what it disagrees with
           plus the action that fixes it. %>

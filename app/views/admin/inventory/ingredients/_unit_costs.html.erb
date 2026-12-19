@@ -2,10 +2,14 @@
     (Ingredient#unit_costs). Every row looks the same: dark and semibold. Same grid as the Purchases tab's average cost:
     amounts, slashes and unit chips line up; text-right is physical so
     2-decimal amounts line up on the decimal point. Used by the ingredients
-    list, the branch stock list and the supplier page. %>
-<ul class="inline-grid grid-cols-[auto_auto_auto] items-center gap-x-1.5 gap-y-1 text-sm">
+    list, the branch stock list, the supplier page and the ingredient's cost
+    card, which shows the main unit itself and leaves it out here (except).
+    wrap: for a narrow box; on a phone a long unit name goes under its amount. %>
+<% wrap = local_assigns[:wrap] %>
+<ul class="<%= wrap ? "flex flex-col sm:inline-grid" : "inline-grid" %> grid-cols-[auto_auto_auto] items-center gap-x-1.5 gap-y-1 text-sm">
   <% ingredient.unit_costs(ingredient.cost_per_unit_cents).each do |unit, cents| %>
-    <li class="contents font-semibold text-gray-900">
+    <% next if unit == local_assigns[:except] %>
+    <li class="<%= wrap ? "flex flex-wrap items-center gap-x-1.5 w-full sm:contents" : "contents" %> font-semibold text-gray-900">
       <span class="tabular-nums text-right" dir="ltr"><%= format_amount(cents) %></span>
       <span class="text-gray-300">/</span>
       <span class="justify-self-start <%= ApplicationHelper::STOCK_UNIT_CHIP_CLASS %>"><%= ingredient_unit_label(unit) %></span>
