@@ -85,4 +85,14 @@ RSpec.describe Accounting::SyncVendorInvoiceFreightService do
     expect(invoice.reload.freight_expense).to be_nil
     expect(treasury.reload.balance_cents).to eq(opening_after + 12_000)
   end
+
+  it "keeps its voucher from being voided by hand, while the invoice still can undo it" do
+    described_class.call(invoice: invoice, user: user, amount_cents: 12_000, treasury: treasury)
+    voucher = Voucher.active.sole
+
+    expect(VoucherPolicy.new(user, voucher).destroy?).to be(false)
+
+    described_class.call(invoice: invoice, user: user, amount_cents: 0, treasury: treasury)
+    expect(voucher.reload).to be_voided
+  end
 end

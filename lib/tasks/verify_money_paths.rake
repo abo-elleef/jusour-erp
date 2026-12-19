@@ -125,6 +125,12 @@ class MoneyPathChecker
     check "expense — paid on issue"
     expense.update!(amount_cents: 2_345)
     check "expense — amount edited"
+    if (supplier = Supplier.joins(:ap_treasury).first)
+      expense.update!(party: supplier)
+      check "expense — paid, moved to a supplier"
+      expense.update!(party: nil)
+      check "expense — paid, supplier removed"
+    end
     expense.update!(treasury: nil)
     check "expense — switched to on account"
     expense.destroy!
@@ -326,6 +332,7 @@ class MoneyPathChecker
     location.update!(discount_pin: "246810")
     Setting.set("pos_discount_enabled", true)
     Setting.set("pos_discount_rounding_cents", 500)
+    Setting.set("pos_discount_rounding_direction", "down")
     Discounts::CashierDiscountService.apply(order: discounted, user: owner, discount_type: "percentage",
                                             value: "15", reason: "verify", pin: "246810")
     discounted.reload
