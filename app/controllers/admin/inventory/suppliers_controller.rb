@@ -76,9 +76,9 @@ module Admin
 
       # Out first, then low, near, ok — so the reorder-worthy items float to the top.
       STOCK_RANK = { out: 0, low: 1, near: 2, ok: 3 }.freeze
-      SHOW_INGREDIENT_SORT_COLUMNS = %w[ingredient balance reorder_at max_quantity vendor_product unit_price preferred].freeze
+      SHOW_INGREDIENT_SORT_COLUMNS = %w[ingredient balance reorder_at max_quantity vendor_product unit_price].freeze
 
-      # The page is a shell (header, stat cards) around one Turbo frame that
+      # The page is a shell (the header) around one Turbo frame that
       # holds the active tab. The shell request runs only the shell's queries;
       # the frame then fetches the same URL and gets just its tab back. Every
       # link inside the frame (tabs, sorting, filters, paging) swaps the frame
@@ -98,7 +98,6 @@ module Admin
         "total" => "vendor_invoices.total_cents",
         "status" => "vendor_invoices.payment_status"
       }.freeze
-      INVOICE_STATUS_FILTERS = %w[open paid void].freeze
 
       def show
         authorize_inventory!(:show)
@@ -111,8 +110,6 @@ module Admin
           # automatic frame layout — without this every tab would render the
           # whole sidebar shell only for Turbo to throw it away.
           render "tab", layout: "turbo_rails/frame"
-        else
-          load_shell_stats
         end
       end
 
@@ -209,9 +206,26 @@ module Admin
         inventory_policy.view_costs?
       end
 
-      def load_shell_stats
-        @ingredient_count = active_supplier_ingredients.count
-        @invoice_count = @supplier.vendor_invoices.posted.where.not(payment_status: "void").count
+      # The figures on the overview's cards. Drafts and voided invoices bought
+      # nothing, so they count nowhere here.
+      def load_overview_stats
+        invoices = @supplier.vendor_invoices.posted.where.not(payment_status: "void")
+        today = Date.current
+        @invoice_count = invoices.count
+        @last_invoice = invoices.recent.first
+        @purchases_this_month_cents = invoices.where(invoice_date: today.all_month).sum(:total_cents)
+        @purchases_last_month_cents = invoices.where(invoice_date: today.prev_month.all_month).sum(:total_cents)
+        @last_payment = last_supplier_payment
+      end
+
+      # Vouchers before October 2026 don't name the supplier, so a voucher also
+      # counts when it settled one of this supplier's invoices.
+      def last_supplier_payment
+        settled = PaymentAllocation
+          .where(payment_type: "Voucher", settles_type: "VendorInvoice", settles_id: @supplier.vendor_invoices.select(:id))
+          .select(:payment_id)
+        payments = Voucher.active.payments
+        payments.where(party: @supplier).or(payments.where(id: settled)).recent.first
       end
 
       def active_supplier_ingredients
@@ -220,10 +234,10 @@ module Admin
 
       def load_overview_tab
         load_pay_supplier
-        @recent_invoices = @supplier.vendor_invoices.posted.order(invoice_date: :desc, created_at: :desc)
-          .limit(OVERVIEW_LIST_SIZE)
+        load_overview_stats
 
         links = active_supplier_ingredients.includes(ingredient: :unit_ref).to_a
+        @ingredient_count = links.size
         balances = ingredient_balances_for(links)
         urgent = links.select { |link| %i[out low].include?(balances[link.ingredient_id][:status]) }
         @reorder_count = urgent.size
@@ -239,8 +253,8 @@ module Admin
         @sort = nil if @sort == "unit_price" && !view_costs?
         @direction = params[:dir] == "desc" ? "desc" : "asc"
 
-        # Count unit and its pack rows: the tab shows stock and price in the
-        # counting unit, not the base unit (user's rule, 2026-11-28).
+        # Count unit and its pack rows: the tab shows stock in the counting unit
+        # (user's rule, 2026-11-28) and the price in every unit.
         links = active_supplier_ingredients
           .includes(ingredient: [:unit_ref, :count_unit_ref, { ingredient_units: :unit_ref }]).to_a
         @ingredient_balances = ingredient_balances_for(links)
@@ -253,26 +267,10 @@ module Admin
       # Drafts have bought nothing yet, so they belong on the invoices index
       # (where you resume them), not here.
       def load_invoices_tab
-        load_pay_supplier
         @invoice_sort = INVOICE_SORTS.key?(params[:sort]) ? params[:sort] : "date"
         @invoice_direction = params[:dir] == "asc" ? "asc" : "desc"
-        @invoice_status = INVOICE_STATUS_FILTERS.include?(params[:status]) ? params[:status] : nil
-
-        posted = @supplier.vendor_invoices.posted
-        @invoice_status_counts = {
-          nil => posted.count,
-          "open" => posted.outstanding.count,
-          "paid" => posted.where(payment_status: "paid").count,
-          "void" => posted.where(payment_status: "void").count
-        }
-
-        scope = case @invoice_status
-                when "open" then posted.outstanding
-                when "paid", "void" then posted.where(payment_status: @invoice_status)
-                else posted
-                end
         order = Arel.sql("#{INVOICE_SORTS.fetch(@invoice_sort)} #{@invoice_direction.upcase}, vendor_invoices.created_at DESC")
-        @invoice_pagy, @invoices = pagy(:offset, scope.order(order), limit: 25)
+        @invoice_pagy, @invoices = pagy(:offset, @supplier.vendor_invoices.posted.order(order), limit: 25)
       end
 
       def load_statement_tab
@@ -424,8 +422,6 @@ module Admin
           [link.vendor_product_name, link.vendor_sku].compact_blank.join(" ").downcase
         when "unit_price"
           link.price_cents_per_count_unit
-        when "preferred"
-          link.preferred? ? 0 : 1
         else
           STOCK_RANK.fetch(balance[:status], 3)
         end

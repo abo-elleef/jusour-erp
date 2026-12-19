@@ -2,7 +2,8 @@
 <% content_for :title, @supplier.name %>
 <% secondary_button = "inline-flex text-sm font-semibold text-gray-700 hover:bg-gray-100 px-4 py-2 rounded-xl border border-gray-200 transition-colors" %>
 <div class="max-w-7xl">
-  <div class="flex flex-wrap justify-between items-start gap-4 mb-6">
+<div class="freeze-page">
+  <div class="freeze-still flex flex-wrap justify-between items-start gap-4 mb-6">
     <div>
       <%# The way back sits in the title line as a breadcrumb, so it costs no row.
           Hidden on paper, where the statement tab may be printed from this page. %>
@@ -11,6 +12,8 @@
         <%= @supplier.name %>
       </h1>
       <% contact_parts = [@supplier.contact_name, @supplier.email, @supplier.phone].compact_blank %>
+      <%# Without costs there is no overview tab, which is where the lead time sits. %>
+      <% contact_parts << "#{t("inventory.suppliers.show.stats.lead_time")}: #{t("inventory.suppliers.lead_time_count", count: @supplier.lead_time_days)}" unless costs %>
       <% if contact_parts.any? %>
         <p class="text-gray-600 text-sm mt-1"><%= contact_parts.join(" · ") %></p>
       <% end %>
@@ -44,42 +47,17 @@
     </div>
   </div>
 
-  <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
-    <div class="rounded-2xl border border-gray-200 bg-white p-4">
-      <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide"><%= t("inventory.suppliers.show.stats.lead_time") %></p>
-      <p class="text-2xl font-bold mt-1 text-gray-900 tabular-nums"><%= @supplier.lead_time_days %></p>
-      <p class="text-xs text-gray-500 mt-1.5"><%= t("inventory.suppliers.show.stats.days") %></p>
-    </div>
-    <div class="rounded-2xl border border-gray-200 bg-white p-4">
-      <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide"><%= t("inventory.suppliers.show.stats.ingredients") %></p>
-      <p class="text-2xl font-bold mt-1 text-gray-900 tabular-nums"><%= @ingredient_count %></p>
-      <p class="text-xs text-gray-500 mt-1.5"><%= t("inventory.suppliers.show.stats.linked_products") %></p>
-    </div>
-    <div class="rounded-2xl border border-gray-200 bg-white p-4">
-      <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide"><%= t("inventory.suppliers.show.stats.vendor_invoices") %></p>
-      <p class="text-2xl font-bold mt-1 text-gray-900 tabular-nums"><%= @invoice_count %></p>
-      <p class="text-xs text-gray-500 mt-1.5"><%= t("inventory.suppliers.show.stats.posted_invoices") %></p>
-    </div>
-    <% if costs %>
-    <div class="rounded-2xl border border-gray-200 bg-white p-4">
-      <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide"><%= t("inventory.suppliers.show.stats.ap_balance") %></p>
-      <p class="text-2xl font-bold mt-1 <%= @supplier.ap_balance_cents.positive? ? 'text-amber-700' : 'text-gray-900' %> tabular-nums">
-        <%= format_amount(@supplier.ap_balance_cents) %>
-      </p>
-      <p class="text-xs text-gray-500 mt-1.5"><%= t("inventory.suppliers.show.stats.ap_balance_hint") %></p>
-    </div>
-    <% end %>
-  </div>
-
   <%# The active tab loads lazily into this frame from the same URL — see
       SuppliersController#show. Until it arrives, the placeholder holds the
       space so the page doesn't jump. %>
   <%= turbo_frame_tag Admin::Inventory::SuppliersController::TAB_FRAME,
         src: admin_inventory_supplier_path(@supplier, request.query_parameters),
+        class: "block",
         data: { turbo_action: "advance" } do %>
     <%= render "tab_nav", supplier: @supplier, active_tab: @tab %>
     <div class="rounded-2xl border border-gray-200 bg-white px-5 py-12 mt-6 text-center text-sm text-gray-500 animate-pulse">
       <%= t("inventory.suppliers.show.tabs.loading") %>
     </div>
   <% end %>
+</div>
 </div>

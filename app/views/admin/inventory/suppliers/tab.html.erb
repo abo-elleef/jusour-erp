@@ -4,7 +4,9 @@
 <% content_for :head, tag.title(@supplier.name) %>
 <%= turbo_frame_tag Admin::Inventory::SuppliersController::TAB_FRAME, data: { turbo_action: "advance" } do %>
   <%= render "tab_nav", supplier: @supplier, active_tab: @tab %>
-  <div class="mt-6">
+  <%# Only the ingredients table may widen the page (.freeze-page); wide tables on
+      the other tabs keep scrolling inside their own card. %>
+  <div class="mt-6 <%= "contain-inline-size" unless @tab == "ingredients" %>">
     <%= render "admin/inventory/suppliers/tabs/#{@tab}" %>
   </div>
 <% end %>

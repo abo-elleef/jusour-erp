@@ -826,7 +826,7 @@ td [data-tip]::after {
   }
 }
 @media screen {
-  main:has(> .freeze-page) {
+  main:has(.freeze-page) {
     /* Tabbing to a field must not leave it under the column titles. */
     scroll-padding-top: 4rem;
   }
