@@ -57,7 +57,7 @@
           <% costs = branch_food_costs(cost_cents, branch_rows, base_price_cents: base_price_cents,
                                        extra_cents: modifier.price_adjustment_cents * (pieces || 1)) %>
           <% span = [lines.size, 1].max %>
-          <tbody class="border-t border-gray-100 align-top" data-option-effect>
+          <tbody class="border-t border-gray-100 align-top <%= "opacity-50 grayscale" unless modifier.active? %>" data-option-effect>
             <% (lines.presence || [nil]).each_with_index do |r, index| %>
               <tr>
                 <% if index.zero? %>
