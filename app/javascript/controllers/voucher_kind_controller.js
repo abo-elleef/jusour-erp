@@ -19,8 +19,25 @@ export default class extends Controller {
       part.hidden = !on
       part.disabled = !on
     })
+    this.offerOther(kind !== "account")
     // With no document behind it, the notes are the only thing that says what
     // the money was for.
     if (this.hasNotesTarget) this.notesTarget.required = kind === "category"
+  }
+
+  // Money on account needs a party the system knows, so "Other — not in the
+  // system" is not offered there. Disabled as well as hidden: some browsers
+  // still list a hidden option.
+  offerOther(offered) {
+    const option = this.element.querySelector("select[name='party_kind'] option[value='__other__']")
+    if (!option) return
+
+    option.hidden = !offered
+    option.disabled = !offered
+    const select = option.closest("select")
+    if (offered || select.value !== option.value) return
+
+    select.value = ""
+    select.dispatchEvent(new Event("change", { bubbles: true }))
   }
 }
