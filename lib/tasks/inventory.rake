@@ -251,6 +251,45 @@ namespace :inventory do
       end
     end
   end
+
+  # One-off after the 2026-12-20 fix: running averages that a main unit change
+  # left in the old unit (see Inventory::RepairConvertedAverages).
+  #
+  #   bin/rails inventory:repair_converted_averages           # dry run: prints only
+  #   WRITE=1 bin/rails inventory:repair_converted_averages   # writes
+  #
+  # Re-runnable: a repaired ingredient is no longer listed. Days already costed
+  # with a wrong cost need accounting:rebuild_daily_cogs afterwards.
+  desc "Repair running averages left in the old unit by a main unit change (WRITE=1 to save)"
+  task repair_converted_averages: :environment do
+    write = ENV["WRITE"] == "1"
+    puts write ? "Writing repaired averages" : "Dry run (WRITE=1 to save)"
+    pounds = ->(cents) { cents ? format("%.6f", cents.to_d / 100) : "?" }
+
+    Company.find_each do |company|
+      previous = Current.company
+      Current.company = company
+      begin
+        repair = Inventory::RepairConvertedAverages.new
+        next if repair.rows.empty?
+
+        runs = repair.suspect_runs
+        puts "#{company.name}: #{repair.rows.group_by(&:kind).transform_values(&:size).inspect}"
+        repair.rows.sort_by { |r| [r.cost_wrong? ? 0 : 1, r.kind.to_s, r.ingredient.name] }.each do |r|
+          puts "  #{r.kind}#{' COST WRONG NOW' if r.cost_wrong?} | #{r.ingredient.name.strip} | " \
+               "cost #{pounds.call(r.cost_cents)} | average #{pounds.call(r.average_cents)} -> " \
+               "#{pounds.call(r.new_cents)}#{" (#{r.source})" if r.source}"
+        end
+        runs.each do |s|
+          puts "  batch to check | #{s.run.run_number} | #{s.output.name.strip} | " \
+               "#{pounds.call(s.batch_cents)}, expected about #{pounds.call(s.expected_cents)}"
+        end
+        puts "  #{repair.apply!.size} repaired" if write
+      ensure
+        Current.company = previous
+      end
+    end
+  end
 end
 
 namespace :inventory do

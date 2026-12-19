@@ -81,6 +81,23 @@ RSpec.describe Inventory::RebaseIngredient do
     expect(adjustment.unit_cost_cents).to eq(BigDecimal("916.6666666667"))
   end
 
+  # Left in the old unit, the next receipt would blend a per-bag average with a
+  # per-piece price and write the result into the ingredient's cost.
+  it "divides the running average too, so the next receipt blends like with like" do
+    CompanySetting.current_or_initialize.update!(ingredient_cost_from_average: true)
+    bread.update_columns(average_cost_cents: 11_000)
+    rebase!
+    expect(bread.reload.average_cost_cents).to eq(BigDecimal("916.6666666667"))
+
+    Inventory::RunningAverageCost.record!(ingredient: bread, quantity: 60, value_cents: 60 * 1_000)
+    expect(bread.reload.cost_per_unit_cents).to be_within(0.001).of(958.333)
+  end
+
+  it "leaves an ingredient with no running average without one" do
+    rebase!
+    expect(bread.reload.average_cost_cents).to be_nil
+  end
+
   it "rewrites recipes into pieces, snapping the old 0.0833 bag to 1 piece" do
     in_bags = Recipe.create!(menu_item: create(:menu_item), ingredient: bread, quantity_used: 0.0833, unit: bag)
     in_pieces = Recipe.create!(menu_item: create(:menu_item), ingredient: bread, quantity_used: 2, unit: piece)

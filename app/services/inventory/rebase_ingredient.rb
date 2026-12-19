@@ -12,8 +12,8 @@ module Inventory
   #    of "3" still reads 3 bags.
   # 2. Amounts stored in the main unit — stock, movements, batches, transfer
   #    quantities, stock-take expected/variance — are multiplied by N.
-  # 3. Costs per main unit — standard cost, batch, movement and supplier
-  #    prices — are divided by N (kept to 10 decimals; see UnitCost).
+  # 3. Costs per main unit — standard cost, running average, batch, movement
+  #    and supplier prices — are divided by N (kept to 10 decimals; see UnitCost).
   # 4. Units: every other unit's factor is multiplied by N, the old main unit
   #    becomes "1 old = N new", and the new main unit's alternate row goes.
   #    A blank count unit becomes the old main unit, so counting stays in it.
@@ -52,7 +52,7 @@ module Inventory
 
     # Columns holding the cost (cents) of one main unit.
     SCALE_COSTS = {
-      "ingredients" => [%w[cost_per_unit_cents], "id"],
+      "ingredients" => [%w[cost_per_unit_cents average_cost_cents], "id"],
       "stock_batches" => [%w[cost_per_unit_cents provisional_cost_per_unit_cents], "ingredient_id"],
       "stock_adjustments" => [%w[unit_cost_cents], "ingredient_id"],
       "supplier_ingredients" => [%w[price_cents], "ingredient_id"],
