@@ -71,9 +71,11 @@
             </th>
             <th class="p-3"><%= sort_header_link(t("inventory.suppliers.show.vendor_product"), :vendor_product, **sort_opts) %></th>
             <% if costs %>
-            <%# One price line per unit; the sort stays on the price of one count unit. %>
+            <%# The ingredient's own cost in every unit, the same figure as the
+                ingredients list — not the price saved on the supplier link, which
+                invoices never update. Sorts by the cost of one count unit. %>
             <th class="p-3 pr-5 text-right">
-              <span class="inline-flex"><%= sort_header_link(t("inventory.suppliers.show.unit_price"), :unit_price, **sort_opts) %></span>
+              <span class="inline-flex"><%= sort_header_link(t("inventory.ingredients.index.table.cost_per_unit"), :unit_price, **sort_opts) %></span>
             </th>
             <% end %>
           </tr>
@@ -115,7 +117,7 @@
               </td>
               <% if costs %>
               <td class="p-3 pr-5 text-right whitespace-nowrap">
-                <%= render "admin/inventory/ingredients/unit_costs", ingredient: ing, cents: link.price_cents %>
+                <%= render "admin/inventory/ingredients/unit_costs", ingredient: ing %>
               </td>
               <% end %>
             </tr>

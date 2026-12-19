@@ -2760,7 +2760,6 @@ ar:
           one: "صنف واحد للطلب"
           other: "%{count} أصناف للطلب"
         vendor_product: "اسم المورد"
-        unit_price: "سعر الوحدة"
         ingredients_empty: "لا توجد مكونات مرتبطة بعد. اربط هذا المورد من صفحة تعديل المكون."
         pay_supplier:
           title: "سداد للمورد"

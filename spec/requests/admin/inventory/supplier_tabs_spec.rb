@@ -161,6 +161,22 @@ RSpec.describe "Supplier page tabs and statement of account", type: :request do
       expect(response.body).to include(I18n.t("inventory.suppliers.show.pay_supplier.submit"))
     end
 
+    it "scrolls the page, not the card, with the first column frozen" do
+      invoice(10_000, on: Date.current - 1)
+      SupplierPriceHistory.create!(supplier: supplier, ingredient: ingredient, price_cents: 200, effective_date: Date.current)
+      requests = %w[invoices statement price_history].map { |tab| -> { get_supplier_tab(supplier, tab) } }
+      requests << -> { get statement_admin_inventory_supplier_path(supplier) }
+
+      requests.each do |request|
+        request.call
+        table = Nokogiri::HTML(response.body).at_css("table.freeze-table.freeze-first")
+        expect(table).to be_present
+        # The layout's <main> is the one thing that scrolls.
+        boxes = table.ancestors.take_while { |node| node.name != "main" }.filter_map { |node| node["class"] if node.element? && node.name != "body" }
+        expect(boxes.join(" ")).not_to match(/overflow-(auto|hidden|x-auto|y-auto)/)
+      end
+    end
+
     it "sorts invoices by total" do
       invoice(10_000, on: Date.current - 2, number: "INV-SMALL")
       invoice(90_000, on: Date.current - 1, number: "INV-BIG")

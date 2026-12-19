@@ -2665,7 +2665,6 @@ en:
           one: "%{count} to reorder"
           other: "%{count} to reorder"
         vendor_product: "Vendor's name"
-        unit_price: "Unit price"
         ingredients_empty: "No ingredients linked yet. Assign this supplier from an ingredient's edit page."
         pay_supplier:
           title: "Pay supplier"

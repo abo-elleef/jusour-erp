@@ -254,7 +254,7 @@ module Admin
         @direction = params[:dir] == "desc" ? "desc" : "asc"
 
         # Count unit and its pack rows: the tab shows stock in the counting unit
-        # (user's rule, 2026-11-28) and the price in every unit.
+        # (user's rule, 2026-11-28) and the cost in every unit.
         links = active_supplier_ingredients
           .includes(ingredient: [:unit_ref, :count_unit_ref, { ingredient_units: :unit_ref }]).to_a
         @ingredient_balances = ingredient_balances_for(links)
@@ -421,7 +421,8 @@ module Admin
         when "vendor_product"
           [link.vendor_product_name, link.vendor_sku].compact_blank.join(" ").downcase
         when "unit_price"
-          link.price_cents_per_count_unit
+          ingredient = link.ingredient
+          ingredient.cost_per_unit_cents.to_d * (ingredient.base_units_per(ingredient.default_count_unit) || 1)
         else
           STOCK_RANK.fetch(balance[:status], 3)
         end
