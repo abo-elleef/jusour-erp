@@ -1,0 +1,83 @@
+<%# The supplier's key figures, on the Overview tab only: money first, then
+    supply. Needs SuppliersController#load_overview_stats. Document numbers sit in <bdi>:
+    without it an Arabic date beside one is drawn out of order. %>
+<% card = "rounded-2xl border border-gray-200 bg-white p-3 sm:p-4" %>
+<% label = "text-xs font-semibold text-gray-500 uppercase tracking-wide" %>
+<% value = "text-lg sm:text-2xl font-bold mt-1 tabular-nums" %>
+<% note = "text-xs text-gray-500 mt-1.5" %>
+<% note_link = "font-medium text-amber-700 hover:text-amber-800" %>
+<% dash = t("accounting.shared.em_dash") %>
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
+  <div class="<%= card %>" data-stat="balance">
+    <p class="<%= label %>"><%= t("inventory.suppliers.show.stats.ap_balance") %></p>
+    <p class="<%= value %> <%= @supplier.ap_balance_cents.positive? ? "text-amber-700" : "text-gray-900" %>"><%= format_amount(@supplier.ap_balance_cents) %></p>
+    <p class="<%= note %>">
+      <%= link_to t("inventory.suppliers.show.stats.open_invoices", count: @payable_invoices.size),
+            admin_inventory_supplier_path(@supplier, tab: "invoices"), class: note_link %>
+    </p>
+  </div>
+
+  <div class="<%= card %>" data-stat="oldest_unpaid">
+    <p class="<%= label %>"><%= t("inventory.suppliers.show.stats.oldest_unpaid") %></p>
+    <% if (oldest = @payable_invoices.first) %>
+      <p class="<%= value %> text-gray-900"><%= t("inventory.suppliers.lead_time_count", count: (Date.current - oldest.invoice_date).to_i) %></p>
+      <p class="<%= note %>">
+        <bdi><%= link_to oldest.invoice_number, admin_inventory_vendor_invoice_path(oldest), data: { turbo_frame: "_top" }, class: note_link %></bdi>
+        · <%= l(oldest.invoice_date, format: :long) %>
+      </p>
+    <% else %>
+      <p class="<%= value %> text-gray-400"><%= dash %></p>
+    <% end %>
+  </div>
+
+  <div class="<%= card %>" data-stat="last_payment">
+    <p class="<%= label %>"><%= t("inventory.suppliers.show.stats.last_payment") %></p>
+    <% if @last_payment %>
+      <p class="<%= value %> text-gray-900"><%= format_amount(@last_payment.amount_cents) %></p>
+      <p class="<%= note %>">
+        <% if policy(@last_payment).show? %>
+          <bdi><%= link_to @last_payment.number, admin_accounting_voucher_path(@last_payment), data: { turbo_frame: "_top" }, class: note_link %></bdi> ·
+        <% end %>
+        <%= l(@last_payment.voucher_date, format: :long) %>
+      </p>
+    <% else %>
+      <p class="<%= value %> text-gray-400"><%= dash %></p>
+    <% end %>
+  </div>
+
+  <div class="<%= card %>" data-stat="purchases">
+    <p class="<%= label %>"><%= t("inventory.suppliers.show.stats.purchases_this_month") %></p>
+    <p class="<%= value %> text-gray-900"><%= format_amount(@purchases_this_month_cents) %></p>
+    <p class="<%= note %>"><%= t("inventory.suppliers.show.stats.last_month", total: format_amount(@purchases_last_month_cents)) %></p>
+  </div>
+
+  <div class="<%= card %>" data-stat="last_invoice">
+    <p class="<%= label %>"><%= t("inventory.suppliers.show.stats.last_invoice") %></p>
+    <% if @last_invoice %>
+      <p class="<%= value %> text-gray-900"><%= format_amount(@last_invoice.total_cents) %></p>
+      <p class="<%= note %>">
+        <bdi><%= link_to @last_invoice.invoice_number, admin_inventory_vendor_invoice_path(@last_invoice), data: { turbo_frame: "_top" }, class: note_link %></bdi>
+        · <%= l(@last_invoice.invoice_date, format: :long) %>
+      </p>
+    <% else %>
+      <p class="<%= value %> text-gray-400"><%= dash %></p>
+    <% end %>
+  </div>
+
+  <div class="<%= card %>" data-stat="invoice_count">
+    <p class="<%= label %>"><%= t("inventory.suppliers.show.stats.vendor_invoices") %></p>
+    <p class="<%= value %> text-gray-900"><%= @invoice_count %></p>
+    <p class="<%= note %>"><%= t("inventory.suppliers.show.stats.posted_invoices") %></p>
+  </div>
+
+  <div class="<%= card %>" data-stat="ingredients">
+    <p class="<%= label %>"><%= t("inventory.suppliers.show.stats.ingredients") %></p>
+    <p class="<%= value %> text-gray-900"><%= @ingredient_count %></p>
+    <p class="<%= note %>"><%= t("inventory.suppliers.show.stats.linked_products") %></p>
+  </div>
+
+  <div class="<%= card %>" data-stat="lead_time">
+    <p class="<%= label %>"><%= t("inventory.suppliers.show.stats.lead_time") %></p>
+    <p class="<%= value %> text-gray-900"><%= t("inventory.suppliers.lead_time_count", count: @supplier.lead_time_days) %></p>
+  </div>
+</div>

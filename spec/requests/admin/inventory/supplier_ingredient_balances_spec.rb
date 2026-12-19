@@ -46,10 +46,19 @@ RSpec.describe "Admin::Inventory::Suppliers show ingredient balances", type: :re
     expect(row_numbers).to eq(%w[12 2 18])
   end
 
-  it "renders a sticky ingredients table header" do
+  it "freezes the column titles on the page scroll, without a scrolling box" do
     get_supplier_tab(supplier, "ingredients")
-    expect(response.body).to include("sticky top-0")
-    expect(response.body).to include("max-h-[60vh]")
+    table = Nokogiri::HTML(response.body).at_css("table.freeze-table")
+    expect(table).to be_present
+    boxes = table.ancestors.filter_map { |node| node["class"] if node.element? }.join(" ")
+    expect(boxes).not_to match(/overflow-(auto|hidden|x-auto|y-auto)|max-h-/)
+  end
+
+  it "has no preferred column" do
+    get_supplier_tab(supplier, "ingredients", sort: "preferred")
+    expect(response).to have_http_status(:ok)
+    expect(response.body).not_to include("sort=preferred")
+    expect(Nokogiri::HTML(response.body).css("thead th").size).to eq(7)
   end
 
   it "sorts ingredients by name and preserves the location filter" do
@@ -67,7 +76,7 @@ RSpec.describe "Admin::Inventory::Suppliers show ingredient balances", type: :re
     expect(order_of(%w[Beef Chicken])).to eq(%w[Chicken Beef])
   end
 
-  it "shows stock and price in the counting unit, not the base unit" do
+  it "shows stock in the counting unit and the price in every unit" do
     box = Unit.create!(name: "Box", company: company)
     ingredient.ingredient_units.create!(unit: box, base_units_per_unit: 10, company: company)
     ingredient.update!(count_unit: "Box", reorder_threshold: 20, max_quantity: 40)
@@ -78,8 +87,9 @@ RSpec.describe "Admin::Inventory::Suppliers show ingredient balances", type: :re
     expect(cells[2].text.delete(" \n")).to eq("1Box+5#{helper_unit_label(ingredient.unit).delete(' ')}")
     expect(cells[3].text.delete(" \n")).to eq("2Box")
     expect(cells[4].text.delete(" \n")).to eq("4Box")
-    # 10.00 per base unit × 10 per box
-    expect(cells[6].text.squish).to eq("100.00 / Box")
+    # The supplier's 10.00 per base unit × 10 per box, biggest unit first.
+    expect(cells[6].css("li").map { |li| li.text.squish })
+      .to eq(["100.00 / Box", "10.00 / #{helper_unit_label(ingredient.unit)}"])
   end
 
   # Balance, reorder-at and max as numbers (units are in separate chips).

@@ -13,7 +13,7 @@ class SupplierIngredient < ApplicationRecord
   after_destroy :audit_supplier_unlinked
 
   # price_cents is per base unit; this is the same price per the ingredient's
-  # counting unit (what the supplier page shows).
+  # counting unit (what the supplier page sorts prices by).
   def price_cents_per_count_unit
     factor = ingredient.base_units_per(ingredient.default_count_unit) || 1
     price_cents.to_d * factor

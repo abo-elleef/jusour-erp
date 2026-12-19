@@ -1,7 +1,8 @@
 <% costs = can_see_inventory_costs? %>
 
-<section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
-  <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80 flex flex-wrap justify-between items-end gap-3">
+<section class="rounded-2xl border border-gray-200 bg-white overflow-clip">
+  <div class="border-b border-gray-100 bg-gray-50/80">
+  <div class="freeze-still px-5 py-4 flex flex-wrap justify-between items-end gap-3">
     <div>
       <h2 class="text-sm font-semibold text-gray-900"><%= t("inventory.suppliers.show.ingredients_heading") %></h2>
       <p class="text-xs text-gray-500 mt-0.5">
@@ -48,33 +49,36 @@
       <% end %>
     </div>
   </div>
+  </div>
   <% if @supplier_ingredients.any? %>
-    <div class="overflow-auto max-h-[60vh] relative">
-      <table class="w-full text-left text-sm">
+    <%# No scrolling box of its own: the page scrolls and the titles and the
+        ingredient name stay in view (see .freeze-page). %>
+    <div>
+      <table class="freeze-table w-full text-left text-sm">
         <thead class="text-xs font-semibold text-gray-500 uppercase tracking-wide">
           <% sort_opts = { sort: @sort, direction: @direction } %>
           <tr>
-            <th class="sticky top-0 z-10 bg-white/95 backdrop-blur-sm p-3 pl-5 w-12 text-gray-400 border-b border-gray-200"><%= t("shared.row_index") %></th>
-            <th class="sticky top-0 z-10 bg-white/95 backdrop-blur-sm p-3 border-b border-gray-200"><%= sort_header_link(t("inventory.suppliers.show.ingredient"), :ingredient, **sort_opts) %></th>
-            <th class="sticky top-0 z-10 bg-white/95 backdrop-blur-sm p-3 text-right border-b border-gray-200">
+            <th class="p-3 pl-5 w-12 text-gray-400"><%= t("shared.row_index") %></th>
+            <th class="p-3"><%= sort_header_link(t("inventory.suppliers.show.ingredient"), :ingredient, **sort_opts) %></th>
+            <th class="p-3 text-right">
               <span class="inline-flex"><%= sort_header_link(t("inventory.suppliers.show.balance"), :balance, **sort_opts) %></span>
             </th>
-            <th class="sticky top-0 z-10 bg-white/95 backdrop-blur-sm p-3 text-right border-b border-gray-200">
+            <th class="p-3 text-right">
               <span class="inline-flex"><%= sort_header_link(t("inventory.suppliers.show.reorder_at"), :reorder_at, **sort_opts) %></span>
             </th>
-            <th class="sticky top-0 z-10 bg-white/95 backdrop-blur-sm p-3 text-right border-b border-gray-200">
+            <th class="p-3 text-right">
               <span class="inline-flex"><%= sort_header_link(t("inventory.suppliers.show.max_quantity"), :max_quantity, **sort_opts) %></span>
             </th>
-            <th class="sticky top-0 z-10 bg-white/95 backdrop-blur-sm p-3 border-b border-gray-200"><%= sort_header_link(t("inventory.suppliers.show.vendor_product"), :vendor_product, **sort_opts) %></th>
+            <th class="p-3"><%= sort_header_link(t("inventory.suppliers.show.vendor_product"), :vendor_product, **sort_opts) %></th>
             <% if costs %>
-            <th class="sticky top-0 z-10 bg-white/95 backdrop-blur-sm p-3 text-right border-b border-gray-200">
+            <%# One price line per unit; the sort stays on the price of one count unit. %>
+            <th class="p-3 pr-5 text-right">
               <span class="inline-flex"><%= sort_header_link(t("inventory.suppliers.show.unit_price"), :unit_price, **sort_opts) %></span>
             </th>
             <% end %>
-            <th class="sticky top-0 z-10 bg-white/95 backdrop-blur-sm p-3 pr-5 border-b border-gray-200"><%= sort_header_link(t("inventory.suppliers.show.preferred"), :preferred, **sort_opts) %></th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-gray-100 table-zebra">
+        <tbody class="divide-y divide-gray-100">
           <% @supplier_ingredients.each_with_index do |link, index| %>
             <% ing = link.ingredient %>
             <% balance = @ingredient_balances[ing.id] %>
@@ -87,9 +91,9 @@
                       data: { turbo_frame: "_top" },
                       class: "font-semibold text-amber-700 hover:text-amber-800" %>
                 <% if status == :out %>
-                  <span class="ms-2 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-800"><%= t("inventory.ingredients.index.stats.out_of_stock") %></span>
+                  <span class="ms-2 inline-block whitespace-nowrap text-[11px] font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-800"><%= t("inventory.ingredients.index.stats.out_of_stock") %></span>
                 <% elsif status == :low %>
-                  <span class="ms-2 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-800"><%= t("inventory.ingredients.index.stats.low_stock") %></span>
+                  <span class="ms-2 inline-block whitespace-nowrap text-[11px] font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-800"><%= t("inventory.ingredients.index.stats.low_stock") %></span>
                 <% end %>
               </td>
               <td class="p-3 text-right tabular-nums whitespace-nowrap <%= urgent ? 'text-red-700 font-bold' : 'text-gray-900 font-semibold' %>">
@@ -110,20 +114,10 @@
                 <% end %>
               </td>
               <% if costs %>
-              <td class="p-3 text-right font-semibold text-gray-900 tabular-nums whitespace-nowrap">
-                <%= format_amount(link.price_cents_per_count_unit) %>
-                <span class="text-xs font-normal text-gray-500">/ <bdi><%= ingredient_unit_label(ing.default_count_unit) %></bdi></span>
+              <td class="p-3 pr-5 text-right whitespace-nowrap">
+                <%= render "admin/inventory/ingredients/unit_costs", ingredient: ing, cents: link.price_cents %>
               </td>
               <% end %>
-              <td class="p-3 pr-5">
-                <% if link.preferred? %>
-                  <span class="text-xs font-semibold uppercase tracking-wide px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-200">
-                    <%= t("inventory.suppliers.show.preferred") %>
-                  </span>
-                <% else %>
-                  <span class="text-gray-400"><%= t("accounting.shared.em_dash") %></span>
-                <% end %>
-              </td>
             </tr>
           <% end %>
         </tbody>

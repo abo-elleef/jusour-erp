@@ -42,7 +42,7 @@ RSpec.describe "Supplier page tabs and statement of account", type: :request do
   end
 
   describe "the shell" do
-    it "renders the header and stats with an empty, lazily-loading tab frame" do
+    it "renders the header with an empty, lazily-loading tab frame" do
       invoice(10_000, on: Date.current - 1)
 
       get admin_inventory_supplier_path(supplier)
@@ -52,7 +52,7 @@ RSpec.describe "Supplier page tabs and statement of account", type: :request do
       expect(response.body).to match(/<turbo-frame[^>]*id="supplier_tab"[^>]*src="[^"]*#{supplier.id}/)
       expect(response.body).to include(I18n.t("inventory.suppliers.show.tabs.loading"))
       # Tab content waits for the frame request.
-      expect(response.body).not_to include(I18n.t("inventory.suppliers.show.overview.recent_invoices_heading"))
+      expect(response.body).not_to include("data-stat=")
     end
 
     it "keeps the requested tab in the frame src so a reload lands on it" do
@@ -61,12 +61,66 @@ RSpec.describe "Supplier page tabs and statement of account", type: :request do
       expect(response.body).to include("tab=statement")
     end
 
-    it "counts every posted, non-void invoice rather than the first ten" do
-      12.times { |i| invoice(1_000 + i, on: Date.current - i) }
+  end
 
-      get admin_inventory_supplier_path(supplier)
+  describe "overview figures" do
+    def stat(name)
+      Nokogiri::HTML(response.body).at_css("[data-stat='#{name}']").text.squish
+    end
 
-      expect(response.body).to match(/>\s*12\s*<\/p>/)
+    it "shows what is owed, the oldest open invoice and the last payment" do
+      invoice(10_000, on: Date.current - 40, number: "INV-PAID")
+      invoice(20_000, on: Date.current - 12, number: "INV-OLDEST")
+      invoice(30_000, on: Date.current - 3, number: "INV-NEWEST")
+      pay("100.00", on: Date.current - 1)
+
+      get_supplier_tab(supplier, "overview")
+
+      expect(stat("balance")).to include("500.00", I18n.t("inventory.suppliers.show.stats.open_invoices", count: 2))
+      expect(stat("oldest_unpaid")).to include("12 يومًا", "INV-OLDEST")
+      expect(stat("last_payment")).to include("100.00", Voucher.last.number)
+      expect(stat("last_invoice")).to include("300.00", "INV-NEWEST")
+      expect(stat("invoice_count")).to include("3")
+      expect(stat("lead_time")).to include("يومان")
+    end
+
+    it "finds a payment through the invoice it settled when the voucher names no supplier" do
+      invoice(10_000, on: Date.current - 2)
+      pay("100.00")
+      Voucher.last.update_columns(party_type: nil, party_id: nil)
+
+      get_supplier_tab(supplier, "overview")
+
+      expect(stat("last_payment")).to include("100.00")
+    end
+
+    it "ignores a voided payment" do
+      invoice(10_000, on: Date.current - 2)
+      pay("100.00")
+      Voucher.last.update_columns(voided_at: Time.current)
+
+      get_supplier_tab(supplier, "overview")
+
+      expect(stat("last_payment")).not_to include("100.00")
+    end
+
+    it "adds up this month's and last month's invoices, leaving void ones out" do
+      month = Date.current.beginning_of_month
+      invoice(10_000, on: month)
+      invoice(5_000, on: month, number: "INV-VOID").update_columns(payment_status: "void")
+      invoice(7_000, on: month.prev_month)
+
+      get_supplier_tab(supplier, "overview")
+
+      expect(stat("purchases")).to include("100.00", "70.00")
+      expect(stat("invoice_count")).to include("2")
+    end
+
+    it "renders for a supplier with nothing recorded" do
+      get_supplier_tab(supplier, "overview")
+
+      expect(response).to have_http_status(:ok)
+      expect(stat("last_payment")).to include(I18n.t("accounting.shared.em_dash"))
     end
   end
 
@@ -74,7 +128,7 @@ RSpec.describe "Supplier page tabs and statement of account", type: :request do
     it "opens on the overview when no tab is asked for" do
       get admin_inventory_supplier_path(supplier), headers: { "Turbo-Frame" => "supplier_tab" }
 
-      expect(response.body).to include(I18n.t("inventory.suppliers.show.overview.recent_invoices_heading"))
+      expect(response.body).to include("data-stat=")
       expect(response.body).to match(/<a[^>]*aria-current="page"[^>]*>#{I18n.t("inventory.suppliers.show.tabs.overview")}</)
     end
 
@@ -94,18 +148,17 @@ RSpec.describe "Supplier page tabs and statement of account", type: :request do
       expect(link).to include('data-turbo-frame="_top"')
     end
 
-    it "lists invoices with a status filter" do
-      paid = invoice(10_000, on: Date.current - 10, number: "INV-PAID")
+    it "lists every posted invoice as a plain table; paying is on the overview" do
+      invoice(10_000, on: Date.current - 10, number: "INV-PAID")
       invoice(20_000, on: Date.current - 1, number: "INV-OPEN")
       pay("100.00")
-      expect(paid.reload.payment_status).to eq("paid")
 
       get_supplier_tab(supplier, "invoices")
       expect(response.body).to include("INV-PAID", "INV-OPEN")
+      expect(response.body).not_to include("status=open", I18n.t("inventory.suppliers.show.pay_supplier.submit"))
 
-      get_supplier_tab(supplier, "invoices", status: "open")
-      expect(response.body).to include("INV-OPEN")
-      expect(response.body).not_to include("INV-PAID")
+      get_supplier_tab(supplier, "overview")
+      expect(response.body).to include(I18n.t("inventory.suppliers.show.pay_supplier.submit"))
     end
 
     it "sorts invoices by total" do
