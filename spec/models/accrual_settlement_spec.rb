@@ -86,6 +86,44 @@ RSpec.describe "Accrual and settlement" do
       expect(balance_of(ACCRUED)).to eq(20_000)
       expect(expense.reload.outstanding_cents).to eq(20_000)
     end
+
+    describe "edited after a voucher paid it" do
+      let!(:voucher) do
+        Accounting::RecordVoucherService.new(
+          direction: Voucher::PAYMENT, treasury: cash, user: user, amount_cents: 30_000,
+          voucher_date: Date.new(2026, 10, 5),
+          allocations: [{ settles: expense, amount_cents: 30_000 }]
+        ).call
+      end
+
+      it "keeps the payment and owes only the difference" do
+        expense.reload.update!(amount_cents: 31_000, expense_date: Date.new(2026, 9, 2))
+
+        expect(voucher.reload).not_to be_voided
+        expect(Voucher.count).to eq(1)
+        expect(cash.reload.balance_cents).to eq(70_000)
+        expect(expense.reload.outstanding_cents).to eq(1_000)
+        expect(balance_of(ACCRUED)).to eq(1_000)
+      end
+
+      it "cannot go below what was paid" do
+        expect(expense.reload.update(amount_cents: 29_000)).to be(false)
+        expect(expense.errors[:base]).to eq([I18n.t("accounting.vouchers.errors.below_paid", amount: "300.00")])
+      end
+
+      it "cannot name a treasury, which would pay it twice" do
+        expect(expense.reload.update(treasury: cash)).to be(false)
+        expect(expense.errors[:base]).to eq([I18n.t("accounting.vouchers.errors.already_paid_by_voucher")])
+        expect(cash.reload.balance_cents).to eq(70_000)
+      end
+    end
+
+    it "is paid by naming a treasury while nothing has paid it yet" do
+      expense.update!(treasury: cash)
+
+      expect(cash.reload.balance_cents).to eq(70_000)
+      expect(expense.reload.outstanding_cents).to eq(0)
+    end
   end
 
   describe "an expense paid on the spot" do

@@ -112,6 +112,20 @@ class Voucher < ApplicationRecord
 
     self
   end
+
+  # A person voiding the voucher itself, rather than something voiding it along
+  # with the record it paid. The expense or income stays — it is still owed — and
+  # goes back on account so another voucher can settle it.
+  def void_by_hand!(user:)
+    transaction do
+      settled = payment_allocations.map(&:settles)
+      void!(user: user, reason: :voided_by_user)
+      settled.grep(VoucherSettleable).each { |record| record.reload.put_back_on_account! }
+    end
+
+    self
+  end
+
   def backfilled?          = backfilled_at.present?
   def voided?              = voided_at.present?
   def equity_adjustment?   = purpose == EQUITY_ADJUSTMENT
@@ -142,6 +156,15 @@ class Voucher < ApplicationRecord
     payment_allocations.any? do |allocation|
       allocation.settles.respond_to?(:source_record_type) &&
         allocation.settles.source_record_type == "CashDrawerSession"
+    end
+  end
+
+  # Paid an expense out of a cashier's drawer (Accounting::DrawerPaidOuts). The
+  # drawer's expected cash is lower by that expense, so the voucher goes only with
+  # it: remove the paid-out from the drawer instead.
+  def drawer_paid_out?
+    payment_allocations.any? do |allocation|
+      allocation.settles.is_a?(Expense) && allocation.settles.drawer_paid_out?
     end
   end
 

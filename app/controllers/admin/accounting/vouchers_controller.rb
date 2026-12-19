@@ -131,7 +131,7 @@ module Admin
           settles:      @voucher.payment_allocations.map { |a| helpers.settled_label(a.settles) }.compact
         }
 
-        @voucher.void!(user: current_user, reason: :voided_by_user)
+        @voucher.void_by_hand!(user: current_user)
         AuditLogEntry.record!(action: "voucher.destroy", record: @voucher, user: current_user,
                               changes_snapshot: snapshot)
 

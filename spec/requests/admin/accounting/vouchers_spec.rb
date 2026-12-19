@@ -325,6 +325,40 @@ RSpec.describe "Admin::Accounting::Vouchers", type: :request do
       expect(JournalEntry.where(source_record_type: "Voucher", source_record_id: voucher.id)).to be_empty
     end
 
+    it "puts an expense paid on the spot back on account, ready to be paid again" do
+      expense = Expense.create!(expense_category: category, user: owner, company: company, treasury: cash,
+                                description: "Fuel", amount_cents: 30_000, expense_date: Date.new(2026, 9, 1))
+      # A branch made compulsory since must not stop the void.
+      category.update!(requires_location: true)
+
+      delete admin_accounting_voucher_path(Voucher.sole)
+
+      expect(cash.reload.balance_cents).to eq(100_000)
+      expect(expense.reload).to have_attributes(treasury_id: nil, outstanding_cents: 30_000)
+      expect(JournalEntry.for_source(expense).count).to eq(1)
+      get new_admin_accounting_voucher_path(direction: "payment")
+      expect(response.body).to include("Expense:#{expense.id}")
+
+      # Editing it later must not quietly pay it again.
+      Current.company = company
+      expense.update!(amount_cents: 31_000, location: create(:location, company: company))
+      expect(Voucher.active).to be_empty
+      expect(cash.reload.balance_cents).to eq(100_000)
+    end
+
+    it "puts an income received on the spot back on account" do
+      income = Income.create!(
+        income_category: IncomeCategory.create!(name: "Catering", category_type: "catering", position: 1, company: company),
+        user: owner, company: company, treasury: cash, description: "Event", amount_cents: 20_000,
+        income_date: Date.new(2026, 9, 1)
+      )
+
+      delete admin_accounting_voucher_path(Voucher.sole)
+
+      expect(cash.reload.balance_cents).to eq(100_000)
+      expect(income.reload).to have_attributes(treasury_id: nil, outstanding_cents: 20_000)
+    end
+
     it "refuses to void a voucher that only documents history" do
       voucher = Voucher.create!(company: company, direction: Voucher::PAYMENT, treasury: cash,
                                 user: owner, amount_cents: 5_000, voucher_date: Date.current,
