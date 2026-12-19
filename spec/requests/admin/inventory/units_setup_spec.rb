@@ -29,6 +29,51 @@ RSpec.describe "Units setup page", type: :request do
     expect(response.body).to include('data-units-setup-select-target="item"')
   end
 
+  describe "an ingredient whose main unit says nothing about its size" do
+    let(:carton) { Unit.create!(name: "كرتونة", company: company) }
+    let!(:shortening) do
+      Ingredient.create!(name: "Shortening", ingredient_category: category, unit: carton,
+        reorder_threshold: 1, cost_per_unit_cents: 200_000, quantity_on_hand: 4, company: company)
+    end
+
+    it "is listed as optional, unticked, with the size left blank" do
+      get admin_inventory_units_setup_index_path
+      expect(response.body).not_to include("Shortening")
+
+      %w[optional all].each do |need|
+        get admin_inventory_units_setup_index_path(need: need)
+
+        page = Nokogiri::HTML(response.body)
+        expect(page.at_css("#approve_#{shortening.id}")["checked"]).to be_nil
+        expect(page.at_css("#n_#{shortening.id}")["value"]).to be_blank
+        expect(page.css("#unit_#{shortening.id} option[selected]")).to be_empty
+      end
+    end
+
+    it "converts with the size and unit the owner typed" do
+      perform_enqueued_jobs do
+        post admin_inventory_units_setup_index_path, params: {
+          rows: { shortening.id => { approve: "1", unit: piece.id, per_old_unit: "20" } }
+        }
+      end
+
+      expect(UnitRebaseRun.last.results.sole).to include("ok" => true)
+      shortening.reload
+      expect(shortening.unit).to eq("pieces")
+      expect(shortening.quantity_on_hand).to eq(80)
+      expect(shortening.cost_per_unit_cents).to eq(10_000)
+    end
+
+    it "does not list a service" do
+      visit = Ingredient.create!(name: "Cleaning visit", ingredient_category: category, unit: carton, company: company)
+      visit.update_columns(item_type: "service")
+
+      get admin_inventory_units_setup_index_path(need: "all")
+
+      expect(response.body).not_to include("Cleaning visit")
+    end
+  end
+
   it "converts the ticked ingredients in the background" do
     perform_enqueued_jobs do
       post admin_inventory_units_setup_index_path, params: {

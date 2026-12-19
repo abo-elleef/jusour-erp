@@ -2355,7 +2355,7 @@ en:
         all: "All"
       need_hint:
         needed: "A unit smaller than the main unit, or a main unit that is a pack. Recipes and sales can only take a rounded fraction of it today."
-        optional: "Main unit is a plain kilo or litre. Amounts are already exact to the gram, so moving to grams or ml is a choice."
+        optional: "Main unit is a plain kilo or litre. Amounts are already exact to the gram, so moving to grams or ml is a choice. Also lists items whose size is unknown: convert one only if you use less than a whole unit of it."
         all: "Everything that is not already in its smallest unit."
       basis:
         smaller_unit: "Its smallest unit"
