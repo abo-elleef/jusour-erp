@@ -109,6 +109,20 @@ RSpec.describe "Admin::Inventory::ManufacturingTemplates", type: :request do
   end
 
   describe "Details tab (production control)" do
+    it "links the output and each input to its item page" do
+      template = ManufacturingTemplate.create!(company: company, name: "Meatballs", yield_quantity: 2,
+        active: false, output_ingredient: output, yield_unit: output.unit)
+      template.manufacturing_template_lines.create!(ingredient: input, quantity_used: 1, unit: input.unit)
+
+      get admin_inventory_manufacturing_template_path(template), headers: tab_frame
+
+      links = Nokogiri::HTML(response.body).css("a[data-mfg-item-link][data-turbo-frame='_top']")
+        .reject { |a| a["class"].include?("invisible") }
+      expect(links.map { |a| a["href"] }).to eq(
+        [admin_inventory_ingredient_path(output), admin_inventory_ingredient_path(input)]
+      )
+    end
+
     it "renders the control-mode selector and main-ingredient picker" do
       template = ManufacturingTemplate.create!(company: company, name: "Meatballs", yield_quantity: 2,
         active: false, output_ingredient: output, yield_unit: output.unit)

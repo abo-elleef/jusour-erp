@@ -3616,6 +3616,7 @@ en:
         notes_placeholder: "Optional notes for kitchen staff…"
         active_hint: "Only enable when at least one input ingredient is filled in."
         create: "Create template"
+        open_item: "Open item page"
         open_production_screen: "Production screen"
         print_button: "Print sheet"
         print_all_button: "Print all sheets"
