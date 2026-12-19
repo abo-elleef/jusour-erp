@@ -25,6 +25,16 @@
       <dt class="text-gray-500"><%= receipt ? t("accounting.vouchers.into_treasury") : t("accounting.vouchers.from_treasury") %></dt>
       <dd class="font-semibold text-gray-900"><%= voucher.treasury&.name %></dd>
     </div>
+    <% if voucher.direct? %>
+      <div class="flex justify-between gap-4">
+        <dt class="text-gray-500"><%= t("accounting.shared.category") %></dt>
+        <dd class="font-semibold text-gray-900"><%= voucher.category&.name %></dd>
+      </div>
+      <div class="flex justify-between gap-4">
+        <dt class="text-gray-500"><%= t("accounting.shared.branch") %></dt>
+        <dd class="font-semibold text-gray-900"><%= voucher.location&.name || t("accounting.shared.whole_company") %></dd>
+      </div>
+    <% end %>
     <div class="flex justify-between gap-4 border-t border-gray-200 pt-4">
       <dt class="text-gray-900 font-semibold"><%= t("accounting.shared.amount") %></dt>
       <%# A printed document leaves no column header to name the currency. %>

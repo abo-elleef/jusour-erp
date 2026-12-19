@@ -1,0 +1,11 @@
+<%# Where a voucher for a category is counted: the category and the branch.
+    locals: form, voucher %>
+<% options = @categories.map { |category| { value: category.id, label: category.name } } %>
+<% options.unshift({ value: voucher.category.id, label: voucher.category.name }) if voucher.category && @categories.exclude?(voucher.category) %>
+<div data-searchable-select-options="<%= options.to_json %>">
+  <label class="block text-xs font-semibold text-gray-600 mb-1.5"><%= t("accounting.shared.category") %></label>
+  <%= render "shared/searchable_select",
+        form: form, field: :category_id, selected: voucher.category&.id,
+        placeholder: t("accounting.vouchers.pick_category"), input_class: pos_input_class %>
+</div>
+<%= render "admin/accounting/branch_field", form: form, record: voucher %>

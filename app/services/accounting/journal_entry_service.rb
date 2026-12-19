@@ -154,7 +154,12 @@ module Accounting
       # land on that supplier's AP treasury), and AccountRef is a Struct, so two
       # structurally-equal refs group under one key regardless of which path
       # produced them.
+      #
+      # A voucher for a category is its own record of the cost or the income, so
+      # the far side is the category itself and nothing passes through 1170 / 2300.
       def voucher_counter_legs(voucher)
+        return [[voucher.category, voucher.amount_cents]] if voucher.direct?
+
         legs = Hash.new(0)
 
         voucher.payment_allocations.each do |allocation|
@@ -756,8 +761,9 @@ module Accounting
 
       # The branch an entry belongs to is its source document's: a day's sales
       # (the source is the location itself), an expense or income, a vendor or
-      # customer invoice, an order, a drawer. Anything without one — a voucher,
-      # a transfer, payroll, a loan — is company-wide.
+      # customer invoice, an order, a drawer, a voucher for a category.
+      # Anything without one — a voucher that pays a document, a transfer,
+      # payroll, a loan — is company-wide.
       #
       # Taken from the source at every posting rather than passed by each
       # caller, so a branch changed on an expense moves its entry with it the

@@ -168,7 +168,7 @@
         <tbody class="divide-y divide-gray-100 table-zebra">
           <% @expenses.each_with_index do |expense, index| %>
             <tr class="cursor-pointer hover:bg-amber-50/40 transition-colors"
-                data-href="<%= admin_accounting_expense_path(expense) %>"
+                data-href="<%= category_movement_path(expense) %>"
                 onclick="if(!event.target.closest('a,button,form'))Turbo.visit(this.dataset.href)">
               <td class="p-3 ps-5 text-gray-400 tabular-nums"><%= table_row_number(index, pagy: @pagy) %></td>
               <td class="p-3"><%= l(expense.expense_date, format: :long) %></td>
@@ -178,10 +178,11 @@
               <td class="p-3">
                 <%= expense.description %>
                 <% if expense.is_auto_generated? %><span class="text-xs text-gray-400"><%= t("accounting.shared.auto") %></span><% end %>
+                <% if expense.voucher? %><div class="mt-0.5 text-xs"><%= voucher_number_link(expense.voucher) %></div><% end %>
               </td>
               <td class="p-3 text-end font-semibold tabular-nums"><%= format_amount(expense.amount_cents) %></td>
               <td class="p-3 pe-5 text-end" onclick="event.stopPropagation()">
-                <% unless expense.is_auto_generated? %>
+                <% unless expense.is_auto_generated? || expense.voucher? %>
                   <%= link_to t("actions.edit"), edit_admin_accounting_expense_path(expense), class: "text-amber-700 text-xs font-semibold" %>
                   <%= button_to t("actions.delete"),
                         admin_accounting_expense_path(expense),

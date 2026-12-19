@@ -19,6 +19,8 @@ module Accounting
       new.sync_voucher!(voucher)
     end
 
+    def self.describe_voucher!(voucher) = new.describe_voucher!(voucher)
+
     def self.sync_drawer_open!(session)
       new.sync_drawer_open!(session)
     end
@@ -74,6 +76,11 @@ module Accounting
       )
 
       sync_voucher_counterparties!(voucher)
+    end
+
+    # The voucher's notes are part of what its treasury rows say.
+    def describe_voucher!(voucher)
+      TreasuryTransaction.where(source_record: voucher).update_all(description: voucher_description(voucher))
     end
 
     # A supplier's payable and a customer's receivable are each held as a

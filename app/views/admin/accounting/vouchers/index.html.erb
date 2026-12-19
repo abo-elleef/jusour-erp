@@ -42,7 +42,7 @@
   <% end %>
 
   <%# Direction filter %>
-  <% base = { start_date: @start_date, end_date: @end_date, treasury_id: params[:treasury_id], search: @search }.compact_blank %>
+  <% base = { start_date: @start_date, end_date: @end_date, treasury_id: params[:treasury_id], location_id: params[:location_id], search: @search }.compact_blank %>
   <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
     <div class="flex gap-1 border-b border-gray-200">
       <% [[nil, t("accounting.vouchers.filters.all")],
@@ -53,7 +53,10 @@
               class: "px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors #{active ? 'border-gray-900 text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-700'}" %>
       <% end %>
     </div>
-    <%= render "admin/accounting/treasury_filter" %>
+    <div class="flex flex-wrap gap-3">
+      <%= render "admin/accounting/treasury_filter" %>
+      <%= render "admin/accounting/branch_filter" %>
+    </div>
   </div>
 
   <% if @vouchers.any? %>
@@ -64,7 +67,8 @@
             <th class="p-3 ps-5 text-start"><%= t("accounting.vouchers.number") %></th>
             <th class="p-3 text-start"><%= t("accounting.shared.day") %></th>
             <th class="p-3 text-start"><%= t("accounting.vouchers.counterparty") %></th>
-            <th class="p-3 text-start"><%= t("accounting.vouchers.settles") %></th>
+            <th class="p-3 text-start"><%= t("accounting.vouchers.what_for") %></th>
+            <th class="p-3 text-start"><%= t("accounting.shared.branch") %></th>
             <th class="p-3 text-start"><%= t("accounting.shared.treasury") %></th>
             <th class="p-3 pe-5 text-end"><%= t("accounting.shared.amount") %></th>
           </tr>
@@ -89,7 +93,10 @@
               <td class="p-3 text-gray-700"><%= voucher_party_link(voucher) || "—" %></td>
               <td class="p-3 text-gray-600">
                 <% settled = voucher.payment_allocations.map(&:settles).compact %>
-                <% if settled.any? %>
+                <% if voucher.direct? %>
+                  <%= voucher.category&.name %>
+                  <div class="text-xs text-gray-400"><%= voucher.notes %></div>
+                <% elsif settled.any? %>
                   <% settled.each do |record| %>
                     <div><%= settled_link(record, class: "hover:underline") %></div>
                   <% end %>
@@ -97,6 +104,7 @@
                   <span class="italic text-gray-400"><%= t("accounting.vouchers.on_account") %></span>
                 <% end %>
               </td>
+              <td class="p-3 text-gray-600"><%= voucher.direct? ? (voucher.location&.name || t("accounting.shared.whole_company")) : "—" %></td>
               <td class="p-3 text-gray-600"><%= voucher.treasury&.name %></td>
               <td class="p-3 pe-5 text-end tabular-nums font-semibold <%= voucher.voided? ? "text-gray-400 line-through" : (voucher.receipt? ? "text-emerald-700" : "text-rose-700") %>">
                 <%= voucher.receipt? ? "+" : "−" %><%= format_amount(voucher.amount_cents) %>
@@ -107,11 +115,11 @@
         <%# Totals of every voucher the filters match (all pages, voided left out). %>
         <tfoot class="border-t-2 border-gray-200 bg-gray-50/80 text-sm font-semibold">
           <tr>
-            <td colspan="5" class="p-3 ps-5 text-gray-600"><%= t("accounting.vouchers.stats_received") %></td>
+            <td colspan="6" class="p-3 ps-5 text-gray-600"><%= t("accounting.vouchers.stats_received") %></td>
             <td class="p-3 pe-5 text-end tabular-nums text-emerald-700">+<%= format_amount(@received_cents) %></td>
           </tr>
           <tr>
-            <td colspan="5" class="p-3 ps-5 text-gray-600"><%= t("accounting.vouchers.stats_paid") %></td>
+            <td colspan="6" class="p-3 ps-5 text-gray-600"><%= t("accounting.vouchers.stats_paid") %></td>
             <td class="p-3 pe-5 text-end tabular-nums text-rose-700">−<%= format_amount(@paid_cents) %></td>
           </tr>
         </tfoot>

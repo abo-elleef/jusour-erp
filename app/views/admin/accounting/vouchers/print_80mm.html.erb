@@ -11,7 +11,9 @@
   <%= render "admin/sales/print/facts", size: "80mm", facts: [
         [t("accounting.shared.day"), l(@voucher.voucher_date, format: :long)],
         [receipt ? t("accounting.vouchers.received_from") : t("accounting.vouchers.paid_to"), voucher_party_label(@voucher)],
-        [receipt ? t("accounting.vouchers.into_treasury") : t("accounting.vouchers.from_treasury"), @voucher.treasury&.name]
+        [receipt ? t("accounting.vouchers.into_treasury") : t("accounting.vouchers.from_treasury"), @voucher.treasury&.name],
+        *([[t("accounting.shared.category"), @voucher.category&.name],
+           [t("accounting.shared.branch"), @voucher.location&.name || t("accounting.shared.whole_company")]] if @voucher.direct?)
       ] %>
   <div class="<%= rule %>"></div>
   <%= render "admin/sales/print/totals", size: "80mm",

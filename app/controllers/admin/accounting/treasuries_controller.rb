@@ -121,7 +121,7 @@ module Admin
         authorize @treasury
         if @treasury.expenses.exists? || @treasury.incomes.exists? ||
            @treasury.cash_drawer_sessions.exists? || @treasury.outgoing_transfers.exists? ||
-           @treasury.incoming_transfers.exists?
+           @treasury.incoming_transfers.exists? || Voucher.exists?(treasury_id: @treasury.id)
           redirect_to admin_accounting_treasuries_path, alert: t("flash.accounting.treasury_in_use")
         else
           @treasury.destroy!

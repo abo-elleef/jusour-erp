@@ -1,0 +1,36 @@
+<% content_for :title, t("accounting.vouchers.edit_title", number: @voucher.number) %>
+<div class="max-w-3xl">
+  <h1 class="text-2xl font-bold tracking-tight text-gray-900 mb-6">
+    <span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[t("accounting.vouchers.title"), admin_accounting_vouchers_path], [@voucher.number, admin_accounting_voucher_path(@voucher)]] %></span><%= t("actions.edit") %>
+  </h1>
+  <%= form_with model: @voucher, url: admin_accounting_voucher_path(@voucher), class: "space-y-5 max-w-2xl" do |f| %>
+    <% if @voucher.errors.any? %>
+      <div class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+        <%= @voucher.errors.full_messages.to_sentence %>
+      </div>
+    <% end %>
+    <div class="rounded-2xl border border-gray-200 bg-white p-5 space-y-5">
+      <dl class="grid sm:grid-cols-3 gap-4 text-sm">
+        <% [[t("accounting.shared.day"), l(@voucher.voucher_date, format: :long)],
+            [t("accounting.shared.treasury"), @voucher.treasury.name],
+            [t("accounting.shared.amount"), format_amount(@voucher.amount_cents)]].each do |label, value| %>
+          <div>
+            <dt class="text-xs font-semibold text-gray-600 mb-1.5"><%= label %></dt>
+            <dd class="font-semibold text-gray-900 tabular-nums"><%= value %></dd>
+          </div>
+        <% end %>
+      </dl>
+      <%= render "category_fields", form: f, voucher: @voucher %>
+      <div>
+        <%= f.label :notes, t("accounting.vouchers.notes"), class: "block text-xs font-semibold text-gray-600 mb-1.5" %>
+        <%= f.text_area :notes, rows: 2, required: true, class: pos_input_class %>
+      </div>
+    </div>
+    <div class="flex gap-2">
+      <%= f.submit t("accounting.vouchers.save_correction"),
+            class: "bg-gray-900 hover:bg-gray-800 text-white px-5 py-2.5 rounded-xl font-semibold text-sm cursor-pointer" %>
+      <%= link_to t("actions.cancel"), admin_accounting_voucher_path(@voucher),
+            class: "border border-gray-200 px-5 py-2.5 rounded-xl text-sm font-semibold" %>
+    </div>
+  <% end %>
+</div>

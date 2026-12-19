@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_17_090931) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_19_180725) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pgcrypto"
   enable_extension "plpgsql"
@@ -2746,10 +2746,16 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_090931) do
     t.uuid "replaced_by_id"
     t.string "party_type"
     t.uuid "party_id"
+    t.uuid "expense_category_id"
+    t.uuid "income_category_id"
+    t.uuid "location_id"
     t.index ["backfilled_at"], name: "index_vouchers_on_backfilled_at"
     t.index ["company_id", "number"], name: "index_vouchers_on_company_id_and_number", unique: true
     t.index ["company_id"], name: "index_vouchers_on_company_id"
     t.index ["direction"], name: "index_vouchers_on_direction"
+    t.index ["expense_category_id"], name: "index_vouchers_on_expense_category_id"
+    t.index ["income_category_id"], name: "index_vouchers_on_income_category_id"
+    t.index ["location_id"], name: "index_vouchers_on_location_id"
     t.index ["party_type", "party_id"], name: "index_vouchers_on_party"
     t.index ["purpose"], name: "index_vouchers_on_purpose"
     t.index ["replaced_by_id"], name: "index_vouchers_on_replaced_by_id"
@@ -3154,6 +3160,9 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_090931) do
   add_foreign_key "vendor_invoices", "users"
   add_foreign_key "vendor_invoices", "users", column: "historical_settled_by_id"
   add_foreign_key "vouchers", "companies"
+  add_foreign_key "vouchers", "expense_categories"
+  add_foreign_key "vouchers", "income_categories"
+  add_foreign_key "vouchers", "locations"
   add_foreign_key "vouchers", "treasuries"
   add_foreign_key "vouchers", "users"
   add_foreign_key "vouchers", "users", column: "voided_by_id"

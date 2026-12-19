@@ -451,7 +451,7 @@ Rails.application.routes.draw do
       resources :incomes
       # A voucher is issued or voided, never edited — an amended one is a new
       # document with its own number.
-      resources :vouchers, except: %i[edit update] do
+      resources :vouchers do
         get :party_search, on: :collection
         get :party_balance, on: :collection
         get :print, on: :member

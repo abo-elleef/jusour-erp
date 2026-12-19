@@ -14,6 +14,7 @@ class ExpenseCategory < ApplicationRecord
   ACCOUNT_CODE_BASE = 5000
 
   has_many :expenses, dependent: :restrict_with_error
+  has_many :vouchers, dependent: :restrict_with_error
   has_many :budgets, dependent: :destroy
   # Service items (delivery, transport, a tax line…) bought on vendor invoices
   # post here instead of Purchases.

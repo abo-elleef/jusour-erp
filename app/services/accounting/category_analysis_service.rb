@@ -3,7 +3,7 @@
 module Accounting
   # Expense and income broken down by category over a date range: what each
   # category cost or earned, how much of the total it accounts for, and how it
-  # moved over time.
+  # moved over time. Vouchers paid straight to a category count with the records.
   #
   class CategoryAnalysisService
     GRANULARITIES = %w[day week month].freeze
@@ -78,7 +78,7 @@ module Accounting
       date_column = kind == :expense ? :expense_date : :income_date
       category_key = kind == :expense ? :expense_category_id : :income_category_id
 
-      scope = (kind == :expense ? Expense : Income)
+      scope = (kind == :expense ? ExpenseMovement : IncomeMovement)
         .where(date_column => @start_date..@end_date)
       scope = scope.where(category_key => @category_ids) if @category_ids
       scope = scope.for_location(@location_id) if @location_id
@@ -119,7 +119,7 @@ module Accounting
     def previous_totals(kind)
       @previous_totals ||= {}
       @previous_totals[kind] ||= begin
-        model = kind == :expense ? Expense : Income
+        model = kind == :expense ? ExpenseMovement : IncomeMovement
         date_column = kind == :expense ? :expense_date : :income_date
         category_key = kind == :expense ? :expense_category_id : :income_category_id
         scope = model.where(date_column => previous_range)

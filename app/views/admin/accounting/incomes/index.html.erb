@@ -73,7 +73,7 @@
       <tbody class="divide-y divide-gray-100 table-zebra">
         <% @incomes.each_with_index do |income, index| %>
           <tr class="cursor-pointer hover:bg-amber-50/40 transition-colors"
-              data-href="<%= admin_accounting_income_path(income) %>"
+              data-href="<%= category_movement_path(income) %>"
               onclick="if(!event.target.closest('a,button,form'))Turbo.visit(this.dataset.href)">
             <td class="p-3 ps-5 text-gray-400 tabular-nums"><%= table_row_number(index, pagy: @pagy) %></td>
             <td class="p-3"><%= l(income.income_date, format: :long) %></td>
@@ -83,10 +83,11 @@
             <td class="p-3">
               <%= income.description %>
               <% if income.is_auto_generated? %><span class="text-xs text-gray-400"><%= t("accounting.shared.auto") %></span><% end %>
+              <% if income.voucher? %><div class="mt-0.5 text-xs"><%= voucher_number_link(income.voucher) %></div><% end %>
             </td>
             <td class="p-3 text-end font-semibold tabular-nums text-emerald-700"><%= format_amount(income.amount_cents) %></td>
             <td class="p-3 pe-5 text-end" onclick="event.stopPropagation()">
-              <% unless income.is_auto_generated? %>
+              <% unless income.is_auto_generated? || income.voucher? %>
                 <%= link_to t("actions.edit"), edit_admin_accounting_income_path(income), class: "text-amber-700 text-xs font-semibold" %>
                 <%= button_to t("actions.delete"),
                       admin_accounting_income_path(income),

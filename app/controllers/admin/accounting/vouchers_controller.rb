@@ -6,25 +6,32 @@ module Admin
   module Accounting
     # سند قبض / سند صرف — the document for money crossing a treasury.
     #
-    # There is no edit. A voucher records that money moved on a given day; if it
-    # is wrong the document is voided, which takes the cash back, and a new one
-    # is issued with its own number.
+    # A voucher records that money moved on a given day; if the amount, the date
+    # or the treasury is wrong the document is voided, which takes the cash back,
+    # and a new one is issued with its own number. Only a voucher for a category
+    # has an edit, for its category, branch and notes: no money moves there.
     class VouchersController < BaseController
       include PrintableDocument
 
       # `settles` value for "spread across the party's open invoices".
       OLDEST_FIRST = "oldest_first"
 
-      before_action :set_voucher, only: %i[show print destroy]
+      # What the voucher is for. The form asks, with nothing picked beforehand:
+      # money left "on account" by default never reached the profit.
+      KINDS = %w[category document account].freeze
+
+      before_action :set_voucher, only: %i[show print edit update destroy]
 
       def index
         parse_date_range(default_start: Date.current.beginning_of_month)
 
         @q = Voucher.ransack(params[:q])
-        scope = @q.result.includes(:treasury, :user, payment_allocations: :settles)
+        scope = @q.result.includes(:treasury, :user, :expense_category, :income_category, :location,
+                                   payment_allocations: :settles)
         scope = scope.on_date_range(@start_date, @end_date)
         scope = scope.where(direction: params[:direction]) if Voucher::DIRECTIONS.include?(params[:direction])
         scope = scope.where(treasury_id: params[:treasury_id]) if params[:treasury_id].present?
+        scope = scope.for_location(params[:location_id]) if params[:location_id].present?
         @search = params[:search].to_s.strip
         scope = scope.search_text(@search) if @search.present?
 
@@ -64,6 +71,7 @@ module Admin
         authorize @voucher
         @journal_entry = JournalEntry.for_source(@voucher).includes(:lines).first
         @allocations = @voucher.payment_allocations.includes(:settles)
+        @audits = @voucher.audits.includes(:user).reorder(version: :desc) if @voucher.direct?
       end
 
       # The voucher on paper, 80 mm or A4 (?size=). Never the party's balance:
@@ -75,11 +83,12 @@ module Admin
       end
 
       def new
-        @voucher = Voucher.new(voucher_date: Date.current,
+        @voucher = Voucher.new(voucher_date: carried_date || Date.current,
                                direction: requested_direction,
-                               treasury: Treasury.default_treasury,
+                               treasury: carried_treasury || Treasury.default_treasury,
                                party_selection: params[:party])
         authorize @voucher
+        @kind = requested_kind
         prefill_from_invoice
         prefill_from_party
         load_form_collections
@@ -88,6 +97,8 @@ module Admin
       def create
         @voucher = Voucher.new(voucher_params)
         authorize @voucher
+        @kind = requested_kind
+        check_kind!
 
         if (@over_cap = staff_payment_over_cap)
           load_form_collections
@@ -104,15 +115,34 @@ module Admin
           notes:        voucher_params[:notes],
           allocations:  requested_allocations.tap { |list| validate_invoice_allocations!(list) },
           party_type:   @voucher.party_type,
-          party_id:     @voucher.party_id
+          party_id:     @voucher.party_id,
+          category:     @voucher.category,
+          location_id:  @voucher.location_id
         ).call
+        receipt = params.dig(:voucher, :receipt_image)
+        result.receipt_image.attach(receipt) if receipt.present?
 
-        redirect_to admin_accounting_voucher_path(result),
-                    notice: t("flash.accounting.voucher_recorded", number: result.number)
+        redirect_to after_create_path(result), notice: t("flash.accounting.voucher_recorded", number: result.number)
       rescue ::Accounting::RecordVoucherService::Error, ActiveRecord::RecordInvalid => e
         @voucher.errors.add(:base, e.message)
         load_form_collections
         render :new, status: :unprocessable_entity
+      end
+
+      def edit
+        authorize @voucher
+        load_categories
+      end
+
+      def update
+        authorize @voucher
+        @voucher.correct!(category: picked_category, location_id: voucher_params[:location_id],
+                          notes: voucher_params[:notes])
+        redirect_to admin_accounting_voucher_path(@voucher),
+                    notice: t("flash.accounting.voucher_corrected", number: @voucher.number)
+      rescue ActiveRecord::RecordInvalid
+        load_categories
+        render :edit, status: :unprocessable_entity
       end
 
       # Voiding gives the money back and removes the entry, the same way deleting
@@ -169,9 +199,74 @@ module Admin
         Voucher::DIRECTIONS.include?(direction) ? direction : Voucher::PAYMENT
       end
 
+      # Asked on the form; links that open it already say what they are paying.
+      def requested_kind
+        return params[:voucher_for] if KINDS.include?(params[:voucher_for])
+        return "document" if params[:settles].present?
+
+        "account" if @voucher.party.present?
+      end
+
+      # Each kind keeps only what belongs to it, so a field filled in before the
+      # choice was changed can never be saved with the voucher.
+      def check_kind!
+        @voucher.location_id = nil unless @kind == "category"
+        case @kind
+        when "category"
+          @voucher.party = nil
+          @voucher.category = picked_category
+          kind_error!("pick_category") if @voucher.category.nil?
+        when "document"
+          kind_error!("pick_document") if params[:settles].blank?
+        when "account"
+          kind_error!("pick_party") if @voucher.party.nil?
+        else
+          kind_error!("pick_kind")
+        end
+      end
+
+      def kind_error!(key)
+        raise ::Accounting::RecordVoucherService::Error, t("accounting.vouchers.errors.#{key}")
+      end
+
+      def picked_category
+        categories.find_by(id: params.dig(:voucher, :category_id).presence)
+      end
+
+      # Never a system category: those are written by their own documents.
+      def categories
+        (@voucher.receipt? ? IncomeCategory : ExpenseCategory).manual.ordered
+      end
+
+      def load_categories
+        @categories = categories.to_a
+      end
+
+      # "Issue and add another" keeps the day, the treasury and the kind: a day's
+      # small expenses are entered in one go.
+      def after_create_path(voucher)
+        return admin_accounting_voucher_path(voucher) if params[:add_another].blank?
+
+        new_admin_accounting_voucher_path(direction: voucher.direction, voucher_for: @kind,
+                                          voucher_date: voucher.voucher_date, treasury_id: voucher.treasury_id)
+      end
+
+      def carried_date
+        Date.iso8601(params[:voucher_date].to_s)
+      rescue Date::Error
+        nil
+      end
+
+      def carried_treasury
+        return if params[:treasury_id].blank?
+
+        Treasury.active.payable.visible_to(current_user).find_by(id: params[:treasury_id])
+      end
+
       # What the voucher settles. One target for now — the table takes many, and
       # will when vouchers absorb supplier and customer payments.
       def requested_allocations
+        return [] unless @kind == "document"
         return oldest_first_allocations if params[:settles] == OLDEST_FIRST
 
         settles = find_settles_target
@@ -310,6 +405,7 @@ module Admin
         @outstanding_invoices = outstanding_invoices
         @selected_settles ||= params[:settles]
         @party_options = ::Accounting::PartyOptions.for_select
+        load_categories
       end
 
       # Everything still owed, or still owed to us, with what is left on each.
@@ -338,7 +434,7 @@ module Admin
       def voucher_params
         params.require(:voucher).permit(
           :direction, :treasury_id, :voucher_date, :amount_pounds, :counterparty, :notes,
-          :party_selection
+          :party_selection, :location_id
         )
       end
 
@@ -348,8 +444,8 @@ module Admin
             t("accounting.vouchers.number"), t("accounting.shared.day"),
             t("accounting.vouchers.direction"), t("accounting.shared.amount"),
             t("accounting.shared.treasury"), t("accounting.vouchers.counterparty"),
-            t("accounting.vouchers.settles"), t("accounting.shared.recorded_by"),
-            t("accounting.vouchers.status")
+            t("accounting.vouchers.settles"), t("accounting.shared.category"), t("accounting.shared.branch"),
+            t("accounting.shared.recorded_by"), t("accounting.vouchers.status")
           ]
           scope.find_each do |voucher|
             csv << [
@@ -360,6 +456,8 @@ module Admin
               voucher.treasury&.name,
               helpers.voucher_party_label(voucher),
               voucher.payment_allocations.map { |a| helpers.settled_label(a.settles) }.compact.join(" · "),
+              voucher.category&.name,
+              voucher.location&.name,
               voucher.user&.name,
               voucher.voided? ? t("accounting.vouchers.voided") : t("accounting.vouchers.live")
             ]
