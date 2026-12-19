@@ -3713,6 +3713,7 @@ ar:
         notes_placeholder: "ملاحظات اختيارية لطاقم المطبخ…"
         active_hint: "فعّل فقط بعد إدخال مكون مدخل واحد على الأقل."
         create: "إنشاء القالب"
+        open_item: "فتح صفحة الصنف"
         open_production_screen: "شاشة الإنتاج"
         print_button: "طباعة النموذج"
         print_all_button: "طباعة كل النماذج"

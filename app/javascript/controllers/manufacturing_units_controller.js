@@ -9,7 +9,7 @@ import { Controller } from "@hotwired/stimulus"
 // share of the total input cost, recalculated as lines change.
 export default class extends Controller {
   static targets = ["yieldUnit", "list", "template", "row", "mainField", "total"]
-  static values = { units: Object, costs: Object }
+  static values = { units: Object, costs: Object, itemUrl: String }
 
   connect() {
     this.recalculate()
@@ -48,10 +48,12 @@ export default class extends Controller {
   }
 
   outputChanged(event) {
+    this.updateItemLink(event)
     if (this.hasYieldUnitTarget) this.fill(this.yieldUnitTarget, this.ingredientIdFrom(event))
   }
 
   lineChanged(event) {
+    this.updateItemLink(event)
     const row = event.target.closest("[data-mfg-line]")
     const unitSelect = row?.querySelector("[data-mfg-line-unit]")
     if (unitSelect) this.fill(unitSelect, this.ingredientIdFrom(event))
@@ -93,6 +95,15 @@ export default class extends Controller {
 
   formatAmount(cents) {
     return (cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  }
+
+  // Point the open icon beside a picker at the item now picked there.
+  updateItemLink(event) {
+    const link = event.target.closest("[data-mfg-item]")?.querySelector("[data-mfg-item-link]")
+    if (!link) return
+    const id = this.ingredientIdFrom(event)
+    link.href = id ? this.itemUrlValue.replace("ITEM_ID", id) : "#"
+    link.classList.toggle("invisible", !id)
   }
 
   ingredientIdFrom(event) {
