@@ -124,4 +124,57 @@ RSpec.describe "Cost after a unit rate correction", type: :request do
     post use_rate_change_cost_admin_inventory_ingredient_path(bags)
     expect(bags.reload.cost_per_unit_cents).to be_within(0.01).of(833.33)
   end
+
+  describe "the costs to correct list" do
+    let(:page) { Nokogiri::HTML(response.body) }
+
+    it "lists the ingredient, corrects it and comes back to the list" do
+      per_kilo.update!(base_units_per_unit: 80)
+      get admin_inventory_batch_price_checks_path
+      row = page.css("[data-testid=cost-to-correct]").sole
+      expect(row.text.squish).to include("Bags", "8.3333", "1.5625", "INV-1")
+
+      post use_rate_change_cost_admin_inventory_ingredient_path(bags), params: { back: "price_check", location_id: kitchen.id }
+      expect(response).to redirect_to(admin_inventory_batch_price_checks_path(location_id: kitchen.id, corrected_ingredient_id: bags.id))
+      follow_redirect!
+      expect(response.body).to include("cost-corrected")
+      expect(response.body).not_to include("costs-to-correct")
+      expect(bags.reload.cost_per_unit_cents).to eq(156.25)
+    end
+
+    it "is absent with nothing to correct, and leaves out inactive ingredients" do
+      get admin_inventory_batch_price_checks_path
+      expect(response.body).not_to include("costs-to-correct")
+
+      per_kilo.update!(base_units_per_unit: 80)
+      bags.update_columns(active: false)
+      expect(Inventory::RateChangeCost.pending).to be_empty
+    end
+
+    it "counts in the setup issues link" do
+      get setup_issues_admin_inventory_ingredients_path
+      expect(response.body).not_to include("costs-to-correct-link")
+      per_kilo.update!(base_units_per_unit: 80)
+      get setup_issues_admin_inventory_ingredients_path
+      expect(page.at_css("[data-testid=costs-to-correct-link]").text).to include(I18n.t("inventory.ingredients.index.costs_to_correct", count: 1))
+    end
+
+    it "hides the count without view_costs, and the button without edit_costs" do
+      per_kilo.update!(base_units_per_unit: 80)
+      keys = Permission::KEYS.grep(/\Ainventory:/)
+      [%w[inventory:view_costs inventory:edit_costs], %w[inventory:edit_costs]].each do |missing|
+        role = Role.create!(company: company, name: "Without #{missing.size}", permissions: keys - missing)
+        sign_in create(:user, company: company, role: "custom", role_id: role.id, all_locations: true)
+        if missing.include?("inventory:view_costs")
+          get setup_issues_admin_inventory_ingredients_path
+          expect(response).to have_http_status(:ok)
+          expect(response.body).not_to include("costs-to-correct-link")
+        else
+          get admin_inventory_batch_price_checks_path
+          expect(response.body).to include("cost-to-correct")
+          expect(response.body).not_to include("use_rate_change_cost")
+        end
+      end
+    end
+  end
 end

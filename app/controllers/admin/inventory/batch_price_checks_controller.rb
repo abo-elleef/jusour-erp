@@ -7,7 +7,8 @@ module Admin
     # (see ::Inventory::BatchPriceCheck). One card per ingredient, biggest
     # effect on stock value first. No pagination: it lists only ingredients
     # with a problem, a few dozen at most, and shrinks as they are fixed.
-    # Filtered by branch and problem kind.
+    # Filtered by branch and problem kind. Above them, the ingredients whose own
+    # cost is wrong after a unit rate correction (::Inventory::RateChangeCost).
     class BatchPriceChecksController < BaseController
       before_action :authorize_inventory_costs!
       def index
@@ -18,6 +19,8 @@ module Admin
         @check = ::Inventory::BatchPriceCheck.new(location_id: @location&.id, kind: kind)
         @kind = @check.kind
         @fixed_ingredient = Ingredient.find_by(id: params[:fixed_ingredient_id]) if params[:fixed].present?
+        @costs_to_correct = ::Inventory::RateChangeCost.pending
+        @corrected_ingredient = Ingredient.find_by(id: params[:corrected_ingredient_id]) if params[:corrected_ingredient_id].present?
       end
 
       # Gives one ingredient's fixable batches (or the ones picked) the price of

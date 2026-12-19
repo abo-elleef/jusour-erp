@@ -45,6 +45,20 @@
       </div>
     <% end %>
 
+    <% if @corrected_ingredient %>
+      <div class="fixed bottom-4 inset-x-0 z-40 flex justify-center px-4 pointer-events-none">
+        <div class="pointer-events-auto rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800 shadow-lg"
+             data-testid="cost-corrected">
+          <%= t("#{scope}.costs_to_correct.done", ingredient: @corrected_ingredient.name,
+                cost: price.call(@corrected_ingredient.cost_per_unit_cents), unit: ingredient_unit_label(@corrected_ingredient.unit)) %>
+        </div>
+      </div>
+    <% end %>
+
+    <% if @costs_to_correct.any? %>
+      <%= render "costs_to_correct", offers: @costs_to_correct, price: price %>
+    <% end %>
+
     <div class="flex flex-wrap items-center gap-2 mb-4" data-testid="batch-price-kinds">
       <%= link_to kind_path.call(nil),
             class: "inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-sm font-semibold #{@kind ? 'border-gray-200 bg-white text-gray-700' : 'border-gray-900 bg-gray-900 text-white'}" do %>

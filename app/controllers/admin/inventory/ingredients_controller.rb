@@ -258,6 +258,8 @@ module Admin
           ingredients: Ingredient.includes(:unit_ref, :count_unit_ref, ingredient_units: :unit_ref)
         ).needed_count
         @no_main_vendor_count = no_main_vendor_count
+        # The list covers active ingredients, on a page that needs view_costs.
+        @costs_to_correct_count = ::Inventory::RateChangeCost.pending.size if @status != "inactive" && inventory_policy.view_costs?
         render partial: "setup_issues", layout: false
       end
 
@@ -337,7 +339,13 @@ module Admin
       def use_rate_change_cost
         authorize_inventory!(:edit_costs)
         applied = ::Inventory::RateChangeCost.apply!(@ingredient)
-        if applied
+        # From the batch price check's list: back into its Turbo Frame, which
+        # shows the result itself (a flash outside it would not render).
+        if params[:back] == "price_check"
+          redirect_to admin_inventory_batch_price_checks_path(
+            params.permit(:location_id, :kind).to_h.merge(corrected_ingredient_id: @ingredient.id)
+          )
+        elsif applied
           redirect_to admin_inventory_ingredient_path(@ingredient),
             notice: t("inventory.ingredients.rate_change_cost.applied",
               from: helpers.format_money(applied.from_cents), to: helpers.format_money(applied.to_cents))
