@@ -168,6 +168,16 @@ class Voucher < ApplicationRecord
     end
   end
 
+  # Paid something the system wrote from another document, such as the delivery
+  # cost of a supplier invoice. That record keeps its treasury and cannot be paid
+  # by hand, so voiding the voucher alone would leave a cost with no payment and
+  # no way to pay it. Change or clear the delivery cost on the invoice instead.
+  def pays_system_record?
+    payment_allocations.any? do |allocation|
+      allocation.settles.is_a?(VoucherSettleable) && allocation.settles.is_auto_generated?
+    end
+  end
+
   # An adjustment keeps the `adjustment` treasury kind it has always had. The
   # kind says what sort of movement this was, and the cash flow statement and
   # the profit-to-cash bridge both read it; the voucher is the paperwork that

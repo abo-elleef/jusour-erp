@@ -32,6 +32,7 @@ module VoucherSettleable
 
     after_commit :create_settling_voucher, on: :create
     after_commit :resync_settling_voucher, on: :update
+    after_commit :repost_settling_vouchers, on: :update
     # Prepended so it runs before `dependent: :destroy` tears the allocations
     # down — without them there is no way back to the voucher that paid this.
     before_destroy :destroy_settling_vouchers, prepend: true
@@ -113,6 +114,21 @@ module VoucherSettleable
 
     issued = (raise_voucher! if settled_on_issue?)
     superseded&.update!(replaced_by: issued) if issued
+  end
+
+  # A voucher clears the account its record was booked on, and that account is
+  # the record's party's. Moving the record to another party moves the far side
+  # of every voucher that paid it: the same document, the same cash, only the
+  # entry is written again. A voucher just reissued by the resync above is
+  # posted twice to the same end.
+  def repost_settling_vouchers
+    return if ledger_owned_elsewhere?
+    return unless saved_change_to_party_type? || saved_change_to_party_id?
+
+    voucher_ids = payment_allocations.where(payment_type: "Voucher").select(:payment_id)
+    Voucher.active.posting.where(id: voucher_ids).find_each do |voucher|
+      Accounting::JournalEntryService.record_voucher!(voucher)
+    end
   end
 
   def raise_voucher!

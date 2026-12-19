@@ -192,6 +192,55 @@ RSpec.describe "Accrual and settlement" do
     end
   end
 
+  # The record and the voucher that paid it clear the same account, so moving
+  # one to another party has to move the other.
+  describe "changing the party after it was paid" do
+    let(:supplier) { Supplier.create!(name: "Fresh Farms", company: company) }
+    let(:other)    { Supplier.create!(name: "Green Valley", company: company) }
+
+    def owed_to(party) = balance_of(party.to_account.code)
+
+    it "moves both sides of an expense paid on the spot, with the same voucher" do
+      expense = Expense.create!(expense_category: category, user: user, company: company, treasury: cash,
+                                description: "Fuel", amount_cents: 5_000, expense_date: Date.new(2026, 9, 1))
+      voucher = Voucher.sole
+
+      [supplier, other, nil].each do |party|
+        expense.update!(party: party)
+        expect([owed_to(supplier), owed_to(other), balance_of(ACCRUED)]).to eq([0, 0, 0])
+      end
+
+      expect(Voucher.sole).to eq(voucher)
+      expect(JournalEntry.for_source(voucher).count).to eq(1)
+      expect(cash.reload.balance_cents).to eq(95_000)
+    end
+
+    it "moves only what was paid when the expense is part paid by hand" do
+      expense = Expense.create!(expense_category: category, user: user, company: company, party: supplier,
+                                description: "Rent", amount_cents: 30_000, expense_date: Date.new(2026, 9, 1))
+      Accounting::RecordVoucherService.new(
+        direction: Voucher::PAYMENT, treasury: cash, user: user, amount_cents: 10_000,
+        allocations: [{ settles: expense, amount_cents: 10_000 }]
+      ).call
+
+      expense.update!(party: other)
+
+      expect(owed_to(supplier)).to eq(0)
+      expect(owed_to(other)).to eq(20_000)
+      expect(cash.reload.balance_cents).to eq(90_000)
+    end
+
+    it "does the same for an income, with the amount changed in the same edit" do
+      income = Income.create!(income_category: income_category, user: user, company: company, treasury: cash,
+                              description: "Event", amount_cents: 20_000, income_date: Date.new(2026, 9, 1))
+
+      income.update!(party: supplier, amount_cents: 25_000)
+
+      expect([owed_to(supplier), balance_of(RECEIVABLE)]).to eq([0, 0])
+      expect(cash.reload.balance_cents).to eq(125_000)
+    end
+  end
+
   describe "income earned before it is collected" do
     let!(:income) do
       Income.create!(income_category: income_category, user: user, company: company,
