@@ -110,13 +110,10 @@
                 class: "w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white" %>
         </div>
         <% end %>
-        <div class="sm:col-span-2 flex items-center gap-2 sm:pb-2">
+        <div class="sm:col-span-5 flex items-center gap-2 sm:pb-2">
           <%= check_box_tag "supplier_ingredient[preferred]", "1", @supplier_links.none?,
                 id: "supplier_ingredient_preferred", class: "rounded border-gray-300" %>
           <%= label_tag "supplier_ingredient_preferred", t("inventory.ingredients.supplier_links.preferred"), class: "text-sm text-gray-700" %>
-        </div>
-        <div class="sm:col-span-3 sm:text-right">
-          <%= submit_tag t("inventory.ingredients.supplier_links.add_supplier"), class: "w-full sm:w-auto bg-amber-500 hover:bg-amber-600 text-white px-4 py-2 rounded-lg text-sm font-medium" %>
         </div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -132,6 +129,9 @@
                   placeholder: t("inventory.ingredients.supplier_links.vendor_sku_placeholder"),
                   class: "w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white" %>
           </div>
+        </div>
+        <div class="sm:text-end">
+          <%= submit_tag t("inventory.ingredients.supplier_links.add_supplier"), class: "w-full sm:w-auto bg-amber-500 hover:bg-amber-600 text-white px-4 py-2 rounded-lg text-sm font-medium" %>
         </div>
       <% end %>
     </div>

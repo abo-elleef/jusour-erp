@@ -918,6 +918,12 @@ module ApplicationHelper
     end
   end
 
+  # Active items this supplier is the main vendor of: the rows of its
+  # ingredients tab. Counted in Ruby so a preloaded list costs no query per row.
+  def main_vendor_item_count(supplier)
+    supplier.supplier_ingredients.count { |link| link.preferred? && link.ingredient.active? }
+  end
+
   def supplier_ingredient_price_dollars(link)
     return nil if link.price_cents.zero? && link.new_record?
 

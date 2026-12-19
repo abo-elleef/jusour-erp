@@ -337,7 +337,7 @@ module Admin
       end
 
       # Seeds one line per active ingredient stocked at +location+, narrowed by:
-      # - +supplier+: only ingredients linked to that vendor;
+      # - +supplier+: only ingredients that vendor is the main vendor of;
       # - +ingredient_ids+: only the ingredients the user picked by hand;
       # - +with_stock_only+: skip lines whose on-hand is exactly zero. Negative
       #   balances stay in on purpose — they are the ones a count most often fixes.
@@ -346,7 +346,7 @@ module Admin
       # two in step so paper and take list the same items.
       def seed_stock_take_items(stock_take, location, supplier: nil, ingredient_ids: nil, with_stock_only: false)
         scope = IngredientLocation.where(location: location).includes(:ingredient)
-        scope = scope.where(ingredient_id: supplier.ingredient_ids) if supplier
+        scope = scope.where(ingredient_id: supplier.supplier_ingredients.main_vendor.select(:ingredient_id)) if supplier
         scope = scope.where(ingredient_id: ingredient_ids) if ingredient_ids
         scope = scope.where.not(quantity_on_hand: 0) if with_stock_only
 
@@ -368,7 +368,7 @@ module Admin
 
       # Options for the "choose items" picker: every active ingredient stocked at
       # one of the offered locations, tagged with where it can be counted and
-      # which vendors supply it, so the form can narrow the list as the location
+      # its main vendor, so the form can narrow the list as the location
       # and vendor change without a round trip.
       def picker_ingredients(locations)
         location_ids = locations.map(&:id)
@@ -387,7 +387,7 @@ module Admin
               value: ingredient.id,
               label: ingredient.name,
               locations: allowed,
-              suppliers: ingredient.supplier_ingredients.map(&:supplier_id).uniq
+              suppliers: ingredient.supplier_ingredients.select(&:preferred?).map(&:supplier_id)
             }
           end
       end

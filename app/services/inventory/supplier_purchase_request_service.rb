@@ -2,6 +2,8 @@
 
 module Inventory
   # Builds suggested purchase lines for a supplier: qty = max − balance.
+  # Only the ingredients this supplier is the main vendor of: an item bought from
+  # several vendors is asked from one of them, never the full amount from each.
   # Skips ingredients with max_quantity of zero or non-positive request qty.
   # When an ingredient has a purchase unit, quantities are shown in that unit
   # and requested qty is rounded up to whole purchase units.
@@ -24,7 +26,7 @@ module Inventory
     end
 
     def call
-      links = @supplier.supplier_ingredients
+      links = @supplier.supplier_ingredients.main_vendor
         .includes(ingredient: [:unit_ref, { ingredient_units: :unit_ref }])
         .to_a
         .select { |link| link.ingredient.active? }

@@ -130,6 +130,17 @@ class Ingredient < ApplicationRecord
   scope :services, -> { where(item_type: "service") }
   # Stock products with no selling price yet (0 means not set).
   scope :without_selling_price, -> { where(selling_price_cents: ..0) }
+  # Goods no active vendor is the main vendor of, so they are on no vendor's page
+  # or purchase request: either nobody supplies them yet, or several vendors do
+  # and none was chosen. Something we manufacture needs no vendor, so it only
+  # counts once vendors are linked to it.
+  scope :without_main_vendor, lambda {
+    main = SupplierIngredient.main_vendor.where(supplier_id: Supplier.active.select(:id))
+    made = ManufacturingTemplate.where.not(output_ingredient_id: nil)
+    linked = SupplierIngredient.select(:ingredient_id)
+    stocked.where.not(id: main.select(:ingredient_id))
+      .and(where.not(id: made.select(:output_ingredient_id)).or(where(id: linked)))
+  }
   scope :low_stock, -> { where("quantity_on_hand <= reorder_threshold") }
   scope :out_of_stock, -> { where("quantity_on_hand <= 0") }
   # The rows whose status badge reads "Low": at or under the reorder threshold

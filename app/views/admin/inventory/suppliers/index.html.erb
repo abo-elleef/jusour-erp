@@ -136,7 +136,7 @@
                   <%= t("inventory.suppliers.lead_time_count", count: s.lead_time_days) %>
                 </td>
                 <td class="p-3 text-right text-gray-600 tabular-nums">
-                  <%= s.supplier_ingredients.size %>
+                  <%= main_vendor_item_count(s) %>
                 </td>
                 <% if costs %>
                 <td class="p-3 text-right text-gray-700 tabular-nums">

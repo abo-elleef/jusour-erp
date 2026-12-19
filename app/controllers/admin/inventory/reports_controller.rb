@@ -285,9 +285,9 @@ module Admin
 
       # Every ingredient lands in exactly one bucket, so vendor subtotals still add
       # up to the same grand total as the category view. An ingredient can be
-      # linked to several vendors, so the tie-break is: the preferred link, else the
+      # linked to several vendors, so the tie-break is: the main vendor, else the
       # only link, else a "multiple vendors" bucket — which doubles as a nudge to go
-      # set a preferred vendor rather than silently picking one.
+      # set a main vendor rather than silently picking one.
       def group_by_vendor(ingredients)
         groups = ingredients.group_by { |ingredient| vendor_group_for(ingredient) }
         named, unnamed = groups.partition { |key, _| key.is_a?(Supplier) }

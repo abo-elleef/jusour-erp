@@ -3,7 +3,7 @@ import { Controller } from "@hotwired/stimulus"
 // New stock take form: "count everything" vs "choose items".
 //
 // The picker is a searchable-select whose option list is narrowed here to the
-// ingredients stocked at the chosen location (and supplied by the chosen vendor,
+// ingredients stocked at the chosen location (and whose main vendor is the chosen one,
 // if any), minus the ones already picked. Each pick becomes a chip carrying a
 // hidden ingredient_ids[] input. The server re-checks every id against the
 // location, so this narrowing is only for the user's convenience.

@@ -142,15 +142,16 @@ RSpec.describe "Admin::Inventory::StockTakes", type: :request do
       expect(take.stock_take_items.map(&:ingredient)).to eq([ingredient])
     end
 
-    it "optionally limits items to ingredients linked to the chosen vendor" do
+    it "optionally limits items to ingredients whose main vendor is the chosen one" do
       supplier = Supplier.create!(company: company, name: "Metro Foods")
       other_supplier = Supplier.create!(company: company, name: "Other Vendor")
       linked = create(:ingredient, company: company, ingredient_category: category, name: "Linked")
       unlinked = create(:ingredient, company: company, ingredient_category: category, name: "Unlinked")
       create(:ingredient_location, location: kitchen, ingredient: linked, quantity_on_hand: 4.0)
       create(:ingredient_location, location: kitchen, ingredient: unlinked, quantity_on_hand: 7.0)
-      SupplierIngredient.create!(supplier: supplier, ingredient: linked, price_cents: 100)
-      SupplierIngredient.create!(supplier: other_supplier, ingredient: unlinked, price_cents: 100)
+      SupplierIngredient.create!(supplier: supplier, ingredient: linked, price_cents: 100, preferred: true)
+      SupplierIngredient.create!(supplier: supplier, ingredient: unlinked, price_cents: 100)
+      SupplierIngredient.create!(supplier: other_supplier, ingredient: unlinked, price_cents: 100, preferred: true)
 
       post admin_inventory_stock_takes_path, params: { location_id: kitchen.id, supplier_id: supplier.id }
 
@@ -221,7 +222,8 @@ RSpec.describe "Admin::Inventory::StockTakes", type: :request do
 
       it "narrows chosen items to the vendor when one is set" do
         supplier = Supplier.create!(company: company, name: "Metro Foods")
-        SupplierIngredient.create!(supplier: supplier, ingredient: picked, price_cents: 100)
+        SupplierIngredient.create!(supplier: supplier, ingredient: picked, price_cents: 100, preferred: true)
+        SupplierIngredient.create!(supplier: supplier, ingredient: picked_zero, price_cents: 100)
 
         post admin_inventory_stock_takes_path, params: {
           location_id: kitchen.id, supplier_id: supplier.id, item_scope: "picked",

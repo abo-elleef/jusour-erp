@@ -61,9 +61,20 @@ RSpec.describe "Admin::Inventory::Suppliers show ingredient balances", type: :re
     expect(Nokogiri::HTML(response.body).css("thead th").size).to eq(7)
   end
 
+  it "lists only the ingredients this supplier is the main vendor of" do
+    other = Supplier.create!(name: "Second Co", company: company, lead_time_days: 2)
+    SupplierIngredient.create!(supplier: other, ingredient: ingredient, price_cents: 900)
+
+    get_supplier_tab(supplier, "ingredients")
+    expect(response.body).to include("Chicken")
+    get_supplier_tab(other, "ingredients")
+    expect(response.body).not_to include("Chicken")
+    expect(response.body).to include(ERB::Util.html_escape(I18n.t("inventory.suppliers.show.ingredients_empty")))
+  end
+
   it "sorts ingredients by name and preserves the location filter" do
     beef = create(:ingredient, company: company, ingredient_category: category, name: "Beef", quantity_on_hand: 1)
-    SupplierIngredient.create!(supplier: supplier, ingredient: beef, price_cents: 500)
+    SupplierIngredient.create!(supplier: supplier, ingredient: beef, price_cents: 500, preferred: true)
     IngredientLocation.create!(ingredient: beef, location: location_a, quantity_on_hand: 1, reorder_threshold: 1)
 
     get_supplier_tab(supplier, "ingredients", location_id: location_a.id, sort: "ingredient", dir: "asc")

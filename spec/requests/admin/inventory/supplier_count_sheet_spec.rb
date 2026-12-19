@@ -24,6 +24,7 @@ RSpec.describe "Supplier count sheet", type: :request do
     SupplierIngredient.find_or_create_by!(supplier: sup, ingredient: ing) do |si|
       si.vendor_product_name = vendor_product
       si.vendor_sku = sku
+      si.preferred = true
     end
     location.ingredient_locations.create!(ingredient: ing, quantity_on_hand: qty, reorder_threshold: 1)
     ing
@@ -119,6 +120,16 @@ RSpec.describe "Supplier count sheet", type: :request do
 
     expect(response.body).to include("Tomatoes")
     expect(response.body).not_to include("Not Ours")
+  end
+
+  it "leaves an ingredient several vendors supply to its main vendor's sheet" do
+    shared = stock_at(ingredient("Shared"), kitchen)
+    SupplierIngredient.create!(supplier: other_supplier, ingredient: shared)
+
+    get count_sheet_admin_inventory_supplier_path(supplier, location_id: kitchen.id)
+    expect(response.body).to include("Shared")
+    get count_sheet_admin_inventory_supplier_path(other_supplier, location_id: kitchen.id)
+    expect(response.body).not_to include("Shared")
   end
 
   it "excludes stock held at a different location" do

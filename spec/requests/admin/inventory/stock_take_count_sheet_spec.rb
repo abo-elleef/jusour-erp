@@ -163,7 +163,7 @@ RSpec.describe "Stock take count sheet", type: :request do
   it "prints the vendor's own product name when the take is scoped to one vendor" do
     tomatoes = stock_at(ingredient("Tomatoes"), kitchen, 5, suppliers: [acme])
     SupplierIngredient.find_by(supplier: acme, ingredient: tomatoes)
-      .update!(vendor_product_name: "Roma Tomato Case", vendor_sku: "RT-12")
+      .update!(vendor_product_name: "Roma Tomato Case", vendor_sku: "RT-12", preferred: true)
     stock_at(ingredient("Lettuce"), kitchen, 3, suppliers: [zesty])
     take = start_take(supplier: acme)
 
