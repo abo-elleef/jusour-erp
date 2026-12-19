@@ -1716,6 +1716,10 @@ ar:
         setup_issues:
           one: "مشكلة إعداد واحدة"
           other: "%{count} مشكلات إعداد"
+        costs_to_correct:
+          one: "تكلفة واحدة تحتاج تصحيح"
+          other: "%{count} تكاليف تحتاج تصحيح"
+        costs_to_correct_action: "مراجعة التكاليف ←"
         conversion_checks:
           one: "معامل تحويل واحد يحتاج مراجعة"
           other: "%{count} معاملات تحويل تحتاج مراجعة"
@@ -2540,6 +2544,14 @@ ar:
         empty: "لا يوجد صنف مباع تتغير تكلفة طعامه."
     batch_price_checks:
       title: "فحص أسعار الدفعات"
+      costs_to_correct:
+        title: "تكاليف تحتاج تصحيح"
+        ingredient: "المكون"
+        cost_now: "التكلفة الآن"
+        suggested: "المقترحة"
+        rate_changed: "تغيّر المعامل"
+        invoice: "آخر فاتورة"
+        done: "تكلفة %{ingredient} الآن %{cost} / %{unit}."
       branch: "الفرع"
       all_branches: "كل الفروع"
       apply: "تطبيق"

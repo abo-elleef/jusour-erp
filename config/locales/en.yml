@@ -1682,6 +1682,10 @@ en:
         setup_issues:
           one: "1 setup issue"
           other: "%{count} setup issues"
+        costs_to_correct:
+          one: "1 cost to correct"
+          other: "%{count} costs to correct"
+        costs_to_correct_action: "Review costs →"
         conversion_checks:
           one: "1 unit rate needs a look"
           other: "%{count} unit rates need a look"
@@ -2460,6 +2464,14 @@ en:
         empty: "No sold item changes food cost."
     batch_price_checks:
       title: "Batch price check"
+      costs_to_correct:
+        title: "Costs to correct"
+        ingredient: "Ingredient"
+        cost_now: "Cost now"
+        suggested: "Suggested"
+        rate_changed: "Rate changed"
+        invoice: "Last invoice"
+        done: "%{ingredient} now costs %{cost} / %{unit}."
       branch: "Branch"
       all_branches: "All branches"
       apply: "Apply"

@@ -28,6 +28,17 @@ module Inventory
     Offer = Data.define(:old_rate_cents, :from_cents, :to_cents, :unit, :changed_on, :invoice)
 
     def self.offer(ingredient) = new(ingredient).offer
+
+    # [[ingredient, Offer], ...] for every active ingredient of the company with
+    # one, furthest off first. Only those with a recent rate change are looked
+    # at, so it stays a handful of queries each for a few ingredients.
+    def self.pending
+      changed = Audited::Audit.where(auditable_type: "Ingredient", action: "unit_rate_changed", created_at: RECENT.ago..)
+      Ingredient.active.where(id: changed.select(:auditable_id)).includes(:unit_ref, ingredient_units: :unit_ref)
+        .filter_map { |ingredient| (found = offer(ingredient)) && [ingredient, found] }
+        .sort_by { |ingredient, found| [-[found.from_cents / found.to_cents, found.to_cents / found.from_cents].max, ingredient.name] }
+    end
+
     def self.apply!(ingredient) = new(ingredient).apply!
 
     def initialize(ingredient)

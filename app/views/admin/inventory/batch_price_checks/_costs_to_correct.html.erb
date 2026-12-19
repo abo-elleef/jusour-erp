@@ -1,0 +1,50 @@
+<%# Ingredients whose cost was worked out at a unit rate since corrected
+    (Inventory::RateChangeCost), worst first. Costs are company-wide, so the
+    branch filter does not narrow this list. Needs price (the page's lambda). %>
+<% scope = "inventory.batch_price_checks.costs_to_correct" %>
+<section class="rounded-2xl border border-amber-200 bg-white overflow-hidden mb-6" data-testid="costs-to-correct">
+  <h2 class="px-5 py-4 border-b border-amber-100 bg-amber-50/60 font-semibold text-gray-900">
+    <%= t("#{scope}.title") %> <span class="tabular-nums text-amber-800">(<%= offers.size %>)</span>
+  </h2>
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="text-xs font-semibold uppercase tracking-wide text-gray-500">
+        <tr>
+          <th class="p-3 ps-5 text-start"><%= t("#{scope}.ingredient") %></th>
+          <th class="p-3 text-end"><%= t("#{scope}.cost_now") %></th>
+          <th class="p-3 text-end"><%= t("#{scope}.suggested") %></th>
+          <th class="p-3 text-start"><%= t("#{scope}.rate_changed") %></th>
+          <th class="p-3 text-start"><%= t("#{scope}.invoice") %></th>
+          <th class="p-3 pe-5"></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        <% offers.each do |ingredient, offer| %>
+          <tr data-testid="cost-to-correct" id="<%= dom_id(ingredient, :cost_to_correct) %>">
+            <td class="p-3 ps-5 font-semibold">
+              <%= link_to ingredient.name, admin_inventory_ingredient_path(ingredient), class: "text-gray-900 hover:underline", data: { turbo_frame: "_top" } %>
+            </td>
+            <td class="p-3 text-end tabular-nums font-semibold text-red-700"><%= price.call(offer.from_cents) %></td>
+            <td class="p-3 text-end tabular-nums font-semibold text-green-700 whitespace-nowrap">
+              <%= price.call(offer.to_cents) %> <span class="text-xs font-normal text-gray-500">/ <%= ingredient_unit_label(ingredient.unit) %></span>
+            </td>
+            <td class="p-3 text-gray-600 whitespace-nowrap"><%= ingredient_unit_label(offer.unit) %> · <%= l(offer.changed_on) %></td>
+            <td class="p-3 whitespace-nowrap">
+              <%= link_to offer.invoice.invoice_number, admin_inventory_vendor_invoice_path(offer.invoice), class: "text-amber-700 hover:underline", data: { turbo_frame: "_top" } %>
+            </td>
+            <td class="p-3 pe-5 text-end whitespace-nowrap">
+              <% if inventory_permissions.edit_costs? %>
+                <%= button_to t("inventory.ingredients.rate_change_cost.action", cost: price.call(offer.to_cents)),
+                      use_rate_change_cost_admin_inventory_ingredient_path(ingredient),
+                      params: { back: "price_check", **request.query_parameters.slice("location_id", "kind").symbolize_keys },
+                      class: "text-xs font-semibold text-amber-700 hover:underline",
+                      form: { data: { turbo_confirm: t("inventory.ingredients.rate_change_cost.confirm",
+                              from: price.call(offer.from_cents), to: price.call(offer.to_cents), invoice: offer.invoice.invoice_number) } } %>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</section>
