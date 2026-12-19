@@ -1,12 +1,10 @@
-<%# locals: ingredient, cents (optional: a price per main unit to show instead
-    of the ingredient's own cost, e.g. a supplier's price).
-    An ingredient's cost restated in each of its units, biggest pack first
+<%# An ingredient's cost restated in each of its units, biggest pack first
     (Ingredient#unit_costs). Every row looks the same: dark and semibold. Same grid as the Purchases tab's average cost:
     amounts, slashes and unit chips line up; text-right is physical so
     2-decimal amounts line up on the decimal point. Used by the ingredients
     list, the branch stock list and the supplier page. %>
 <ul class="inline-grid grid-cols-[auto_auto_auto] items-center gap-x-1.5 gap-y-1 text-sm">
-  <% ingredient.unit_costs(local_assigns.fetch(:cents, ingredient.cost_per_unit_cents)).each do |unit, cents| %>
+  <% ingredient.unit_costs(ingredient.cost_per_unit_cents).each do |unit, cents| %>
     <li class="contents font-semibold text-gray-900">
       <span class="tabular-nums text-right" dir="ltr"><%= format_amount(cents) %></span>
       <span class="text-gray-300">/</span>

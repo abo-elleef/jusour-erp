@@ -76,10 +76,11 @@ RSpec.describe "Admin::Inventory::Suppliers show ingredient balances", type: :re
     expect(order_of(%w[Beef Chicken])).to eq(%w[Chicken Beef])
   end
 
-  it "shows stock in the counting unit and the price in every unit" do
+  it "shows stock in the counting unit and the ingredient's own cost in every unit" do
     box = Unit.create!(name: "Box", company: company)
     ingredient.ingredient_units.create!(unit: box, base_units_per_unit: 10, company: company)
     ingredient.update!(count_unit: "Box", reorder_threshold: 20, max_quantity: 40)
+    ingredient.update_column(:cost_per_unit_cents, 700) # the supplier link says 1,000
 
     get_supplier_tab(supplier, "ingredients")
 
@@ -87,9 +88,9 @@ RSpec.describe "Admin::Inventory::Suppliers show ingredient balances", type: :re
     expect(cells[2].text.delete(" \n")).to eq("1Box+5#{helper_unit_label(ingredient.unit).delete(' ')}")
     expect(cells[3].text.delete(" \n")).to eq("2Box")
     expect(cells[4].text.delete(" \n")).to eq("4Box")
-    # The supplier's 10.00 per base unit × 10 per box, biggest unit first.
+    # 7.00 per base unit × 10 per box, biggest unit first.
     expect(cells[6].css("li").map { |li| li.text.squish })
-      .to eq(["100.00 / Box", "10.00 / #{helper_unit_label(ingredient.unit)}"])
+      .to eq(["70.00 / Box", "7.00 / #{helper_unit_label(ingredient.unit)}"])
   end
 
   # Balance, reorder-at and max as numbers (units are in separate chips).

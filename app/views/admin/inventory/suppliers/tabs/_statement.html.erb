@@ -1,4 +1,4 @@
-<div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+<div class="freeze-still flex flex-wrap justify-between items-center gap-3 mb-4">
   <p class="text-sm text-gray-600"><%= t("inventory.suppliers.statement.hint") %></p>
   <%= link_to t("inventory.suppliers.statement.open_printable"),
         statement_admin_inventory_supplier_path(@supplier, start_date: @statement.start_date, end_date: @statement.end_date),

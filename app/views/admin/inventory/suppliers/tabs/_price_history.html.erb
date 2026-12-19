@@ -1,5 +1,6 @@
-<section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
-  <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80 flex flex-wrap items-end justify-between gap-4">
+<section class="rounded-2xl border border-gray-200 bg-white overflow-clip">
+  <div class="border-b border-gray-100 bg-gray-50/80">
+  <div class="freeze-still px-5 py-4 flex flex-wrap items-end justify-between gap-4">
     <div>
       <h2 class="text-sm font-semibold text-gray-900"><%= t("inventory.suppliers.show.price_history_heading") %></h2>
       <p class="text-xs text-gray-500 mt-0.5"><%= t("inventory.suppliers.show.price_history_hint") %></p>
@@ -43,11 +44,13 @@
       <% end %>
     <% end %>
   </div>
+  </div>
 
   <% if @price_histories.any? %>
-    <div class="overflow-x-auto">
-      <table class="w-full text-left text-sm">
-        <thead class="border-b border-gray-100 bg-white text-xs font-semibold text-gray-500 uppercase tracking-wide">
+    <%# The page scrolls, not the card (see .freeze-page). %>
+    <div>
+      <table class="freeze-table freeze-first w-full text-left text-sm">
+        <thead class="text-xs font-semibold text-gray-500 uppercase tracking-wide">
           <tr>
             <th class="p-3 pl-5"><%= t("inventory.suppliers.show.ingredient") %></th>
             <th class="p-3 text-right"><%= t("inventory.suppliers.show.price") %></th>
@@ -56,14 +59,14 @@
             <th class="p-3 pr-5"><%= t("inventory.suppliers.show.price_history_recorded_by") %></th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-gray-100 table-zebra">
+        <tbody class="divide-y divide-gray-100">
           <% @price_histories.each do |h| %>
             <% invoice = h.vendor_invoice_line&.vendor_invoice %>
             <tr class="hover:bg-gray-100 transition-colors">
               <td class="p-3 pl-5 text-gray-900"><%= h.ingredient.name %></td>
               <td class="p-3 text-right font-semibold tabular-nums"><%= format_amount(h.price_cents) %></td>
-              <td class="p-3 text-gray-600 tabular-nums"><%= l(h.effective_date) %></td>
-              <td class="p-3">
+              <td class="p-3 text-gray-600 tabular-nums whitespace-nowrap"><%= l(h.effective_date) %></td>
+              <td class="p-3 whitespace-nowrap">
                 <% if invoice %>
                   <%= link_to invoice.invoice_number, admin_inventory_vendor_invoice_path(invoice),
                         data: { turbo_frame: "_top" },
@@ -72,7 +75,7 @@
                   <span class="text-gray-400">—</span>
                 <% end %>
               </td>
-              <td class="p-3 pr-5 text-gray-600">
+              <td class="p-3 pr-5 text-gray-600 whitespace-nowrap">
                 <%= h.recorded_by_user&.name || tag.span("—", class: "text-gray-400") %>
               </td>
             </tr>
@@ -80,7 +83,9 @@
         </tbody>
       </table>
     </div>
-    <%= render "admin/accounting/pagination", pagy: @price_history_pagy %>
+    <div class="bg-gray-50/60">
+      <div class="freeze-still"><%= render "admin/accounting/pagination", pagy: @price_history_pagy %></div>
+    </div>
   <% else %>
     <p class="p-5 text-sm text-gray-500">
       <%= t(@price_history_ingredient_id ? "inventory.suppliers.show.price_history_filtered_empty" : "inventory.suppliers.show.price_history_empty") %>
