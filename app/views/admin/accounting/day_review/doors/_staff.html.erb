@@ -28,7 +28,7 @@
             <td class="p-3"><span class="rounded-md px-2 py-0.5 text-xs font-semibold <%= adj.kind == 'penalty' ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-700' %>"><%= t("#{scope}.kinds.#{adj.kind}") %></span></td>
             <td class="p-3 whitespace-nowrap tabular-nums text-gray-600"><%= l(adj.created_at, format: :short) %></td>
             <% if filter == "back_dated" %>
-              <td class="p-3 whitespace-nowrap tabular-nums font-semibold text-amber-700"><%= l(adj.happened_at, format: :long) %></td>
+              <td class="p-3 whitespace-nowrap tabular-nums font-semibold text-amber-700"><%= date_with_day(adj.happened_at, format: :long) %></td>
             <% end %>
             <td class="p-3 text-gray-600"><%= adj.recorded_by&.name || "—" %></td>
             <td class="p-3 text-gray-600" dir="auto"><%= adj.notes.presence || "—" %></td>

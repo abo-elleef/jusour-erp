@@ -60,10 +60,10 @@
               <td class="p-3 text-end tabular-nums text-gray-600 whitespace-nowrap<%= pe %>" data-sort-key="<%= col %>"
                   data-sort-value="<%= date&.jd.to_i %>">
                 <% if date && col == :last && row.last_invoice_id %>
-                  <%= link_to l(date), (@restaurant ? admin_order_path(row.last_invoice_id) : admin_sales_customer_invoice_path(row.last_invoice_id)), data: { turbo_frame: "_top" },
+                  <%= link_to date_with_day(date), (@restaurant ? admin_order_path(row.last_invoice_id) : admin_sales_customer_invoice_path(row.last_invoice_id)), data: { turbo_frame: "_top" },
                         class: "text-amber-700 hover:text-amber-800" %>
                 <% else %>
-                  <%= date ? l(date) : "—" %>
+                  <%= date ? date_with_day(date) : "—" %>
                 <% end %>
               </td>
             <% when :period, :lifetime %>
@@ -85,7 +85,7 @@
                   data-sort-value="<%= contact&.occurred_at.to_i %>">
                 <% if contact %>
                   <span class="text-xs font-semibold text-gray-500"><%= t("sales.leads.activity_types.#{contact.activity_type}") %></span>
-                  <%= l(contact.occurred_at.to_date) %>
+                  <%= date_with_day(contact.occurred_at.to_date) %>
                   <span class="text-xs text-gray-400">· <%= contact.user&.name || "—" %></span>
                 <% else %>
                   <span class="text-gray-300">—</span>

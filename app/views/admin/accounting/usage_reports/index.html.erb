@@ -169,7 +169,7 @@
                     <tr class="hover:bg-gray-100 transition-colors">
                       <td class="p-3 ps-5 whitespace-nowrap">
                         <%# Opens that one day per item; a lens, so the saved range stays. %>
-                        <%= link_to l(day[:business_date]),
+                        <%= link_to date_with_day(day[:business_date]),
                               admin_accounting_usage_reports_path(start_date: day[:business_date].iso8601, end_date: day[:business_date].iso8601,
                                 category_id: @category&.id, transient_range: "1"),
                               class: "font-medium text-amber-800 hover:underline", data: { turbo_frame: "_top" } %>

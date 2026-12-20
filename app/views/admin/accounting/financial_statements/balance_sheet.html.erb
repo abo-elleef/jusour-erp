@@ -40,7 +40,7 @@
   <div class="hidden print:block mb-6">
     <p class="text-lg font-bold text-gray-900"><%= Current.company.name %></p>
     <p class="text-base font-semibold text-gray-700"><%= t("accounting.financial_statements.balance_sheet_title") %></p>
-    <p class="text-sm text-gray-500"><%= t("accounting.financial_statements.as_of") %> <%= l(@as_of, format: :long) %></p>
+    <p class="text-sm text-gray-500"><%= t("accounting.financial_statements.as_of") %> <%= date_with_day(@as_of, format: :long) %></p>
   </div>
 
   <%# ── Summary cards ── %>

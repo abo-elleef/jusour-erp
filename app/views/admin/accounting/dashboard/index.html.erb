@@ -49,8 +49,11 @@
   <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
     <section class="rounded-2xl border border-gray-200 bg-white p-5">
       <h2 class="text-sm font-semibold text-gray-900 mb-4"><%= t("accounting.dashboard.daily_sales_chart") %></h2>
-      <%= line_chart @chart_report[:daily_totals].transform_values { |c| c / 100.0 }.transform_keys { |d| d.to_s },
-            prefix: chart_money_prefix, thousands: ",", height: "240px" %>
+      <div data-controller="chart-tooltip" data-chart-tooltip-chart-id-value="daily-sales-chart"
+           data-chart-tooltip-titles-value="<%= @chart_report[:daily_totals].keys.map { |date| date_with_day(date, format: :long, plain: true) }.to_json %>">
+        <%= line_chart @chart_report[:daily_totals].transform_values { |c| c / 100.0 }.transform_keys { |d| d.to_s },
+              id: "daily-sales-chart", prefix: chart_money_prefix, thousands: ",", height: "240px" %>
+      </div>
     </section>
     <section class="rounded-2xl border border-gray-200 bg-white p-5">
       <h2 class="text-sm font-semibold text-gray-900 mb-4"><%= t("accounting.dashboard.sales_by_category_chart") %></h2>

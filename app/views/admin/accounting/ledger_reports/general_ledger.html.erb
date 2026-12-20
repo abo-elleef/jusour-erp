@@ -57,7 +57,7 @@
           <tbody class="divide-y divide-gray-100">
             <% if @pagy.nil? || @pagy.page == 1 %>
               <tr class="bg-gray-50/60 text-gray-700">
-                <td class="<%= cell %> ps-5 tabular-nums"><%= l(@start_date, format: :long) %></td>
+                <td class="<%= cell %> ps-5 tabular-nums"><%= date_with_day(@start_date, format: :long) %></td>
                 <td class="<%= cell %>"></td>
                 <td class="p-3 font-semibold"><%= t("accounting.ledger.general_ledger.opening_balance") %></td>
                 <td class="<%= cell %>"></td>
@@ -67,7 +67,7 @@
             <% end %>
             <% @lines.each do |line| %>
               <tr>
-                <td class="<%= cell %> ps-5 tabular-nums text-gray-600"><%= l(line.entry_date.to_date, format: :long) %></td>
+                <td class="<%= cell %> ps-5 tabular-nums text-gray-600"><%= date_with_day(line.entry_date.to_date, format: :long) %></td>
                 <td class="<%= cell %>">
                   <%= link_to line.entry_number, admin_accounting_journal_entry_path(line.journal_entry_id),
                         class: "text-gray-700 hover:text-amber-700 hover:underline tabular-nums" %>
@@ -91,7 +91,7 @@
           <% if @pagy.nil? || @pagy.last == @pagy.page %>
             <tfoot class="border-t-2 border-gray-300 font-bold text-gray-900">
               <tr>
-                <td class="<%= cell %> ps-5 tabular-nums"><%= l(@end_date, format: :long) %></td>
+                <td class="<%= cell %> ps-5 tabular-nums"><%= date_with_day(@end_date, format: :long) %></td>
                 <td class="<%= cell %>"></td>
                 <td class="p-3"><%= t("accounting.ledger.general_ledger.closing_balance") %></td>
                 <td class="<%= cell %> text-end tabular-nums"><%= copyable_amount(@ledger.debit_cents) %></td>

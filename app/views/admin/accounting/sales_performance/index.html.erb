@@ -254,7 +254,7 @@
             <% @events.each do |event| %>
               <% order = event.order %>
               <tr>
-                <td class="p-3 ps-5 whitespace-nowrap tabular-nums"><%= l(event.created_at, format: :short) %></td>
+                <td class="p-3 ps-5 whitespace-nowrap tabular-nums"><%= date_with_day(event.created_at, format: :short) %></td>
                 <td class="p-3"><%= t("accounting.sales_performance.kinds.#{event.event_type}") %></td>
                 <td class="p-3"><%= link_to "##{order.order_number}", admin_order_path(order), class: "text-amber-700 hover:underline" %></td>
                 <td class="p-3"><%= order.location&.name || "—" %></td>

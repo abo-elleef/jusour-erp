@@ -110,7 +110,7 @@
         <div class="flex items-center justify-between px-8 py-2.5 text-sm border-b border-gray-50 hover:bg-gray-50/60">
           <span class="text-gray-600"><%= t("accounting.financial_statements.trading.opening_stock") %>
             <% if @opening_snapshot %>
-              <span class="ms-2 text-xs text-gray-400"><%= l(@opening_snapshot.snapshot_date, format: :short) %></span>
+              <span class="ms-2 text-xs text-gray-500"><%= date_with_day(@opening_snapshot.snapshot_date, format: :short) %></span>
             <% end %>
           </span>
           <div class="flex items-center gap-2">
@@ -155,7 +155,7 @@
         <div class="flex items-center justify-between px-8 py-2.5 text-sm border-b border-gray-50 hover:bg-gray-50/60">
           <span class="text-gray-600"><%= t("accounting.financial_statements.trading.closing_stock") %>
             <% if @closing_snapshot %>
-              <span class="ms-2 text-xs text-gray-400"><%= l(@closing_snapshot.snapshot_date, format: :short) %></span>
+              <span class="ms-2 text-xs text-gray-500"><%= date_with_day(@closing_snapshot.snapshot_date, format: :short) %></span>
             <% end %>
           </span>
           <div class="flex items-center gap-2">

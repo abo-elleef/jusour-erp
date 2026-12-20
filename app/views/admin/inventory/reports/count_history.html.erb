@@ -91,7 +91,7 @@
               <% tone = variance.negative? ? "text-red-700" : (variance.positive? ? "text-green-700" : "text-gray-500") %>
               <tr class="hover:bg-gray-50 <%= 'bg-amber-50/30' if variance.nonzero? && item.reason.blank? %>" data-testid="count-history-row">
                 <td class="<%= cell %> ps-5 whitespace-nowrap tabular-nums">
-                  <%= link_to l(item.count_day.to_date), admin_inventory_stock_take_path(take), class: "font-medium text-amber-700 hover:underline" %>
+                  <%= link_to date_with_day(item.count_day.to_date), admin_inventory_stock_take_path(take), class: "font-medium text-amber-700 hover:underline" %>
                   <% if take.completed_at %><span class="block text-xs text-gray-400"><%= l(take.completed_at, format: :short) %></span><% end %>
                 </td>
                 <td class="<%= cell %>">

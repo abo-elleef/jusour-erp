@@ -27,7 +27,7 @@
           </td>
           <td class="p-3 whitespace-nowrap tabular-nums"><%= day_review_entered_at(d[:entered_at], window) %></td>
           <% if show_dated %>
-            <td class="p-3 whitespace-nowrap tabular-nums <%= d[:dated_on] == date ? 'text-gray-600' : 'font-semibold text-amber-700' %>"><%= l(d[:dated_on], format: :long) %></td>
+            <td class="p-3 whitespace-nowrap tabular-nums <%= d[:dated_on] == date ? 'text-gray-600' : 'font-semibold text-amber-700' %>"><%= date_with_day(d[:dated_on], format: :long) %></td>
           <% end %>
           <td class="p-3 text-gray-700"><%= d[:party] ? link_to(d[:party], d[:party_path], class: "hover:text-gray-900 hover:underline", data: { turbo_frame: "_top" }) : "—" %></td>
           <td class="p-3 text-gray-600"><%= doc.location&.name || "—" %></td>

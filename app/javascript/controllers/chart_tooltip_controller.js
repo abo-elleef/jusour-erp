@@ -4,7 +4,8 @@ import { Controller } from "@hotwired/stimulus"
 // (localised, money formatted the Rails way), so no figure is formatted twice.
 //
 //   titles: one title per bar, e.g. "6:00 AM – 7:00 AM"
-//   lines:  lines[datasetIndex][barIndex] = array of tooltip lines
+//   lines:  lines[datasetIndex][barIndex] = array of tooltip lines; leave it
+//           out to keep Chartkick's own figures and replace only the title
 export default class extends Controller {
   static values = { chartId: String, titles: Array, lines: Array }
 
@@ -28,8 +29,10 @@ export default class extends Controller {
     const tooltip = (chart.options.plugins ||= {}).tooltip ||= {}
     tooltip.callbacks = {
       ...(tooltip.callbacks || {}),
-      title: (items) => (items.length ? titles[items[0].dataIndex] ?? "" : ""),
-      label: (ctx) => lines[ctx.datasetIndex]?.[ctx.dataIndex] ?? ""
+      title: (items) => (items.length ? titles[items[0].dataIndex] ?? "" : "")
+    }
+    if (this.hasLinesValue) {
+      tooltip.callbacks.label = (ctx) => lines[ctx.datasetIndex]?.[ctx.dataIndex] ?? ""
     }
     chart.update("none")
   }

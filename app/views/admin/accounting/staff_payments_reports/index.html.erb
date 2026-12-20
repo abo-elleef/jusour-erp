@@ -195,7 +195,7 @@
             <tbody class="divide-y divide-gray-100 table-zebra">
               <% @report.vouchers.each do |voucher| %>
                 <tr>
-                  <td class="p-3 ps-5 text-gray-600 whitespace-nowrap tabular-nums"><%= l(voucher.voucher_date, format: :short) %></td>
+                  <td class="p-3 ps-5 text-gray-600 whitespace-nowrap tabular-nums"><%= date_with_day(voucher.voucher_date, format: :short) %></td>
                   <td class="p-3 font-mono text-xs"><%= link_to voucher.number, admin_accounting_voucher_path(voucher), class: "text-blue-700 hover:underline", data: top %></td>
                   <td class="p-3"><%= link_to voucher.party.name, admin_user_path(voucher.party), class: "text-gray-900 hover:underline", data: top %></td>
                   <td class="p-3 text-end tabular-nums font-semibold <%= voucher.payment? ? 'text-blue-700' : 'text-emerald-700' %>">

@@ -180,9 +180,11 @@
       </div>
     </div>
     <div data-tab-panel="day" data-tabs-target="panel">
-      <div data-chart-table-view="chart">
+      <div data-chart-table-view="chart"
+           data-controller="chart-tooltip" data-chart-tooltip-chart-id-value="sales-by-day-chart"
+           data-chart-tooltip-titles-value="<%= @report[:daily_totals].keys.map { |date| date_with_day(date, format: :long, plain: true) }.to_json %>">
         <%= line_chart @report[:daily_totals].transform_values { |c| c / 100.0 }.transform_keys(&:to_s),
-              prefix: chart_money_prefix, thousands: ",", height: "260px" %>
+              id: "sales-by-day-chart", prefix: chart_money_prefix, thousands: ",", height: "260px" %>
       </div>
       <div data-chart-table-view="table" hidden>
         <% day_sales_total = @report[:daily_totals].values.sum %>
@@ -201,7 +203,7 @@
               <% @report[:daily_totals].each do |date, cents| %>
                 <% orders = @report[:daily_order_counts][date] %>
                 <tr class="<%= 'text-gray-400' if cents.zero? && orders.zero? %>">
-                  <td class="p-2 ps-0 whitespace-nowrap"><%= l(date, format: "%a %d/%m/%Y") %></td>
+                  <td class="p-2 ps-0 whitespace-nowrap"><%= date_with_day(date, format: "%d/%m/%Y") %></td>
                   <td class="p-2 text-end tabular-nums"><%= orders %></td>
                   <td class="p-2 text-end tabular-nums font-medium"><%= format_amount(cents) %></td>
                   <td class="p-2 pe-0 text-end tabular-nums text-gray-500"><%= number_with_precision(day_sales_total.positive? ? cents * 100.0 / day_sales_total : 0, precision: 1) %>%</td>

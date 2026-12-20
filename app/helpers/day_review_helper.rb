@@ -20,8 +20,11 @@ module DayReviewHelper
   end
 
   # When a document was entered: date and time, amber when that was outside the
-  # business day being viewed (+window+, from BusinessDay.range).
+  # business day being viewed (+window+, from BusinessDay.range). Only then is the
+  # weekday shown: inside the window it is the day in the page heading.
   def day_review_entered_at(time, window)
-    tag.span(l(time, format: :short), class: window.cover?(time) ? "text-gray-600" : "font-semibold text-amber-700")
+    return tag.span(l(time, format: :short), class: "text-gray-600") if window.cover?(time)
+
+    tag.span(date_with_day(time, format: :short), class: "font-semibold text-amber-700")
   end
 end

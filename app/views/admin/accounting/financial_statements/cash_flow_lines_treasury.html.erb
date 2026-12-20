@@ -41,7 +41,7 @@
           <tbody class="divide-y divide-gray-100">
             <% @transactions.each do |tx| %>
               <tr class="hover:bg-gray-50/60">
-                <td class="px-5 py-2.5 text-gray-600 whitespace-nowrap tabular-nums"><%= l(tx.occurred_on, format: :short) %></td>
+                <td class="px-5 py-2.5 text-gray-600 whitespace-nowrap tabular-nums"><%= date_with_day(tx.occurred_on, format: :short) %></td>
                 <td class="px-5 py-2.5 text-gray-800 font-medium"><%= tx.treasury.name %></td>
                 <td class="px-5 py-2.5 text-gray-500 max-w-xs truncate">
                   <%# The row is a treasury movement, but what the reader wants is the
