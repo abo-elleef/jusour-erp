@@ -146,6 +146,9 @@ class Order < ApplicationRecord
         Loyalty::AwardPointsJob.perform_later(id)
         Inventory::DeductStockService.new(self).call
         AuditLogEntry.record!(action: "order.complete", record: self, user: user)
+        # Completed before the kitchen pressed Ready: take it off their screen. Last,
+        # so it is saved by the time the screen asks.
+        broadcast_to_kds unless aasm.from_state == :ready
       end
     end
 
