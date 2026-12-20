@@ -251,8 +251,22 @@ class Customer < ApplicationRecord
   def available_credit_cents(except: nil)
     return 0 unless ar_balance_cents.negative?
 
-    held = customer_invoices.pending_payment_confirmation.where.not(id: except&.id).sum(:customer_credit_cents)
-    [-ar_balance_cents - held, 0].max
+    [-ar_balance_cents - held_credit_cents(except: except), 0].max
+  end
+
+  # Credit set aside for invoices awaiting payment approval.
+  def held_credit_cents(except: nil)
+    customer_invoices.pending_payment_confirmation.where.not(id: except&.id).sum(:customer_credit_cents)
+  end
+
+  # How much of the credit +invoice+ holds is still there to approve it with.
+  # An on-account sale made since is a debt of its own, so what it still owes is
+  # added back; credit paid out to the customer is really gone.
+  def credit_left_for_held_invoice_cents(invoice)
+    owed_since = customer_invoices.confirmed.where(payment_method: CustomerInvoice::ON_ACCOUNT)
+                                  .where("customer_invoices.confirmed_at > ?", invoice.submitted_for_approval_at)
+                                  .sum(Arel.sql("customer_invoices.total_cents - customer_invoices.amount_paid_cents")).to_i
+    [owed_since - ar_balance_cents - held_credit_cents(except: invoice), 0].max
   end
 
   # Accountable — see Supplier#to_account: a customer's account is its AR

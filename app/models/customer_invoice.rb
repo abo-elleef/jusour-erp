@@ -273,6 +273,13 @@ class CustomerInvoice < ApplicationRecord
 
   def split_with_credit? = draft? ? use_customer_credit? : customer_credit_cents.positive?
 
+  # When it was last sent for payment approval, from its history.
+  def submitted_for_approval_at
+    audits.reorder(created_at: :desc)
+          .find { |audit| Array(audit.audited_changes["status"]).last == "pending_payment_confirmation" }
+          &.created_at || created_at
+  end
+
   # A draft whose whole total the credit pays: nothing left to collect.
   def covered_by_credit? = draft? && use_customer_credit? && total_cents.positive? && collect_cents.zero?
 
