@@ -157,6 +157,22 @@ RSpec.describe "Admin::Inventory::ManufacturingTemplates", type: :request do
       expect(costs[input.id.to_s]["cost"]).to eq(300.0)
       expect(costs[input.id.to_s]["factors"][input.unit]).to eq(1.0)
     end
+
+    it "lists the input lines by line cost, most expensive first" do
+      template = ManufacturingTemplate.create!(company: company, name: "Sauce", yield_quantity: 1,
+        active: false, output_ingredient: output, yield_unit: output.unit)
+      # [unit cost, quantity]: the order follows the line's cost, not the unit cost.
+      { "Salt" => [50, 4], "Oil" => [100, 9], "Saffron" => [500, 1] }.each do |name, (cost, quantity)|
+        item = create(:ingredient, company: company, ingredient_category: category, name: name)
+        item.update_columns(cost_per_unit_cents: cost)
+        template.manufacturing_template_lines.create!(ingredient: item, quantity_used: quantity, unit: item.unit)
+      end
+
+      get admin_inventory_manufacturing_template_path(template), headers: tab_frame
+
+      costs = Nokogiri::HTML(response.body).css("[data-manufacturing-units-target='list'] [data-mfg-line-cost]")
+      expect(costs.map { |el| el.text.strip }).to eq(%w[9.00 5.00 2.00])
+    end
   end
 
   describe "GET manufacturing_run show" do
