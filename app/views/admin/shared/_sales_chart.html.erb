@@ -10,6 +10,8 @@
       { thousands: ",", round: 2, zeros: true }],
      ["units", t("admin.menu_items.show.units_sold"), series.units.transform_keys(&label), { thousands: ",", round: 0 }]
    ] %>
+<%# Hovering a day names its weekday too. %>
+<% titles = series.revenue.keys.map { |key| date_with_day(Date.iso8601(key), format: "%-d %b", plain: true) } unless series.monthly %>
 <% per = series.monthly ? "month" : "day" %>
 <section class="rounded-2xl border border-gray-200 bg-white p-5 <%= local_assigns[:class] %>" data-testid="sales-chart"
          data-controller="tabs" data-tabs-storage-key-value="sales-chart-measure">
@@ -33,7 +35,8 @@
   </div>
   <% measures.each_with_index do |(name, title, data, format), i| %>
     <div data-tab-panel="<%= name %>" data-tabs-target="panel" <%= "hidden" if i.positive? %>>
-      <%= column_chart data, discrete: true, height: "240px", colors: ["#d97706"], **format,
+      <%= tag.div(data: titles && { controller: "chart-tooltip", chart_tooltip_chart_id_value: "sales-chart-#{name}", chart_tooltip_titles_value: titles.to_json }) do %>
+      <%= column_chart data, id: "sales-chart-#{name}", discrete: true, height: "240px", colors: ["#d97706"], **format,
             dataset: { backgroundColor: "#d97706", borderWidth: 0, maxBarThickness: 24, borderRadius: 4,
                        borderSkipped: "start", hoverBackgroundColor: "#b45309" },
             library: {
@@ -50,6 +53,7 @@
                      ticks: { color: "#9ca3af", padding: 8, maxTicksLimit: 5 } }
               }
             } %>
+      <% end %>
     </div>
   <% end %>
 </section>

@@ -31,7 +31,7 @@
           <% entered = filter == "voided" ? voucher.voided_at : voucher.created_at %>
           <td class="p-3 whitespace-nowrap tabular-nums"><%= day_review_entered_at(entered, window) %></td>
           <% if back_dated || filter == "voided" %>
-            <td class="p-3 whitespace-nowrap tabular-nums <%= voucher.voucher_date == door.date ? 'text-gray-600' : 'font-semibold text-amber-700' %>"><%= l(voucher.voucher_date, format: :long) %></td>
+            <td class="p-3 whitespace-nowrap tabular-nums <%= voucher.voucher_date == door.date ? 'text-gray-600' : 'font-semibold text-amber-700' %>"><%= date_with_day(voucher.voucher_date, format: :long) %></td>
           <% end %>
           <td class="p-3 text-gray-700"><%= voucher_party_link(voucher) || "—" %></td>
           <td class="p-3 text-gray-600"><%= voucher.treasury&.name %></td>

@@ -65,7 +65,7 @@
                 </td>
                 <td class="p-3 text-gray-600"><%= customer.price_tier&.name || t("customers.form.no_tier") %></td>
                 <td class="p-3 text-gray-600 whitespace-nowrap">
-                  <%= customer.last_invoice_date ? l(customer.last_invoice_date, format: :long) : t("sales.shared.em_dash") %>
+                  <%= customer.last_invoice_date ? date_with_day(customer.last_invoice_date, format: :long) : t("sales.shared.em_dash") %>
                 </td>
                 <td class="p-3 text-end pe-5 tabular-nums font-semibold <%= balance.positive? ? 'text-amber-700' : 'text-gray-400' %>">
                   <%= format_money(balance) %>

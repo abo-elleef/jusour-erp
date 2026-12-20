@@ -780,6 +780,20 @@ module ApplicationHelper
     end
   end
 
+  # A date with its weekday beside it, small and muted: "18-12-2026 الجمعة".
+  # The weekday is read from the date (or time) passed in, so it always matches
+  # what is shown. format: is any l() format. plain: true gives bare text, for a
+  # sentence or a chart label. nil in, nil out.
+  def date_with_day(date, format: :default, plain: false)
+    return if date.nil?
+
+    text = l(date, format: format)
+    day = t("date.abbr_day_names")[date.wday]
+    return "#{text} #{day}" if plain
+
+    tag.span(safe_join([text, " ", tag.span(day, class: "text-xs font-normal text-gray-500")]), class: "whitespace-nowrap")
+  end
+
   # The operating day currently in progress (day boundary shifted to the
   # per-company business-day cutoff hour). Use instead of Date.current in views
   # that mean "today's business day".

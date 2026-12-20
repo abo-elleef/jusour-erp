@@ -115,7 +115,7 @@
               <% order = n[:order] %>
               <tr class="align-top">
                 <td class="p-3 ps-5 whitespace-nowrap tabular-nums text-gray-600">
-                  <div><%= l(order.business_date, format: :long) if order.business_date %></div>
+                  <div><%= date_with_day(order.business_date, format: :long) %></div>
                   <div class="text-xs text-gray-400"><%= l(order.ticket_time, format: "%H:%M") %></div>
                 </td>
                 <td class="p-3 whitespace-nowrap">

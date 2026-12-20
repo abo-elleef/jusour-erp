@@ -58,14 +58,14 @@
                 </td>
                 <td class="<%= cell %> text-end tabular-nums" data-sort-key="last_used" data-sort-value="<%= row.days_since_used || 99999 %>">
                   <% if row.last_used_at %>
-                    <%= l(row.last_used_at.to_date) %>
+                    <%= date_with_day(row.last_used_at.to_date) %>
                     <span class="block text-xs text-gray-400"><%= t("inventory.reports.stagnant_items.days_ago", count: row.days_since_used) %></span>
                   <% else %>
                     <span class="text-xs font-semibold text-red-700"><%= t("inventory.reports.stagnant_items.never_used") %></span>
                   <% end %>
                 </td>
                 <td class="<%= cell %> text-end tabular-nums text-gray-600" data-sort-key="last_moved" data-sort-value="<%= row.last_moved_at.to_i %>">
-                  <%= row.last_moved_at ? l(row.last_moved_at.to_date) : "—" %>
+                  <%= row.last_moved_at ? date_with_day(row.last_moved_at.to_date) : "—" %>
                 </td>
                 <% if costs %>
                 <td class="<%= cell %> pe-5 text-end tabular-nums font-semibold" data-sort-key="value" data-sort-value="<%= row.value_cents %>"><%= format_amount(row.value_cents) %></td>

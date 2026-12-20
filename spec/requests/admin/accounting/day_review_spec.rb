@@ -113,7 +113,7 @@ RSpec.describe "Admin::Accounting day review", type: :request do
       get admin_accounting_day_review_path(date: day, door: door), headers: detail_frame
       cells = Nokogiri::HTML(response.body).css("tbody td span")
       on_time = cells.find { |c| c.text == I18n.l(same_day, format: :short) }
-      late = cells.find { |c| c.text == I18n.l(next_day, format: :short) }
+      late = cells.find { |c| c.text == "#{I18n.l(next_day, format: :short)} #{I18n.t('date.abbr_day_names')[next_day.wday]}" }
       expect(on_time&.[]("class")).to eq("text-gray-600"), door
       expect(late&.[]("class")).to include("text-amber-700"), door
     end

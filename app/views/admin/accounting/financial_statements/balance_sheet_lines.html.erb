@@ -5,7 +5,7 @@
     <div>
       <h1 class="text-2xl font-bold tracking-tight text-gray-900"><span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[t("reports_hub.title"), admin_reports_path], [t("accounting.financial_statements.balance_sheet_title"), balance_sheet_admin_accounting_financial_statements_path(as_of: @as_of)]] %></span><%= ledger_account_name(@account_code, @account_name) %></h1>
       <p class="text-sm text-gray-500 mt-0.5">
-        <%= t("accounting.financial_statements.as_of") %> <%= l(@as_of, format: :long) %>
+        <%= t("accounting.financial_statements.as_of") %> <%= date_with_day(@as_of, format: :long) %>
         · <%= t("accounting.financial_statements.account_code", default: "Account") %> <%= @account_code %>
       </p>
     </div>
@@ -31,7 +31,7 @@
           <tbody class="divide-y divide-gray-100">
             <% @je_lines.each do |jel| %>
               <tr class="hover:bg-gray-50/60">
-                <td class="px-5 py-2.5 text-gray-600 whitespace-nowrap tabular-nums"><%= l(jel.journal_entry.date, format: :short) %></td>
+                <td class="px-5 py-2.5 text-gray-600 whitespace-nowrap tabular-nums"><%= date_with_day(jel.journal_entry.date, format: :short) %></td>
                 <td class="px-5 py-2.5 font-medium">
                   <%= link_to "##{jel.journal_entry.entry_number}", admin_accounting_journal_entry_path(jel.journal_entry),
                         class: "text-blue-600 hover:underline" %>

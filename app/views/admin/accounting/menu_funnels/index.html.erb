@@ -92,7 +92,7 @@
                     <% if @group == "location" %>
                       <%= link_to row.name, admin_location_path(row.key), class: "hover:text-amber-700", data: { turbo_frame: "_top" } %>
                     <% else %>
-                      <%= @group == "day" ? l(row.key) : row.name %>
+                      <%= @group == "day" ? date_with_day(row.key) : row.name %>
                     <% end %>
                   </td>
                   <td class="<%= td %>"><%= row.visitors %></td>

@@ -162,7 +162,7 @@
               <tbody class="divide-y divide-gray-100">
                 <% days.each do |date, quantity| %>
                   <tr>
-                    <td class="p-2 ps-5 whitespace-nowrap text-gray-700"><%= l(date, format: :day_month) %> <span class="text-xs text-gray-400"><%= t("date.abbr_day_names")[date.wday] %></span></td>
+                    <td class="p-2 ps-5 whitespace-nowrap text-gray-700"><%= date_with_day(date, format: :day_month) %></td>
                     <td class="p-2 w-full">
                       <div class="h-2 rounded-full bg-amber-500/80" style="width: <%= day_max.positive? ? (quantity / day_max * 100).round(1) : 0 %>%"></div>
                     </td>

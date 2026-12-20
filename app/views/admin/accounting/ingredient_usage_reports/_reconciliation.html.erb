@@ -19,7 +19,7 @@
 
   <div class="<%= row %> border-t-0">
     <span></span>
-    <span><%= t("#{rs}.opening") %> <span class="text-xs text-gray-500">· <%= t("#{rs}.opening_hint", date: l(start_date)) %></span></span>
+    <span><%= t("#{rs}.opening") %> <span class="text-xs text-gray-500">· <%= t("#{rs}.opening_hint", date: date_with_day(start_date, plain: true)) %></span></span>
     <span class="text-end font-semibold tabular-nums" data-testid="rec-opening"><%= qty.call(r.opening) %></span>
   </div>
 
@@ -59,7 +59,7 @@
 
   <div class="<%= row %>">
     <span></span>
-    <span><%= t("#{rs}.book") %> <span class="text-xs text-gray-500">· <%= t("#{rs}.book_hint", date: l(end_date)) %></span></span>
+    <span><%= t("#{rs}.book") %> <span class="text-xs text-gray-500">· <%= t("#{rs}.book_hint", date: date_with_day(end_date, plain: true)) %></span></span>
     <span class="text-end font-semibold tabular-nums" data-testid="rec-book"><%= qty.call(r.book) %></span>
   </div>
   <div class="<%= row %>">
@@ -91,7 +91,7 @@
           <%= t("#{qs}.on_hand", name: location.name) %>
           <span class="font-semibold tabular-nums text-gray-900" data-testid="quick-count-on-hand"><%= qty.call(qc[:on_hand]) %> <%= unit %></span>
           <% if qc[:business_date] %>
-            · <%= t("#{qs}.business_day", date: l(qc[:business_date])) %>
+            · <%= t("#{qs}.business_day", date: date_with_day(qc[:business_date], plain: true)) %>
           <% end %>
         </p>
       </div>
@@ -167,7 +167,7 @@
       <% end %>
       <% if (last = qc[:last]) %>
         <p class="text-xs text-gray-600 mt-2" data-testid="quick-count-last">
-          <%= t("#{qs}.last", date: l(last.stock_take.completed_at, format: :short), counted: qty.call(last.base_counted_quantity),
+          <%= t("#{qs}.last", date: date_with_day(last.stock_take.completed_at, format: :short, plain: true), counted: qty.call(last.base_counted_quantity),
                 expected: qty.call(last.expected_quantity), difference: (last.variance.to_d.positive? ? "+" : "") + qty.call(last.variance.to_d), unit: unit) %>
           <% if last.reason.present? %>· <span class="font-semibold"><%= last.reason_label %></span><% end %>
           <% if last.note.present? %>· <%= last.note %><% end %>
