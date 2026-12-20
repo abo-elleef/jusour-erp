@@ -6218,6 +6218,8 @@ en:
         recipe_branch_summary_html: "%{branch} · Price %{price} · Food cost %{pct} (target %{target}%)"
         recipe_quantity_for: "Quantity of %{ingredient}"
         recipe_remove_confirm: "Remove %{ingredient} from the recipe?"
+        recipe_unused: "Not used"
+        recipe_unused_title: "Every version has its own saved recipe"
         options_hint: "The option groups the cashier picks from for this item, and which of them give each choice its own recipe."
         option_effects:
           split:

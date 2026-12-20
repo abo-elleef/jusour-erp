@@ -79,6 +79,13 @@ module Inventory
       price.positive? ? (row.cost_cents.to_f / price * 100).round(1) : nil
     end
 
+    # Every version that can be sold has its own saved recipe, so the item
+    # recipe is never used: a change to it changes nothing deducted.
+    def item_recipe_unused?
+      sellable = rows.select { |row| row.choices.all? { |choice| choice.modifier.nil? || choice.modifier.active? } }
+      sellable.any? && sellable.all?(&:custom?)
+    end
+
     def many_rows?
       rows.size > MANY_ROWS
     end
