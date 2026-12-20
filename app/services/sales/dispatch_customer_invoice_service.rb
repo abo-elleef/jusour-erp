@@ -43,10 +43,11 @@ module Sales
         end
 
         if @invoice.cash_on_delivery?
+          # The courier collects what the customer's credit didn't already pay.
           # Nothing to collect on a zero-total invoice: no courier charge.
-          if @invoice.total_cents.positive?
+          if @invoice.collect_cents.positive?
             ledger_service.charge!(
-              amount_cents: @invoice.total_cents, user: @user,
+              amount_cents: @invoice.collect_cents, user: @user,
               occurred_on: Date.current, source: @invoice,
               description: I18n.t("accounting.shipping_company_ledger.dispatch_charge_for_invoice",
                                   invoice_number: @invoice.invoice_number,

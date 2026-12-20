@@ -336,7 +336,7 @@
                 <%= link_to invoice.customer.display_name, admin_customer_path(invoice.customer), class: "text-amber-700 hover:text-amber-800" %>
               </td>
               <td class="p-3 text-gray-700"><%= payment_method_label(invoice.payment_method) %></td>
-              <td class="p-3 pe-5 text-end tabular-nums font-medium text-gray-900"><%= money.(invoice.total_cents) %></td>
+              <td class="p-3 pe-5 text-end tabular-nums font-medium text-gray-900"><%= money.(invoice.collect_cents) %></td>
             </tr>
           <% end %>
         </tbody>

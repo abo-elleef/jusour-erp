@@ -280,6 +280,22 @@ class MoneyPathChecker
       allocations: [{ settles: second.reload, amount_cents: 4_000 }, { settles: customer, amount_cents: 1_000 }]
     ).call
     check "customer payment — voucher with customer as party, rest on account"
+
+    # Credit the customer holds pays part of an invoice, cash pays the rest.
+    owed = [customer.reload.ar_balance_cents, 0].max
+    Accounting::CustomerArLedgerService.new(customer).credit!(amount_cents: owed + 3_000, user: owner, occurred_on: Date.current)
+    check "customer — given credit"
+    available = customer.reload.available_credit_cents
+    split = CustomerInvoice.new(company: @company, customer: customer, user: owner, location: location,
+                                invoice_date: Date.current, payment_method: CustomerInvoice::CASH,
+                                use_customer_credit: true, treasury: safe)
+    split.customer_invoice_lines.build(ingredient: ingredient, quantity: 1, unit: ingredient.unit,
+                                       unit_price_cents: available + 7_000)
+    split.save!
+    Sales::ConfirmCustomerInvoiceService.new(split, owner).call
+    check "customer invoice — part customer credit, part cash"
+    Sales::CancelCustomerInvoiceService.new(split.reload, owner, reason: "check").call
+    check "customer invoice — credit and cash part cancelled"
   end
 
   # Money to and from an employee is a voucher against their own account;

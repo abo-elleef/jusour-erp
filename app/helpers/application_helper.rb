@@ -1672,6 +1672,21 @@ module ApplicationHelper
     (invoice.discount_value.to_i / 100.0).round(2)
   end
 
+  # "Online payment · InstaPay", the invoice's own payment method.
+  def customer_invoice_method_label(invoice)
+    label = t("sales.customer_invoices.payment_methods.#{invoice.payment_method}")
+    invoice.sales_payment_method ? "#{label} · #{invoice.sales_payment_method.name}" : label
+  end
+
+  # [[label, cents], …] for an invoice paid partly from the customer's credit:
+  # the credit part, then what its method collects. Empty for any other invoice.
+  def customer_invoice_payment_parts(invoice)
+    return [] unless invoice.split_with_credit?
+
+    [[t("sales.customer_invoices.payment_methods.customer_credit"), invoice.credit_part_cents],
+     [customer_invoice_method_label(invoice), invoice.collect_cents]]
+  end
+
   # "Discount (10%)" or "Discount" for a fixed amount; the amount is its own column.
   def customer_invoice_discount_label(invoice)
     return t("sales.customer_invoices.discount.title") unless invoice.discount_type == "percentage"
@@ -2639,6 +2654,11 @@ module ApplicationHelper
         key = "#{key}_with_customer"
         # Typed by staff, and the message is marked html_safe below.
         raw[:customer_name] = ERB::Util.html_escape(raw[:customer_name].to_s)
+        # Alerts from before 2026-12-20 carry no amount.
+        if raw[:collect_cents].present?
+          key = "#{key}_and_amount"
+          raw[:amount] = format_amount(raw[:collect_cents].to_i)
+        end
       end
     end
     if raw[:customer_invoice_id].present? && raw[:invoice_number].present?

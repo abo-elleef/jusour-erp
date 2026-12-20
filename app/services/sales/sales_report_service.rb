@@ -179,10 +179,16 @@ module Sales
     end
 
     # How the money came in: on account (still owed, or settled later against the
-    # customer's balance) versus taken at the counter by cash or wallet.
+    # customer's balance) versus taken at the counter by cash or wallet. An invoice
+    # paid partly from the customer's credit is counted under both, each with
+    # its own part of the money.
     def by_payment_method
       counts = invoices.group(:payment_method).count
-      totals = invoices.group(:payment_method).sum(:total_cents)
+      totals = invoices.group(:payment_method)
+                       .sum(Arel.sql("customer_invoices.total_cents - customer_invoices.customer_credit_cents"))
+      credit = CustomerInvoice::CUSTOMER_CREDIT
+      counts[credit] = counts[credit].to_i + credit_split_invoices.count
+      totals[credit] = totals[credit].to_i + credit_split_invoices.sum(:customer_credit_cents)
 
       CustomerInvoice::PAYMENT_METHODS.filter_map do |method|
         total = totals[method].to_i
@@ -209,10 +215,14 @@ module Sales
     # A cheap check for whether "by payment method" is worth its own tab — just
     # how many distinct methods appear, not the full breakdown.
     def payment_method_variety
-      invoices.distinct.count(:payment_method)
+      methods = invoices.distinct.pluck(:payment_method)
+      methods |= [CustomerInvoice::CUSTOMER_CREDIT] if credit_split_invoices.exists?
+      methods.size
     end
 
     private
+
+    def credit_split_invoices = invoices.where("customer_invoices.customer_credit_cents > 0")
 
     def invoices
       @invoices ||= owned(:report_invoices,

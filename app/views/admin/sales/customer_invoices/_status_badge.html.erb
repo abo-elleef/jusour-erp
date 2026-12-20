@@ -7,9 +7,9 @@
 <% elsif invoice.pending_payment_confirmation? %>
   <span class="<%= chip %> bg-blue-50 text-blue-800 border-blue-200"><%= t("sales.customer_invoices.statuses.pending_payment_confirmation") %></span>
 <% elsif invoice.confirmed? && invoice.cash_on_delivery? && !invoice.dispatched? %>
-  <span class="<%= chip %> bg-amber-50 text-amber-800 border-amber-200"><%= t("sales.customer_invoices.payment_methods.cash_on_delivery") %></span>
+  <span class="<%= chip %> bg-amber-50 text-amber-800 border-amber-200"><%= t("sales.customer_invoices.payment_methods.cash_on_delivery") %><%= " + #{t("sales.customer_invoices.credit_short")}" if invoice.split_with_credit? %></span>
 <% elsif invoice.confirmed? && invoice.paid_on_issue? %>
-  <span class="<%= chip %> bg-green-100 text-green-800 border-green-200"><%= t("sales.customer_invoices.payment_methods.#{invoice.payment_method}") %></span>
+  <span class="<%= chip %> bg-green-100 text-green-800 border-green-200"><%= t("sales.customer_invoices.payment_methods.#{invoice.payment_method}") %><%= " + #{t("sales.customer_invoices.credit_short")}" if invoice.split_with_credit? %></span>
 <% elsif invoice.historical? %>
   <%# Imported from the previous system: it has no payment status of its own. %>
   <span class="<%= chip %> bg-slate-100 text-slate-700 border-slate-300"><%= t("sales.customer_invoices.statuses.historical") %></span>

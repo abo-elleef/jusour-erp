@@ -21,6 +21,10 @@
                  else
                    t("sales.customer_invoices.show.cancel_money_free")
                  end %>
+      <% if invoice.split_with_credit? %>
+        <% credit = t("sales.customer_invoices.show.cancel_money_customer_credit") %>
+        <% money = invoice.cash_on_delivery? ? credit : [money, credit].to_sentence %>
+      <% end %>
       <p class="text-sm text-gray-700">
         <%= t("sales.customer_invoices.show.cancel_hint", location: invoice.location.name, money: money) %>
       </p>

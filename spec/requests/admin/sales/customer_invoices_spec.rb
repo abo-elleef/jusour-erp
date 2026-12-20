@@ -662,6 +662,64 @@ RSpec.describe "Admin::Sales::CustomerInvoices", type: :request do
     end
   end
 
+  describe "paying by customer credit plus another method" do
+    let!(:bank) { Treasury.create!(name: "Bank", treasury_type: "bank", balance_cents: 0, opening_balance_cents: 0, company: company) }
+    let(:method) { create(:sales_payment_method, company: company, treasury: bank, name: "InstaPay") }
+
+    it "goes from the form through approval, showing both parts on every page" do
+      Accounting::CustomerArLedgerService.new(customer).credit!(amount_cents: 4_000, user: owner, occurred_on: Date.current)
+      post admin_sales_customer_invoices_path, params: { commit_action: "draft", customer_invoice: {
+        customer_id: customer.id, location_id: location.id, invoice_date: Date.current, fulfillment_method: "pickup",
+        payment_method: "online", sales_payment_method_id: method.id, use_customer_credit: "1",
+        customer_invoice_lines_attributes: line_attrs
+      } }
+      invoice = CustomerInvoice.unscoped.order(:created_at).last
+      expect(invoice.use_customer_credit).to be(true)
+
+      get admin_sales_customer_invoices_path(locale: "en")
+      shows_parts = lambda do
+        [admin_sales_customer_invoice_path(invoice), print_admin_sales_customer_invoice_path(invoice, size: "a4")].each do |path|
+          get path
+          expect(response).to have_http_status(:ok)
+          expect(response.body).to include("From customer credit + Online payment · InstaPay", "40.00", "60.00")
+        end
+      end
+
+      shows_parts.call
+      get edit_admin_sales_customer_invoice_path(invoice)
+      expect(response.body).to include("Use customer credit first")
+
+      post confirm_admin_sales_customer_invoice_path(invoice)
+      expect(invoice.reload.status).to eq("pending_payment_confirmation")
+      shows_parts.call
+      Notification.find_by!("params->>'message_key' = 'customer_invoice_payment_pending'").update!(recipient: owner)
+      get admin_notifications_path
+      expect(Nokogiri::HTML(response.body).text.squish).to include("Clinic's invoice (#{invoice.invoice_number}) is awaiting payment confirmation: 60.00.")
+
+      post approve_payment_admin_sales_customer_invoice_path(invoice)
+      expect(invoice.reload.status).to eq("confirmed")
+      shows_parts.call
+      get admin_sales_customer_invoice_path(invoice, tab: "timeline")
+      expect(response.body).to include("From customer credit")
+      get admin_sales_customer_invoices_path
+      expect(response.body).to include("Online payment + credit")
+    end
+
+    it "frees the held credit when the payment is rejected" do
+      Accounting::CustomerArLedgerService.new(customer).credit!(amount_cents: 4_000, user: owner, occurred_on: Date.current)
+      invoice = CustomerInvoice.new(company: company, customer: customer, user: owner, location: location,
+        invoice_date: Date.current, payment_method: "online", sales_payment_method: method, use_customer_credit: true)
+      invoice.customer_invoice_lines.build(ingredient: ingredient, quantity: 5, unit: ingredient.unit, unit_price_cents: 2_000)
+      invoice.save!
+      post confirm_admin_sales_customer_invoice_path(invoice)
+      post reject_payment_admin_sales_customer_invoice_path(invoice)
+
+      Current.company = company
+      expect(invoice.reload).to have_attributes(status: "draft", customer_credit_cents: 0, use_customer_credit: true)
+      expect(customer.reload.available_credit_cents).to eq(4_000)
+    end
+  end
+
   describe "GET customer_credit" do
     it "returns what the customer can spend from their credit" do
       Accounting::CustomerArLedgerService.new(customer).credit!(amount_cents: 25_000, user: owner, occurred_on: Date.current)

@@ -2,8 +2,8 @@
 <%# The invoice on paper, 80 mm or A4: the same facts, lines and totals as the
     Details tab, without links, banners or actions. %>
 <% seller = invoice.salesperson || invoice.user %>
-<% payment = t("sales.customer_invoices.payment_methods.#{invoice.payment_method}") %>
-<% payment = "#{payment} · #{invoice.sales_payment_method.name}" if invoice.sales_payment_method %>
+<% payment_parts = customer_invoice_payment_parts(invoice) %>
+<% payment = payment_parts.any? ? payment_parts.map(&:first).join(" + ") : customer_invoice_method_label(invoice) %>
 <%= render "admin/print/letterhead", title: t("printing.document.titles.sales_invoice"),
       number: invoice.invoice_number, size: size, location: invoice.location %>
 <%= render "admin/print/status_mark", kind: sales_print_mark(invoice) %>
@@ -24,6 +24,7 @@
 <% totals << [customer_invoice_discount_label(invoice), -invoice.discount_cents, false] if invoice.discounted? %>
 <% totals << [t("sales.customer_invoices.form.delivery_fee"), invoice.delivery_fee_cents, false] if show_fee %>
 <% totals << [t("sales.customer_invoices.form.total"), invoice.total_cents, true] %>
+<% payment_parts.each { |label, cents| totals << [label, cents, false] } %>
 <% if invoice.confirmed? && !invoice.cash_on_delivery? && !invoice.paid_on_issue? %>
   <% totals << [t("sales.customer_invoices.show.amount_paid"), invoice.amount_paid_cents, false] %>
   <% totals << [t("sales.customer_invoices.show.balance_due"), invoice.balance_due_cents, true] %>
