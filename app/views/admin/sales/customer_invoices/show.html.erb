@@ -1,9 +1,9 @@
 <% content_for :title, @invoice.invoice_number %>
 
 <div class="max-w-7xl">
-  <%# On phones the Edit button drops under the title instead of squeezing it. %>
-  <div class="flex flex-wrap sm:flex-nowrap justify-between items-start gap-4 mb-6">
-    <div class="min-w-0 flex-1 basis-full sm:basis-auto">
+  <%# On narrow screens the buttons drop under the title instead of squeezing it. %>
+  <div class="flex flex-wrap lg:flex-nowrap justify-between items-start gap-4 mb-6">
+    <div class="min-w-0 flex-1 basis-full lg:basis-auto">
       <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
         <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-gray-900 tabular-nums"><span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[t("sales.customer_invoices.title"), admin_sales_customer_invoices_path]] %></span><%= @invoice.invoice_number %></h1>
         <%= render "status_with_details", invoice: @invoice %>
@@ -36,10 +36,13 @@
       </dl>
       <%= render "shipping_proof_summary", invoice: @invoice %>
     </div>
-    <div class="flex items-center gap-2 shrink-0">
+    <div class="flex flex-wrap items-center gap-2 lg:shrink-0 print-hide">
       <%= render "admin/print/size_buttons", path: ->(size) { print_admin_sales_customer_invoice_path(@invoice, size: size) } %>
       <%= edit_button(edit_admin_sales_customer_invoice_path(@invoice),
             blocked_reason: customer_invoice_edit_blocked_message(@invoice)) %>
+      <% if @invoice.confirmed? %>
+        <%= render "cancel_button", invoice: @invoice %>
+      <% end %>
     </div>
   </div>
 

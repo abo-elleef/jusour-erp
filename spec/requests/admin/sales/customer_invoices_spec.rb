@@ -483,6 +483,17 @@ RSpec.describe "Admin::Sales::CustomerInvoices", type: :request do
         post confirm_admin_sales_customer_invoice_path(inv)
 
         expect(inv.reload.status).to eq("pending_payment_confirmation")
+
+        get admin_sales_customer_invoice_path(inv)
+        doc = Nokogiri::HTML(response.body)
+        expect(doc.at_css("[data-testid='payment-proof'] img")).to be_present
+        expect(doc.css("img[alt='#{I18n.t("sales.customer_invoices.show.payment_proof")}']").size).to eq(2) # + large, for the approver
+
+        inv.update_columns(status: "void")
+        get admin_sales_customer_invoice_path(inv)
+        doc = Nokogiri::HTML(response.body)
+        expect(doc.at_css("[data-testid='payment-proof'] img")).to be_present
+        expect(doc.at_css("input[type='file']")).to be_nil
       end
 
       it "accepts the image on the form itself" do
@@ -593,6 +604,36 @@ RSpec.describe "Admin::Sales::CustomerInvoices", type: :request do
       get admin_sales_customer_invoice_path(invoice, locale: "en")
       expect(response.body).to include("Reason: Wrong items")
       expect(response.body).not_to include('name="void_reason"')
+    end
+
+    it "puts cancel in the header on every tab, with its reason in a dialog" do
+      %w[details timeline].each do |tab|
+        get admin_sales_customer_invoice_path(invoice, tab: tab)
+        form = Nokogiri::HTML(response.body).at_css("dialog#cancel-invoice-dialog form")
+        expect(form["action"]).to eq(void_admin_sales_customer_invoice_path(invoice))
+        expect(form.at_css('textarea[name="void_reason"][required]')).to be_present
+      end
+    end
+
+    it "disables cancel and says why when something has to be undone first" do
+      invoice.update_columns(dispatched_at: Time.current)
+      get admin_sales_customer_invoice_path(invoice, locale: "en")
+
+      doc = Nokogiri::HTML(response.body)
+      expect(doc.at_css("dialog#cancel-invoice-dialog")).to be_nil
+      button = doc.css("button[aria-disabled='true']").find { |b| b.text.strip == "Cancel invoice" }
+      expect(button.parent.at_css("[role='tooltip']").text)
+        .to eq(I18n.t("sales.customer_invoices.errors.cancel_dispatched", locale: :en))
+    end
+
+    it "offers the receipt voucher on the balance due row only while money is owed" do
+      link = "tfoot a[href='#{new_admin_accounting_voucher_path(direction: Voucher::RECEIPT, settles: "CustomerInvoice:#{invoice.id}")}']"
+      get admin_sales_customer_invoice_path(invoice)
+      expect(Nokogiri::HTML(response.body).at_css(link)).to be_present
+
+      invoice.update_columns(amount_paid_cents: invoice.total_cents)
+      get admin_sales_customer_invoice_path(invoice)
+      expect(Nokogiri::HTML(response.body).at_css(link)).to be_nil
     end
 
     it "refuses without a reason and leaves the invoice confirmed" do
