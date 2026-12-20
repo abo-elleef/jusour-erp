@@ -46,7 +46,7 @@ module Admin
       end
 
       def recipe_tab_path
-        admin_menu_item_path(@menu_item, tab: "recipe")
+        admin_menu_item_path(@menu_item, tab: "recipe", edit: 1)
       end
     end
   end

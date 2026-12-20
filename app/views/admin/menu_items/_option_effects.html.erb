@@ -13,6 +13,7 @@
     <p class="text-xs text-gray-500 mt-0.5"><%= t("admin.menu_items.show.option_effects.addons_hint") %></p>
   </div>
 <% end %>
+<% piece_chip = "mb-1 inline-flex gap-1 rounded-lg border border-amber-200 bg-amber-100 px-2 py-0.5 text-sm font-semibold text-amber-900" %>
 <% with_effect.each do |attachment| %>
   <% group = attachment.modifier_group %>
   <% pieces = attachment.split? ? attachment.split_count.to_i : nil %>
@@ -20,7 +21,7 @@
     <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80">
       <h2 class="text-sm font-semibold text-gray-900">
         <%= group.name %>
-        <span class="ms-2 text-[11px] font-semibold px-2 py-0.5 rounded-full border border-gray-200 bg-white text-gray-600">
+        <span class="ms-2 text-[11px] font-semibold px-2 py-0.5 rounded-full border <%= pieces ? "border-amber-200 bg-amber-100 text-amber-900" : "border-gray-200 bg-white text-gray-600" %>">
           <% if pieces %>
             <%= t("admin.menu_items.show.option_effects.split", count: pieces) %>
           <% else %>
@@ -58,6 +59,7 @@
           <% costs = branch_food_costs(cost_cents, branch_rows, base_price_cents: base_price_cents,
                                        extra_cents: modifier.price_adjustment_cents * (pieces || 1)) %>
           <% span = [lines.size, 1].max %>
+          <% by_piece = pieces.to_i > 1 && !unit_delta_cents.zero? %>
           <tbody class="border-t border-gray-100 align-top <%= "opacity-50 grayscale" unless modifier.active? %>" data-option-effect>
             <% (lines.presence || [nil]).each_with_index do |r, index| %>
               <tr>
@@ -84,24 +86,32 @@
                   <%# Full cost of one item with this option, so it reads on its own;
                       the difference from the base recipe is the small line under it. %>
                   <td rowspan="<%= span %>" class="p-3 text-end tabular-nums whitespace-nowrap">
-                    <span class="font-semibold text-gray-900"><%= format_amount(cost_cents) %></span>
-                    <span class="block text-xs <%= delta_cents.zero? ? "text-gray-400" : "text-gray-500" %>">
-                      <% if delta_cents.zero? %>
-                        <%= t("admin.menu_items.show.option_effects.same_as_base") %>
-                      <% else %>
-                        <%= t("admin.menu_items.show.option_effects.vs_base_html",
-                              amount: tag.span("#{delta_cents.negative? ? "−" : "+"}#{format_amount(delta_cents.abs)}", dir: "ltr")) %>
-                      <% end %>
-                    </span>
-                    <% if pieces.to_i > 1 && !unit_delta_cents.zero? %>
-                      <span class="block text-xs text-gray-500" data-option-piece-cost>
+                    <%# Counted by pieces: the cost of one piece leads, and the
+                        line under the total shows it times the pieces. %>
+                    <% if by_piece %>
+                      <span class="<%= piece_chip %>" data-option-piece-cost>
                         <%= t("admin.menu_items.show.option_effects.piece_cost_html",
                               amount: tag.span("#{"−" if unit_delta_cents.negative?}#{format_amount(unit_delta_cents.abs)}", dir: "ltr")) %>
                       </span>
                     <% end %>
+                    <span class="<%= "block" if by_piece %> font-semibold text-gray-900"><%= format_amount(cost_cents) %></span>
+                    <span class="block text-xs <%= delta_cents.zero? ? "text-gray-400" : "text-gray-500" %>">
+                      <% if delta_cents.zero? %>
+                        <%= t(local_assigns[:vs_standard] ? "menu.recipe_versions.same_as_standard" : "admin.menu_items.show.option_effects.same_as_base") %>
+                      <% else %>
+                        <%= t(local_assigns[:vs_standard] ? "menu.recipe_versions.vs_standard_html" : "admin.menu_items.show.option_effects.vs_base_html",
+                              amount: tag.span("#{"#{pieces} × #{format_amount(unit_delta_cents.abs)} = " if by_piece}#{delta_cents.negative? ? "−" : "+"}#{format_amount(delta_cents.abs)}", dir: "ltr")) %>
+                      <% end %>
+                    </span>
                   </td>
-                  <td rowspan="<%= span %>" class="p-3 text-end tabular-nums whitespace-nowrap font-semibold text-gray-900" data-option-price>
-                    <%= branch_price_lines(costs) %>
+                  <td rowspan="<%= span %>" class="p-3 text-end tabular-nums whitespace-nowrap font-semibold text-gray-900">
+                    <% if pieces.to_i > 1 && !modifier.price_adjustment_cents.zero? %>
+                      <span class="<%= piece_chip %>" data-option-piece-price>
+                        <%= t("admin.menu_items.show.option_effects.piece_cost_html",
+                              amount: tag.span("#{modifier.price_adjustment_cents.negative? ? "−" : "+"}#{format_amount(modifier.price_adjustment_cents.abs)}", dir: "ltr")) %>
+                      </span>
+                    <% end %>
+                    <span class="block" data-option-price><%= branch_price_lines(costs) %></span>
                   </td>
                   <td rowspan="<%= span %>" class="p-3 pe-5 text-end tabular-nums whitespace-nowrap font-semibold text-gray-900" data-option-food-cost-pct>
                     <%= branch_food_cost_lines(costs) %>

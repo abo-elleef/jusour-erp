@@ -1,0 +1,180 @@
+<%# locals: menu_item, versions (Inventory::VersionComparison), branch_rows, can_edit %>
+<%# Every version of the item, the standard one first: cost, price and food
+    cost, then only the ingredients that differ, then the shared ones once.
+    Side by side where it fits; on a phone, or with many versions, a list of
+    what each version changes from the standard. %>
+<% standard = versions.standard %>
+<% costs = versions.versions.index_with do |version|
+     branch_food_costs(version.cost_cents, branch_rows, base_price_cents: menu_item.base_price_cents, extra_cents: version.extra_cents)
+   end %>
+<% delta = lambda do |version|
+     cents = version.cost_cents - standard.cost_cents
+     tag.span(tag.span("#{cents.negative? ? "−" : "+"}#{format_amount(cents.abs)}", dir: "ltr"),
+       class: "block text-xs font-normal text-gray-500")
+   end %>
+<% badge = tag.span(t("menu.recipe_versions.standard"),
+     class: "inline-flex text-[11px] font-semibold px-2 py-0.5 rounded-full border border-amber-200 bg-amber-100 text-amber-900") %>
+<% pick = lambda do |version|
+     button_to t("menu.recipe_versions.make_standard"), admin_menu_item_standard_version_path(menu_item),
+       method: :patch, params: { modifier_ids: version.key },
+       class: "text-xs font-semibold text-amber-700 hover:text-amber-800 hover:underline"
+   end %>
+<%# Split choices: the cost of one piece, highlighted, and times the pieces. %>
+<% pieces = lambda do |version|
+     signed = ->(cents) { "#{cents.negative? ? "−" : ""}#{format_amount(cents.abs)}" }
+     safe_join(version.pieces.map do |piece|
+       tag.div(class: "mb-2 last:mb-0", data: { version_piece: piece.modifier.id }) do
+         safe_join([
+           (tag.span(piece.modifier.name, class: "block text-xs text-gray-600") if version.pieces.many?),
+           tag.span(t("admin.menu_items.show.option_effects.piece_cost_html", amount: tag.span(signed.(piece.cost_cents), dir: "ltr")),
+             class: "inline-flex gap-1 rounded-lg border border-amber-300 bg-amber-100 px-2 py-0.5 text-sm font-semibold text-amber-900"),
+           tag.span(tag.span("#{piece.count} × #{signed.(piece.cost_cents)} = #{signed.(piece.cost_cents * piece.count)}", dir: "ltr"),
+             class: "mt-0.5 block text-xs text-gray-500"),
+           (tag.span(safe_join([t("menu.recipe_matrix.price"), " ",
+               t("admin.menu_items.show.option_effects.piece_cost_html",
+                 amount: tag.span("#{"+" if piece.price_cents.positive?}#{signed.(piece.price_cents)}", dir: "ltr"))]),
+             class: "mt-0.5 block text-xs font-semibold text-amber-900") unless piece.price_cents.zero?)
+         ].compact)
+       end
+     end)
+   end %>
+<section class="mb-6 rounded-2xl border border-gray-200 bg-white overflow-hidden" data-recipe-versions>
+  <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80">
+    <h2 class="text-sm font-semibold text-gray-900"><%= t("menu.recipe_versions.heading") %></h2>
+  </div>
+
+  <% if versions.side_by_side? %>
+    <div class="hidden md:block overflow-x-auto" data-versions-table>
+      <table class="w-full text-sm">
+        <thead class="border-b border-gray-200">
+          <tr class="align-top">
+            <td class="p-3 ps-5"></td>
+            <% versions.versions.each do |version| %>
+              <th scope="col" class="p-3 text-start <%= "bg-amber-50" if version == standard %>" data-version="<%= version.key.join(",") %>">
+                <% version.label.each do |name| %>
+                  <span class="block font-semibold text-gray-900"><%= name %></span>
+                <% end %>
+                <div class="mt-1">
+                  <% if version == standard %><%= badge %><% elsif can_edit %><%= pick.(version) %><% end %>
+                </div>
+              </th>
+            <% end %>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          <tr class="align-top" data-versions-cost>
+            <th scope="row" class="p-3 ps-5 text-start font-semibold text-gray-900"><%= t("menu.recipe_matrix.cost") %></th>
+            <% versions.versions.each do |version| %>
+              <td class="p-3 text-start tabular-nums whitespace-nowrap text-base font-semibold text-gray-900 <%= "bg-amber-50" if version == standard %>">
+                <%= format_amount(version.cost_cents) %>
+                <%= delta.(version) unless version == standard %>
+              </td>
+            <% end %>
+          </tr>
+          <% if standard.pieces.any? %>
+            <tr class="align-top" data-versions-pieces>
+              <th scope="row" class="p-3 ps-5 text-start font-medium text-gray-600"><%= t("menu.recipe_versions.piece_cost") %></th>
+              <% versions.versions.each do |version| %>
+                <td class="p-3 text-start tabular-nums whitespace-nowrap <%= "bg-amber-50" if version == standard %>"><%= pieces.(version) %></td>
+              <% end %>
+            </tr>
+          <% end %>
+          <tr class="align-top" data-versions-price>
+            <th scope="row" class="p-3 ps-5 text-start font-medium text-gray-600"><%= t("menu.recipe_matrix.price") %></th>
+            <% versions.versions.each do |version| %>
+              <td class="p-3 text-start tabular-nums whitespace-nowrap <%= "bg-amber-50" if version == standard %>"><%= branch_price_lines(costs[version]) %></td>
+            <% end %>
+          </tr>
+          <tr class="align-top" data-versions-food-cost>
+            <th scope="row" class="p-3 ps-5 text-start font-medium text-gray-600"><%= t("menu.recipe_matrix.food_cost_pct") %></th>
+            <% versions.versions.each do |version| %>
+              <td class="p-3 text-start tabular-nums whitespace-nowrap <%= "bg-amber-50" if version == standard %>"><%= branch_food_cost_lines(costs[version]) %></td>
+            <% end %>
+          </tr>
+          <% if versions.differing.any? %>
+            <tr class="bg-gray-50">
+              <th colspan="<%= versions.versions.size + 1 %>" class="px-5 py-2 text-start text-xs font-semibold text-gray-600"><%= t("menu.recipe_versions.differs") %></th>
+            </tr>
+          <% end %>
+          <% versions.differing.each do |ingredient| %>
+            <tr data-versions-differing>
+              <th scope="row" class="p-3 ps-5 text-start font-normal">
+                <%= link_to ingredient.name, admin_inventory_ingredient_path(ingredient),
+                      class: "font-medium text-amber-700 hover:text-amber-800", data: { turbo_frame: "_top" } %>
+              </th>
+              <% versions.versions.each do |version| %>
+                <td class="p-3 text-start whitespace-nowrap <%= "bg-amber-50" if version == standard %>">
+                  <% if version.quantities.key?(ingredient) %>
+                    <span class="font-semibold text-gray-900"><%= recipe_quantity_number(version.quantities[ingredient]) %></span>
+                    <%= recipe_unit_chip(ingredient.unit) %>
+                  <% else %>
+                    <span class="text-gray-400">—</span>
+                  <% end %>
+                </td>
+              <% end %>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% end %>
+
+  <ul class="<%= "md:hidden" if versions.side_by_side? %> divide-y divide-gray-100 text-sm" data-versions-list>
+    <% versions.versions.each do |version| %>
+      <li class="px-5 py-4 <%= "bg-amber-50" if version == standard %>">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <p class="font-semibold text-gray-900"><%= version.label.join(" · ") %></p>
+            <div class="mt-1"><% if version == standard %><%= badge %><% elsif can_edit %><%= pick.(version) %><% end %></div>
+          </div>
+          <div class="text-end tabular-nums whitespace-nowrap text-base font-semibold text-gray-900">
+            <%= format_amount(version.cost_cents) %>
+            <%= delta.(version) unless version == standard %>
+          </div>
+        </div>
+        <% if version.pieces.any? %>
+          <div class="mt-2 tabular-nums"><%= pieces.(version) %></div>
+        <% end %>
+        <div class="mt-2 flex justify-between gap-3 text-xs text-gray-600 tabular-nums">
+          <span><%= t("menu.recipe_matrix.price") %> <%= branch_price_lines(costs[version]) %></span>
+          <span class="text-end"><%= t("menu.recipe_matrix.food_cost_pct") %> <%= branch_food_cost_lines(costs[version]) %></span>
+        </div>
+        <% lines = version == standard ? versions.differing.filter_map { |i| [i, version.quantities[i]] if version.quantities.key?(i) } : versions.changes_from_standard(version) %>
+        <% lines.each do |ingredient, quantity| %>
+          <p class="mt-1.5 flex flex-wrap items-center gap-1.5">
+            <span class="font-semibold <%= version == standard ? "text-gray-900" : (quantity.negative? ? "text-red-700" : "text-emerald-700") %>">
+              <%= recipe_quantity_number(quantity, signed: version != standard) %>
+            </span>
+            <%= recipe_unit_chip(ingredient.unit) %>
+            <%= link_to ingredient.name, admin_inventory_ingredient_path(ingredient),
+                  class: "text-amber-700 hover:text-amber-800", data: { turbo_frame: "_top" } %>
+          </p>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+
+  <% if versions.shared.any? %>
+    <table class="w-full text-sm border-t border-gray-200" data-versions-shared>
+      <thead class="bg-gray-50 text-xs font-semibold text-gray-600">
+        <tr>
+          <th colspan="3" class="px-5 py-2 text-start"><%= t("menu.recipe_versions.shared") %></th>
+          <th class="px-5 py-2 w-px whitespace-nowrap text-end tabular-nums text-sm text-gray-900"><%= format_amount(versions.shared_cost_cents) %></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        <% versions.shared.each do |ingredient| %>
+          <tr>
+            <td class="px-5 py-2">
+              <%= link_to ingredient.name, admin_inventory_ingredient_path(ingredient),
+                    class: "text-amber-700 hover:text-amber-800", data: { turbo_frame: "_top" } %>
+            </td>
+            <td class="py-2 pe-1.5 w-px text-right whitespace-nowrap"><%= recipe_quantity_number(standard.quantities[ingredient]) %></td>
+            <td class="py-2 w-px whitespace-nowrap"><%= recipe_unit_chip(ingredient.unit) %></td>
+            <td class="px-5 py-2 w-px whitespace-nowrap text-end tabular-nums"><%= format_amount(standard.costs[ingredient]) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% end %>
+</section>

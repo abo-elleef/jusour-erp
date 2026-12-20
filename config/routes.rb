@@ -325,6 +325,7 @@ Rails.application.routes.draw do
       scope module: :menu_items do
         resources :recipes, only: %i[create update destroy]
         resources :branches, only: %i[update]
+        resource :standard_version, only: %i[update]
         resources :combination_recipes, only: %i[create edit destroy] do
           post :copy, on: :member
           resources :lines, only: %i[create update destroy], controller: "combination_recipe_lines"

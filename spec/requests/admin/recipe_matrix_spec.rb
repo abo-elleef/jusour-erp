@@ -43,12 +43,12 @@ RSpec.describe "Admin recipe matrix", type: :request do
   end
 
   def recipe_tab(**params)
-    get admin_menu_item_path(sandwich, tab: "recipe", **params), headers: frame
+    get admin_menu_item_path(sandwich, tab: "recipe", edit: 1, **params), headers: frame
     Nokogiri::HTML(response.body)
   end
 
   def matrix_rows
-    get admin_menu_item_path(sandwich, tab: "recipe"), headers: { "Turbo-Frame" => Admin::MenuItemsController::TAB_FRAME }
+    get admin_menu_item_path(sandwich, tab: "recipe", edit: 1), headers: { "Turbo-Frame" => Admin::MenuItemsController::TAB_FRAME }
     Nokogiri::HTML(response.body).css("#recipe-matrix tr[data-matrix-row]").map { |tr| tr.text.squish }
   end
 
@@ -73,7 +73,7 @@ RSpec.describe "Admin recipe matrix", type: :request do
     double.update!(price_adjustment_cents: 3_000)
     MenuItemModifierGroup.find_by!(menu_item: sandwich, modifier_group: size).update!(recipe_matrix: true)
 
-    get admin_menu_item_path(sandwich, tab: "recipe"), headers: frame
+    get admin_menu_item_path(sandwich, tab: "recipe", edit: 1), headers: frame
     rows = Nokogiri::HTML(response.body).css("#recipe-matrix tr[data-matrix-row]")
     figures = rows.to_h do |tr|
       [tr.at_css("td").text.strip, [tr.at_css("[data-matrix-price]").text.strip, tr.at_css("[data-matrix-food-cost-pct]").text.strip]]
@@ -92,7 +92,7 @@ RSpec.describe "Admin recipe matrix", type: :request do
     airport = create(:location, company: company, name: "Airport")
     sandwich.location_menu_items.create!(location: airport, available: false)
 
-    get admin_menu_item_path(sandwich, tab: "recipe"), headers: frame
+    get admin_menu_item_path(sandwich, tab: "recipe", edit: 1), headers: frame
     double_row = Nokogiri::HTML(response.body).css("#recipe-matrix tr[data-matrix-row]")
       .find { |tr| tr.at_css("td").text.strip == "Double" }
     # Mall sells it at 120.00: Double is 150.00, 63.00 / 150.00 = 42.0%, above

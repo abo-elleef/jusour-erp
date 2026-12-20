@@ -141,7 +141,7 @@ RSpec.describe "Admin menu item show page", type: :request do
     sandwich.location_menu_items.create!(location: mall, available: true)
     off = create(:location, company: company, name: "Airport")
     sandwich.location_menu_items.create!(location: off, available: false)
-    get admin_menu_item_path(sandwich, tab: "recipe"), headers: frame
+    get admin_menu_item_path(sandwich, tab: "recipe", edit: 1), headers: frame
     doc = Nokogiri::HTML(response.body)
     recipe = sandwich.recipes.sole
     line_form = %(form[action="#{admin_menu_item_recipe_path(sandwich, recipe)}"])
@@ -164,7 +164,7 @@ RSpec.describe "Admin menu item show page", type: :request do
     expect(mall_line.at_css("[data-food-cost-warning]")).to be_present
 
     patch admin_menu_item_recipe_path(sandwich, recipe), params: { recipe: { quantity_used: "0.15" } }
-    expect(response).to redirect_to(admin_menu_item_path(sandwich, tab: "recipe"))
+    expect(response).to redirect_to(admin_menu_item_path(sandwich, tab: "recipe", edit: 1))
     expect(recipe.reload.quantity_used.to_d).to eq(0.15.to_d)
 
     # The unit changes with the quantity; Save sits with Remove, through the form attribute.
@@ -172,7 +172,7 @@ RSpec.describe "Admin menu item show page", type: :request do
     expect(doc.at_css("select#recipe_unit_#{recipe.id}")).to be_nil
     expect(doc.at_css("button[form='recipe_line_#{recipe.id}'], input[form='recipe_line_#{recipe.id}']")).to be_present
     beef.ingredient_units.create!(unit: "packs", base_units_per_unit: 10, company: company)
-    get admin_menu_item_path(sandwich, tab: "recipe"), headers: frame
+    get admin_menu_item_path(sandwich, tab: "recipe", edit: 1), headers: frame
     unit_select = Nokogiri::HTML(response.body).at_css("select#recipe_unit_#{recipe.id}[name='recipe[unit]']")
     expect(unit_select.css("option").map { |o| o["value"] }).to eq(%w[kg packs])
     expect(unit_select.at_css("option[selected]")["value"]).to eq("kg")
@@ -198,6 +198,8 @@ RSpec.describe "Admin menu item show page", type: :request do
 
   it "shows each option's effect and the full cost with that option on Recipe" do
     allow_any_instance_of(MenuItemPolicy).to receive(:update?).and_return(false)
+    # Optional, so an add-on: a required choice is a version of the item instead.
+    size.update!(required: false)
     single = size.modifiers.create!(company: company, name: "Single")
     ModifierRecipe.create!(modifier: double, ingredient: beef, quantity: 0.1, unit: "kg")
     mall = create(:location, company: company, name: "Mall", food_cost_target_pct: 45)
