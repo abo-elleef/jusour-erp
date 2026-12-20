@@ -21,7 +21,7 @@ module Admin
         authorize @menu_item, :update?
         matrix = ::Inventory::RecipeMatrix.new(@menu_item)
         row = matrix.row_for_key(params[:modifier_ids])
-        return redirect_to(recipe_tab_path, alert: t("menu.recipe_matrix.unknown_row")) unless row
+        return redirect_to(admin_menu_item_path(@menu_item, tab: "recipe", edit: 1), alert: t("menu.recipe_matrix.unknown_row")) unless row
 
         error = nil
         CombinationRecipe.transaction do
@@ -89,8 +89,8 @@ module Admin
 
       # scroll: a whole-page visit, brought down to the matrix; the forms on
       # the tab post inside its frame and keep their place without it.
-      def recipe_tab_path(key = nil, scroll: false)
-        admin_menu_item_path(@menu_item, tab: "recipe", open: key&.then { CombinationRecipe.key_for(it).join(",") },
+      def recipe_tab_path(key, scroll: false)
+        admin_menu_item_path(@menu_item, tab: "recipe", open: CombinationRecipe.key_for(key).join(","),
                                          at: (scroll ? "recipe-matrix" : nil))
       end
     end

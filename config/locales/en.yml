@@ -5644,6 +5644,18 @@ en:
       recipe_ingredient: "Ingredient"
       recipe_quantity: "Quantity (±)"
       recipe_quantity_hint: "Positive = add to deduction (e.g. +1 for extra patty). Negative = reduce deduction (e.g. -1 for no bun)."
+    recipe_versions:
+      heading: "Versions side by side"
+      standard: "Standard"
+      make_standard: "Make standard"
+      differs: "What differs"
+      shared: "In every version"
+      vs_standard_html: "%{amount} vs. standard"
+      same_as_standard: "Same as standard"
+      piece_cost: "Cost per piece"
+      edit_recipe: "Edit recipe"
+      done: "Done"
+      standard_saved: "Standard version saved."
     recipe_matrix:
       heading: "Recipe per choice"
       hint: "For groups where each choice has its own recipe (sizes, usually). Each row shows what it uses beyond (+) or short of (−) the recipe above; open a row to see and change its full recipe."

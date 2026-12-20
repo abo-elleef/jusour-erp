@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_20_144341) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_20_162745) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pgcrypto"
   enable_extension "plpgsql"
@@ -1213,9 +1213,11 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_20_144341) do
     t.datetime "updated_at", null: false
     t.boolean "recipe_matrix", default: false, null: false
     t.integer "split_count"
+    t.uuid "standard_modifier_id"
     t.index ["menu_item_id", "modifier_group_id"], name: "index_menu_item_modifier_groups_unique", unique: true
     t.index ["menu_item_id"], name: "index_menu_item_modifier_groups_on_menu_item_id"
     t.index ["modifier_group_id"], name: "index_menu_item_modifier_groups_on_modifier_group_id"
+    t.index ["standard_modifier_id"], name: "index_menu_item_modifier_groups_on_standard_modifier_id"
     t.check_constraint "split_count IS NULL OR split_count > 0", name: "menu_item_modifier_groups_split_count_positive"
   end
 
@@ -2937,6 +2939,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_20_144341) do
   add_foreign_key "manufacturing_templates", "units", column: "yield_unit_id"
   add_foreign_key "menu_item_modifier_groups", "menu_items"
   add_foreign_key "menu_item_modifier_groups", "modifier_groups"
+  add_foreign_key "menu_item_modifier_groups", "modifiers", column: "standard_modifier_id", on_delete: :nullify
   add_foreign_key "menu_items", "categories"
   add_foreign_key "menu_items", "companies"
   add_foreign_key "menu_promos", "companies"

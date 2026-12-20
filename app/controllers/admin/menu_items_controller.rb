@@ -169,10 +169,13 @@ module Admin
     end
 
     # What one of it uses: the item recipe, and per combination when the item
-    # has a recipe matrix. Editable in place for those who may edit.
+    # has a recipe matrix. The tab opens as a page to read (every version side
+    # by side); ?edit=1 is the form behind its Edit button, and so is an opened
+    # matrix row (?open=), where the row's saves come back to.
     def load_recipe_tab
+      @recipe_edit = @can_edit && (params[:edit].present? || params.key?(:open))
       @recipes = @menu_item.recipes.joins(:ingredient).includes(:unit_ref, ingredient: [:unit_ref, :ingredient_category, :ingredient_units]).order("ingredients.name")
-      if @can_edit
+      if @recipe_edit
         @recipe_ingredients = Ingredient.active.stocked.includes(:ingredient_units, :ingredient_category)
           .where.not(id: @recipes.map(&:ingredient_id)).order(:name)
       end
@@ -185,13 +188,23 @@ module Admin
       # The matrix row opened to show (and edit) its full recipe. Present but
       # empty is the row with no option chosen in any group.
       @open_key = (CombinationRecipe.key_for(params[:open].to_s.split(",")) if params.key?(:open))
-      if @can_edit && @open_key
+      if @recipe_edit && @open_key
         @matrix_ingredients = Ingredient.active.stocked.includes(:ingredient_units, :ingredient_category).order(:name)
       end
+      return if @recipe_edit
+
       # Every other option group: what each option adds or removes on top of
       # the recipe above. Groups ticked as "changes the recipe" are shown by
       # the matrix instead, where those option recipes are replaced.
       @option_groups = @recipe_matrix.attachments.reject(&:recipe_matrix)
+      # Every version side by side, on top. Its groups are not add-ons too, and
+      # the add-ons are costed on the standard version, a sandwich as sold.
+      versions = ::Inventory::VersionComparison.new(@recipe_matrix)
+      return unless versions.any?
+
+      @versions = versions
+      @option_groups -= versions.attachments
+      @addon_branch_rows = @recipe_branch_rows.map { |location, price| [location, price + versions.standard.extra_cents] }
     end
 
     # Completed sales of the item between two business days, totals first,

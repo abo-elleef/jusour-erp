@@ -5844,6 +5844,18 @@ ar:
       recipe_ingredient: "المكوّن"
       recipe_quantity: "الكمية (±)"
       recipe_quantity_hint: "موجب = إضافة للخصم (مثال: +1 قطعة إضافية). سالب = تقليل الخصم (مثال: -1 بدون خبز)."
+    recipe_versions:
+      heading: "مقارنة الأنواع"
+      standard: "الأساسي"
+      make_standard: "اجعله الأساسي"
+      differs: "ما يختلف"
+      shared: "في كل الأنواع"
+      vs_standard_html: "%{amount} عن الأساسي"
+      same_as_standard: "مثل الأساسي"
+      piece_cost: "تكلفة القطعة"
+      edit_recipe: "تعديل الوصفة"
+      done: "تم"
+      standard_saved: "تم حفظ النوع الأساسي."
     recipe_matrix:
       heading: "الوصفة لكل اختيار"
       hint: "للمجموعات التي لكل اختيار فيها وصفته (الحجم غالباً). كل صف يعرض ما يزيد (+) أو ينقص (−) عن الوصفة أعلاه؛ افتح الصف لترى وصفته كاملة وتعدّلها."

@@ -35,7 +35,7 @@ RSpec.describe "Recipe ingredient picker grouping", type: :request do
   end
 
   it "groups the menu item recipe picker by category" do
-    get admin_menu_item_path(sandwich, tab: "recipe"), headers: { "Turbo-Frame" => Admin::MenuItemsController::TAB_FRAME }
+    get admin_menu_item_path(sandwich, tab: "recipe", edit: 1), headers: { "Turbo-Frame" => Admin::MenuItemsController::TAB_FRAME }
     expect_grouped_options
   end
 
@@ -77,7 +77,7 @@ RSpec.describe "Recipe ingredient picker grouping", type: :request do
     end
 
     it "lists them under their category on the recipe tab" do
-      get admin_menu_item_path(sandwich, tab: "recipe"), headers: { "Turbo-Frame" => Admin::MenuItemsController::TAB_FRAME }
+      get admin_menu_item_path(sandwich, tab: "recipe", edit: 1), headers: { "Turbo-Frame" => Admin::MenuItemsController::TAB_FRAME }
       expect(grouped_lines("table tbody > tr")).to eq(["## Veg", "Onion", "Tomato", "## Meat", "Beef"])
     end
   end

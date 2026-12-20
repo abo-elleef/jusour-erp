@@ -52,6 +52,8 @@ RSpec.describe "Admin split option groups", type: :request do
     expect(body).to include("120.00")
     piece_cost = Nokogiri::HTML(response.body).at_css("[data-option-piece-cost]").text.squish
     expect(piece_cost).to eq(I18n.t("admin.menu_items.show.option_effects.piece_cost_html", amount: "10.00"))
+    # The pieces and their sum are spelled out under the total.
+    expect(body).to include("12 × 10.00 = +120.00")
   end
 
   it "prices a split option per piece on the Recipe tab" do
@@ -65,5 +67,6 @@ RSpec.describe "Admin split option groups", type: :request do
     # 200.00 + 12 × 5.00 = 260.00; cost 120.00 → 46.2%.
     expect(doc.at_css("[data-option-price]").text.strip).to eq("260.00")
     expect(doc.at_css("[data-option-food-cost-pct]").text.strip).to eq("46.2%")
+    expect(doc.at_css("[data-option-piece-price]").text.squish).to include("+5.00")
   end
 end
