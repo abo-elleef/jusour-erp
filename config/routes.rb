@@ -689,7 +689,10 @@ Rails.application.routes.draw do
           patch :reorder
           get :print_all
         end
-        member { get :print }
+        member do
+          get :print
+          post :duplicate
+        end
         resources :lines, only: %i[create destroy], controller: "manufacturing_template_lines"
       end
       resources :import_shipments, only: %i[index new create show] do

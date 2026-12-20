@@ -3638,6 +3638,10 @@ en:
         open_production_screen: "Production screen"
         print_button: "Print sheet"
         print_all_button: "Print all sheets"
+        duplicate: "Duplicate"
+        copy_name: "%{name} (copy)"
+        duplicate_confirm: "Copy template “%{name}”? A new inactive template will be created."
+        duplicate_unit_error: "Could not copy: the unit of %{items} no longer exists on the item. Edit the template and choose another unit."
         sheet:
           title: "Production verification sheet"
           all_title: "Production verification sheets"
@@ -9918,6 +9922,7 @@ en:
       created: "Manufacturing template created."
       updated: "Manufacturing template updated."
       removed: "Manufacturing template removed."
+      duplicated: "Manufacturing template duplicated. It is inactive: review it, then activate it."
       cannot_delete_with_runs: "Cannot delete a template that has production runs."
     manufacturing_template_line:
       added: "Input ingredient added."
