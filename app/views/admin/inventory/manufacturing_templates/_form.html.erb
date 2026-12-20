@@ -138,7 +138,7 @@
     </div>
 
     <div class="divide-y divide-gray-100" data-manufacturing-units-target="list">
-      <%= f.fields_for :manufacturing_template_lines do |line_f| %>
+      <%= f.fields_for :manufacturing_template_lines, manufacturing_lines_by_cost(template) do |line_f| %>
         <%= render "line_fields", f: line_f %>
       <% end %>
     </div>
