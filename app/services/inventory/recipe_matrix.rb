@@ -82,8 +82,16 @@ module Inventory
     # Every version that can be sold has its own saved recipe, so the item
     # recipe is never used: a change to it changes nothing deducted.
     def item_recipe_unused?
-      sellable = rows.select { |row| row.choices.all? { |choice| choice.modifier.nil? || choice.modifier.active? } }
-      sellable.any? && sellable.all?(&:custom?)
+      sellable_rows.any? && sellable_rows.all?(&:custom?)
+    end
+
+    # Item recipe lines that no saved version has in the same quantity and
+    # unit, when every version is saved: editing one changes nothing deducted.
+    def unmatched_item_line_ids
+      return [] unless item_recipe_unused?
+
+      saved = sellable_rows.flat_map { |row| row.combination.lines.map { |line| line_signature(line.ingredient, line.quantity, line.unit) } }.to_set
+      @menu_item.recipes.reject { |recipe| saved.include?(line_signature(recipe.ingredient, recipe.quantity_used, recipe.unit)) }.map(&:id)
     end
 
     def many_rows?
@@ -103,6 +111,12 @@ module Inventory
     end
 
     private
+
+    def sellable_rows
+      @sellable_rows ||= rows.select { |row| row.choices.all? { |choice| choice.modifier.nil? || choice.modifier.active? } }
+    end
+
+    def line_signature(ingredient, quantity, unit) = [ingredient.id, quantity.to_d, unit.presence || ingredient.unit]
 
     def combinations
       return [] if groups.empty?

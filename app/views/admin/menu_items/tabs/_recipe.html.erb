@@ -1,3 +1,4 @@
+<% unmatched_line_ids = @recipe_edit ? @recipe_matrix.unmatched_item_line_ids : [] %>
 <% recipe_cost_cents = @recipes.sum { |r| (r.base_quantity_used * r.ingredient.cost_per_unit_cents).round } %>
 <% recipe_food_cost_pct = ->(price_cents) { price_cents.to_i.positive? ? (recipe_cost_cents.to_f / price_cents * 100).round(1) : nil } %>
 <% chip_destructive = "inline-flex text-xs font-semibold text-red-700 hover:bg-red-50 px-3 py-1.5 rounded-xl border border-red-200 transition-colors" %>
@@ -29,13 +30,7 @@
 <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
   <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80 flex flex-wrap justify-between items-center gap-2">
     <div>
-      <h2 class="text-sm font-semibold text-gray-900 flex flex-wrap items-center gap-2">
-        <%= t("admin.menu_items.recipes_heading") %>
-        <% if @recipe_matrix.item_recipe_unused? %>
-          <span class="inline-flex items-center rounded-full bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-700 ring-1 ring-red-200"
-                title="<%= t("admin.menu_items.show.recipe_unused_title") %>" data-item-recipe-unused><%= t("admin.menu_items.show.recipe_unused") %></span>
-        <% end %>
-      </h2>
+      <h2 class="text-sm font-semibold text-gray-900"><%= t("admin.menu_items.recipes_heading") %></h2>
       <p class="text-xs text-gray-500 mt-0.5"><%= t("admin.menu_items.recipes_hint") %></p>
     </div>
     <% if @recipes.any? %>
@@ -89,6 +84,10 @@
             <td class="p-3 ps-5">
               <%= link_to recipe.ingredient.name, admin_inventory_ingredient_path(recipe.ingredient),
                     class: "font-medium text-amber-700 hover:text-amber-800", data: { turbo_frame: "_top" } %>
+              <% if unmatched_line_ids.include?(recipe.id) %>
+                <span class="ms-1.5 inline-flex items-center rounded-full bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-700 ring-1 ring-red-200"
+                      title="<%= t("admin.menu_items.show.recipe_unmatched_title") %>" data-item-line-unmatched><%= t("admin.menu_items.show.recipe_unmatched") %></span>
+              <% end %>
             </td>
             <% if @recipe_edit %>
               <td colspan="2" class="p-2 w-px whitespace-nowrap">

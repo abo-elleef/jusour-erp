@@ -18,7 +18,13 @@ module Admin
       def update
         authorize @menu_item, :update?
         line = @combination_recipe.lines.find(params[:id])
-        flash[:alert] = line.errors.full_messages.to_sentence unless line.update(params.require(:line).permit(:quantity, :unit))
+        typed = params.require(:line).permit(:quantity, :unit)
+        result = ::Inventory::SharedRecipeLineUpdate.call(menu_item: @menu_item, line: line, quantity: typed[:quantity], unit: typed[:unit])
+        if !result.ok?
+          flash[:alert] = result.errors.to_sentence
+        elsif result.count > 1
+          flash[:notice] = t("flash.recipe.updated_in", count: result.count)
+        end
         redirect_to edit_path
       end
 

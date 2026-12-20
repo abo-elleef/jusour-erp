@@ -22,10 +22,14 @@ module Admin
       def update
         authorize @menu_item, :update?
         recipe = @menu_item.recipes.find(params[:id])
-        if recipe.update(params.require(:recipe).permit(:quantity_used, :unit))
-          redirect_to recipe_tab_path, notice: t("flash.recipe.updated")
+        typed = params.require(:recipe).permit(:quantity_used, :unit)
+        result = ::Inventory::SharedRecipeLineUpdate.call(menu_item: @menu_item, line: recipe, quantity: typed[:quantity_used], unit: typed[:unit])
+        if !result.ok?
+          redirect_to recipe_tab_path, alert: result.errors.to_sentence
+        elsif result.count > 1
+          redirect_to recipe_tab_path, notice: t("flash.recipe.updated_in", count: result.count)
         else
-          redirect_to recipe_tab_path, alert: recipe.errors.full_messages.to_sentence
+          redirect_to recipe_tab_path, notice: t("flash.recipe.updated")
         end
       end
 
