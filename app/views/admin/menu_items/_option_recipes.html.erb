@@ -1,0 +1,46 @@
+<%# locals: attachments, item_counts %>
+<%# The form's way to the option groups whose recipe is the group's own, not this
+    item's: pieces split between choices, and add-ons. Each choice shows what it
+    uses (per piece for a split group) and links to where that is edited. %>
+<% attachments.each do |attachment| %>
+  <% group = attachment.modifier_group %>
+  <% chip = "text-[11px] font-semibold px-2 py-0.5 rounded-full border" %>
+  <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden mt-6" data-option-recipes="<%= group.id %>">
+    <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80 flex flex-wrap items-center gap-2">
+      <h2 class="text-sm font-semibold text-gray-900">
+        <%= link_to group.name, admin_modifier_group_path(group), class: "hover:text-amber-700", data: { turbo_frame: "_top" } %>
+      </h2>
+      <% if attachment.split? %>
+        <span class="<%= chip %> border-amber-200 bg-amber-100 text-amber-900"><%= t("admin.menu_items.show.option_effects.split", count: attachment.split_count) %></span>
+      <% end %>
+      <span class="<%= chip %> border-gray-200 bg-white text-gray-600" data-option-recipes-shared><%= t("menu.recipe_versions.used_by_items", count: item_counts.fetch(group.id, 1)) %></span>
+    </div>
+    <ul class="divide-y divide-gray-100">
+      <% group.modifiers.each do |modifier| %>
+        <li class="px-5 py-3 flex items-start justify-between gap-4 text-sm" data-option-recipe="<%= modifier.id %>">
+          <div class="min-w-0 space-y-1 <%= "opacity-50 grayscale" unless modifier.active? %>">
+            <p class="font-semibold text-gray-900"><%= modifier.name %><%= inactive_modifier_chip(modifier) %></p>
+            <% modifier.modifier_recipes.sort_by { |r| r.ingredient.name }.each do |r| %>
+              <p class="flex flex-wrap items-center gap-1.5">
+                <span dir="ltr" class="font-semibold tabular-nums <%= r.quantity.negative? ? "text-red-700" : "text-emerald-700" %>"><%= recipe_quantity_number(r.quantity, signed: true) %></span>
+                <%= recipe_unit_chip(r.unit.presence || r.ingredient.unit) %>
+                <%= link_to r.ingredient.name, admin_inventory_ingredient_path(r.ingredient), class: "text-amber-700 hover:text-amber-800", data: { turbo_frame: "_top" } %>
+                <% if attachment.split? %>
+                  <span class="text-xs text-gray-500"><%= t("admin.menu_items.show.option_effects.per_piece") %></span>
+                <% end %>
+              </p>
+            <% end %>
+            <% if modifier.modifier_recipes.empty? %>
+              <p class="text-xs text-gray-400"><%= t("admin.menu_items.show.option_effects.no_effect") %></p>
+            <% end %>
+          </div>
+          <% if policy(modifier).update? %>
+            <%= link_to t("actions.edit"), edit_admin_modifier_group_modifier_path(group, modifier),
+                  class: "inline-flex shrink-0 min-h-10 items-center rounded-xl border border-gray-300 bg-white px-4 text-sm font-semibold text-gray-700 hover:bg-gray-50",
+                  "aria-label": "#{t("actions.edit")} #{modifier.name}", data: { turbo_frame: "_top" } %>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>

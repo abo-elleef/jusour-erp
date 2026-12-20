@@ -187,6 +187,21 @@ RSpec.describe "Menu item Recipe tab: versions side by side", type: :request do
       expect(doc.css("[data-option-effect]")).to be_empty
     end
 
+    it "lists the per-piece choices in the form, each linking to where its recipe is edited" do
+      other = create(:menu_item, company: company, name: "Snack box")
+      MenuItemModifierGroup.create!(menu_item: other, modifier_group: pieces, position: 0, split_count: 2)
+      expect(meal_tab.css("[data-option-recipes]")).to be_empty
+
+      get admin_menu_item_path(meal, tab: "recipe", edit: 1), headers: frame
+      section = Nokogiri::HTML(response.body).at_css("[data-option-recipes='#{pieces.id}']")
+      expect(section.at_css("[data-option-recipes-shared]").text)
+        .to eq(I18n.t("menu.recipe_versions.used_by_items", count: 2, locale: :ar))
+      row = section.at_css("[data-option-recipe='#{all_hot.id}']")
+      expect(row.text.squish).to include("Hot", "+1", hot.name, I18n.t("admin.menu_items.show.option_effects.per_piece", locale: :ar))
+      link = row.at_css("a[href='#{edit_admin_modifier_group_modifier_path(pieces, all_hot)}']")
+      expect(link["data-turbo-frame"]).to eq("_top")
+    end
+
     it "counts every split group's pieces in each total" do
       strips = ModifierGroup.create!(company: company, name: "Strips", required: true, split: true)
       %w[A B].each_with_index do |name, i|

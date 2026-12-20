@@ -191,12 +191,18 @@ module Admin
       if @recipe_edit && @open_key
         @matrix_ingredients = Ingredient.active.stocked.includes(:ingredient_units, :ingredient_category).order(:name)
       end
-      return if @recipe_edit
-
       # Every other option group: what each option adds or removes on top of
       # the recipe above. Groups ticked as "changes the recipe" are shown by
       # the matrix instead, where those option recipes are replaced.
       @option_groups = @recipe_matrix.attachments.reject(&:recipe_matrix)
+      if @recipe_edit
+        # These recipes belong to the group, so a change reaches every item
+        # using it: the form says how many.
+        @option_group_item_counts = MenuItemModifierGroup.where(modifier_group_id: @option_groups.map(&:modifier_group_id))
+          .group(:modifier_group_id).distinct.count(:menu_item_id)
+        return
+      end
+
       # Every version side by side, on top. Its groups are not add-ons too, and
       # the add-ons are costed on the standard version, a sandwich as sold.
       versions = ::Inventory::VersionComparison.new(@recipe_matrix)
