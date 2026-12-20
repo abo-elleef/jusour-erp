@@ -52,7 +52,8 @@
         </thead>
         <% group.modifiers.each do |modifier| %>
           <% lines = modifier.modifier_recipes.sort_by { |r| r.ingredient.name } %>
-          <% delta_cents = lines.sum { |r| (r.base_quantity * r.ingredient.cost_per_unit_cents).round } * (pieces || 1) %>
+          <% unit_delta_cents = lines.sum { |r| (r.base_quantity * r.ingredient.cost_per_unit_cents).round } %>
+          <% delta_cents = unit_delta_cents * (pieces || 1) %>
           <% cost_cents = base_cost_cents + delta_cents %>
           <% costs = branch_food_costs(cost_cents, branch_rows, base_price_cents: base_price_cents,
                                        extra_cents: modifier.price_adjustment_cents * (pieces || 1)) %>
@@ -92,6 +93,12 @@
                               amount: tag.span("#{delta_cents.negative? ? "−" : "+"}#{format_amount(delta_cents.abs)}", dir: "ltr")) %>
                       <% end %>
                     </span>
+                    <% if pieces.to_i > 1 && !unit_delta_cents.zero? %>
+                      <span class="block text-xs text-gray-500" data-option-piece-cost>
+                        <%= t("admin.menu_items.show.option_effects.piece_cost_html",
+                              amount: tag.span("#{"−" if unit_delta_cents.negative?}#{format_amount(unit_delta_cents.abs)}", dir: "ltr")) %>
+                      </span>
+                    <% end %>
                   </td>
                   <td rowspan="<%= span %>" class="p-3 text-end tabular-nums whitespace-nowrap font-semibold text-gray-900" data-option-price>
                     <%= branch_price_lines(costs) %>

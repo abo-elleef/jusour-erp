@@ -6210,6 +6210,7 @@ en:
             other: "Split · %{count} pieces"
           split_hint: "The cashier spreads the %{count} pieces across these options. Each option's ingredients are for one piece; the cost is the item with every piece on that option."
           per_piece: "per piece"
+          piece_cost_html: "%{amount} per piece"
           single: "One choice"
           multi: "Several choices"
           hint: "What each option adds (+) or removes (−) on top of the recipe above"
