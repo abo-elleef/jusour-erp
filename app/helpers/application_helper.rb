@@ -573,11 +573,12 @@ module ApplicationHelper
 
   # Any action button that stays on screen when the rules refuse it: greyed out,
   # aria-disabled (not disabled, so the tooltip still opens) and explaining why on
-  # hover, tap or focus. The block is the button's content (icon + label).
-  def blocked_action_button(reason, &block)
+  # hover, tap or focus. The block is the button's content (icon + label);
+  # `padding` matches the buttons beside it.
+  def blocked_action_button(reason, padding: "px-3 py-1.5", &block)
     tag.span class: "relative inline-flex", data: { controller: "tooltip" } do
       button = tag.button type: "button",
-        class: "inline-flex items-center gap-1.5 text-sm font-semibold text-gray-400 px-3 py-1.5 rounded-xl " \
+        class: "inline-flex items-center gap-1.5 text-sm font-semibold text-gray-400 #{padding} rounded-xl " \
                "border border-gray-200 bg-gray-50 cursor-not-allowed",
         aria: { disabled: true },
         data: {

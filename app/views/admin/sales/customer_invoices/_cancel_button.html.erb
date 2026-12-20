@@ -1,0 +1,54 @@
+<%# Cancel a confirmed invoice: stock comes back, the sale leaves the books
+    (Sales::CancelCustomerInvoiceService). The button opens a dialog that says
+    what will happen and asks for the reason; when something blocks it, the
+    button is disabled and its tooltip says what to undo first. %>
+<% blocked = invoice.cancel_blocked_reason %>
+<% if blocked %>
+  <%= blocked_action_button(t("sales.customer_invoices.errors.#{blocked}"), padding: "px-4 py-2.5") do %>
+    <%= t("sales.customer_invoices.show.cancel_title") %>
+  <% end %>
+<% else %>
+  <% money = if invoice.cash_on_delivery?
+               t("sales.customer_invoices.show.cancel_money_cod")
+             elsif invoice.customer_credit?
+               t("sales.customer_invoices.show.cancel_money_customer_credit")
+             elsif invoice.on_account?
+               invoice.total_cents.positive? ? t("sales.customer_invoices.show.cancel_money_on_account") : t("sales.customer_invoices.show.cancel_money_free")
+             elsif invoice.treasury
+               t("sales.customer_invoices.show.cancel_money_treasury", treasury: invoice.treasury.name)
+             else
+               t("sales.customer_invoices.show.cancel_money_free")
+             end %>
+  <% if invoice.split_with_credit? %>
+    <% credit = t("sales.customer_invoices.show.cancel_money_customer_credit") %>
+    <% money = invoice.cash_on_delivery? ? credit : [money, credit].to_sentence %>
+  <% end %>
+  <button type="button" onclick="document.getElementById('cancel-invoice-dialog').showModal()"
+          class="inline-flex text-sm font-semibold text-red-600 hover:bg-red-50 px-4 py-2.5 rounded-xl border border-red-200 transition-colors">
+    <%= t("sales.customer_invoices.show.cancel_title") %>
+  </button>
+  <dialog id="cancel-invoice-dialog" aria-labelledby="cancel-invoice-title"
+          class="m-auto rounded-2xl shadow-2xl border-0 p-0 w-[28rem] max-w-[95vw] backdrop:bg-black/50 text-start"
+          onclick="if(event.target===this)this.close()">
+    <%= form_with url: void_admin_sales_customer_invoice_path(invoice), method: :patch, class: "p-6 space-y-4" do %>
+      <h2 id="cancel-invoice-title" class="text-lg font-bold text-gray-900"><%= t("sales.customer_invoices.show.cancel_title") %> <span class="tabular-nums"><%= invoice.invoice_number %></span></h2>
+      <p class="text-sm text-gray-700">
+        <%= t("sales.customer_invoices.show.cancel_hint", location: invoice.location.name, money: money) %>
+        <strong class="font-semibold"><%= t("sales.customer_invoices.show.cancel_final") %></strong>
+      </p>
+      <div>
+        <%= label_tag :void_reason, t("sales.customer_invoices.show.cancel_reason"),
+              class: "block text-xs font-semibold text-gray-600 mb-1.5" %>
+        <%= text_area_tag :void_reason, nil, rows: 2, required: true, autofocus: true, class: pos_input_class %>
+      </div>
+      <div class="flex gap-2">
+        <%= submit_tag t("sales.customer_invoices.show.cancel_submit"),
+              class: "flex-1 bg-red-600 hover:bg-red-700 text-white text-sm font-semibold px-4 py-2.5 rounded-xl" %>
+        <button type="button" onclick="this.closest('dialog').close()"
+                class="px-4 rounded-xl border border-gray-200 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+          <%= t("sales.customer_invoices.show.cancel_keep") %>
+        </button>
+      </div>
+    <% end %>
+  </dialog>
+<% end %>

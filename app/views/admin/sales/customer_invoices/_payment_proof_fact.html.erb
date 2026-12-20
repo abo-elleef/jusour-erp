@@ -1,0 +1,30 @@
+<%# locals: invoice — the payment screenshot, beside the payment method: a small
+    picture that opens full size, and one button that picks a photo and saves it
+    straight away. A gateway payment (Paymob) is proven by the gateway itself,
+    and a cancelled invoice only shows the photo it already has. %>
+<% attached = invoice.payment_proof_image.attached? %>
+<% uploadable = !invoice.void? && (attached || !(invoice.customer_credit? || invoice.sales_payment_method&.gateway?)) %>
+<% if attached || uploadable %>
+  <div class="print-hide" data-testid="payment-proof">
+    <dt class="text-xs text-gray-500"><%= t("sales.customer_invoices.show.payment_proof") %></dt>
+    <dd class="mt-0.5 flex flex-wrap items-center gap-2">
+      <% if attached %>
+        <%= link_to url_for(invoice.payment_proof_image), target: "_blank", rel: "noopener",
+              title: t("sales.customer_invoices.shipping_proof.open_full_size") do %>
+          <%= image_tag invoice.payment_proof_image, alt: t("sales.customer_invoices.show.payment_proof"),
+                class: "h-10 w-10 object-cover rounded-lg border border-gray-200" %>
+        <% end %>
+      <% end %>
+      <% if uploadable %>
+        <%= form_with url: attach_payment_proof_image_admin_sales_customer_invoice_path(invoice), method: :patch,
+              html: { multipart: true }, data: { controller: "auto-submit" } do %>
+          <label class="inline-flex cursor-pointer text-sm font-semibold text-amber-700 hover:text-amber-800 hover:underline rounded focus-within:ring-2 focus-within:ring-amber-500">
+            <%= attached ? t("sales.customer_invoices.form.payment_proof_replace") : t("sales.customer_invoices.form.payment_proof_attach") %>
+            <%= file_field_tag "customer_invoice[payment_proof_image]", id: "invoice_payment_proof_image",
+                  accept: "image/*", class: "sr-only", data: { action: "change->auto-submit#submit" } %>
+          </label>
+        <% end %>
+      <% end %>
+    </dd>
+  </div>
+<% end %>
