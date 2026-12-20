@@ -83,9 +83,9 @@ module Sales
 
       customer = @invoice.customer
       customer.ar_treasury&.lock!
-      available_cents = customer.available_credit_cents(except: @invoice)
 
       if @invoice.pending_payment_confirmation?
+        available_cents = customer.credit_left_for_held_invoice_cents(@invoice)
         # The customer already paid the rest, so the split can't move now.
         return if available_cents >= @invoice.customer_credit_cents
 
@@ -93,6 +93,7 @@ module Sales
                             available: format_amount(available_cents), needed: format_amount(@invoice.customer_credit_cents))
       end
 
+      available_cents = customer.available_credit_cents
       raise Error, I18n.t("sales.customer_invoices.errors.no_customer_credit") if available_cents.zero?
 
       if available_cents >= @invoice.total_cents
@@ -117,8 +118,9 @@ module Sales
     def on_account_confirm!
       customer = @invoice.customer
 
-      # Two-limit credit control against the balance this invoice would create.
-      prospective = customer.ar_balance_cents + @invoice.total_cents
+      # Two-limit credit control against the balance this invoice would create,
+      # once invoices awaiting approval take the credit they hold.
+      prospective = customer.ar_balance_cents + customer.held_credit_cents + @invoice.total_cents
       status = customer.credit_status_for(prospective)
       if status == :blocked
         raise CreditBlocked, I18n.t("sales.customer_invoices.errors.credit_blocked",

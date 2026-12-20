@@ -29,7 +29,7 @@ RSpec.describe "Customer invoice paid by credit plus another method" do
   end
 
   def give_credit(cents)
-    Accounting::CustomerArLedgerService.new(customer).credit!(amount_cents: cents, user: user, occurred_on: Date.current)
+    Accounting::CustomerArLedgerService.new(customer.reload).credit!(amount_cents: cents, user: user, occurred_on: Date.current)
   end
 
   # Total 120,000.
@@ -153,6 +153,68 @@ RSpec.describe "Customer invoice paid by credit plus another method" do
       expect { confirm(inv) }.to raise_error(error, /300\.00.*500\.00/)
       expect(inv.reload.status).to eq("pending_payment_confirmation")
       expect(bank.reload.balance_cents).to eq(0)
+    end
+
+    it "is approved after an on-account sale, which stays owed" do
+      give_credit(50_000)
+      inv = invoice("online", sales_payment_method: instapay)
+      confirm(inv)
+      owed = invoice("on_account")
+      confirm(owed)
+      expect(ar).to eq(70_000)
+
+      confirm(inv)
+      expect(inv.reload).to have_attributes(status: "confirmed", payment_status: "paid", customer_credit_cents: 50_000)
+      expect(owed.reload.balance_due_cents).to eq(120_000)
+      expect([ar, bank.reload.balance_cents]).to eq([120_000, 70_000])
+    end
+
+    it "is approved once the later on-account sale has been paid" do
+      give_credit(50_000)
+      inv = invoice("online", sales_payment_method: instapay)
+      confirm(inv)
+      owed = invoice("on_account")
+      confirm(owed)
+      Accounting::RecordVoucherService.new(direction: "receipt", treasury: bank, user: user, amount_cents: 120_000,
+        company: company, allocations: [{ settles: owed.reload, amount_cents: 120_000 }]).call
+
+      confirm(inv)
+      expect([inv.reload.status, ar]).to eq(["confirmed", 0])
+    end
+
+    it "keeps two held credits apart after an on-account sale" do
+      give_credit(50_000)
+      first = invoice("online", sales_payment_method: instapay)
+      confirm(first)
+      give_credit(30_000)
+      second = invoice("online", sales_payment_method: instapay)
+      confirm(second)
+      confirm(invoice("on_account"))
+
+      [first, second].each { |inv| confirm(inv) }
+      expect([first, second].map { |inv| inv.reload.customer_credit_cents }).to eq([50_000, 30_000])
+      expect(ar).to eq(120_000)
+    end
+
+    it "still refuses approval when the credit was paid back, even with an older debt or a newer sale" do
+      confirm(invoice("on_account"))
+      give_credit(170_000)
+      inv = invoice("online", sales_payment_method: instapay)
+      confirm(inv)
+      confirm(invoice("on_account"))
+      Accounting::RecordVoucherService.new(direction: "payment", treasury: bank, user: user, amount_cents: 50_000,
+        company: company, party_type: "Customer", party_id: customer.id).call
+
+      expect { confirm(inv) }.to raise_error(error, /0\.00.*500\.00/)
+      expect(inv.reload.status).to eq("pending_payment_confirmation")
+    end
+
+    it "counts the held credit against the limit of an on-account sale" do
+      customer.update!(credit_hard_limit_cents: 100_000)
+      give_credit(50_000)
+      confirm(invoice("online", sales_payment_method: instapay))
+
+      expect { confirm(invoice("on_account")) }.to raise_error(Sales::ConfirmCustomerInvoiceService::CreditBlocked)
     end
 
     it "needs the proof image only when there is a rest to pay" do
