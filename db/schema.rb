@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_19_180725) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_20_100520) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pgcrypto"
   enable_extension "plpgsql"
@@ -1502,6 +1502,16 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_19_180725) do
     t.jsonb "edit_baseline"
     t.datetime "customer_claimed_at"
     t.datetime "upsell_offered_at"
+    t.datetime "prep_started_at"
+    t.uuid "prep_started_by_id"
+    t.datetime "ready_at"
+    t.uuid "ready_by_id"
+    t.datetime "picked_up_at"
+    t.uuid "picked_up_by_id"
+    t.datetime "delivered_at"
+    t.uuid "delivered_by_id"
+    t.datetime "completed_at"
+    t.uuid "completed_by_id"
     t.index "company_id, COALESCE(location_id, '00000000-0000-0000-0000-000000000000'::uuid), business_date, order_number", name: "index_orders_on_branch_day_order_number", unique: true, where: "(business_date IS NOT NULL)"
     t.index ["company_id", "business_date"], name: "index_orders_on_company_id_and_business_date"
     t.index ["company_id", "client_uuid"], name: "index_orders_on_company_id_and_client_uuid", unique: true, where: "(client_uuid IS NOT NULL)"
@@ -2970,6 +2980,11 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_19_180725) do
   add_foreign_key "orders", "delivery_areas", on_delete: :nullify
   add_foreign_key "orders", "locations"
   add_foreign_key "orders", "users"
+  add_foreign_key "orders", "users", column: "completed_by_id", on_delete: :nullify
+  add_foreign_key "orders", "users", column: "delivered_by_id", on_delete: :nullify
+  add_foreign_key "orders", "users", column: "picked_up_by_id", on_delete: :nullify
+  add_foreign_key "orders", "users", column: "prep_started_by_id", on_delete: :nullify
+  add_foreign_key "orders", "users", column: "ready_by_id", on_delete: :nullify
   add_foreign_key "orders", "users", column: "staff_meal_user_id"
   add_foreign_key "orders", "users", column: "unlocked_for_edit_by_id"
   add_foreign_key "orders", "workstations"

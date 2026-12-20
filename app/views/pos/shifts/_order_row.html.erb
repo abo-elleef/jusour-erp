@@ -69,6 +69,7 @@
                 data: { submit_once_target: "submit", testid: "shift-order-complete" },
                 class: "inline-flex items-center bg-green-700 hover:bg-green-800 text-white px-4 py-2 rounded-xl text-sm font-semibold transition-colors" %>
         <% end %>
+        <%= render "pos/orders/delivery_stage_button", order: order, from: "shift", return_to: request.fullpath, frame: "shift_orders" %>
         <%= render "pos/orders/edit_items_button", order: order, from: "shift" %>
         <%= link_to t("actions.view"), pos_order_path(order, from: "shift"),
               class: "inline-flex items-center bg-gray-900 hover:bg-gray-800 text-white px-4 py-2 rounded-xl text-sm font-semibold transition-colors" %>

@@ -42,6 +42,8 @@ module AccountingNav
           description: "accounting.sales_performance.description" },
         { controller: "delivery_area_reports", label: "accounting.nav.delivery_areas", path: :admin_accounting_delivery_area_reports_path, feature: :menu,
           description: "accounting.delivery_area_reports.description" },
+        { controller: "stage_time_reports", label: "accounting.nav.stage_times", path: :admin_accounting_stage_time_reports_path, feature: :menu,
+          description: "accounting.stage_time_reports.description" },
         { controller: "pos_discounts", label: "accounting.nav.pos_discounts", path: :admin_accounting_pos_discounts_path, feature: :menu,
           description: "accounting.pos_discounts.description" },
         { controller: "upsell_reports", label: "accounting.nav.upsell", path: :admin_accounting_upsell_reports_path, feature: :menu,

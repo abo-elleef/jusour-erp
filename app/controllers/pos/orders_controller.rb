@@ -290,7 +290,7 @@ module Pos
       @order = Order.find(params[:id])
       authorize @order, :complete?
 
-      if Orders::CompleteService.call(@order)
+      if Orders::CompleteService.call(@order, user: current_user)
         # Clearing a table from the board goes back to the board; a row on My Shift
         # goes back to the same list.
         destination = if params[:from] == "tables" then pos_tables_path
@@ -301,6 +301,18 @@ module Pos
       else
         redirect_to shift_return_path || pos_order_path(@order, from: params[:from]), alert: t("flash.pos.order_not_completable")
       end
+    end
+
+    # The driver took the order, then handed it over. Two times on a delivery order
+    # and nothing else: its status, payment and the shift close are untouched.
+    def mark_delivery
+      @order = Order.find(params[:id])
+      authorize @order, :mark_delivery?
+
+      stage = params[:stage].to_s
+      marked = @order.mark_delivery_stage!(stage, by: current_user)
+      message = marked ? { notice: t("flash.pos.delivery_marked.#{stage}") } : { alert: t("flash.pos.delivery_not_marked") }
+      redirect_to shift_return_path || pos_order_path(@order, from: params[:from]), **message
     end
 
     # End of shift: complete this cashier's open orders whose payment is already
@@ -314,7 +326,7 @@ module Pos
     end
 
     def complete_and_redirect(orders)
-      result = Orders::CompleteService.call_all(orders)
+      result = Orders::CompleteService.call_all(orders, user: current_user)
 
       # Three outcomes, not two. "Nothing was completed" and "there was nothing to
       # complete" are different things, and telling a cashier the second when the

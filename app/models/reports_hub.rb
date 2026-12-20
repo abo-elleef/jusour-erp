@@ -39,6 +39,7 @@ module ReportsHub
       admin_accounting_customer_insights_path
       admin_sales_lead_reports_path
       admin_accounting_delivery_area_reports_path
+      admin_accounting_stage_time_reports_path
       admin_accounting_pos_discounts_path
       admin_accounting_upsell_reports_path
       admin_accounting_menu_funnels_path

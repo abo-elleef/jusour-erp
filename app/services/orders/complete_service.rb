@@ -19,19 +19,20 @@ module Orders
       end
     end
 
-    def self.call(order)
-      new(order).call
+    # user: who pressed Complete, kept on the order as completed_by.
+    def self.call(order, user: nil)
+      new(order, user: user).call
     end
 
     # Completes what it can and reports the rest rather than stopping at the first
     # order that will not move — a cashier closing a shift wants the other twenty
     # closed, not an error.
-    def self.call_all(orders)
+    def self.call_all(orders, user: nil)
       completed = []
       skipped = []
 
       orders.each do |order|
-        if call(order)
+        if call(order, user: user)
           completed << order
         else
           skipped << order
@@ -41,8 +42,9 @@ module Orders
       Result.new(completed: completed, skipped: skipped)
     end
 
-    def initialize(order)
+    def initialize(order, user: nil)
       @order = order
+      @user = user
     end
 
     def call
@@ -51,7 +53,7 @@ module Orders
       submit_if_needed!
       return false unless @order.may_complete?
 
-      @order.complete!
+      @order.complete!(by: @user)
       true
     rescue Orders::SubmitService::InvalidFulfillment
       # A table order with no table number, or a delivery with no address. Skipped

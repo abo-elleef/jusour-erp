@@ -906,6 +906,22 @@ ar:
       delivery: "دليفري"
       table: "طاولة"
       table_number: "طاولة %{number}"
+    stages:
+      placed: "تم الطلب"
+      sent_to_kitchen: "أُرسل للمطبخ"
+      prep_started: "بدأ التحضير"
+      ready: "جاهز"
+      picked_up: "استلمه المندوب"
+      delivered: "تم التوصيل"
+      completed: "تم الإنهاء"
+      title: "مراحل الطلب"
+    mark_stage:
+      picked_up: "تسجيل استلام المندوب"
+      delivered: "تسجيل التوصيل"
+    duration:
+      under_minute: "أقل من دقيقة"
+      minutes: "%{minutes} د"
+      hours: "%{hours} س %{minutes} د"
     event_types:
       void: "إلغاء"
       refund: "استرداد"
@@ -7001,6 +7017,7 @@ ar:
       kpi_scorecard: "مؤشرات الأداء"
       sales_performance: "أداء المبيعات"
       delivery_areas: "مناطق التوصيل"
+      stage_times: "أوقات مراحل الطلب"
       upsell: "اقتراحات البيع"
       pos_discounts: "خصومات الكاشير"
       treasury_movements: "ملخص حركة الخزائن"
@@ -7982,6 +7999,40 @@ ar:
       total: "الإجمالي"
       empty: "لا توجد طلبات دليفري في هذه الفترة."
       fee_note: "الرسوم هي ما حُصّل فعلًا على كل طلب، وقد تختلف عن سعر المنطقة. المبيعات بدون رسوم التوصيل وبعد الخصومات."
+    stage_time_reports:
+      title: "أوقات مراحل الطلب"
+      description: "وقت انتظار الطلبات وتحضيرها وتوصيلها، حسب اليوم والفرع والطلب."
+      tabs:
+        day: "حسب اليوم"
+        branch: "حسب الفرع"
+        order: "حسب الطلب"
+      day: "اليوم"
+      order: "الطلب"
+      status: "الحالة"
+      type: "نوع الطلب"
+      all_types: "كل الأنواع"
+      orders: "الطلبات"
+      stages:
+        wait: "انتظار البدء"
+        prep: "التحضير"
+        to_ready: "من الطلب حتى الجاهزية"
+        handover: "انتظار المندوب"
+        road: "في الطريق"
+        to_delivered: "من الطلب حتى التوصيل"
+      median: "الوسيط %{time}"
+      measured:
+        zero: "لا طلبات"
+        one: "طلب واحد"
+        two: "طلبان"
+        few: "%{count} طلبات"
+        many: "%{count} طلبًا"
+        other: "%{count} طلب"
+      csv_average: "متوسط %{stage} (دقيقة)"
+      csv_median: "وسيط %{stage} (دقيقة)"
+      csv_count: "عدد طلبات %{stage}"
+      csv_minutes: "%{stage} (دقيقة)"
+      total: "الإجمالي"
+      empty: "لا توجد طلبات في هذه الفترة."
     sales_performance:
       title: "أداء المبيعات"
       description: "المبيعات حسب الفرع ونوع الطلب، وأداء الكاشير، وكل عمليات الإلغاء والاسترداد."
@@ -9946,6 +9997,11 @@ ar:
 
   kitchen:
     title: "شاشة المطبخ"
+    empty: "لا توجد طلبات في المطبخ"
+    edited: "معدّل"
+    statuses:
+      submitted: "جديد"
+      in_progress: "قيد التحضير"
     nav:
       kds: "المطبخ"
       production: "التصنيع"
@@ -10062,6 +10118,10 @@ ar:
       tables:
         not_enabled: "خدمة الطاولات غير مفعّلة لهذا الفرع."
       order_completed: "تم إنهاء الطلب."
+      delivery_marked:
+        picked_up: "تم تسجيل استلام المندوب للطلب."
+        delivered: "تم تسجيل توصيل الطلب."
+      delivery_not_marked: "هذه الخطوة مسجلة بالفعل، أو لم يعد من الممكن تسجيلها لهذا الطلب."
       order_discarded: "تم حذف السلة %{number}."
       order_not_completable: "تعذّر إنهاء هذا الطلب. تأكد من وجود أصناف به، ومن رقم الطاولة أو عنوان الدليفري إن كان مطلوبًا."
       orders_completed:

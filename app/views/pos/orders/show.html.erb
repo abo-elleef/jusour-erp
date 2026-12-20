@@ -32,6 +32,7 @@
           <%= t("pos.orders.mark_completed") %>
         </span>
       <% end %>
+      <%= render "pos/orders/delivery_stage_button", order: @order, from: params[:from], compact: true %>
       <% unless @order.cancelled? %>
         <button type="button"
                 onclick="document.getElementById('edit-fulfillment-dialog').showModal()"

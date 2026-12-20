@@ -872,6 +872,22 @@ en:
       delivery: "Delivery"
       table: "Table"
       table_number: "Table %{number}"
+    stages:
+      placed: "Placed"
+      sent_to_kitchen: "Sent to kitchen"
+      prep_started: "Started"
+      ready: "Ready"
+      picked_up: "Picked up"
+      delivered: "Delivered"
+      completed: "Completed"
+      title: "Stages"
+    mark_stage:
+      picked_up: "Mark picked up"
+      delivered: "Mark delivered"
+    duration:
+      under_minute: "< 1 min"
+      minutes: "%{minutes} min"
+      hours: "%{hours} h %{minutes} min"
     event_types:
       void: "Void"
       refund: "Refund"
@@ -6773,6 +6789,7 @@ en:
       kpi_scorecard: "KPI scorecard"
       sales_performance: "Sales performance"
       delivery_areas: "Delivery areas"
+      stage_times: "Order stage times"
       upsell: "Upsell"
       pos_discounts: "Cashier discounts"
       treasury_movements: "Treasury movement summary"
@@ -7752,6 +7769,36 @@ en:
       total: "Total"
       empty: "No delivery orders in this range."
       fee_note: "Fees are what each order was charged, which can differ from the area's price. Food sales are before the fee, after discounts."
+    stage_time_reports:
+      title: "Order stage times"
+      description: "How long orders wait, cook and travel, by day, branch and order."
+      tabs:
+        day: "By day"
+        branch: "By branch"
+        order: "By order"
+      day: "Day"
+      order: "Order"
+      status: "Status"
+      type: "Order type"
+      all_types: "All types"
+      orders: "Orders"
+      stages:
+        wait: "Waiting to start"
+        prep: "Preparing"
+        to_ready: "Placed to ready"
+        handover: "Waiting for driver"
+        road: "On the road"
+        to_delivered: "Placed to delivered"
+      median: "Median %{time}"
+      measured:
+        one: "%{count} order"
+        other: "%{count} orders"
+      csv_average: "%{stage} average (min)"
+      csv_median: "%{stage} median (min)"
+      csv_count: "%{stage} orders"
+      csv_minutes: "%{stage} (min)"
+      total: "Total"
+      empty: "No orders in this range."
     sales_performance:
       title: "Sales performance"
       description: "Sales by branch and order type, cashier performance, and every void and refund."
@@ -9573,6 +9620,11 @@ en:
 
   kitchen:
     title: "Kitchen Display"
+    empty: "No orders in the kitchen"
+    edited: "Edited"
+    statuses:
+      submitted: "New"
+      in_progress: "Preparing"
     nav:
       kds: "Kitchen"
       production: "Production"
@@ -9689,6 +9741,10 @@ en:
       tables:
         not_enabled: "Table service is not turned on for this branch."
       order_completed: "Order completed."
+      delivery_marked:
+        picked_up: "Marked as picked up."
+        delivered: "Marked as delivered."
+      delivery_not_marked: "This step was already marked, or the order can no longer be marked."
       order_discarded: "Cart %{number} discarded."
       order_not_completable: "That order could not be completed. Check it has items, and a table number or delivery address if it needs one."
       orders_completed:

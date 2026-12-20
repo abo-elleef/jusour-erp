@@ -1,0 +1,15 @@
+<%# The next delivery step of a delivery order: Picked up, then Delivered, then
+    nothing (Order#next_delivery_stage). Locals: order, from, and optionally
+    return_to + frame (a My Shift row, which reloads in place) and compact (the
+    order page's header size). %>
+<% stage = order.next_delivery_stage %>
+<% if stage && policy(order).mark_delivery? %>
+  <% frame = local_assigns[:frame] %>
+  <% size = local_assigns[:compact] ? "px-3 py-1.5" : "px-4 py-2" %>
+  <%= button_to t("order.mark_stage.#{stage}"),
+        mark_delivery_pos_order_path(order, { stage: stage, from: from, return_to: local_assigns[:return_to] }.compact),
+        method: :post,
+        form: { data: { turbo_frame: frame, controller: "submit-once", action: "submit->submit-once#guard" }.compact },
+        data: { submit_once_target: "submit", testid: "order-mark-#{stage.dasherize}" },
+        class: "inline-flex items-center whitespace-nowrap bg-blue-700 hover:bg-blue-800 text-white #{size} rounded-xl text-sm font-semibold transition-colors" %>
+<% end %>
