@@ -195,7 +195,7 @@ RSpec.describe "Admin::Users", type: :request do
     end
 
     describe "GET /admin/users/:id attendance history" do
-      it "shows every change to this staff member's attendance for the month" do
+      it "shows the attendance day, its status and who recorded it, on its own tab" do
         staff = create(:user, company: company, monthly_salary_cents: 300_000)
         status = company.attendance_statuses.find_by!(code: "present")
         record = StaffAttendance.create!(company: company, user: staff, attendance_status: status,
@@ -203,11 +203,52 @@ RSpec.describe "Admin::Users", type: :request do
         AuditLogEntry.record!(action: "create", record: record, user: owner,
           changes_snapshot: { "attendance_status_id" => [nil, status.id] })
 
-        get_user_tab(staff, "payroll", payroll_month: "2026-04")
+        get_user_tab(staff, "attendance", payroll_month: "2026-04")
 
         expect(response).to have_http_status(:ok)
-        expect(response.body).to include(I18n.t("accounting.attendance.staff_history_title"))
-        expect(response.body).to include(status.label)
+        page = Nokogiri::HTML(response.body)
+        expect(page.at_css('a[aria-current="page"]').text).to eq(I18n.t("staff.show.tabs.attendance"))
+        row = page.at_css('tr[data-attendance-day="2026-04-01"]').text
+        expect(row).to include(I18n.l(Date.new(2026, 4, 1), format: :day_header),
+          I18n.t("accounting.attendance_statuses.present"), owner.name)
+      end
+
+      it "groups changes by the attendance day, even when many days are entered at once" do
+        staff = create(:user, company: company, monthly_salary_cents: 300_000)
+        cell = ->(date, symbol) { { user_id: staff.id, date: date, symbol: symbol } }
+        patch admin_accounting_attendance_path, params: { cells: [cell["2026-04-01", "P"], cell["2026-04-02", "P"]] }, as: :json
+        patch admin_accounting_attendance_path, params: { cells: [cell["2026-04-01", "A"], cell["2026-04-02", ""]] }, as: :json
+        patch admin_accounting_attendance_path, params: { cells: [cell["2026-05-01", "P"]] }, as: :json
+
+        get_user_tab(staff, "attendance", payroll_month: "2026-04")
+
+        rows = Nokogiri::HTML(response.body).css("tr[data-attendance-day]")
+        expect(rows.map { |r| r["data-attendance-day"] }).to eq(%w[2026-04-02 2026-04-01])
+        cleared, excused = rows.to_a
+        expect(cleared.css("td")[1].text.strip).to eq(I18n.t("accounting.attendance.staff_history.cleared"))
+        expect(cleared.css("li").size).to eq(2)
+        expect(excused.css("td")[1].text).to include(I18n.t("accounting.attendance_statuses.excused"))
+        expect(excused.css("li").first.text).to include(
+          I18n.t("accounting.attendance_statuses.present"), I18n.t("accounting.attendance_statuses.excused")
+        )
+      end
+
+      it "leaves the history off the payroll tab" do
+        staff = create(:user, company: company, monthly_salary_cents: 300_000)
+
+        get_user_tab(staff, "payroll", payroll_month: "2026-04")
+
+        expect(response.body).not_to include("data-attendance-day", I18n.t("accounting.attendance.staff_history.day"))
+      end
+
+      it "hides the tab without the attendance audit permission" do
+        sign_in create(:user, company: company, role: "accountant")
+        staff = create(:user, company: company, monthly_salary_cents: 300_000)
+
+        get_user_tab(staff, "attendance")
+
+        expect(response).to have_http_status(:ok)
+        expect(response.body).not_to include(I18n.t("staff.show.tabs.attendance"))
       end
     end
 

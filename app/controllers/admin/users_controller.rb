@@ -40,7 +40,7 @@ module Admin
     # lazily loads the active tab from this same URL. A frame request gets
     # just that tab; anything else gets the shell. Payroll and Statement are
     # money, so they appear only for admin-access users, as before.
-    TABS = %w[overview customers payroll statement history].freeze
+    TABS = %w[overview customers payroll attendance statement history].freeze
     FINANCE_TABS = %w[payroll statement].freeze
     CUSTOMER_SORTS = %w[name phone created_at ar_balance].freeze
     TAB_FRAME = "user_tab"
@@ -130,7 +130,16 @@ module Admin
 
     def visible_tabs
       tabs = current_user.admin_access? ? TABS : TABS - FINANCE_TABS
-      customers_tab? ? tabs : tabs - %w[customers]
+      tabs -= %w[customers] unless customers_tab?
+      tabs -= %w[attendance] unless attendance_tab?
+      tabs
+    end
+
+    # Who changed which day, and when: same trust level as the grid's per-day
+    # "View history".
+    def attendance_tab?
+      Current.company&.feature_enabled?(:attendance) &&
+        current_user.admin_access? && current_user.can?("attendance:audit")
     end
 
     # Customers assigned to this staff member as their salesperson. Only the
@@ -156,7 +165,6 @@ module Admin
       @payroll_summary = @user.monthly_payroll(@payroll_month, sort: @payroll_sort, direction: @payroll_direction)
       @treasuries = Treasury.active.payable.visible_to(current_user).ordered
       @default_treasury = Treasury.default_treasury
-      load_attendance_audits
     end
 
     def load_statement_tab
@@ -213,15 +221,16 @@ module Admin
       nil
     end
 
-    # Every change (create/clear/re-set) to this staff member's attendance for
-    # the selected month — same ledger the grid's per-day "View history" reads,
-    # just scoped to a whole month in one place. Same trust level as that.
-    def load_attendance_audits
-      return unless Current.company&.feature_enabled?(:attendance) && current_user.can?("attendance:audit")
-
-      record_ids = @user.staff_attendances.for_month(@payroll_month).pluck(:id)
-      @attendance_audits = AuditLogEntry.where(record_type: "StaffAttendance", record_id: record_ids)
-        .includes(:user).order(created_at: :desc)
+    # One entry per recorded day of the month, newest day first: the status it
+    # has now plus every change made to it. Grouped by the day itself, not by
+    # when the change was typed, because many days are often entered at once.
+    def load_attendance_tab
+      @payroll_month = parse_payroll_month
+      @attendance_days = @user.staff_attendances.for_month(@payroll_month).order(date: :desc).to_a
+      @attendance_changes = AuditLogEntry
+        .where(record_type: "StaffAttendance", record_id: @attendance_days.map(&:id))
+        .includes(:user).order(created_at: :desc).group_by(&:record_id)
+      @attendance_statuses = AttendanceStatus.all.index_by(&:id)
     end
 
     def parse_index_sort_param

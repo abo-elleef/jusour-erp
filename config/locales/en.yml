@@ -1008,6 +1008,7 @@ en:
         overview: "Overview"
         customers: "Customers"
         payroll: "Payroll"
+        attendance: "Attendance history"
         statement: "Statement of account"
         history: "Change history"
       customers:
@@ -8490,7 +8491,13 @@ en:
       history_empty: "No changes recorded for this day."
       history_load_error: "Couldn't load history"
       view_history: "View history"
-      staff_history_title: "Attendance history"
+      staff_history:
+        day: "Attendance day"
+        status: "Status now"
+        changes: "Changes"
+        recorded_at: "Recorded %{time}"
+        cleared: "Cleared"
+        empty: "No attendance recorded this month."
     attendance_statuses:
       present: "Present"
       present_bonus: "Present + bonus"

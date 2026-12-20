@@ -1,0 +1,61 @@
+<%# One row per attendance day. The day a change is about comes first and
+    bold; when it was typed in sits inside the change, so the two dates are
+    never confused. %>
+<section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
+  <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80">
+    <%= form_with url: admin_user_path(@user), method: :get, class: "w-56" do %>
+      <%= hidden_field_tag :tab, "attendance", id: nil %>
+      <%= label_tag :payroll_month, t("staff.payroll.month"), class: "block text-xs font-semibold text-gray-600 mb-1.5" %>
+      <%= month_field_tag :payroll_month, @payroll_month.strftime("%Y-%m"), class: pos_input_class, onchange: "this.form.requestSubmit()" %>
+    <% end %>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm min-w-[40rem]">
+      <thead class="border-b border-gray-100 bg-gray-50/50 text-xs font-semibold text-gray-500 uppercase tracking-wide">
+        <tr>
+          <th class="p-3 ps-5 text-start w-56"><%= t("accounting.attendance.staff_history.day") %></th>
+          <th class="p-3 text-start w-48"><%= t("accounting.attendance.staff_history.status") %></th>
+          <th class="p-3 pe-5 text-start"><%= t("accounting.attendance.staff_history.changes") %></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100 table-zebra">
+        <% if @attendance_days.empty? %>
+          <tr>
+            <td colspan="3" class="p-8 text-center text-sm text-gray-500"><%= t("accounting.attendance.staff_history.empty") %></td>
+          </tr>
+        <% end %>
+        <% cleared = tag.span(t("accounting.attendance.staff_history.cleared"), class: "text-gray-500") %>
+        <% @attendance_days.each do |day| %>
+          <% status = @attendance_statuses[day.attendance_status_id] %>
+          <% changes = @attendance_changes.fetch(day.id, []) %>
+          <tr class="align-top" data-attendance-day="<%= day.date.iso8601 %>">
+            <td class="p-3 ps-5 whitespace-nowrap font-semibold text-gray-900"><%= l(day.date, format: :day_header) %></td>
+            <td class="p-3 whitespace-nowrap font-medium text-gray-900"><%= status ? attendance_status_chip(status) : cleared %></td>
+            <td class="p-3 pe-5 text-gray-700">
+              <% if changes.empty? %>
+                <span class="text-gray-400"><%= t("accounting.shared.em_dash") %></span>
+              <% else %>
+                <ul class="space-y-2">
+                  <% changes.each do |change| %>
+                    <% from, to = Array(change.changes_snapshot["attendance_status_id"]).map { |id| @attendance_statuses[id] } %>
+                    <li class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <% if from %>
+                        <%= attendance_status_chip(from) %>
+                        <span class="inline-block text-gray-400 rtl:rotate-180" aria-hidden="true">&rarr;</span>
+                      <% end %>
+                      <%= to ? attendance_status_chip(to) : cleared %>
+                      <span class="text-xs text-gray-500">
+                        <%= t("accounting.attendance.staff_history.recorded_at", time: l(change.created_at, format: :short)) %>
+                        · <%= change.user&.name || t("accounting.attendance.unknown_recorder") %>
+                      </span>
+                    </li>
+                  <% end %>
+                </ul>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</section>

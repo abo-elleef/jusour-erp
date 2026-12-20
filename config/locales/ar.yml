@@ -1042,6 +1042,7 @@ ar:
         overview: "نظرة عامة"
         customers: "العملاء"
         payroll: "الراتب"
+        attendance: "سجل الحضور"
         statement: "كشف الحساب"
         history: "سجل التغييرات"
       customers:
@@ -8849,7 +8850,13 @@ ar:
       history_empty: "لا توجد تغييرات مسجّلة لهذا اليوم."
       history_load_error: "تعذّر تحميل السجل"
       view_history: "عرض السجل"
-      staff_history_title: "سجل الحضور"
+      staff_history:
+        day: "يوم الحضور"
+        status: "الحالة الآن"
+        changes: "التغييرات"
+        recorded_at: "سُجّل في %{time}"
+        cleared: "تم المسح"
+        empty: "لا يوجد حضور مسجّل هذا الشهر."
     attendance_statuses:
       present: "حاضر"
       present_bonus: "حاضر + مكافأة"
