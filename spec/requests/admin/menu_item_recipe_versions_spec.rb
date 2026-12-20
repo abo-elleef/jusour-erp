@@ -67,6 +67,11 @@ RSpec.describe "Menu item Recipe tab: versions side by side", type: :request do
     expect(shared.at_css("thead").text).to include("9.00")
     spicy_single = doc.css("[data-versions-list] li")[1]
     expect(spicy_single.css("p").drop(1).map { |p| p.text.squish[/\A[+\-−\d.]+/] }).to eq(["-2", "+2"])
+    expect(spicy_single.css("[data-version-line-cost]").map { |c| c.text.squish }).to eq(["-20.00", "+22.00"])
+    expect(doc.css("[data-versions-list] li").first.css("[data-version-line-cost]").map { |c| c.text.squish }).to eq(["20.00"])
+
+    cold_row = doc.css("[data-versions-differing]").find { |row| row.at_css("th").text.include?("Cold strip") }
+    expect(cold_row.css("[data-version-line-cost]").map { |c| c.text.squish }).to eq(["20.00", "30.00"])
   end
 
   it "groups the ingredients by category, dearest first in each, reading and editing" do
