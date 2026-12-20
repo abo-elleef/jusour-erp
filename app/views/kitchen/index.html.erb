@@ -1,43 +1,14 @@
-<div class="grid grid-cols-2 xl:grid-cols-3 gap-3 auto-rows-min" id="kitchen-orders">
-  <% @orders.each do |order| %>
-    <div class="border-2 border-amber-500 rounded-lg p-4 <%= 'border-green-500' if order.ready? %>">
-      <div class="flex justify-between mb-2">
-        <span class="text-2xl font-bold"><%= order.order_number %></span>
-        <span class="text-sm uppercase bg-gray-800 px-2 py-1 rounded"><%= order_status_label(order.status) %></span>
-      </div>
-      <p class="text-sm font-semibold text-amber-400 mb-2"><%= order.fulfillment_summary %></p>
-      <% if order.delivery? && order.delivery_address.present? %>
-        <p class="text-xs text-gray-400 mb-2"><%= order.delivery_address %></p>
-      <% end %>
-      <ul class="space-y-2 mb-4">
-        <% OrderItem.in_menu_order(order.order_items).each do |item| %>
-          <li>
-            <span class="font-bold"><%= item.quantity %>×</span> <%= item.display_name %>
-            <% if item.menu_item&.kitchen_details.present? %>
-              <span class="text-sky-300 text-sm font-semibold block">= <%= item.menu_item.kitchen_details %></span>
-            <% end %>
-            <% item.modifier_labels.each do |label| %>
-              <span class="text-gray-400 text-sm block">— <%= label %></span>
-            <% end %>
-            <% if item.notes.present? %>
-              <p class="text-yellow-400 font-bold text-lg"><%= item.notes %></p>
-            <% end %>
-          </li>
-        <% end %>
-      </ul>
-      <% if order.notes.present? %>
-        <p class="text-yellow-300 mb-2"><%= t("order.labels.notes") %>: <%= order.notes %></p>
-      <% end %>
-      <div class="flex gap-2">
-        <% if order.submitted? %>
-          <%= button_to t("actions.start"), kitchen_start_path(order), method: :patch,
-                class: "flex-1 min-h-14 bg-blue-600 hover:bg-blue-500 text-white font-semibold rounded-xl text-lg" %>
-        <% end %>
-        <% if order.in_progress? %>
-          <%= button_to t("actions.ready"), kitchen_ready_path(order), method: :patch,
-                class: "flex-1 min-h-14 bg-green-600 hover:bg-green-500 text-white font-semibold rounded-xl text-lg" %>
-        <% end %>
-      </div>
+<%# Orders are shown for every branch, and numbers restart daily per branch, so two
+    cards can carry the same number: the branch name tells them apart. %>
+<% show_branch = @orders.map(&:location_id).uniq.size > 1 %>
+<div data-controller="order-done" data-action="turbo:submit-start->order-done#start turbo:submit-end->order-done#end">
+  <% if @orders.any? %>
+    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 items-start" id="kitchen-orders">
+      <%= render partial: "kitchen/order", collection: @orders, locals: { show_branch: show_branch } %>
+    </div>
+  <% else %>
+    <div class="flex items-center justify-center min-h-[60vh]" id="kitchen-orders">
+      <p class="text-xl text-gray-400"><%= t("kitchen.empty") %></p>
     </div>
   <% end %>
 </div>

@@ -72,6 +72,12 @@ class OrderPolicy < ApplicationPolicy
     record.fully_paid? || user.can?("orders:complete_unpaid")
   end
 
+  # Picked up / Delivered on a delivery order, completed or not. Which of the two
+  # (or neither) can be pressed now is Order#next_delivery_stage.
+  def mark_delivery?
+    user.can_access_pos?
+  end
+
   # Why the Complete button is greyed out (nil when it works or isn't relevant).
   # Only "unpaid" is worth explaining; the other refusals just hide the button.
   def complete_blocked_reason

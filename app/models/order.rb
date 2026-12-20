@@ -43,6 +43,7 @@ class Order < ApplicationRecord
 
   belongs_to :customer, optional: true
   include RestoresCustomer
+  include OrderStages
   belongs_to :user
   belongs_to :location, optional: true
   belongs_to :workstation, optional: true
@@ -119,16 +120,26 @@ class Order < ApplicationRecord
 
     event :start_prep do
       transitions from: :submitted, to: :in_progress
+      before { |*args| stamp_stage("prep_started", args.first.is_a?(Hash) ? args.first[:by] : nil) }
       after { broadcast_to_kds }
     end
 
     event :mark_ready do
       transitions from: :in_progress, to: :ready
+      before { |*args| stamp_stage("ready", args.first.is_a?(Hash) ? args.first[:by] : nil) }
       after { broadcast_to_kds }
+    end
+
+    # A ready order whose items were changed: there is something to cook again, and
+    # the kitchen screen only shows what is not ready.
+    event :return_to_kitchen do
+      transitions from: :ready, to: :in_progress
+      before { assign_attributes(ready_at: nil, ready_by_id: nil) }
     end
 
     event :complete do
       transitions from: %i[ready submitted in_progress], to: :completed
+      before { |*args| stamp_stage("completed", args.first.is_a?(Hash) ? args.first[:by] : nil) }
       after do
         # No receipt here. The customer gets theirs when they pay, which is no
         # longer the same moment as this one.
@@ -197,7 +208,8 @@ class Order < ApplicationRecord
 
     scope.where("orders.total_cents IS NULL OR orders.total_cents <= 0 OR #{BALANCE_DUE_SQL}")
   }
-  scope :kitchen_queue, -> { where(status: %w[submitted in_progress ready]) }
+  # What the kitchen still has to cook. A ready order is the cashier's to hand over.
+  scope :kitchen_queue, -> { where(status: %w[submitted in_progress]) }
   scope :awaiting_payment, -> {
     where.not(status: %w[draft cancelled]).order(created_at: :desc)
   }
@@ -757,6 +769,7 @@ class Order < ApplicationRecord
 
     self.delivery_address = nil
     self.delivery_area_id = nil
+    self.picked_up_at = self.picked_up_by_id = self.delivered_at = self.delivered_by_id = nil
     # An order switched away from delivery stops owing its fee. The total is
     # adjusted here rather than recalculated, since this runs inside a save.
     if delivery_fee_cents.positive?

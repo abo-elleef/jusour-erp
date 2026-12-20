@@ -25,6 +25,8 @@
     <%= stylesheet_link_tag "tailwind", "data-turbo-track": "reload" %>
     <%= javascript_importmap_tags %>
     <%= action_cable_meta_tag %>
+    <%# Start and Ready redraw this page: stay where the cook pressed. %>
+    <meta name="turbo-refresh-scroll" content="preserve">
   </head>
   <body class="bg-gray-50 text-gray-900 dark:bg-gray-900 dark:text-white min-h-screen p-3 lg:p-4 touch-manipulation"
         data-controller="kitchen-display kitchen-theme"

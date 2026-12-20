@@ -123,6 +123,7 @@ Rails.application.routes.draw do
         post :unlock_edit
         post :void
         post :complete
+        post :mark_delivery
         patch :link_customer
         patch :update_fulfillment
         patch :change_payment_method
@@ -431,6 +432,7 @@ Rails.application.routes.draw do
       get "day_review", to: "day_review#index", as: :day_review
       resources :sales_performance, only: [:index]
       resources :delivery_area_reports, only: [:index]
+      resources :stage_time_reports, only: [:index]
       resources :upsell_reports, only: [:index]
       resources :menu_funnels, only: [:index]
       resources :customer_insights, only: [:index]

@@ -44,6 +44,7 @@ module Orders
         @order.recalculate_totals!
         @order.update!(unlocked_for_edit_at: nil, unlocked_for_edit_by: nil, edit_baseline: nil,
                        edit_count: @order.edit_count + 1)
+        @order.return_to_kitchen! if @order.ready?
       end
       AuditLogEntry.record!(action: "order.replace", record: @order, user: @user,
                             changes_snapshot: { "edit_count" => @order.edit_count })

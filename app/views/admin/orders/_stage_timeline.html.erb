@@ -1,0 +1,25 @@
+<%# Every stage the order reached, with the time since the stage before it. %>
+<% stages = order.draft? ? [] : order.stage_timeline %>
+<% if stages.any? %>
+  <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden" data-testid="order-stages">
+    <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80">
+      <h2 class="text-sm font-semibold text-gray-900"><%= t("order.stages.title") %></h2>
+    </div>
+    <ul class="divide-y divide-gray-100">
+      <% stages.each do |stage| %>
+        <li class="px-5 py-3 text-sm" data-testid="order-stage-<%= stage.key.dasherize %>">
+          <div class="flex justify-between gap-2">
+            <span class="font-semibold text-gray-900"><%= t("order.stages.#{stage.key}") %></span>
+            <span class="text-xs text-gray-500 shrink-0"><%= date_with_day(stage.at.to_date, format: :day_month) %> · <%= l(stage.at, format: :short_time) %></span>
+          </div>
+          <div class="flex justify-between gap-2 text-xs text-gray-500 mt-0.5">
+            <span><%= stage.user&.name %></span>
+            <% if stage.seconds %>
+              <span class="tabular-nums font-medium text-gray-700 shrink-0">+ <%= stage_duration(stage.seconds) %></span>
+            <% end %>
+          </div>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>

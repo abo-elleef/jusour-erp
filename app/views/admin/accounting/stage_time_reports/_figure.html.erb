@@ -1,0 +1,10 @@
+<%# The average, with the median and how many orders it was measured on. %>
+<td class="p-3 text-end tabular-nums whitespace-nowrap align-top">
+  <% if figure.count.zero? %>
+    <span class="text-gray-400">—</span>
+  <% else %>
+    <span class="font-semibold text-gray-900"><%= stage_duration(figure.average) %></span>
+    <span class="block text-xs font-normal text-gray-500"><%= t("accounting.stage_time_reports.median", time: stage_duration(figure.median)) %></span>
+    <span class="block text-xs font-normal text-gray-500"><%= t("accounting.stage_time_reports.measured", count: figure.count) %></span>
+  <% end %>
+</td>

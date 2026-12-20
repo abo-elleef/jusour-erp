@@ -9,20 +9,20 @@ class KitchenController < ApplicationController
 
   def index
     authorize :kds, :view?, policy_class: KdsPolicy
-    @orders = Order.kitchen_queue.includes(order_items: [:combo, :order_item_modifiers, :order_discounts, { menu_item: :category }]).order(:placed_at, :created_at)
+    @orders = Order.kitchen_queue.includes(:location, order_items: [:combo, :order_item_modifiers, :order_discounts, { menu_item: :category }]).order(:placed_at, :created_at)
   end
 
   def start
     authorize :kds, :start?, policy_class: KdsPolicy
     order = Order.find(params[:id])
-    order.start_prep! if order.may_start_prep?
+    order.start_prep!(by: current_user) if order.may_start_prep?
     redirect_to kitchen_path
   end
 
   def ready
     authorize :kds, :ready?, policy_class: KdsPolicy
     order = Order.find(params[:id])
-    order.mark_ready! if order.may_mark_ready?
+    order.mark_ready!(by: current_user) if order.may_mark_ready?
     redirect_to kitchen_path
   end
 

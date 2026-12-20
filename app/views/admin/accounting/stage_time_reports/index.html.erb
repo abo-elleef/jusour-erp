@@ -1,0 +1,113 @@
+<% scope = "accounting.stage_time_reports" %>
+<% content_for :title, t("#{scope}.title") %>
+<% th = "p-3 text-end align-bottom" %>
+<% sort_link = ->(label, key) { sort_header_link(label, key, sort: @sort, direction: @direction, base_params: request.query_parameters.except("page")) } %>
+<% show_branch = @location.nil? && @locations.size > 1 %>
+
+<div class="max-w-full">
+  <div class="flex flex-wrap justify-between items-start gap-4 mb-4">
+    <h1 class="text-2xl font-bold tracking-tight text-gray-900"><span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[t("reports_hub.title"), admin_reports_path]] %></span><%= t("#{scope}.title") %></h1>
+    <%= link_to t("actions.export_csv"), admin_accounting_stage_time_reports_path(request.query_parameters.except("page").merge(format: :csv)),
+          class: "inline-flex items-center gap-2 text-sm font-semibold text-gray-700 hover:bg-gray-100 px-4 py-2.5 rounded-xl border border-gray-200 transition-colors" %>
+  </div>
+
+  <%= render "admin/accounting/date_range_form", extra_fields: "admin/accounting/stage_time_reports/filters",
+        extra_keys: %i[location_id order_type page transient_range] %>
+
+  <div class="flex overflow-x-auto border-b border-gray-200 mb-4">
+    <%# A sort belongs to its tab's columns, so it does not follow to the next one. %>
+    <% Admin::Accounting::StageTimeReportsController::TABS.each do |tab| %>
+      <%= link_to t("#{scope}.tabs.#{tab}"),
+            admin_accounting_stage_time_reports_path(request.query_parameters.except("page", "sort", "dir").merge("tab" => tab)),
+            class: admin_section_tab_class(@tab == tab), "aria-current": ("page" if @tab == tab) %>
+    <% end %>
+  </div>
+
+  <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
+    <% if (@orders || @rows).empty? %>
+      <p class="p-8 text-center text-sm text-gray-500"><%= t("#{scope}.empty") %></p>
+    <% elsif @orders %>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead class="bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-500">
+            <tr>
+              <th class="p-3 ps-5 text-start align-bottom"><%= t("#{scope}.order") %></th>
+              <th class="p-3 text-start align-bottom"><%= sort_link.call(t("order.stages.placed"), "placed") %></th>
+              <% if show_branch %><th class="p-3 text-start align-bottom"><%= t("accounting.sales_reports.branch") %></th><% end %>
+              <th class="p-3 text-start align-bottom"><%= t("#{scope}.type") %></th>
+              <th class="p-3 text-start align-bottom"><%= t("#{scope}.status") %></th>
+              <% @stages.each do |stage| %>
+                <th class="<%= th %>"><%= sort_link.call(t("#{scope}.stages.#{stage}"), stage) %></th>
+              <% end %>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100 table-zebra">
+            <% @orders.each do |order| %>
+              <tr data-testid="stage-time-order">
+                <td class="p-3 ps-5"><%= link_to order.display_number, admin_order_path(order), class: "font-medium text-gray-900 hover:text-amber-700" %></td>
+                <td class="p-3 whitespace-nowrap"><%= date_with_day(order.business_date, format: :day_month) %> · <%= l(order.placed_at, format: :short_time) if order.placed_at %></td>
+                <% if show_branch %>
+                  <td class="p-3"><%= link_to order.location.name, admin_location_path(order.location), class: "hover:text-amber-700" if order.location %></td>
+                <% end %>
+                <td class="p-3"><%= order.order_type_label %></td>
+                <td class="p-3"><%= order_status_label(order.status) %></td>
+                <% @stages.each do |stage| %>
+                  <td class="p-3 text-end tabular-nums whitespace-nowrap"><%= stage_duration(order["#{stage}_seconds"]) %></td>
+                <% end %>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+      <%= render "admin/accounting/pagination", pagy: @pagy %>
+    <% else %>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead class="bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-500">
+            <tr>
+              <th class="p-3 ps-5 text-start align-bottom"><%= sort_link.call(@tab == "branch" ? t("accounting.sales_reports.branch") : t("#{scope}.day"), "key") %></th>
+              <th class="<%= th %>"><%= sort_link.call(t("#{scope}.orders"), "orders") %></th>
+              <% @stages.each do |stage| %>
+                <th class="<%= th %>"><%= sort_link.call(t("#{scope}.stages.#{stage}"), stage) %></th>
+              <% end %>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100 table-zebra">
+            <% @rows.each do |row| %>
+              <%# The day or branch opens its own orders. %>
+              <% drill = @tab == "branch" ? { "location_id" => row.key } : { "start_date" => row.key, "end_date" => row.key, "transient_range" => "1" } %>
+              <% drillable = @tab == "day" || @locations.any? { |l| l.id == row.key } %>
+              <tr data-testid="stage-time-row">
+                <td class="p-3 ps-5 align-top font-medium text-gray-900">
+                  <% if @tab == "day" %>
+                    <%= date_with_day(row.key) %>
+                  <% elsif (location = @location_by_id[row.key]) %>
+                    <%= link_to location.name, admin_location_path(location), class: "hover:text-amber-700" %>
+                  <% else %>
+                    —
+                  <% end %>
+                </td>
+                <td class="p-3 text-end tabular-nums align-top">
+                  <%= link_to_if drillable, row.orders, admin_accounting_stage_time_reports_path(request.query_parameters.except("page", "sort", "dir").merge("tab" => "order", **drill)),
+                        class: "font-semibold hover:text-amber-700 hover:underline" %>
+                </td>
+                <% @stages.each do |stage| %>
+                  <%= render "admin/accounting/stage_time_reports/figure", figure: row.figures[stage] %>
+                <% end %>
+              </tr>
+            <% end %>
+          </tbody>
+          <tfoot class="border-t-2 border-gray-200 bg-gray-50 font-semibold">
+            <tr data-testid="stage-time-totals">
+              <td class="p-3 ps-5 align-top"><%= t("#{scope}.total") %></td>
+              <td class="p-3 text-end tabular-nums align-top"><%= @totals.orders %></td>
+              <% @stages.each do |stage| %>
+                <%= render "admin/accounting/stage_time_reports/figure", figure: @totals.figures[stage] %>
+              <% end %>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    <% end %>
+  </section>
+</div>
