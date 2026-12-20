@@ -66,8 +66,9 @@ RSpec.describe "Menu item Recipe tab: versions side by side", type: :request do
     expect(shared.css("tbody a").map(&:text)).to eq(["Bun"])
     expect(shared.at_css("thead").text).to include("9.00")
     spicy_single = doc.css("[data-versions-list] li")[1]
-    expect(spicy_single.css("p").drop(1).map { |p| p.text.squish[/\A[+\-−\d.]+/] }).to eq(["-2", "+2"])
-    expect(spicy_single.css("[data-version-line-cost]").map { |c| c.text.squish }).to eq(["-20.00", "+22.00"])
+    # Each strip has its own category, whose order varies between runs.
+    changes = spicy_single.css("p").drop(1).map { |p| [p.text.squish[/\A[+\-−\d.]+/], p.at_css("[data-version-line-cost]").text.squish] }
+    expect(changes).to contain_exactly(["-2", "-20.00"], ["+2", "+22.00"])
     expect(doc.css("[data-versions-list] li").first.css("[data-version-line-cost]").map { |c| c.text.squish }).to eq(["20.00"])
 
     cold_row = doc.css("[data-versions-differing]").find { |row| row.at_css("th").text.include?("Cold strip") }
@@ -159,19 +160,25 @@ RSpec.describe "Menu item Recipe tab: versions side by side", type: :request do
       expect(form.at_css("a[data-recipe-done]")["href"]).to eq(admin_menu_item_path(sandwich, tab: "recipe"))
     end
 
-    it "marks the item recipe not used once every sellable version has its own" do
-      expect(edit_tab(edit: 1).at_css("[data-item-recipe-unused]")).to be_nil
+    it "marks item recipe lines no saved version shares, once every sellable version is saved" do
+      marked = -> { edit_tab(edit: 1).css("[data-item-line-unmatched]").map { |mark| mark.ancestors("td").first.at_css("a").text } }
+      sandwich.recipes.sole.update!(quantity_used: 2)
+      expect(marked.call).to be_empty
 
       [[spicy, single], [spicy, large], [mild, single]].each do |choices|
         sandwich.combination_recipes.create!(modifier_ids: choices.map(&:id)).lines.create!(ingredient: bun, quantity: 1, unit: "pieces")
       end
-      expect(edit_tab(edit: 1).at_css("[data-item-recipe-unused]")).to be_present
+      expect(marked.call).to eq(["Bun"])
 
       size.modifiers.create!(company: company, name: "Family", position: 2, active: false)
-      expect(edit_tab(edit: 1).at_css("[data-item-recipe-unused]")).to be_present
+      expect(marked.call).to eq(["Bun"])
 
+      sandwich.recipes.sole.update!(quantity_used: 1)
+      expect(marked.call).to be_empty
+
+      sandwich.recipes.sole.update!(quantity_used: 2)
       size.modifiers.create!(company: company, name: "Double", position: 3)
-      expect(edit_tab(edit: 1).at_css("[data-item-recipe-unused]")).to be_nil
+      expect(marked.call).to be_empty
     end
 
     it "stays in the form after a save, and when a row is opened or closed" do

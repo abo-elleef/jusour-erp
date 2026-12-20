@@ -6218,8 +6218,8 @@ en:
         recipe_branch_summary_html: "%{branch} · Price %{price} · Food cost %{pct} (target %{target}%)"
         recipe_quantity_for: "Quantity of %{ingredient}"
         recipe_remove_confirm: "Remove %{ingredient} from the recipe?"
-        recipe_unused: "Not used"
-        recipe_unused_title: "Every version has its own saved recipe"
+        recipe_unmatched: "Not in any version"
+        recipe_unmatched_title: "No saved version has this quantity, so changing it changes nothing"
         options_hint: "The option groups the cashier picks from for this item, and which of them give each choice its own recipe."
         option_effects:
           split:
@@ -10003,6 +10003,7 @@ en:
     recipe:
       added: "Recipe line added."
       updated: "Recipe line updated."
+      updated_in: "Recipe line updated in %{count} recipes."
       removed: "Recipe line removed."
     manufacturing_template:
       created: "Manufacturing template created."
