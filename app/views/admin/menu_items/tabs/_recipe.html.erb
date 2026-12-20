@@ -29,7 +29,13 @@
 <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
   <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80 flex flex-wrap justify-between items-center gap-2">
     <div>
-      <h2 class="text-sm font-semibold text-gray-900"><%= t("admin.menu_items.recipes_heading") %></h2>
+      <h2 class="text-sm font-semibold text-gray-900 flex flex-wrap items-center gap-2">
+        <%= t("admin.menu_items.recipes_heading") %>
+        <% if @recipe_matrix.item_recipe_unused? %>
+          <span class="inline-flex items-center rounded-full bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-700 ring-1 ring-red-200"
+                title="<%= t("admin.menu_items.show.recipe_unused_title") %>" data-item-recipe-unused><%= t("admin.menu_items.show.recipe_unused") %></span>
+        <% end %>
+      </h2>
       <p class="text-xs text-gray-500 mt-0.5"><%= t("admin.menu_items.recipes_hint") %></p>
     </div>
     <% if @recipes.any? %>

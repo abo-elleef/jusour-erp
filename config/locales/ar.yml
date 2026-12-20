@@ -6434,6 +6434,8 @@ ar:
         recipe_branch_summary_html: "%{branch} · السعر %{price} · نسبة تكلفة المكونات %{pct} (المستهدف %{target}%)"
         recipe_quantity_for: "كمية %{ingredient}"
         recipe_remove_confirm: "حذف %{ingredient} من الوصفة؟"
+        recipe_unused: "غير مستخدمة"
+        recipe_unused_title: "كل نوع له وصفة محفوظة"
         options_hint: "مجموعات المعدّلات التي يختار منها الكاشير لهذا الصنف، وأيّها لكل اختيار فيها وصفته."
         option_effects:
           split:

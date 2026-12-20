@@ -154,6 +154,21 @@ RSpec.describe "Menu item Recipe tab: versions side by side", type: :request do
       expect(form.at_css("a[data-recipe-done]")["href"]).to eq(admin_menu_item_path(sandwich, tab: "recipe"))
     end
 
+    it "marks the item recipe not used once every sellable version has its own" do
+      expect(edit_tab(edit: 1).at_css("[data-item-recipe-unused]")).to be_nil
+
+      [[spicy, single], [spicy, large], [mild, single]].each do |choices|
+        sandwich.combination_recipes.create!(modifier_ids: choices.map(&:id)).lines.create!(ingredient: bun, quantity: 1, unit: "pieces")
+      end
+      expect(edit_tab(edit: 1).at_css("[data-item-recipe-unused]")).to be_present
+
+      size.modifiers.create!(company: company, name: "Family", position: 2, active: false)
+      expect(edit_tab(edit: 1).at_css("[data-item-recipe-unused]")).to be_present
+
+      size.modifiers.create!(company: company, name: "Double", position: 3)
+      expect(edit_tab(edit: 1).at_css("[data-item-recipe-unused]")).to be_nil
+    end
+
     it "stays in the form after a save, and when a row is opened or closed" do
       line = sandwich.recipes.sole
       patch admin_menu_item_recipe_path(sandwich, line), params: { recipe: { quantity_used: "2" } }
