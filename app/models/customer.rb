@@ -246,9 +246,13 @@ class Customer < ApplicationRecord
   end
 
   # What we owe the customer: a negative AR balance (credit notes beyond what
-  # they owed). An invoice paid "from customer credit" may spend up to this.
-  def available_credit_cents
-    [-ar_balance_cents, 0].max
+  # they owed), less what invoices awaiting payment approval already hold. An
+  # invoice may spend up to this; pass it as +except+ so its own hold is free.
+  def available_credit_cents(except: nil)
+    return 0 unless ar_balance_cents.negative?
+
+    held = customer_invoices.pending_payment_confirmation.where.not(id: except&.id).sum(:customer_credit_cents)
+    [-ar_balance_cents - held, 0].max
   end
 
   # Accountable — see Supplier#to_account: a customer's account is its AR

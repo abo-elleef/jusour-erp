@@ -51,6 +51,12 @@ class CustomerInvoice < ApplicationRecord
   CUSTOMER_CREDIT = "customer_credit"
   PAID_NOW_METHODS = [CASH, CASH_ON_DELIVERY, ONLINE, CUSTOMER_CREDIT].freeze
   PAYMENT_METHODS = [ON_ACCOUNT, *PAID_NOW_METHODS].freeze
+  # Methods that can collect the rest after the customer's credit is used first
+  # (use_customer_credit). customer_credit_cents is the part the credit paid,
+  # fixed when the draft is confirmed or sent for approval; the method's own
+  # rules (approval, proof, courier) then apply to #collect_cents only. An
+  # invoice the credit covers in full becomes plain CUSTOMER_CREDIT instead.
+  CREDIT_SPLIT_METHODS = [CASH, CASH_ON_DELIVERY, ONLINE].freeze
 
   # Every change (status, payment, shipping, edits) with who made it — read by
   # Sales::CustomerInvoiceTimeline. Line changes land in associated_audits.
@@ -131,6 +137,7 @@ class CustomerInvoice < ApplicationRecord
   validates :shipping_status, inclusion: { in: SHIPPING_STATUSES }, allow_nil: true
   validates :invoice_number, presence: true,
     uniqueness: { scope: :company_id, case_sensitive: false }
+  validates :customer_credit_cents, numericality: { greater_than_or_equal_to: 0 }
   validates :delivery_fee_cents, numericality: { greater_than_or_equal_to: 0 }
   validates :standard_delivery_fee_cents, numericality: { greater_than_or_equal_to: 0 }
   validate :shipping_company_required_for_delivery
@@ -152,6 +159,7 @@ class CustomerInvoice < ApplicationRecord
   before_validation :resolve_delivery_address
   before_validation :sync_bundle_lines
   before_validation :normalize_discount
+  before_validation :normalize_customer_credit
   before_save :recalculate_total
   before_save :start_shipping_track
   after_save :save_delivery_address_to_customer
@@ -243,12 +251,30 @@ class CustomerInvoice < ApplicationRecord
 
   # Online payments wait for approval unless their method settles at once
   # (Sales::PaymentMethod#requires_approval — e.g. a card machine).
-  def requires_payment_approval? = online? && (sales_payment_method.nil? || sales_payment_method.requires_approval?)
+  def requires_payment_approval? = online? && !covered_by_credit? && (sales_payment_method.nil? || sales_payment_method.requires_approval?)
 
   # The method (Sales::PaymentMethod#requires_proof_image) wants a payment
   # screenshot before the invoice can be confirmed or sent for approval.
-  def payment_proof_required? = online? && sales_payment_method&.requires_proof_image? == true
+  def payment_proof_required? = online? && !covered_by_credit? && sales_payment_method&.requires_proof_image? == true
   def payment_proof_missing?  = payment_proof_required? && !payment_proof_image.attached?
+
+  # ── Credit first, the rest by the payment method ──────────────────────────
+  # The credit part: what a draft would take now, or what was taken (held, while
+  # the payment waits for approval).
+  def credit_part_cents
+    return customer_credit_cents unless draft?
+    return 0 unless use_customer_credit? && customer
+
+    [customer.available_credit_cents, total_cents].min
+  end
+
+  # What the payment method itself collects.
+  def collect_cents = total_cents - credit_part_cents
+
+  def split_with_credit? = draft? ? use_customer_credit? : customer_credit_cents.positive?
+
+  # A draft whose whole total the credit pays: nothing left to collect.
+  def covered_by_credit? = draft? && use_customer_credit? && total_cents.positive? && collect_cents.zero?
 
   def delivery? = fulfillment_method == "delivery"
   def pickup?   = fulfillment_method == "pickup"
@@ -391,6 +417,13 @@ class CustomerInvoice < ApplicationRecord
       self.discount_notes = nil
     end
     self.discount_amount_cents ||= 0
+  end
+
+  # Only a draft chooses; going back to draft (a rejected payment) frees the
+  # credit it was holding.
+  def normalize_customer_credit
+    self.use_customer_credit = false unless payment_method.in?(CREDIT_SPLIT_METHODS) && !sales_payment_method&.gateway?
+    self.customer_credit_cents = 0 if draft?
   end
 
   def assign_invoice_number

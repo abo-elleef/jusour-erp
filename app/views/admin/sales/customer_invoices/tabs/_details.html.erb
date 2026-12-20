@@ -11,7 +11,9 @@
 <% if @invoice.draft? %>
   <div class="rounded-2xl border border-amber-200 bg-amber-50/50 px-5 py-4 mb-6 flex flex-wrap items-center justify-between gap-3">
     <p class="text-sm text-amber-900">
-      <% if @invoice.cash_on_delivery? %>
+      <% if @invoice.covered_by_credit? %>
+        <%= t("sales.customer_invoices.show.draft_hint_customer_credit") %>
+      <% elsif @invoice.cash_on_delivery? %>
         <%= t("sales.customer_invoices.show.draft_hint_cod") %>
       <% elsif @invoice.requires_payment_approval? %>
         <%= t("sales.customer_invoices.show.draft_hint_online") %>
@@ -38,7 +40,8 @@
 <%# Online payment, awaiting someone with sales:confirm_payments. %>
 <% elsif @invoice.pending_payment_confirmation? %>
   <div class="rounded-2xl border border-blue-200 bg-blue-50/50 px-5 py-4 mb-6 flex flex-wrap items-center justify-between gap-3">
-    <p class="text-sm text-blue-900"><%= t("sales.customer_invoices.show.pending_hint") %></p>
+    <p class="text-sm text-blue-900"><%= t("sales.customer_invoices.show.pending_hint") %>
+      <strong class="tabular-nums"><%= t("sales.customer_invoices.show.pending_amount", method: customer_invoice_method_label(@invoice), amount: format_amount(@invoice.collect_cents)) %></strong></p>
     <div class="flex items-center gap-2">
       <%= button_to t("actions.void"), void_admin_sales_customer_invoice_path(@invoice),
             method: :patch,
@@ -62,7 +65,7 @@
   <div class="rounded-2xl border border-amber-200 bg-amber-50/50 px-5 py-4 mb-6 flex flex-wrap items-center justify-between gap-3">
     <p class="text-sm text-amber-900">
       <%= @invoice.cash_on_delivery? ?
-            t("sales.customer_invoices.show.cod_awaiting_dispatch_hint", amount: format_money(@invoice.total_cents)) :
+            t("sales.customer_invoices.show.cod_awaiting_dispatch_hint", amount: format_money(@invoice.collect_cents)) :
             t("sales.customer_invoices.show.not_dispatched") %>
     </p>
     <% if current_user.can?("sales:dispatch") %>
@@ -142,7 +145,8 @@
     <div>
       <dt class="text-xs text-gray-500"><%= t("sales.customer_invoices.form.payment_method") %></dt>
       <dd class="font-semibold text-gray-900">
-        <%= t("sales.customer_invoices.payment_methods.#{@invoice.payment_method}") %><% if @invoice.sales_payment_method %> · <%= @invoice.sales_payment_method.name %><% end %>
+        <% payment_parts = customer_invoice_payment_parts(@invoice) %>
+        <%= payment_parts.any? ? payment_parts.map(&:first).join(" + ") : customer_invoice_method_label(@invoice) %>
       </dd>
     </div>
     <% if @invoice.delivery? %>
@@ -307,6 +311,13 @@
         <td class="p-3 ps-5 font-semibold text-gray-900" colspan="3"><%= t("sales.customer_invoices.form.total") %></td>
         <td class="p-3 pe-5 text-end w-px sm:w-auto whitespace-nowrap font-bold text-gray-900 tabular-nums"><%= format_money(@invoice.total_cents) %></td>
       </tr>
+      <%# Paid partly from the customer's credit: each part. %>
+      <% payment_parts.each do |label, cents| %>
+        <tr>
+          <td class="p-3 ps-5 text-gray-600" colspan="3"><%= label %></td>
+          <td class="p-3 pe-5 text-end w-px sm:w-auto whitespace-nowrap text-gray-700 tabular-nums"><%= format_money(cents) %></td>
+        </tr>
+      <% end %>
       <%# On-account invoices: what came in so far and what is still owed.
           Paid-on-issue and cash-on-delivery settle in full, so their banners say it. %>
       <% if @invoice.confirmed? && !@invoice.cash_on_delivery? && !@invoice.paid_on_issue? %>
@@ -328,7 +339,7 @@
     <div class="rounded-2xl border border-green-200 bg-green-50/60 px-5 py-4 mb-6">
       <p class="text-sm text-green-900">
         <%= t("sales.customer_invoices.show.settled_hint_cod",
-              amount: format_money(@invoice.total_cents),
+              amount: format_money(@invoice.collect_cents),
               shipping_company: @invoice.shipping_company.name) %>
       </p>
       <% if @invoice.standard_delivery_fee_cents.positive? %>
@@ -346,6 +357,12 @@
     <p class="text-sm text-green-900">
       <% if @invoice.customer_credit? && @invoice.total_cents.positive? %>
         <%= t("sales.customer_invoices.show.settled_hint_customer_credit", amount: format_money(@invoice.total_cents)) %>
+      <% elsif @invoice.treasury && @invoice.split_with_credit? %>
+        <%= t("sales.customer_invoices.show.settled_hint_split",
+              credit: format_money(@invoice.customer_credit_cents),
+              amount: format_money(@invoice.collect_cents),
+              method: customer_invoice_method_label(@invoice),
+              treasury: @invoice.treasury.name) %>
       <% elsif @invoice.treasury %>
         <%= t("sales.customer_invoices.show.settled_hint",
               amount: format_money(@invoice.total_cents),

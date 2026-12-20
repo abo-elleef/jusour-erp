@@ -310,6 +310,8 @@ export default class extends Controller {
       this.deliveryDisplayTarget.textContent = this.format(fee)
       this.deliveryRowTarget.classList.toggle("hidden", fee <= 0)
       this.totalDisplayTarget.textContent = this.format(total)
+      this.totalDisplayTarget.dataset.cents = Math.round(total * 100)
+      this.dispatch("totalled")
     }
   }
 

@@ -22,6 +22,9 @@ module Sales
           params: { message_key: "customer_invoice_payment_pending",
                     message_params: { invoice_number: invoice.invoice_number,
                                       customer_name: invoice.customer&.display_name,
+                                      # What to look for in the wallet: the total less any
+                                      # part the customer's credit pays.
+                                      collect_cents: invoice.collect_cents,
                                       customer_invoice_id: invoice.id }.deep_stringify_keys,
                     customer_invoice_id: invoice.id }
         )

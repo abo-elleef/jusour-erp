@@ -20,6 +20,12 @@ module Sales
   #                        by at least the total, so it lands at or below zero and the
   #                        invoice is paid at once. Refused (nothing changes) otherwise.
   #
+  # Cash, online and cash on delivery can also use the customer's credit first
+  # (use_customer_credit): that part is charged to AR as above, and the method
+  # collects only the rest. The amount is fixed on confirm — for a payment that
+  # needs approval, on submission, where the pending invoice holds it
+  # (Customer#available_credit_cents) until it is approved or rejected.
+  #
   # The paid-now paths exist because the whole distribution vertical sells this way:
   # a doctor at the counter pays cash or by wallet and walks out. Routing that
   # through AR would raise a debt and clear it in the same breath, and their
@@ -41,13 +47,24 @@ module Sales
     def call
       validate!
 
+      result = ActiveRecord::Base.transaction do
+        resolve_credit_split!
+        validate_payment_proof!
+        confirm!
+      end
+      Sales::NotifyService.deliver_payment_pending(@invoice) if result.pending_confirmation
+      result
+    end
+
+    private
+
+    def confirm!
       # First time an online-payment draft that needs approval is confirmed: park it
       # instead of settling anything. Calling this again once it's
       # pending_payment_confirmation (i.e. the approve action) falls through
       # to settle_now! below, same as cash always has.
       if @invoice.draft? && @invoice.requires_payment_approval?
         @invoice.update!(status: "pending_payment_confirmation")
-        Sales::NotifyService.deliver_payment_pending(@invoice)
         return Result.new(invoice: @invoice, credit_warning: false, pending_confirmation: true)
       end
 
@@ -58,7 +75,44 @@ module Sales
       settle_now!
     end
 
-    private
+    # Fixes how much of the invoice the customer's credit pays. The AR treasury
+    # stays locked until the confirm commits, so two invoices can't take the
+    # same credit.
+    def resolve_credit_split!
+      return unless @invoice.use_customer_credit? && @invoice.total_cents.positive?
+
+      customer = @invoice.customer
+      customer.ar_treasury&.lock!
+      available_cents = customer.available_credit_cents(except: @invoice)
+
+      if @invoice.pending_payment_confirmation?
+        # The customer already paid the rest, so the split can't move now.
+        return if available_cents >= @invoice.customer_credit_cents
+
+        raise Error, I18n.t("sales.customer_invoices.errors.held_credit_gone",
+                            available: format_amount(available_cents), needed: format_amount(@invoice.customer_credit_cents))
+      end
+
+      raise Error, I18n.t("sales.customer_invoices.errors.no_customer_credit") if available_cents.zero?
+
+      if available_cents >= @invoice.total_cents
+        @invoice.assign_attributes(payment_method: CustomerInvoice::CUSTOMER_CREDIT, sales_payment_method: nil,
+                                   use_customer_credit: false)
+      else
+        @invoice.customer_credit_cents = available_cents
+      end
+    end
+
+    # The part of a split invoice its customer's credit pays: Dr AR / Cr Revenue.
+    def charge_credit_part!
+      return unless @invoice.customer_credit_cents.positive?
+
+      Accounting::CustomerArLedgerService.new(@invoice.customer).charge!(
+        amount_cents: @invoice.customer_credit_cents, user: @user, occurred_on: @invoice.invoice_date, source: @invoice,
+        description: I18n.t("sales.customer_invoices.customer_credit_part_description",
+                            number: @invoice.invoice_number, total: format_amount(@invoice.total_cents))
+      )
+    end
 
     def on_account_confirm!
       customer = @invoice.customer
@@ -105,7 +159,7 @@ module Sales
       ActiveRecord::Base.transaction do
         ar = customer.ar_treasury
         ar&.lock!
-        available_cents = ar ? [-ar.balance_cents, 0].max : 0
+        available_cents = customer.available_credit_cents(except: @invoice)
         if available_cents < amount_cents
           raise Error, I18n.t("sales.customer_invoices.errors.insufficient_customer_credit",
                               available: format_amount(available_cents), total: format_amount(amount_cents),
@@ -134,11 +188,15 @@ module Sales
     # Cash-on-delivery: the sale is real and the goods leave now, but nobody is
     # holding our cash yet — the shipping company only becomes accountable for
     # it at dispatch (Sales::DispatchCustomerInvoiceService). No treasury, no
-    # revenue posted here; payment_status stays "unpaid" until then.
+    # revenue posted here; payment_status stays "unpaid" until then. Only a part
+    # paid from the customer's credit is settled now.
     def cod_confirm!
       ActiveRecord::Base.transaction do
         deduct_stock!
-        @invoice.update!(status: "confirmed", confirmed_at: Time.current)
+        credit_cents = @invoice.customer_credit_cents
+        @invoice.update!(status: "confirmed", confirmed_at: Time.current, amount_paid_cents: credit_cents,
+                         payment_status: credit_cents.positive? ? "partially_paid" : "unpaid")
+        charge_credit_part!
       end
 
       Result.new(invoice: @invoice, credit_warning: false)
@@ -148,7 +206,7 @@ module Sales
     # recognised against it, and the invoice is settled on the spot. No credit
     # check — nothing is being extended.
     def settle_now!
-      amount_cents = @invoice.total_cents
+      amount_cents = @invoice.total_cents - @invoice.customer_credit_cents
       return settle_free! unless amount_cents.positive?
 
       treasury = @invoice.treasury || SettlementTreasury.for(invoice: @invoice, user: @user)
@@ -174,10 +232,12 @@ module Sales
           source: @invoice, treasury: treasury, date: @invoice.invoice_date,
           user: @user, amount_cents: amount_cents
         )
+        # After the cash entry, which clears the invoice's earlier entries first.
+        charge_credit_part!
         @invoice.update!(status: "confirmed", payment_status: "paid",
-                         amount_paid_cents: amount_cents, treasury: treasury,
+                         amount_paid_cents: @invoice.total_cents, treasury: treasury,
                          confirmed_at: Time.current)
-        @invoice.customer.increment!(:total_spent_cents, amount_cents)
+        @invoice.customer.increment!(:total_spent_cents, @invoice.total_cents)
       end
 
       Result.new(invoice: @invoice, credit_warning: false)
@@ -204,7 +264,9 @@ module Sales
       end
       raise Error, I18n.t("sales.customer_invoices.errors.no_lines", default: "Add at least one line before confirming.") if @invoice.customer_invoice_lines.empty?
       raise Error, I18n.t("sales.customer_invoices.errors.no_location", default: "A selling location is required.") if @invoice.location.blank?
+    end
 
+    def validate_payment_proof!
       # Only a draft is checked: an invoice already waiting for approval was
       # submitted under the old rule (or with its image) and must still be
       # approvable.

@@ -153,7 +153,7 @@
 
     <%# The column runs the full height so the summary card can stick inside it;
         the delivery card above scrolls away normally. %>
-    <aside class="lg:col-span-4 lg:self-stretch space-y-4">
+    <aside class="lg:col-span-4 lg:self-stretch space-y-4" data-action="customer-invoice-lines:totalled@window->sale-fulfillment#refreshSplit">
       <%# Open by default; folds to one line (delivery · payment) to give the
           summary room. The fields stay in the form either way, so they submit. %>
       <details class="group rounded-2xl border border-gray-200 bg-white"
@@ -246,6 +246,15 @@
               data: { sale_fulfillment_target: "paymentSelect", action: "change->sale-fulfillment#applyPaymentMethod" } %>
         <p class="text-xs font-semibold text-emerald-700 mt-1" data-sale-fulfillment-target="creditLine"
            data-url="<%= customer_credit_admin_sales_customer_invoices_path %>" hidden></p>
+        <%# Credit first, the rest by the method above. Offered once the picked
+            customer is known to have credit (sale-fulfillment#refreshCredit). %>
+        <label class="mt-2 flex items-center gap-2 text-sm text-gray-700 <%= "hidden" unless invoice.use_customer_credit? %>" data-sale-fulfillment-target="useCreditWrap">
+          <%= f.check_box :use_customer_credit,
+                class: "rounded border-gray-300 text-amber-600 focus:ring-amber-500/40",
+                data: { sale_fulfillment_target: "useCredit", action: "change->sale-fulfillment#applyProofRequirement" } %>
+          <span><%= t("sales.customer_invoices.form.use_customer_credit") %>
+            (<span class="font-semibold tabular-nums text-emerald-700" data-sale-fulfillment-target="creditAmount"><%= format_amount(invoice.customer&.available_credit_cents.to_i) %></span>)</span>
+        </label>
       </div>
       <div data-sale-fulfillment-target="onlineMethodWrap">
         <%= f.label :sales_payment_method_id, t("sales.customer_invoices.form.online_payment_method"), class: label_class %>
@@ -310,6 +319,14 @@
             <div class="flex justify-between items-baseline gap-4 border-t border-gray-200 pt-2 mt-1 text-gray-900">
               <dt class="font-semibold"><%= t("sales.customer_invoices.form.total") %></dt>
               <dd class="text-xl font-bold tabular-nums" data-customer-invoice-lines-target="totalDisplay">0.00</dd>
+            </div>
+            <div class="hidden flex justify-between gap-4 text-emerald-700" data-sale-fulfillment-target="splitRow">
+              <dt><%= t("sales.customer_invoices.payment_methods.customer_credit") %></dt>
+              <dd class="tabular-nums" dir="ltr" data-sale-fulfillment-target="splitCredit"></dd>
+            </div>
+            <div class="hidden flex justify-between gap-4 font-semibold text-gray-900" data-sale-fulfillment-target="splitRow">
+              <dt><%= t("sales.customer_invoices.form.rest_to_pay") %> <span class="font-normal text-gray-600" data-sale-fulfillment-target="splitMethod"></span></dt>
+              <dd class="tabular-nums" data-sale-fulfillment-target="splitRest"></dd>
             </div>
           </dl>
 

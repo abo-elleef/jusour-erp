@@ -155,6 +155,7 @@ module CustomerInvoiceTimelineHelper
     end
 
     case field
+    when "use_customer_credit" then t("sales.customer_invoices.timeline.#{value ? "yes_value" : "no_value"}")
     when /_cents\z/ then format_amount(value.to_i)
     when "discount_percent" then "#{value.to_d.to_s("F").sub(/\.0\z/, "")}%"
     when "invoice_date"

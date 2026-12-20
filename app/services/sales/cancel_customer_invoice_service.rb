@@ -14,7 +14,8 @@ module Sales
   #               vendor invoice
   #   customer  — total_spent drops back
   #
-  # Cash on delivery posted no money before dispatch, so only stock comes back.
+  # Cash on delivery posted no money before dispatch, so only stock comes back —
+  # plus any part paid from the customer's credit (an ar_invoice row, above).
   # Anything that built on the invoice (dispatch, a voucher, a credit note)
   # blocks it: see CustomerInvoice#cancel_blocked_reason.
   class CancelCustomerInvoiceService

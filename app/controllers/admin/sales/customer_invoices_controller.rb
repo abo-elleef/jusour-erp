@@ -101,7 +101,8 @@ module Admin
       end
 
       # The picked customer's spendable credit, shown under the payment method
-      # when "from customer credit" is chosen. Confirm checks it again.
+      # when "from customer credit" is chosen, and offered first for the methods
+      # that can collect the rest. Confirm checks it again.
       def customer_credit
         customer = ownership.customers.find_by(id: params[:customer_id])
         cents = customer ? customer.available_credit_cents : 0
@@ -485,7 +486,7 @@ module Admin
 
       def invoice_params
         params.require(:customer_invoice).permit(
-          :customer_id, :location_id, :invoice_date, :notes, :salesperson_id, :payment_method,
+          :customer_id, :location_id, :invoice_date, :notes, :salesperson_id, :payment_method, :use_customer_credit,
           :fulfillment_method, :shipping_company_id, :sales_payment_method_id,
           :delivery_fee_pounds, :standard_delivery_fee_pounds, :payment_proof_image,
           :discount_type, :discount_percent, :discount_amount_pounds, :discount_notes,

@@ -162,14 +162,15 @@ module Accounting
     end
 
     # Counter sales settled on the invoice itself, taken by this cashier during the
-    # session. They carry no Payment row — the invoice is the payment.
+    # session. They carry no Payment row — the invoice is the payment, less any part
+    # the customer's credit paid, which never reached the drawer.
     def invoice_sales_for(method)
       return 0 if @user_id.blank?
 
       CustomerInvoice.confirmed
         .where(payment_method: method, user_id: @user_id)
         .where(confirmed_at: range_start..range_end)
-        .sum(:total_cents).to_i
+        .sum(Arel.sql("customer_invoices.total_cents - customer_invoices.customer_credit_cents")).to_i
     end
 
     def driver_payout_cents
