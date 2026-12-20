@@ -71,17 +71,18 @@ module Inventory
 
     def shared_cost_cents = shared.sum { |i| standard.costs[i] }
 
-    # The others: the standard version's own first, then by name.
+    # The others, dearest first: each at the most it costs in any version.
     def differing
       @differing ||= ingredients.select { |i| differs?(i) }
-        .sort_by { |i| [standard.quantities.key?(i) ? 0 : 1, i.name] }
+        .sort_by { |i| [-versions.map { |v| v.costs.fetch(i, 0) }.max, i.name] }
     end
 
-    # [[ingredient, quantity more (+) or less (-) than standard], ...], less first.
+    # [[ingredient, quantity more (+) or less (-) than standard], ...], less
+    # first, each side in the order of the differing ingredients.
     def changes_from_standard(version)
       differing.map { |i| [i, version.quantities.fetch(i, 0) - standard.quantities.fetch(i, 0)] }
         .reject { |_i, delta| delta.round(6).zero? }
-        .sort_by { |i, delta| [delta.negative? ? 0 : 1, i.name] }
+        .partition { |_i, delta| delta.negative? }.flatten(1)
     end
 
     private

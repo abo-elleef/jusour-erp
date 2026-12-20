@@ -63,10 +63,35 @@ RSpec.describe "Menu item Recipe tab: versions side by side", type: :request do
     patch admin_menu_item_standard_version_path(sandwich), params: { modifier_ids: [mild.id, single.id] }
     doc = tab
     shared = doc.at_css("[data-versions-shared]")
-    expect(shared.css("tbody tr").map { |tr| tr.at_css("a").text }).to eq(["Bun"])
+    expect(shared.css("tbody a").map(&:text)).to eq(["Bun"])
     expect(shared.at_css("thead").text).to include("9.00")
     spicy_single = doc.css("[data-versions-list] li")[1]
     expect(spicy_single.css("p").drop(1).map { |p| p.text.squish[/\A[+\-−\d.]+/] }).to eq(["-2", "+2"])
+  end
+
+  it "groups the ingredients by category, dearest first in each, reading and editing" do
+    bread = create(:ingredient_category, company: company, name: "Bread", position: 1)
+    sauces = create(:ingredient_category, company: company, name: "Sauces", position: 2)
+    chicken = create(:ingredient_category, company: company, name: "Chicken", position: 3)
+    bun.update!(ingredient_category: bread)
+    [cold, hot].each { |strip| strip.update!(ingredient_category: chicken) }
+    # By name Aioli leads; by line cost Mayo does, though its unit cost is lower.
+    { "Aioli" => [300, 1], "Mayo" => [200, 3] }.each do |name, (cost, quantity)|
+      sauce = create(:ingredient, company: company, name: name, unit: "pieces", cost_per_unit_cents: cost, ingredient_category: sauces)
+      Recipe.create!(menu_item: sandwich, ingredient: sauce, quantity_used: quantity, unit: "pieces")
+      sandwich.combination_recipes.sole.lines.create!(ingredient: sauce, quantity: quantity, unit: "pieces")
+    end
+    rows = ->(scope) { scope.css("tr[data-recipe-category] th, a[href*='/inventory/ingredients/']").map { |el| el.text.squish } }
+    recipe = ["Bread", "Bun", "Sauces", "Mayo", "Aioli"]
+
+    doc = tab
+    expect(rows.(doc.at_css("[data-versions-shared]"))).to eq(recipe)
+    # Cold strip costs up to 30.00 (Large), Hot strip 22.00.
+    expect(rows.(doc.at_css("[data-versions-table]"))).to eq(["Chicken", "Cold strip", "Hot strip"])
+    expect(doc.css("[data-versions-list] li").map { |li| li.css("[data-recipe-category]").map(&:text) }).to all(eq(["Chicken"]).or(eq([])))
+
+    get admin_menu_item_path(sandwich, tab: "recipe", edit: 1), headers: frame
+    expect(rows.(Nokogiri::HTML(response.body).at_css("section"))).to eq(recipe)
   end
 
   it "uses the first choices until a standard is picked, and skips inactive ones" do

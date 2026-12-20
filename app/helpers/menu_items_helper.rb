@@ -24,6 +24,14 @@ module MenuItemsHelper
     )
   end
 
+  # [[category name, rows], ...] for rows that are, or start with, an
+  # ingredient: categories in their usual order, rows in the order given.
+  def group_by_ingredient_category(rows)
+    rows.group_by { |row| Array.wrap(row).first.ingredient_category }
+      .sort_by { |category, _| IngredientCategory.grouping_sort_key(category) }
+      .map { |category, group| [category&.name.presence || t("inventory.stock_transfers.uncategorized"), group] }
+  end
+
   # The unit beside a recipe quantity, to change with it: the ingredient's
   # units, the line's own selected. A unit the ingredient has since lost stays
   # in the list (and selected), so saving the quantity never swaps it unseen;

@@ -35,10 +35,10 @@ module Inventory
 
     def initialize(menu_item)
       @menu_item = MenuItem.includes(
-        recipes: [:unit_ref, { ingredient: [:unit_ref, :ingredient_units] }],
+        recipes: [:unit_ref, { ingredient: [:unit_ref, :ingredient_category, :ingredient_units] }],
         menu_item_modifier_groups: { modifier_group: { modifiers: { modifier_recipes:
-          [:unit_ref, { ingredient: [:unit_ref, :ingredient_units] }] } } },
-        combination_recipes: { lines: [:unit_ref, { ingredient: [:unit_ref, :ingredient_units] }] }
+          [:unit_ref, { ingredient: [:unit_ref, :ingredient_category, :ingredient_units] }] } } },
+        combination_recipes: { lines: [:unit_ref, { ingredient: [:unit_ref, :ingredient_category, :ingredient_units] }] }
       ).find(menu_item.id)
     end
 

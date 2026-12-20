@@ -172,9 +172,11 @@ module Admin
     # has a recipe matrix. The tab opens as a page to read (every version side
     # by side); ?edit=1 is the form behind its Edit button, and so is an opened
     # matrix row (?open=), where the row's saves come back to.
+    # Lines read dearest first, within each ingredient category.
     def load_recipe_tab
       @recipe_edit = @can_edit && (params[:edit].present? || params.key?(:open))
-      @recipes = @menu_item.recipes.joins(:ingredient).includes(:unit_ref, ingredient: [:unit_ref, :ingredient_category, :ingredient_units]).order("ingredients.name")
+      @recipes = @menu_item.recipes.joins(:ingredient).includes(:unit_ref, ingredient: [:unit_ref, :ingredient_category, :ingredient_units])
+        .sort_by { |r| [-(r.base_quantity_used * r.ingredient.cost_per_unit_cents).round, r.ingredient.name] }
       if @recipe_edit
         @recipe_ingredients = Ingredient.active.stocked.includes(:ingredient_units, :ingredient_category)
           .where.not(id: @recipes.map(&:ingredient_id)).order(:name)
