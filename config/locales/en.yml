@@ -9622,6 +9622,7 @@ en:
     title: "Kitchen Display"
     empty: "No orders in the kitchen"
     edited: "Edited"
+    sound: "Sound for new orders"
     statuses:
       submitted: "New"
       in_progress: "Preparing"

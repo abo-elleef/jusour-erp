@@ -62,6 +62,36 @@ RSpec.describe "Order stage times", type: :request do
     expect(Nokogiri::HTML(response.body).css("[data-testid=kitchen-order-edited]").size).to eq(1)
   end
 
+  it "tells the kitchen screen when an order it still shows is completed, but not a ready one" do
+    cooking = order_for(type: "pickup", status: "in_progress")
+    ready = order_for(type: "pickup", status: "ready")
+    allow(Turbo::StreamsChannel).to receive(:broadcast_refresh_to)
+
+    Orders::CompleteService.call(ready, user: cashier)
+    expect(Turbo::StreamsChannel).not_to have_received(:broadcast_refresh_to)
+    Orders::CompleteService.call(cooking, user: cashier)
+    expect(Turbo::StreamsChannel).to have_received(:broadcast_refresh_to).with("kitchen_#{company.id}").once
+  end
+
+  it "gives the kitchen screen a version that changes only when its orders do" do
+    order = order_for(type: "pickup")
+    sign_in cook
+    version = lambda do
+      get kitchen_path
+      Nokogiri::HTML(response.body).at("[data-kitchen-live-version-value]")["data-kitchen-live-version-value"]
+    end
+
+    before = version.call
+    expect(version.call).to eq(before)
+    order_for(type: "pickup", status: "ready")
+    expect(version.call).to eq(before)
+    order.start_prep!(by: cook)
+    expect(version.call).not_to eq(before)
+    Orders::CompleteService.call(order, user: cashier)
+    expect(version.call).to eq("") # the empty screen still checks for new orders
+    expect(response.body).to include('data-testid="kitchen-sound"')
+  end
+
   it "says so when the kitchen has no orders" do
     sign_in cook
     get kitchen_path(locale: :en)

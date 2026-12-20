@@ -1,7 +1,9 @@
 <%# Orders are shown for every branch, and numbers restart daily per branch, so two
     cards can carry the same number: the branch name tells them apart. %>
 <% show_branch = @orders.map(&:location_id).uniq.size > 1 %>
-<div data-controller="order-done" data-action="turbo:submit-start->order-done#start turbo:submit-end->order-done#end">
+<div data-controller="order-done kitchen-live"
+     data-kitchen-live-version-value="<%= @orders.map(&:cache_key_with_version).join(",") %>"
+     data-action="turbo:submit-start->order-done#start turbo:submit-end->order-done#end">
   <% if @orders.any? %>
     <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 items-start" id="kitchen-orders">
       <%= render partial: "kitchen/order", collection: @orders, locals: { show_branch: show_branch } %>

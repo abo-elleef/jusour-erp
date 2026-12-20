@@ -9999,6 +9999,7 @@ ar:
     title: "شاشة المطبخ"
     empty: "لا توجد طلبات في المطبخ"
     edited: "معدّل"
+    sound: "صوت الطلبات الجديدة"
     statuses:
       submitted: "جديد"
       in_progress: "قيد التحضير"
