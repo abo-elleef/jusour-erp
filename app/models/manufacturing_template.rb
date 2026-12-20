@@ -59,7 +59,44 @@ class ManufacturingTemplate < ApplicationRecord
     %w[name active position]
   end
 
+  # Deep-copy this template and its input lines into a new unsaved record with
+  # a unique name. Always inactive, so the kitchen can't record production on a
+  # copy before someone has reviewed it.
+  def duplicate
+    copy = self.class.new(
+      company_id: company_id,
+      name: next_duplicate_name,
+      active: false,
+      position: position,
+      notes: notes,
+      output_ingredient_id: output_ingredient_id,
+      yield_quantity: yield_quantity,
+      yield_unit_id: yield_unit_id,
+      control_mode: control_mode,
+      main_ingredient_id: main_ingredient_id
+    )
+    manufacturing_template_lines.order(:created_at).each do |line|
+      copy.manufacturing_template_lines.build(
+        ingredient_id: line.ingredient_id,
+        quantity_used: line.quantity_used,
+        unit_id: line.unit_id
+      )
+    end
+    copy
+  end
+
   private
+
+  def next_duplicate_name
+    base = I18n.t("inventory.manufacturing.templates.copy_name", name: name)
+    candidate = base
+    n = 2
+    while self.class.where(company_id: company_id).exists?(name: candidate)
+      candidate = "#{base} #{n}"
+      n += 1
+    end
+    candidate
+  end
 
   def must_have_input_lines
     return if manufacturing_template_lines.any?

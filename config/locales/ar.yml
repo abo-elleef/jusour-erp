@@ -3735,6 +3735,10 @@ ar:
         open_production_screen: "شاشة الإنتاج"
         print_button: "طباعة النموذج"
         print_all_button: "طباعة كل النماذج"
+        duplicate: "نسخ"
+        copy_name: "%{name} (نسخة)"
+        duplicate_confirm: "نسخ القالب «%{name}»؟ سيتم إنشاء قالب جديد غير مفعّل."
+        duplicate_unit_error: "تعذّر النسخ: وحدة %{items} لم تعد متاحة للمكون. عدّل القالب واختر وحدة أخرى."
         sheet:
           title: "نموذج مراجعة الإنتاج"
           all_title: "نماذج مراجعة الإنتاج"
@@ -10294,6 +10298,7 @@ ar:
       created: "تم إنشاء قالب التصنيع."
       updated: "تم تحديث قالب التصنيع."
       removed: "تم حذف قالب التصنيع."
+      duplicated: "تم نسخ قالب التصنيع. النسخة غير مفعّلة: راجعها ثم فعّلها."
       cannot_delete_with_runs: "لا يمكن حذف قالب له عمليات تصنيع مسجّلة."
     manufacturing_template_line:
       added: "تمت إضافة مكون مدخل."

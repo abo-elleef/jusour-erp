@@ -5,7 +5,7 @@ module Admin
     class ManufacturingTemplatesController < BaseController
       before_action { require_feature!(:manufacturing) }
       before_action :authorize_manufacturing_access!
-      before_action :set_template, only: %i[show print edit update destroy]
+      before_action :set_template, only: %i[show print edit update destroy duplicate]
 
       # One page per template: a shell plus a Turbo frame that lazy-loads the
       # active tab from the same URL (?tab=), like the menu item page. The
@@ -113,7 +113,28 @@ module Admin
         end
       end
 
+      # The copy opens on its Details tab, ready to rename and adjust.
+      def duplicate
+        authorize_inventory!(:create)
+        copy = @template.duplicate
+        if copy.save
+          redirect_to admin_inventory_manufacturing_template_path(copy),
+            notice: t("flash.manufacturing_template.duplicated")
+        else
+          redirect_to admin_inventory_manufacturing_template_path(@template),
+            alert: duplicate_error(copy)
+        end
+      end
+
       private
+
+      # Names the inputs to fix; "unit is invalid" alone doesn't say which line.
+      def duplicate_error(copy)
+        names = copy.manufacturing_template_lines.select(&:unit_unavailable?).map { |line| line.ingredient.name }
+        return copy.errors.full_messages.to_sentence if names.empty?
+
+        t("inventory.manufacturing.templates.duplicate_unit_error", items: names.to_sentence)
+      end
 
       def set_template
         @template = ManufacturingTemplate.find(params[:id])

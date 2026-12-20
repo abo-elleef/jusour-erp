@@ -252,6 +252,93 @@ RSpec.describe "Admin::Inventory::ManufacturingTemplates", type: :request do
     expect(ManufacturingTemplate.ordered.pluck(:name)).to eq(%w[Beta Alpha])
   end
 
+  it "shows print and delete as icons whose names come up on hover" do
+    template = template_for("Alpha", position: 0)
+
+    get admin_inventory_manufacturing_template_path(template)
+
+    doc = Nokogiri::HTML(response.body)
+    print_link = doc.at_css(%(a[href="#{print_admin_inventory_manufacturing_template_path(template)}"]))
+    delete_button = doc.at_css(%(form[action="#{admin_inventory_manufacturing_template_path(template)}"] button))
+    { print_link => "print_button", delete_button => "delete" }.each do |control, key|
+      label = I18n.t("inventory.manufacturing.templates.#{key}")
+      expect(control.at_css("svg")).to be_present
+      expect(control.text.strip).to be_empty
+      expect(control["data-tip"]).to eq(label)
+      expect(control["aria-label"]).to eq(label)
+    end
+  end
+
+  describe "POST duplicate" do
+    let(:template) do
+      salt = create(:ingredient, company: company, ingredient_category: category, name: "Salt")
+      t = ManufacturingTemplate.create!(company: company, name: "Sauce", yield_quantity: 2.5, position: 3,
+        active: false, notes: "Stir well", output_ingredient: output, yield_unit: output.unit)
+      t.manufacturing_template_lines.create!(ingredient: input, quantity_used: 1.25, unit: input.unit)
+      t.manufacturing_template_lines.create!(ingredient: salt, quantity_used: 4, unit: salt.unit)
+      t.reload.update!(active: true, control_mode: "main_ingredient", main_ingredient_id: input.id)
+      t
+    end
+
+    let(:copy_name) { I18n.t("inventory.manufacturing.templates.copy_name", name: "Sauce") }
+
+    def line_values(record)
+      record.manufacturing_template_lines.reload.map { |l| [l.ingredient_id, l.quantity_used, l.unit_id] }
+    end
+
+    it "copies the settings and input lines into a new inactive template and opens it" do
+      template
+      expect { post duplicate_admin_inventory_manufacturing_template_path(template) }
+        .to change(ManufacturingTemplate, :count).by(1)
+
+      copy = ManufacturingTemplate.find_by!(name: copy_name)
+      expect(response).to redirect_to(admin_inventory_manufacturing_template_path(copy))
+      copied = %w[company_id output_ingredient_id yield_quantity yield_unit_id control_mode main_ingredient_id notes position]
+      expect(copy.attributes.slice(*copied)).to eq(template.attributes.slice(*copied))
+      expect(copy).not_to be_active
+      expect(line_values(copy)).to match_array(line_values(template))
+      expect(template.reload).to be_active
+      expect(template.manufacturing_template_lines.count).to eq(2)
+    end
+
+    it "numbers further copies so names stay unique" do
+      3.times { post duplicate_admin_inventory_manufacturing_template_path(template) }
+
+      expect(ManufacturingTemplate.pluck(:name)).to contain_exactly(
+        "Sauce", copy_name, "#{copy_name} 2", "#{copy_name} 3"
+      )
+    end
+
+    it "names the input whose unit is gone and creates nothing" do
+      crate = Unit.find_or_create_by!(company: company, name: "crate")
+      template.manufacturing_template_lines.find_by!(ingredient: input).update_column(:unit_id, crate.id)
+
+      expect { post duplicate_admin_inventory_manufacturing_template_path(template) }
+        .not_to change(ManufacturingTemplate, :count)
+      expect(flash[:alert]).to include("Tomato")
+    end
+
+    it "shows the button on the list and the template page" do
+      [admin_inventory_manufacturing_templates_path, admin_inventory_manufacturing_template_path(template)].each do |path|
+        template
+        get path
+        expect(response.body).to include(duplicate_admin_inventory_manufacturing_template_path(template))
+      end
+    end
+
+    it "is hidden from and refused to someone who may not manage inventory" do
+      template
+      allow_any_instance_of(InventoryPolicy).to receive(:create?).and_return(false)
+
+      [admin_inventory_manufacturing_templates_path, admin_inventory_manufacturing_template_path(template)].each do |path|
+        get path
+        expect(response.body).not_to include(duplicate_admin_inventory_manufacturing_template_path(template))
+      end
+      expect { post duplicate_admin_inventory_manufacturing_template_path(template) }
+        .not_to change(ManufacturingTemplate, :count)
+    end
+  end
+
   it "renders the new form with searchable ingredient pickers" do
     get new_admin_inventory_manufacturing_template_path
     expect(response).to have_http_status(:ok)

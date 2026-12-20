@@ -24,13 +24,16 @@ class ManufacturingTemplateLine < ApplicationRecord
     quantity_used.to_d
   end
 
+  # The item's units changed after the line was saved, so it can't be saved
+  # again until someone picks one of its units.
+  def unit_unavailable?
+    unit.present? && ingredient.present? && ingredient.available_units.exclude?(unit)
+  end
+
   private
 
   def unit_valid_for_ingredient
-    return if unit.blank? || ingredient.blank?
-    return if ingredient.available_units.include?(unit)
-
-    errors.add(:unit, :invalid)
+    errors.add(:unit, :invalid) if unit_unavailable?
   end
 
   def ingredient_cannot_be_output
