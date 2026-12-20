@@ -5854,6 +5854,13 @@ ar:
       same_as_standard: "مثل الأساسي"
       piece_cost: "تكلفة القطعة"
       edit_recipe: "تعديل الوصفة"
+      used_by_items:
+        zero: "غير مستخدم في أي صنف"
+        one: "مستخدم في صنف واحد"
+        two: "مستخدم في صنفين"
+        few: "مستخدم في %{count} أصناف"
+        many: "مستخدم في %{count} صنفاً"
+        other: "مستخدم في %{count} صنف"
       done: "تم"
       standard_saved: "تم حفظ النوع الأساسي."
     recipe_matrix:

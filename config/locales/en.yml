@@ -5654,6 +5654,9 @@ en:
       same_as_standard: "Same as standard"
       piece_cost: "Cost per piece"
       edit_recipe: "Edit recipe"
+      used_by_items:
+        one: "Used by 1 item"
+        other: "Used by %{count} items"
       done: "Done"
       standard_saved: "Standard version saved."
     recipe_matrix:

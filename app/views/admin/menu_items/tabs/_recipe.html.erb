@@ -164,7 +164,9 @@
 <% end %>
 <% end %>
 
-<% unless @recipe_edit %>
+<% if @recipe_edit %>
+  <%= render "admin/menu_items/option_recipes", attachments: @option_groups, item_counts: @option_group_item_counts %>
+<% else %>
   <%= render "admin/menu_items/option_effects", attachments: @option_groups,
                                                  base_cost_cents: @versions ? @versions.standard.cost_cents : recipe_cost_cents,
                                                  base_price_cents: @menu_item.base_price_cents + (@versions ? @versions.standard.extra_cents : 0),
