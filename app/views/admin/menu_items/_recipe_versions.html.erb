@@ -109,8 +109,13 @@
               <% versions.versions.each do |version| %>
                 <td class="p-3 text-start whitespace-nowrap <%= "bg-amber-50" if version == standard %>">
                   <% if version.quantities.key?(ingredient) %>
-                    <span class="font-semibold text-gray-900"><%= recipe_quantity_number(version.quantities[ingredient]) %></span>
-                    <%= recipe_unit_chip(ingredient.unit) %>
+                    <div class="flex items-center justify-between gap-3">
+                      <span>
+                        <span class="font-semibold text-gray-900"><%= recipe_quantity_number(version.quantities[ingredient]) %></span>
+                        <%= recipe_unit_chip(ingredient.unit) %>
+                      </span>
+                      <span class="tabular-nums text-gray-600" data-version-line-cost><%= format_amount(version.costs[ingredient]) %></span>
+                    </div>
                   <% else %>
                     <span class="text-gray-400">—</span>
                   <% end %>
@@ -150,11 +155,15 @@
         <% category_lines.each do |ingredient, quantity| %>
           <p class="mt-1.5 flex flex-wrap items-center gap-1.5">
             <span class="font-semibold <%= version == standard ? "text-gray-900" : (quantity.negative? ? "text-red-700" : "text-emerald-700") %>">
-              <%= recipe_quantity_number(quantity, signed: version != standard) %>
+              <bdi dir="ltr"><%= recipe_quantity_number(quantity, signed: version != standard) %></bdi>
             </span>
             <%= recipe_unit_chip(ingredient.unit) %>
             <%= link_to ingredient.name, admin_inventory_ingredient_path(ingredient),
                   class: "text-amber-700 hover:text-amber-800", data: { turbo_frame: "_top" } %>
+            <% line_cost = version == standard ? version.costs[ingredient].to_i : version.costs.fetch(ingredient, 0) - standard.costs.fetch(ingredient, 0) %>
+            <span class="ms-auto tabular-nums text-gray-600" data-version-line-cost>
+              <bdi dir="ltr"><%= version != standard && line_cost.positive? ? "+" : "" %><%= format_amount(line_cost) %></bdi>
+            </span>
           </p>
         <% end %>
         <% end %>
