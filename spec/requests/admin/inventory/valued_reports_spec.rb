@@ -63,6 +63,56 @@ RSpec.describe "Admin::Inventory valued reports", type: :request do
     expect(response.body).to include(I18n.t("inventory.reports.item_card.opening"))
   end
 
+  describe "item card for an item counted in packs" do
+    before do
+      bag = Unit.find_or_create_by!(name: "bag", company: company)
+      flour.ingredient_units.create!(unit: "bag", base_units_per_unit: 12)
+      flour.reload.update!(count_unit_id: bag.id)
+      StockAdjustment.create!(ingredient: flour, user: owner, location: location, quantity_delta: 27,
+        adjustment_type: "manual_add", unit_cost_cents: 250)
+    end
+
+    def cells(row) = row.css("td").map { |td| td.text.squish }
+
+    it "shows movements, balance and unit cost in the count unit" do
+      get "/admin/inventory/reports/item_card", params: dates.merge(ingredient_id: flour.id)
+
+      rows = Nokogiri::HTML(response.body).css("tbody tr").map { |tr| cells(tr) }
+      # 27 = 2 bags + 3; balance 3 + 27 = 30 = 2 bags + 6; 2.50 x 12 = 30.00 a bag; value unchanged.
+      expect(rows.last[3]).to match(/\A2bag\+3/)
+      expect(rows.last[5]).to match(/\A2bag\+6/)
+      expect(rows.last[6..7]).to eq(["30.00", "67.50"])
+    end
+
+    it "shows the summary in the count unit" do
+      get "/admin/inventory/reports/item_card", params: dates
+
+      row = Nokogiri::HTML(response.body).at("tbody tr")
+      # item, unit, opening, in, out, closing
+      expect(cells(row)[1]).to eq("bag")
+      expect(cells(row)[5]).to eq("2.5")
+      expect(row.at("[data-sort-key=closing] span")["title"]).to start_with("2 bag + 6 ")
+      expect(row.at("[data-sort-key=closing]")["data-sort-value"].to_d).to eq(2.5)
+    end
+
+    it "never shows a small amount as zero" do
+      StockAdjustment.create!(ingredient: flour, user: owner, location: location, quantity_delta: -0.05,
+        adjustment_type: "manual_remove", unit_cost_cents: 250)
+      get "/admin/inventory/reports/item_card", params: dates
+
+      out = Nokogiri::HTML(response.body).at("tbody tr [data-sort-key=out] span")
+      expect(out.text).to eq("0.0042")
+    end
+
+    it "exports both views in the count unit" do
+      get "/admin/inventory/reports/item_card.csv", params: dates.merge(ingredient_id: flour.id)
+      expect(response.body).to include(",2.25,,2.5,30.00,67.50,")
+
+      get "/admin/inventory/reports/item_card.csv", params: dates
+      expect(response.body).to match(/Report Flour,.*,bag,0.0,0.00,2.5,75.00,0.0,0.00,2.5,/)
+    end
+  end
+
   it "keeps another company's items out" do
     other = create(:company)
     Current.company = other

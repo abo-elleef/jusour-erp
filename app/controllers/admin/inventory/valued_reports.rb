@@ -169,6 +169,12 @@ module Admin
         quantity.nil? ? "" : quantity.to_d.round(3).to_s("F")
       end
 
+      # In the item's count unit. Six places, so a few grams out of a large pack
+      # don't round away to nothing.
+      def csv_count_qty(ingredient, quantity)
+        ingredient.from_base(quantity, ingredient.default_count_unit).round(6).to_s("F")
+      end
+
       # The CSV columns that hold money, by heading.
       MONEY_CSV_HEADINGS = ["Value", "Unit cost", "In value", "Out value", "Estimated cost",
                             "Opening value", "Closing value", "Order value"].freeze
@@ -205,27 +211,29 @@ module Admin
       def item_card_csv
         if @ingredient
           t_ = @totals
+          qty = ->(quantity) { csv_count_qty(@ingredient, quantity) }
+          cost_factor = @ingredient.base_units_per(@ingredient.default_count_unit) || 1
           rows = [
-            [t("inventory.reports.item_card.title"), @ingredient.name, @ingredient.unit, report_scope_line,
+            [t("inventory.reports.item_card.title"), @ingredient.name, @ingredient.default_count_unit, report_scope_line,
              "#{@start_date} - #{@end_date}"],
             ["Date", "Location", "Type", "Reference", "In", "Out", "Balance", "Unit cost", "In value",
              "Out value", "Estimated cost", "User"],
-            ["", "", t("inventory.reports.item_card.opening"), "", "", "", csv_qty(t_.opening_qty), "", "", "", "", ""]
+            ["", "", t("inventory.reports.item_card.opening"), "", "", "", qty.(t_.opening_qty), "", "", "", "", ""]
           ]
           @movements.each do |adj|
             value = (adj.quantity_delta.abs * adj.unit_cost_cents.to_d).round
             rows << [adj.created_at.strftime("%Y-%m-%d %H:%M"), adj.location&.name,
                      helpers.inventory_adjustment_type_label(adj.adjustment_type), adj.reason_notes,
-                     adj.quantity_delta.positive? ? csv_qty(adj.quantity_delta) : "",
-                     adj.quantity_delta.negative? ? csv_qty(-adj.quantity_delta) : "",
-                     csv_qty(adj.running_qty), csv_amount(adj.unit_cost_cents),
+                     adj.quantity_delta.positive? ? qty.(adj.quantity_delta) : "",
+                     adj.quantity_delta.negative? ? qty.(-adj.quantity_delta) : "",
+                     qty.(adj.running_qty), csv_amount(adj.unit_cost_cents.to_d * cost_factor),
                      adj.quantity_delta.positive? ? csv_amount(value) : "",
                      adj.quantity_delta.negative? ? csv_amount(value) : "",
                      adj.unit_cost_estimated ? "yes" : "", adj.user&.name]
           end
           rows << []
-          rows << ["", "", t("inventory.reports.item_card.totals"), "", csv_qty(t_.qty_in), csv_qty(t_.qty_out),
-                   csv_qty(t_.closing_qty), "", csv_amount(t_.value_in), csv_amount(t_.value_out), "", ""]
+          rows << ["", "", t("inventory.reports.item_card.totals"), "", qty.(t_.qty_in), qty.(t_.qty_out),
+                   qty.(t_.closing_qty), "", csv_amount(t_.value_in), csv_amount(t_.value_out), "", ""]
           if inventory_policy.view_costs?
             rows << ["", "", t("inventory.reports.item_card.opening_value"), csv_amount(t_.opening_value)]
             rows << ["", "", t("inventory.reports.item_card.closing_value"), csv_amount(t_.closing_value)]
@@ -237,9 +245,9 @@ module Admin
             ["Item", "Code", "Category", "Unit", "Opening qty", "Opening value", "In qty", "In value",
              "Out qty", "Out value", "Closing qty", "Closing value"],
             *@summaries.map do |row|
-              [row.ingredient.name, row.ingredient.code, row.ingredient.ingredient_category&.name, row.ingredient.unit,
-               csv_qty(row.opening_qty), csv_amount(row.opening_value), csv_qty(row.qty_in), csv_amount(row.value_in),
-               csv_qty(row.qty_out), csv_amount(row.value_out), csv_qty(row.closing_qty), csv_amount(row.closing_value)]
+              [row.ingredient.name, row.ingredient.code, row.ingredient.ingredient_category&.name, row.ingredient.default_count_unit,
+               csv_count_qty(row.ingredient, row.opening_qty), csv_amount(row.opening_value), csv_count_qty(row.ingredient, row.qty_in), csv_amount(row.value_in),
+               csv_count_qty(row.ingredient, row.qty_out), csv_amount(row.value_out), csv_count_qty(row.ingredient, row.closing_qty), csv_amount(row.closing_value)]
             end,
             [],
             ["Total", "", "", "", "", csv_amount(@summaries.sum(&:opening_value)), "",

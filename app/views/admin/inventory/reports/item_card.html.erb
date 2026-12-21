@@ -26,24 +26,18 @@
 
   <% if @ingredient %>
     <% totals = @totals %>
-    <% unit = ingredient_unit_label(@ingredient.unit) %>
+    <% unit = ingredient_unit_label(@ingredient.default_count_unit) %>
+    <% qty = ->(quantity) { stock_chips_in_count_unit(@ingredient, quantity) } %>
+    <%# Costs are kept per main unit; the column reads per count unit, like the quantities. %>
+    <% cost_factor = @ingredient.base_units_per(@ingredient.default_count_unit) || 1 %>
+    <%# Every column after the first starts with a vertical line. %>
+    <% col = "#{cell} border-s border-gray-200" %>
     <div class="mb-4">
       <h2 class="text-lg font-bold text-gray-900">
         <%= link_to @ingredient.name, admin_inventory_ingredient_path(@ingredient), class: "hover:text-amber-700 hover:underline" %>
         <span class="text-sm font-normal text-gray-500"><%= @ingredient.code %> · <%= unit %></span>
       </h2>
       <p class="hidden print:block text-xs text-gray-500"><%= period %></p>
-    </div>
-
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6 print:gap-2 print:mb-3">
-      <%= render "admin/inventory/reports/valued/stat", label: t("inventory.reports.item_card.opening"),
-            value: "#{report_qty(totals.opening_qty)} #{unit}", hint: (format_amount(totals.opening_value) if costs) %>
-      <%= render "admin/inventory/reports/valued/stat", label: t("inventory.reports.item_card.in"), tone: :good,
-            value: "#{report_qty(totals.qty_in)} #{unit}", hint: (format_amount(totals.value_in) if costs) %>
-      <%= render "admin/inventory/reports/valued/stat", label: t("inventory.reports.item_card.out"), tone: :bad,
-            value: "#{report_qty(totals.qty_out)} #{unit}", hint: (format_amount(totals.value_out) if costs) %>
-      <%= render "admin/inventory/reports/valued/stat", label: t("inventory.reports.item_card.closing"),
-            value: "#{report_qty(totals.closing_qty)} #{unit}", hint: (format_amount(totals.closing_value) if costs) %>
     </div>
 
     <section class="print-flow rounded-2xl border border-gray-200 bg-white overflow-hidden print:rounded-none">
@@ -56,15 +50,15 @@
           <thead class="border-b border-gray-100 bg-gray-50 text-xs font-semibold text-gray-500 uppercase tracking-wide">
             <tr>
               <th class="<%= cell %> ps-5 text-start"><%= t("inventory.reports.item_card.date") %></th>
-              <th class="<%= cell %> text-start"><%= t("inventory.reports.item_card.type") %></th>
-              <th class="<%= cell %> text-start"><%= t("inventory.reports.item_card.reference") %></th>
-              <th class="<%= cell %> text-end"><%= t("inventory.reports.item_card.in") %></th>
-              <th class="<%= cell %> text-end"><%= t("inventory.reports.item_card.out") %></th>
-              <th class="<%= cell %> text-end"><%= t("inventory.reports.item_card.balance") %></th>
+              <th class="<%= col %> text-start"><%= t("inventory.reports.item_card.type") %></th>
+              <th class="<%= col %> text-start"><%= t("inventory.reports.item_card.reference") %></th>
+              <th class="<%= col %> text-end"><%= t("inventory.reports.item_card.in") %></th>
+              <th class="<%= col %> text-end"><%= t("inventory.reports.item_card.out") %></th>
+              <th class="<%= col %> text-end"><%= t("inventory.reports.item_card.balance") %></th>
               <% if costs %>
-              <th class="<%= cell %> text-end"><%= t("inventory.reports.item_card.unit_cost") %></th>
-              <th class="<%= cell %> text-end"><%= t("inventory.reports.item_card.in_value") %></th>
-              <th class="<%= cell %> pe-5 text-end"><%= t("inventory.reports.item_card.out_value") %></th>
+              <th class="<%= col %> text-end"><%= t("inventory.reports.item_card.unit_cost") %> <span class="font-normal normal-case">(<%= unit %>)</span></th>
+              <th class="<%= col %> text-end"><%= t("inventory.reports.item_card.in_value") %></th>
+              <th class="<%= col %> pe-5 text-end"><%= t("inventory.reports.item_card.out_value") %></th>
               <% end %>
             </tr>
           </thead>
@@ -72,11 +66,11 @@
             <% if @pagy.nil? || @pagy.page == 1 %>
               <tr class="bg-gray-50/60 font-semibold">
                 <td class="<%= cell %> ps-5 text-gray-500 tabular-nums"><%= date_with_day(@start_date) %></td>
-                <td class="<%= cell %>" colspan="4"><%= t("inventory.reports.item_card.opening") %></td>
-                <td class="<%= cell %> text-end tabular-nums"><%= report_qty(totals.opening_qty) %></td>
+                <td class="<%= col %>" colspan="4"><%= t("inventory.reports.item_card.opening") %></td>
+                <td class="<%= col %> text-end tabular-nums"><%= qty.(totals.opening_qty) %></td>
                 <% if costs %>
-                <td class="<%= cell %>"></td>
-                <td class="<%= cell %> pe-5 text-end tabular-nums" colspan="2"><%= format_amount(totals.opening_value) %></td>
+                <td class="<%= col %>"></td>
+                <td class="<%= col %> pe-5 text-end tabular-nums" colspan="2"><%= format_amount(totals.opening_value) %></td>
                 <% end %>
               </tr>
             <% end %>
@@ -87,20 +81,20 @@
                   <%= date_with_day(adj.created_at, format: :short) %>
                   <% unless @location %><span class="block text-xs text-gray-400"><%= adj.location&.name %></span><% end %>
                 </td>
-                <td class="<%= cell %> whitespace-nowrap"><%= inventory_adjustment_type_label(adj.adjustment_type) %></td>
-                <td class="<%= cell %> text-gray-600 text-xs max-w-[18rem]">
+                <td class="<%= col %> whitespace-nowrap"><%= inventory_adjustment_type_label(adj.adjustment_type) %></td>
+                <td class="<%= col %> text-gray-600 text-xs max-w-[18rem]">
                   <%= adj.reason_notes %>
                   <span class="block text-gray-400"><%= adj.user&.name %></span>
                 </td>
-                <td class="<%= cell %> text-end tabular-nums text-green-700"><%= report_qty(adj.quantity_delta) if adj.quantity_delta.positive? %></td>
-                <td class="<%= cell %> text-end tabular-nums text-red-700"><%= report_qty(-adj.quantity_delta) if adj.quantity_delta.negative? %></td>
-                <td class="<%= cell %> text-end tabular-nums font-semibold <%= 'text-red-700' if adj.running_qty.to_d.negative? %>"><%= report_qty(adj.running_qty) %></td>
+                <td class="<%= col %> text-end tabular-nums text-green-700"><%= qty.(adj.quantity_delta) if adj.quantity_delta.positive? %></td>
+                <td class="<%= col %> text-end tabular-nums text-red-700"><%= qty.(-adj.quantity_delta) if adj.quantity_delta.negative? %></td>
+                <td class="<%= col %> text-end tabular-nums font-semibold <%= 'text-red-700' if adj.running_qty.to_d.negative? %>"><%= qty.(adj.running_qty) %></td>
                 <% if costs %>
-                <td class="<%= cell %> text-end tabular-nums text-gray-600">
-                  <%= format_amount(adj.unit_cost_cents) %><%= estimated_cost_mark(adj.unit_cost_estimated ? 1 : 0) %>
+                <td class="<%= col %> text-end tabular-nums text-gray-600">
+                  <%= format_amount(adj.unit_cost_cents.to_d * cost_factor) %><%= estimated_cost_mark(adj.unit_cost_estimated ? 1 : 0) %>
                 </td>
-                <td class="<%= cell %> text-end tabular-nums"><%= format_amount(value) if adj.quantity_delta.positive? %></td>
-                <td class="<%= cell %> pe-5 text-end tabular-nums"><%= format_amount(value) if adj.quantity_delta.negative? %></td>
+                <td class="<%= col %> text-end tabular-nums"><%= format_amount(value) if adj.quantity_delta.positive? %></td>
+                <td class="<%= col %> pe-5 text-end tabular-nums"><%= format_amount(value) if adj.quantity_delta.negative? %></td>
                 <% end %>
               </tr>
             <% end %>
@@ -108,21 +102,21 @@
           <tfoot class="border-t-2 border-gray-200 font-bold text-gray-900">
             <tr>
               <td class="<%= cell %> ps-5" colspan="3"><%= t("inventory.reports.item_card.period_totals", count: totals.count) %></td>
-              <td class="<%= cell %> text-end tabular-nums text-green-700"><%= report_qty(totals.qty_in) %></td>
-              <td class="<%= cell %> text-end tabular-nums text-red-700"><%= report_qty(totals.qty_out) %></td>
-              <td class="<%= cell %> text-end tabular-nums"><%= report_qty(totals.closing_qty) %></td>
+              <td class="<%= col %> text-end tabular-nums text-green-700"><%= qty.(totals.qty_in) %></td>
+              <td class="<%= col %> text-end tabular-nums text-red-700"><%= qty.(totals.qty_out) %></td>
+              <td class="<%= col %> text-end tabular-nums"><%= qty.(totals.closing_qty) %></td>
               <% if costs %>
-              <td class="<%= cell %>"></td>
-              <td class="<%= cell %> text-end tabular-nums"><%= format_amount(totals.value_in) %></td>
-              <td class="<%= cell %> pe-5 text-end tabular-nums"><%= format_amount(totals.value_out) %></td>
+              <td class="<%= col %>"></td>
+              <td class="<%= col %> text-end tabular-nums"><%= format_amount(totals.value_in) %></td>
+              <td class="<%= col %> pe-5 text-end tabular-nums"><%= format_amount(totals.value_out) %></td>
               <% end %>
             </tr>
             <tr class="font-semibold text-gray-700">
               <td class="<%= cell %> ps-5" colspan="5"><%= t("inventory.reports.item_card.closing") %></td>
-              <td class="<%= cell %> text-end tabular-nums"><%= report_qty(totals.closing_qty) %></td>
+              <td class="<%= col %> text-end tabular-nums"><%= qty.(totals.closing_qty) %></td>
               <% if costs %>
-              <td class="<%= cell %>"></td>
-              <td class="<%= cell %> pe-5 text-end tabular-nums" colspan="2"><%= format_amount(totals.closing_value) %></td>
+              <td class="<%= col %>"></td>
+              <td class="<%= col %> pe-5 text-end tabular-nums" colspan="2"><%= format_amount(totals.closing_value) %></td>
               <% end %>
             </tr>
           </tfoot>
@@ -133,15 +127,6 @@
     <%= render "admin/inventory/reports/valued/footnote", estimated: (costs ? totals.estimated : 0) %>
   <% else %>
     <% rows = @summaries %>
-    <% if costs %>
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6 print:gap-2 print:mb-3">
-      <%= render "admin/inventory/reports/valued/stat", label: t("inventory.reports.item_card.opening_value"), value: format_amount(rows.sum(&:opening_value)) %>
-      <%= render "admin/inventory/reports/valued/stat", label: t("inventory.reports.item_card.in_value"), tone: :good, value: format_amount(rows.sum(&:value_in)) %>
-      <%= render "admin/inventory/reports/valued/stat", label: t("inventory.reports.item_card.out_value"), tone: :bad, value: format_amount(rows.sum(&:value_out)) %>
-      <%= render "admin/inventory/reports/valued/stat", label: t("inventory.reports.item_card.closing_value"), value: format_amount(rows.sum(&:closing_value)) %>
-    </div>
-    <% end %>
-
     <section class="print-flow rounded-2xl border border-gray-200 bg-white overflow-hidden print:rounded-none">
       <div class="px-5 py-4 border-b border-gray-100 bg-gray-50 print-hide">
         <h2 class="text-sm font-semibold text-gray-900"><%= t("inventory.reports.item_card.summary_heading") %></h2>
@@ -151,11 +136,12 @@
         <p class="px-5 py-10 text-center text-sm text-gray-500"><%= t("inventory.reports.shared.empty") %></p>
       <% else %>
         <div class="overflow-x-auto">
-          <table class="w-full text-sm min-w-[960px] print:min-w-0 print:text-xs" data-controller="sortable-table"
+          <table class="w-full text-sm min-w-[860px] print:min-w-0 print:text-xs" data-controller="sortable-table"
                  data-sortable-table-storage-key-value="item-card-summary">
             <thead class="border-b border-gray-100 bg-gray-50 text-xs font-semibold text-gray-500 uppercase tracking-wide">
               <tr>
                 <%= sortable_report_th t("inventory.reports.item_card.item"), "item", align: :start %>
+                <%= sortable_report_th t("inventory.reports.item_card.unit"), "unit", align: :start %>
                 <%= sortable_report_th t("inventory.reports.item_card.opening"), "opening", type: :number %>
                 <%= sortable_report_th t("inventory.reports.item_card.in"), "in", type: :number %>
                 <%= sortable_report_th t("inventory.reports.item_card.out"), "out", type: :number %>
@@ -167,25 +153,28 @@
             </thead>
             <tbody class="divide-y divide-gray-100" data-sortable-table-target="body">
               <% rows.each do |row| %>
-                <% unit = ingredient_unit_label(row.ingredient.unit) %>
+                <% unit = ingredient_unit_label(row.ingredient.default_count_unit) %>
+                <% qty = ->(quantity) { count_unit_number(row.ingredient, quantity) } %>
+                <% sort_qty = ->(quantity) { row.ingredient.from_base(quantity, row.ingredient.default_count_unit) } %>
                 <tr class="hover:bg-gray-50">
                   <td class="<%= cell %> ps-5" data-sort-key="item">
                     <%= link_to row.ingredient.name,
                           admin_inventory_reports_item_card_path(request.query_parameters.except("print").merge(ingredient_id: row.ingredient.id)),
                           class: "font-medium text-amber-700 hover:text-amber-900 hover:underline" %>
-                    <span class="block text-xs text-gray-400"><%= row.ingredient.ingredient_category&.name %> · <%= unit %></span>
+                    <span class="block text-xs text-gray-400"><%= row.ingredient.ingredient_category&.name %></span>
                   </td>
-                  <td class="<%= cell %> text-end tabular-nums" data-sort-key="opening" data-sort-value="<%= costs ? row.opening_value : row.opening_qty %>">
-                    <%= report_qty(row.opening_qty) %><% if costs %><span class="block text-xs text-gray-400"><%= format_amount(row.opening_value) %></span><% end %>
+                  <td class="<%= cell %> text-gray-500" data-sort-key="unit"><%= unit %></td>
+                  <td class="<%= cell %> text-end tabular-nums" data-sort-key="opening" data-sort-value="<%= costs ? row.opening_value : sort_qty.(row.opening_qty) %>">
+                    <%= qty.(row.opening_qty) %><% if costs %><span class="block text-xs text-gray-400"><%= format_amount(row.opening_value) %></span><% end %>
                   </td>
-                  <td class="<%= cell %> text-end tabular-nums text-green-700" data-sort-key="in" data-sort-value="<%= costs ? row.value_in : row.qty_in %>">
-                    <%= report_qty(row.qty_in) %><% if costs %><span class="block text-xs text-gray-400"><%= format_amount(row.value_in) %></span><% end %>
+                  <td class="<%= cell %> text-end tabular-nums text-green-700" data-sort-key="in" data-sort-value="<%= costs ? row.value_in : sort_qty.(row.qty_in) %>">
+                    <%= qty.(row.qty_in) %><% if costs %><span class="block text-xs text-gray-400"><%= format_amount(row.value_in) %></span><% end %>
                   </td>
-                  <td class="<%= cell %> text-end tabular-nums text-red-700" data-sort-key="out" data-sort-value="<%= costs ? row.value_out : row.qty_out %>">
-                    <%= report_qty(row.qty_out) %><% if costs %><span class="block text-xs text-gray-400"><%= format_amount(row.value_out) %><%= estimated_cost_mark(row.estimated) %></span><% end %>
+                  <td class="<%= cell %> text-end tabular-nums text-red-700" data-sort-key="out" data-sort-value="<%= costs ? row.value_out : sort_qty.(row.qty_out) %>">
+                    <%= qty.(row.qty_out) %><% if costs %><span class="block text-xs text-gray-400"><%= format_amount(row.value_out) %><%= estimated_cost_mark(row.estimated) %></span><% end %>
                   </td>
-                  <td class="<%= cell %> text-end tabular-nums font-semibold <%= 'text-red-700' if row.closing_qty.negative? %>" data-sort-key="closing" data-sort-value="<%= row.closing_qty %>">
-                    <%= report_qty(row.closing_qty) %> <span class="text-xs font-normal text-gray-400"><%= unit %></span>
+                  <td class="<%= cell %> text-end tabular-nums font-semibold <%= 'text-red-700' if row.closing_qty.negative? %>" data-sort-key="closing" data-sort-value="<%= sort_qty.(row.closing_qty) %>">
+                    <%= qty.(row.closing_qty) %>
                   </td>
                   <% if costs %>
                   <td class="<%= cell %> pe-5 text-end tabular-nums font-semibold" data-sort-key="closing_value" data-sort-value="<%= row.closing_value %>"><%= format_amount(row.closing_value) %></td>
@@ -196,7 +185,7 @@
             <% if costs %>
             <tfoot class="border-t-2 border-gray-200 font-bold text-gray-900">
               <tr>
-                <td class="<%= cell %> ps-5"><%= t("inventory.reports.shared.total") %></td>
+                <td class="<%= cell %> ps-5" colspan="2"><%= t("inventory.reports.shared.total") %></td>
                 <td class="<%= cell %> text-end tabular-nums"><%= format_amount(rows.sum(&:opening_value)) %></td>
                 <td class="<%= cell %> text-end tabular-nums"><%= format_amount(rows.sum(&:value_in)) %></td>
                 <td class="<%= cell %> text-end tabular-nums"><%= format_amount(rows.sum(&:value_out)) %></td>

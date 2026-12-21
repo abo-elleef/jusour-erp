@@ -65,7 +65,8 @@ module Inventory
         closings = Ledger.balances_before(@range.end, location: @location, ingredient_ids: ids)
         periods = Ledger.period_totals(@range, location: @location, ingredient_ids: ids)
         active_ids = (openings.reject { |_, (qty, _)| qty.zero? }.keys + periods.keys).uniq
-        ingredients = Ingredient.where(id: active_ids).includes(:ingredient_category).index_by(&:id)
+        ingredients = Ingredient.where(id: active_ids)
+          .includes(:ingredient_category, :unit_ref, :count_unit_ref, ingredient_units: :unit_ref).index_by(&:id)
 
         active_ids.filter_map do |id|
           ingredient = ingredients[id] or next

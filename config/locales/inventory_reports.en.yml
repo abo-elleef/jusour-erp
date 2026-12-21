@@ -68,6 +68,7 @@ en:
         date: "Date"
         type: "Type"
         reference: "Reference"
+        unit: "Unit"
         unit_cost: "Unit cost"
         in_value: "In value"
         out_value: "Out value"
