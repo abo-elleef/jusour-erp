@@ -11,9 +11,11 @@ import { Controller } from "@hotwired/stimulus"
 //   - Sound. Browsers keep audio muted until the user has clicked or typed on
 //     the page, so one AudioContext is kept for the whole page and unlocked on
 //     the first click or key press (it survives Turbo visits).
-//   - Desktop notification. That same first click asks the browser's permission
-//     once; when granted, a card arriving while this tab is hidden also shows as
-//     a system notification (clicking it opens the notification).
+//   - Desktop notification. Once the user turned notifications on
+//     (push_notifications_controller.js), a card arriving while this tab is
+//     hidden also shows as a system notification (clicking it opens the
+//     notification) — unless push reaches this device, in which case the
+//     service worker shows it instead and the page stays out of the way.
 //   - Tab title. The unread count is put in front of the title, "(3) …", and
 //     follows the bell badge as it changes.
 // With several admin tabs open, each notification rings and shows on the
@@ -36,21 +38,23 @@ function audioContext() {
   return audioCtx
 }
 
-// First click or key press on the page: unmute audio and ask, once, whether
-// desktop notifications may be shown.
+// First click or key press on the page: unmute audio. (Permission for system
+// notifications is asked by the "Turn on notifications" banner instead.)
 function bindUnlock() {
   if (unlockBound) return
   unlockBound = true
   const unlock = () => {
     try { audioContext()?.resume() } catch (_e) { /* no audio on this browser */ }
-    if ("Notification" in window && Notification.permission === "default") {
-      try { Notification.requestPermission() } catch (_e) { /* old browser */ }
-    }
     document.removeEventListener("pointerdown", unlock, true)
     document.removeEventListener("keydown", unlock, true)
   }
   document.addEventListener("pointerdown", unlock, true)
   document.addEventListener("keydown", unlock, true)
+}
+
+// Set by push_notifications_controller.js while push reaches this device.
+function pushActive() {
+  try { return window.localStorage.getItem("push-active") === "1" } catch (_e) { return false }
 }
 
 // True for the first tab that claims this notification; other open tabs skip
@@ -181,6 +185,7 @@ export default class extends Controller {
   showDesktop(item) {
     if (!document.hidden) return
     if (!("Notification" in window) || Notification.permission !== "granted") return
+    if (pushActive()) return
     try {
       const note = new Notification(item.dataset.title || "", {
         body: item.dataset.body || "",

@@ -37,6 +37,11 @@ gem "stripe"
 # Background Jobs
 gem "sidekiq"
 
+# Phone and desktop push notifications (Web Push, VAPID)
+gem "web-push"
+# web-push pulls in openssl; keep the version Ruby ships so nothing compiles.
+gem "openssl", "~> 3.3"
+
 # File Upload
 gem "cloudinary"
 gem "google-cloud-storage", require: false

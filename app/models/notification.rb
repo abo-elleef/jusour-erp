@@ -13,6 +13,7 @@ class Notification < ApplicationRecord
   # Live push to the recipient's open tabs. After commit, so a notification
   # created inside a transaction that rolls back never pops up.
   after_create_commit -> { push_live(popup: true) }
+  after_create_commit :push_to_devices
   after_update_commit -> { push_live(popup: false) }, if: :saved_change_to_read_at?
 
   # How the app sends a notification. Returns nil, creating nothing, when the
@@ -85,5 +86,14 @@ class Notification < ApplicationRecord
     return unless recipient_type == "User"
 
     Notifications::BroadcastJob.perform_later(recipient_id, id, popup: popup)
+  end
+
+  # Phones and browsers the recipient turned push on for (Notifications::PushJob).
+  # Checked here so notifications for everyone else queue no extra job.
+  def push_to_devices
+    return unless recipient_type == "User"
+    return unless PushSubscription.unscoped_by_company.exists?(user_id: recipient_id)
+
+    Notifications::PushJob.perform_later(id)
   end
 end

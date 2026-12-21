@@ -424,6 +424,7 @@ Rails.application.routes.draw do
         get :badge
       end
     end
+    resource :push_subscription, only: %i[create destroy]
 
     namespace :accounting do
       root to: "dashboard#index"
