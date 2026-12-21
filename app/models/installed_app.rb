@@ -15,11 +15,12 @@ class InstalledApp
     setting&.app_name.presence || @company&.name.presence || DEFAULT_NAME
   end
 
-  # The address changes with the picture, so phones and browsers may keep it.
+  # The address changes with the picture and with how we draw it, so phones and
+  # browsers may keep it.
   def icon_path(size = 192)
     return "/icons/icon-#{size}.png" unless own_icon?
 
-    routes.installed_app_icon_path(company_id: @company.id, size: size, v: setting.app_icon.blob.key.first(8))
+    routes.installed_app_icon_path(company_id: @company.id, size: size, v: icon_version(size))
   end
 
   def manifest_path
@@ -44,6 +45,10 @@ class InstalledApp
   end
 
   private
+
+  def icon_version(size)
+    Digest::SHA256.hexdigest([setting.app_icon.blob.key, CompanySetting.app_icon_transformations(size)].inspect).first(10)
+  end
 
   def own_icon?
     setting&.app_icon&.attached? && setting.app_icon.persisted?

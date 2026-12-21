@@ -50,6 +50,30 @@ RSpec.describe "The company's installed app", type: :request do
       end
     end
 
+    # Drawn as phones get them: red stays red whatever kind of file was uploaded,
+    # and see-through parts become white.
+    {
+      "a PNG without transparency" => ["png", ->(red) { red }],
+      "a see-through PNG" => ["png", ->(red) { red.bandjoin(255).embed(20, 20, 140, 140) }],
+      "a JPEG" => ["jpg", ->(red) { red }],
+      "a WebP" => ["webp", ->(red) { red }]
+    }.each do |kind, (extension, draw)|
+      it "keeps the colours of #{kind}" do
+        red = (Vips::Image.black(100, 100, bands: 3) + [200, 16, 46]).cast(:uchar).copy(interpretation: :srgb)
+        file = Tempfile.new(["icon", ".#{extension}"])
+        draw.call(red).write_to_file(file.path)
+        CompanySetting.create!(company: company, app_icon: { io: File.open(file.path), filename: "icon.#{extension}" })
+
+        [192, 512].each do |size|
+          get InstalledApp.new(company.reload).icon_path(size)
+          icon = Vips::Image.new_from_buffer(response.body, "")
+          expect([icon.width, icon.height, icon.bands]).to eq([size, size, 3])
+          expect(icon.getpoint(size / 2, size / 2)).to match([be_within(4).of(200), be_within(4).of(16), be_within(4).of(46)])
+          expect(icon.getpoint(2, 2)).to eq([255, 255, 255]) if kind.include?("see-through")
+        end
+      end
+    end
+
     it "keeps companies apart" do
       other = create(:company, name: "Other Co")
       CompanySetting.create!(company: other, app_name: "Other")
