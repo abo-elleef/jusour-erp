@@ -35,12 +35,15 @@ if ("serviceWorker" in navigator) {
 
 // Android Chrome offers to install Jusour with this event, often before any
 // Stimulus controller is connected; keep it for push_notifications_controller.js,
-// which shows its own Install banner. Only on phones on pages with that banner
-// (admin): the POS and desktops keep the browser's own install offer.
+// which shows its own Install banner, or for menu_install_controller.js on a
+// restaurant's online menu. Only on phones on those pages: the POS and desktops
+// keep the browser's own install offer. The offer is for the manifest the page
+// has right now, which Turbo may swap (moving to another branch's menu).
 window.addEventListener("beforeinstallprompt", (event) => {
-  if (!document.getElementById("push-banner") || !window.matchMedia("(pointer: coarse)").matches) return
+  if (!document.querySelector("#push-banner, link[data-install-offer]") || !window.matchMedia("(pointer: coarse)").matches) return
   event.preventDefault()
   window.jusourInstallPrompt = event
+  window.jusourInstallManifest = document.querySelector("link[rel='manifest']")?.href
   window.dispatchEvent(new Event("jusour:installable"))
 })
 window.addEventListener("appinstalled", () => { window.jusourInstallPrompt = null })

@@ -8,6 +8,7 @@
 <% hero_item = public_menu_hero_item(@top_seller_items, @menu_items) %>
 <% content_for :og_title, t("public.menu.share_title", company: @company.name) %>
 <% content_for :og_image, public_menu_share_image_url(hero_item) if hero_item %>
+<% install_bar = menu_app.present? && @location.online_ordering_enabled? %>
 <% has_filters = @categories.any? || @combos.any? || has_offers %>
 
 <%# "Brand stage" design: a dark branded top (header, hero, category tiles, most
@@ -43,7 +44,7 @@
         <div class="min-w-0">
           <p class="truncate text-xs text-[#B9ADA3]"><%= @company.name %></p>
           <% if @branch_count > 1 %>
-            <%= link_to public_menus_path(company_slug: @company.slug),
+            <%= link_to public_menus_path(company_slug: @company.slug, trailing_slash: true),
                   class: "flex items-center gap-1 text-[15px] font-semibold text-[#FFF7EE] hover:text-white",
                   aria: { label: "#{@location.name} — #{t("public.menu.switch_branch")}" } do %>
               <span class="truncate"><%= @location.name %></span>
@@ -198,7 +199,7 @@
     </section>
   <% end %>
 
-  <section id="menu" class="<%= "pb-24 " if @accepting_orders %>mt-8 flex-1 rounded-t-[2rem] bg-[#FFF7EE] text-[#1D1612] lg:mt-12 lg:rounded-t-[2.5rem]">
+  <section id="menu" class="<%= "pb-24 " if @accepting_orders || install_bar %>mt-8 flex-1 rounded-t-[2rem] bg-[#FFF7EE] text-[#1D1612] lg:mt-12 lg:rounded-t-[2.5rem]">
     <% if has_filters %>
       <nav class="sticky top-0 z-10 rounded-t-[2rem] bg-[#FFF7EE]/95 backdrop-blur-sm lg:rounded-t-[2.5rem]" aria-label="<%= t("public.menu.category_filters") %>">
         <div class="mx-auto flex max-w-6xl gap-2 overflow-x-auto px-5 py-4 [scrollbar-width:none] sm:px-8">
@@ -278,4 +279,5 @@
   <% if @accepting_orders %>
     <%= render "public/menus/ordering" %>
   <% end %>
+  <%= render "public/menus/install_bar" if install_bar %>
 </div>

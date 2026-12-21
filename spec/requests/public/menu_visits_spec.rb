@@ -44,6 +44,11 @@ RSpec.describe "Public menu visits", type: :request do
     expect(OnlineOrderRequest.sole.menu_visit).to eq(visit)
   end
 
+  it "knows a visit opened from the saved app" do
+    seen("menu", tag: "app")
+    expect(MenuVisit.sole.source).to eq("app")
+  end
+
   it "counts an order whose page never reported, and not a refused one" do
     send_order(phone: "12")
     expect(MenuVisit.count).to eq(0)

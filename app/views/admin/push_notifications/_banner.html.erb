@@ -26,16 +26,7 @@
       <img src="<%= installed_app.icon_path %>" alt="" class="w-11 h-11 rounded-xl shrink-0">
       <p class="flex-1 min-w-0 text-base font-semibold text-gray-900 leading-snug"><%= t("push_notifications.ios.title", name: installed_app.name) %></p>
     </div>
-    <ol class="mt-3 space-y-3 text-base text-gray-700 leading-snug">
-      <% { step_share: "M12 3v12m0-12l-4 4m4-4l4 4M8 10H6a1 1 0 00-1 1v9a1 1 0 001 1h12a1 1 0 001-1v-9a1 1 0 00-1-1h-2",
-           step_add: "M12 8v8m-4-4h8M6 3h12a3 3 0 013 3v12a3 3 0 01-3 3H6a3 3 0 01-3-3V6a3 3 0 013-3z" }.each.with_index(1) do |(step, path), number| %>
-        <li class="flex items-center gap-3">
-          <span class="w-6 h-6 shrink-0 rounded-full bg-gray-100 text-sm font-semibold text-gray-900 flex items-center justify-center"><%= number %></span>
-          <span class="flex-1 min-w-0"><%= t("push_notifications.ios.#{step}") %></span>
-          <svg class="w-7 h-7 shrink-0 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="<%= path %>"/></svg>
-        </li>
-      <% end %>
-    </ol>
+    <%= render "shared/ios_install_steps" %>
     <button type="button" data-action="push-notifications#dismiss" data-push-notifications-kind-param="install"
             class="mt-4 w-full min-h-11 rounded-xl border border-gray-200 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-colors"><%= t("push_notifications.not_now") %></button>
   </div></div>

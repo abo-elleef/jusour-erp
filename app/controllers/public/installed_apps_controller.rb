@@ -1,15 +1,25 @@
 # frozen_string_literal: true
 
 module Public
-  # The manifest and icon of a company's installed app (InstalledApp). Signed
+  # The manifest and icon of a company's installed app (InstalledApp), and the
+  # manifest of a branch menu customers save to their phones (MenuApp). Signed
   # out on purpose: phones fetch both without the user's cookies. They give away
   # only the app name and icon, and the company id cannot be guessed.
   class InstalledAppsController < ActionController::Base
-    before_action :set_company
+    before_action :set_company, except: :menu_manifest
 
     def manifest
       expires_in 5.minutes, public: true
       render json: InstalledApp.new(@company).manifest, content_type: "application/manifest+json"
+    end
+
+    def menu_manifest
+      location = Location.unscoped_by_company.find_by(id: params[:location_id])
+      app = MenuApp.new(location) if location
+      return head :not_found unless app&.available?
+
+      expires_in 5.minutes, public: true
+      render json: app.manifest, content_type: "application/manifest+json"
     end
 
     def icon

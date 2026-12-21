@@ -109,12 +109,26 @@ RSpec.describe "Public menus", type: :request do
       expect(response).to have_http_status(:not_found)
     end
 
-    it "returns not found when public menu is disabled" do
+    it "shows the restaurant's branches when this one closed its menu or never existed" do
+      other = create(:location, company: company, slug: "uptown", location_type: "branch", active: true, public_menu_enabled: true)
+      branch.update!(public_menu_enabled: false)
+
+      %w[downtown gone].each do |slug|
+        get public_menu_path(company_slug: company.slug, location_slug: slug, src: "app")
+        expect(response).to redirect_to("/m/acme-cafe/?src=app")
+        follow_redirect!
+        expect(response).to redirect_to(public_menu_path(company_slug: company.slug, location_slug: other.slug, src: "app"))
+      end
+    end
+
+    it "ends on the branch list when no branch has a public menu" do
       branch.update!(public_menu_enabled: false)
 
       get public_menu_path(company_slug: company.slug, location_slug: branch.slug)
+      follow_redirect!
 
-      expect(response).to have_http_status(:not_found)
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include(I18n.t("public.menu.no_branches", locale: :en))
     end
   end
 

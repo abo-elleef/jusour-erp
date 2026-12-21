@@ -17,7 +17,7 @@ class MenuVisit < ApplicationRecord
   # Accepted is not here: it is read from the visit's order requests, since a
   # cashier decides it later.
   STEPS = %w[menu item basket checkout sent].freeze
-  SOURCES = %w[facebook instagram whatsapp tiktok google qr other direct].freeze
+  SOURCES = %w[facebook instagram whatsapp tiktok google qr app other direct].freeze
 
   belongs_to :location
   has_many :online_order_requests, dependent: :nullify

@@ -164,6 +164,12 @@ ar:
       no_branches: "لا توجد فروع متاحة حالياً."
       empty: "لا توجد عناصر في القائمة في %{branch} بعد."
       switch_branch: "تغيير الفرع"
+      install:
+        title: "احتفظ بـ %{name} على هاتفك"
+        button: "تثبيت"
+        how: "كيف؟"
+        not_now: "ليس الآن"
+        close: "إغلاق"
       category_filters: "فئات القائمة"
       offers: "العروض"
       offers_hint: "أسعار لفترة محدودة وصفقات الوجبات"

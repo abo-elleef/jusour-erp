@@ -8,7 +8,8 @@ module MenuVisits
   module Source
     TAGS = {
       "facebook" => %w[facebook fb], "instagram" => %w[instagram ig], "whatsapp" => %w[whatsapp wa],
-      "tiktok" => %w[tiktok], "google" => %w[google], "qr" => %w[qr]
+      "tiktok" => %w[tiktok], "google" => %w[google], "qr" => %w[qr],
+      "app" => [MenuApp::SOURCE_TAG] # opened from the phone's home screen
     }.freeze
     HOSTS = {
       "facebook" => /(\A|\.)(facebook\.com|fb\.com|fb\.me|messenger\.com)\z/,
