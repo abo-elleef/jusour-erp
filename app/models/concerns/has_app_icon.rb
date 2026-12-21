@@ -32,7 +32,9 @@ module HasAppIcon
       if Rails.application.config.active_storage.variant_processor == :mini_magick
         { background: "white", flatten: true, resize_and_pad: [size, size, { background: "white" }], format: :png }
       else
-        { resize_and_pad: [size, size, { extend: :white }], flatten: { background: 255 }, format: :png }
+        # alpha: true matters: flatten takes the last channel for transparency, so a
+        # picture without any would lose its blue and turn grey.
+        { resize_and_pad: [size, size, { extend: :white, alpha: true }], flatten: { background: 255 }, format: :png }
       end
     end
   end
