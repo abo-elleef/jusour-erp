@@ -25,6 +25,6 @@
       </button>
     </div>
     <p data-push-notifications-target="blocked" class="hidden text-sm text-gray-500"><%= t("push_notifications.device.blocked") %></p>
-    <p data-push-notifications-target="installFirst" class="hidden text-sm text-gray-500"><%= t("push_notifications.device.install_first") %></p>
+    <p data-push-notifications-target="installFirst" class="hidden text-sm text-gray-500"><%= t("push_notifications.device.install_first", name: installed_app.name) %></p>
   </div>
 <% end %>

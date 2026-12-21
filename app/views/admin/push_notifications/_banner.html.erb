@@ -13,24 +13,31 @@
      data-push-notifications-registered-value="<%= push_registered_on_this_device? %>"
      class="fixed bottom-4 inset-x-4 sm:start-auto sm:end-4 sm:w-[24rem] z-[80] pointer-events-none print:hidden">
   <div data-push-notifications-target="install" class="hidden"><div class="<%= card %>">
-    <img src="/icons/icon-192.png" alt="" class="w-9 h-9 rounded-xl shrink-0">
-    <span class="flex-1 font-semibold text-gray-900"><%= t("push_notifications.install.title") %></span>
+    <img src="<%= installed_app.icon_path %>" alt="" class="w-9 h-9 rounded-xl shrink-0">
+    <span class="flex-1 font-semibold text-gray-900"><%= t("push_notifications.install.title", name: installed_app.name) %></span>
     <button type="button" data-action="push-notifications#dismiss" data-push-notifications-kind-param="install" class="<%= secondary %>"><%= t("push_notifications.not_now") %></button>
     <button type="button" data-action="push-notifications#install" class="<%= primary %>"><%= t("push_notifications.install.button") %></button>
   </div></div>
 
-  <div data-push-notifications-target="iosGuide" class="hidden"><div class="<%= card %>">
-    <img src="/icons/icon-192.png" alt="" class="w-9 h-9 rounded-xl shrink-0">
-    <div class="flex-1 min-w-0">
-      <p class="font-semibold text-gray-900"><%= t("push_notifications.ios.title") %></p>
-      <p class="text-gray-600 leading-snug flex flex-wrap items-center gap-1">
-        <svg class="inline w-4 h-4 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0-12l-4 4m4-4l4 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/>
-        </svg>
-        <%= t("push_notifications.ios.steps") %>
-      </p>
+  <%# Safari lets no page start an install, so this only shows the way: its pictures are
+      grey and flat, not buttons. "Not now" is the one thing to tap. %>
+  <div data-push-notifications-target="iosGuide" class="hidden"><div class="pointer-events-auto rounded-2xl border border-gray-200 bg-white shadow-xl p-4">
+    <div class="flex items-center gap-3">
+      <img src="<%= installed_app.icon_path %>" alt="" class="w-11 h-11 rounded-xl shrink-0">
+      <p class="flex-1 min-w-0 text-base font-semibold text-gray-900 leading-snug"><%= t("push_notifications.ios.title", name: installed_app.name) %></p>
     </div>
-    <button type="button" data-action="push-notifications#dismiss" data-push-notifications-kind-param="install" class="<%= secondary %>"><%= t("push_notifications.not_now") %></button>
+    <ol class="mt-3 space-y-3 text-base text-gray-700 leading-snug">
+      <% { step_share: "M12 3v12m0-12l-4 4m4-4l4 4M8 10H6a1 1 0 00-1 1v9a1 1 0 001 1h12a1 1 0 001-1v-9a1 1 0 00-1-1h-2",
+           step_add: "M12 8v8m-4-4h8M6 3h12a3 3 0 013 3v12a3 3 0 01-3 3H6a3 3 0 01-3-3V6a3 3 0 013-3z" }.each.with_index(1) do |(step, path), number| %>
+        <li class="flex items-center gap-3">
+          <span class="w-6 h-6 shrink-0 rounded-full bg-gray-100 text-sm font-semibold text-gray-900 flex items-center justify-center"><%= number %></span>
+          <span class="flex-1 min-w-0"><%= t("push_notifications.ios.#{step}") %></span>
+          <svg class="w-7 h-7 shrink-0 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="<%= path %>"/></svg>
+        </li>
+      <% end %>
+    </ol>
+    <button type="button" data-action="push-notifications#dismiss" data-push-notifications-kind-param="install"
+            class="mt-4 w-full min-h-11 rounded-xl border border-gray-200 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-colors"><%= t("push_notifications.not_now") %></button>
   </div></div>
 
   <div data-push-notifications-target="notify" class="hidden"><div class="<%= card %>">

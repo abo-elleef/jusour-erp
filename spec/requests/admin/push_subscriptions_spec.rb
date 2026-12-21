@@ -73,7 +73,7 @@ RSpec.describe "Admin::PushSubscriptions", type: :request do
   it "makes admin pages installable and shows the banner and the device switch" do
     get admin_notifications_path
 
-    expect(response.body).to include('<link rel="manifest" href="/app-manifest.json">')
+    expect(response.body).to include(%(<link rel="manifest" href="/app-manifest/#{company.id}">))
     expect(response.body).to include('id="push-banner"')
     expect(response.body).to include('data-push-notifications-public-key-value="public-key"')
     expect(response.body).to include('data-push-notifications-auto-value="false"')

@@ -10,6 +10,7 @@ module Admin
       @print_agent_port = Setting.get_int("print_agent_port", Printing::Config::DEFAULT_AGENT_PORT)
       @print_agent_token = Setting.get("print_agent_token", "")
       @receipt_footer_text = Printing::Config.receipt_footer_text
+      @app_setting = Current.company.company_setting || CompanySetting.new
       @receipt_logo = Current.company.company_setting&.receipt_logo
       @restrict_stock_transfers_to_source = Setting.restrict_stock_transfers_to_source?
       @allow_fractional_sales_quantities = Setting.allow_fractional_sales_quantities?
@@ -91,6 +92,9 @@ module Admin
       if (params[:receipt_logo].present? || params[:remove_receipt_logo].present?) && !update_receipt_logo
         return redirect_to admin_settings_path, alert: @logo_error
       end
+      if (params.key?(:app_name) || params[:app_icon].present? || params[:remove_app_icon].present?) && !update_app
+        return redirect_to admin_settings_path, alert: @app_error
+      end
 
       redirect_to admin_settings_path, notice: t("flash.settings.updated")
     end
@@ -116,6 +120,19 @@ module Admin
       return true if setting.save
 
       @logo_error = setting.errors.full_messages.to_sentence
+      false
+    end
+
+    # The installed phone app (InstalledApp). Returns false, with the message in
+    # @app_error, when the name or the upload is rejected.
+    def update_app
+      setting = CompanySetting.current_or_initialize
+      setting.app_name = params[:app_name].to_s.squish if params.key?(:app_name)
+      setting.app_icon = params[:app_icon] if params[:app_icon].present?
+      setting.remove_app_icon = params[:remove_app_icon]
+      return true if setting.save
+
+      @app_error = setting.errors.full_messages.to_sentence
       false
     end
 

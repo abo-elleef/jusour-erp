@@ -2,6 +2,7 @@
 
 class CompanySetting < ApplicationRecord
   include HasReceiptLogo
+  include HasAppIcon
 
   belongs_to :company
 

@@ -1376,6 +1376,11 @@ en:
         cash: "Cash and expenses"
         staff: "Staff"
   settings:
+    phone_app:
+      title: "Phone app"
+      name: "App name"
+      icon: "App icon (square, 512 × 512 or larger)"
+      remove_icon: "Remove this icon"
     pos_discount:
       title: "POS discount"
       enabled: "Cashiers may give a discount on the POS"
@@ -4903,11 +4908,12 @@ en:
   push_notifications:
     not_now: "Not now"
     install:
-      title: "Install Jusour on this phone"
+      title: "Install %{name} on this phone"
       button: "Install"
     ios:
-      title: "Install Jusour on this iPhone"
-      steps: "Tap Share, then Add to Home Screen."
+      title: "Install %{name} on this iPhone"
+      step_share: "Tap Share in Safari's bar (or inside •••)"
+      step_add: "Choose “Add to Home Screen”"
     notify:
       title: "Turn on notifications for this device"
       button: "Turn on"
@@ -4916,7 +4922,7 @@ en:
       turn_on: "Turn on notifications for this device"
       turn_off: "Turn off"
       blocked: "Notifications are blocked in this browser's settings"
-      install_first: "Add Jusour to the Home Screen (Share, then Add to Home Screen) to get notifications"
+      install_first: "Add %{name} to the Home Screen (Share, then Add to Home Screen) to get notifications"
   notifications:
     source_separator: ", "
     popup:
@@ -10192,12 +10198,15 @@ en:
             body:
               blank: "can't be blank — write a comment or attach an image"
             images: *ticket_image_errors
-        location: &receipt_logo_errors
+        location:
           attributes:
-            receipt_logo:
+            receipt_logo: &logo_image_errors
               invalid_image_type: "must be a PNG, JPEG, GIF or WebP image"
               image_too_large: "must be 5 MB or smaller"
-        company_setting: *receipt_logo_errors
+        company_setting:
+          attributes:
+            receipt_logo: *logo_image_errors
+            app_icon: *logo_image_errors
         customer_invoice:
           attributes:
             waybill_image:

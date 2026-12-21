@@ -61,6 +61,7 @@ RSpec.describe Notifications::PushJob, type: :job do
       "dir" => "ltr"
     )
     expect(payload["title"]).to be_present
+    expect(payload["icon"]).to eq("/icons/icon-192.png")
     expect(payload["body"]).to include("INV-7")
     expect(sent.first).to include(urgency: "high", ttl: 24.hours.to_i, p256dh: "p", auth: "a")
   end

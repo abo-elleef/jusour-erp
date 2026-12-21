@@ -1410,6 +1410,11 @@ ar:
         cash: "النقدية والمصروفات"
         staff: "الموظفون"
   settings:
+    phone_app:
+      title: "تطبيق الهاتف"
+      name: "اسم التطبيق"
+      icon: "أيقونة التطبيق (مربعة، 512 × 512 أو أكبر)"
+      remove_icon: "إزالة هذه الأيقونة"
     pos_discount:
       title: "خصم الكاشير"
       enabled: "السماح للكاشير بإعطاء خصم على نقطة البيع"
@@ -5042,11 +5047,12 @@ ar:
   push_notifications:
     not_now: "ليس الآن"
     install:
-      title: "ثبّت جسور على هذا الهاتف"
+      title: "ثبّت %{name} على هذا الهاتف"
       button: "تثبيت"
     ios:
-      title: "ثبّت جسور على هذا الآيفون"
-      steps: "اضغط مشاركة، ثم إضافة إلى الشاشة الرئيسية."
+      title: "ثبّت %{name} على هذا الآيفون"
+      step_share: "اضغط زر المشاركة في شريط Safari (أو داخل •••)"
+      step_add: "اختر «إضافة إلى الشاشة الرئيسية»"
     notify:
       title: "فعّل الإشعارات على هذا الجهاز"
       button: "تفعيل"
@@ -5055,7 +5061,7 @@ ar:
       turn_on: "فعّل الإشعارات على هذا الجهاز"
       turn_off: "إيقاف"
       blocked: "الإشعارات محظورة في إعدادات هذا المتصفح"
-      install_first: "أضف جسور إلى الشاشة الرئيسية (مشاركة ثم إضافة إلى الشاشة الرئيسية) لتصلك الإشعارات"
+      install_first: "أضف %{name} إلى الشاشة الرئيسية (مشاركة ثم إضافة إلى الشاشة الرئيسية) لتصلك الإشعارات"
   notifications:
     source_separator: "، "
     popup:
@@ -10592,12 +10598,15 @@ ar:
             body:
               blank: "اكتب تعليقاً أو أرفق صورة"
             images: *ticket_image_errors
-        location: &receipt_logo_errors
+        location:
           attributes:
-            receipt_logo:
+            receipt_logo: &logo_image_errors
               invalid_image_type: "يجب أن تكون صورة PNG أو JPEG أو GIF أو WebP"
               image_too_large: "يجب ألا تتجاوز 5 ميجابايت"
-        company_setting: *receipt_logo_errors
+        company_setting:
+          attributes:
+            receipt_logo: *logo_image_errors
+            app_icon: *logo_image_errors
         customer_invoice:
           attributes:
             waybill_image:

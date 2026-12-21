@@ -60,6 +60,7 @@ module Notifications
           title: plain_text(TITLE, notification),
           body: plain_text(BODY, notification).truncate(BODY_LIMIT),
           url: Rails.application.routes.url_helpers.open_admin_notification_path(notification),
+          icon: InstalledApp.new(Current.company).icon_path,
           tag: "notification-#{notification.id}",
           level: level,
           lang: locale.to_s,
