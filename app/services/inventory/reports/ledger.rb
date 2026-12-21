@@ -72,7 +72,7 @@ module Inventory
         rows.each_with_object(Hash.new { |h, k| h[k] = [0.to_d, 0] }) do |(id, qty, cost), memo|
           qty = qty.to_d
           memo[id][0] += qty
-          memo[id][1] += (qty * cost.to_i).round if qty.positive?
+          memo[id][1] += (qty * cost.to_d).round if qty.positive?
         end.to_h
       end
 
