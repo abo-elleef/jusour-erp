@@ -53,6 +53,12 @@ Rails.application.routes.draw do
 
   patch "locale", to: "locales#update", as: :locale
 
+  # The app a company's staff install on their phones (InstalledApp): its
+  # manifest and icon, fetched by the phone signed out.
+  get "app-manifest/:company_id", to: "public/installed_apps#manifest", as: :installed_app_manifest, format: false
+  get "app-icons/:company_id/:size.png", to: "public/installed_apps#icon", as: :installed_app_icon,
+      constraints: { size: /192|512/ }, format: false
+
   # Public terms of service (reachable signed out, e.g. from the sign-in page).
   get "terms", to: "legal#terms", as: :terms
 

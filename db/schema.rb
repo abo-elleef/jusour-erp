@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_20_162745) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_21_184146) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pgcrypto"
   enable_extension "plpgsql"
@@ -362,6 +362,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_20_162745) do
     t.boolean "upsell_online_enabled", default: true, null: false
     t.integer "upsell_max_shown", default: 4, null: false
     t.string "upsell_pos_trigger", default: "both", null: false
+    t.string "app_name", default: "", null: false
     t.index ["company_id"], name: "index_company_settings_on_company_id", unique: true
   end
 

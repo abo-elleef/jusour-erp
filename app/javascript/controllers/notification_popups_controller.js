@@ -190,7 +190,7 @@ export default class extends Controller {
       const note = new Notification(item.dataset.title || "", {
         body: item.dataset.body || "",
         tag: `notification-${item.dataset.notificationId}`,
-        icon: "/icons/icon-192.png",
+        icon: document.querySelector("link[rel='apple-touch-icon']")?.href || "/icons/icon-192.png",
         lang: document.documentElement.lang || undefined,
         dir: document.documentElement.dir || "auto"
       })

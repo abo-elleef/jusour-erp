@@ -156,7 +156,7 @@ async function showPush(data) {
     body: data.body || "",
     tag: data.tag,
     data: { url: data.url || "/admin/notifications" },
-    icon: "/icons/icon-192.png",
+    icon: data.icon || "/icons/icon-192.png",
     badge: "/icons/icon-192.png",
     lang: data.lang,
     dir: data.dir || "auto",
