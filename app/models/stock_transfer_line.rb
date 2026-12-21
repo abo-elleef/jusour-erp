@@ -38,7 +38,9 @@ class StockTransferLine < ApplicationRecord
   validates :counted_quantity, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
   validates :position, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validate :unit_valid_for_ingredient
-  validate :ingredient_available_at_transfer_locations
+  # A draft may hold a switched-off item, so the typed quantities aren't lost
+  # while an admin enables it. SubmitStockTransferService checks again.
+  validate :ingredient_available_at_transfer_locations, unless: :draft_parent?
 
   before_validation :convert_requested_input
   before_validation :assign_source_location, if: -> { new_record? || will_save_change_to_ingredient_id? }
@@ -196,6 +198,21 @@ class StockTransferLine < ApplicationRecord
     [order_limit.to_d - counted_quantity.to_d, 0.to_d].max
   end
 
+  # Names the item and where it is switched off, so whoever hits this can tell
+  # an admin exactly what to enable. Nil when the item is allowed at both ends.
+  def unavailable_message
+    return if ingredient.blank? || stock_transfer.blank?
+
+    ends = [source_location, stock_transfer.to_location]
+    return if ends.any?(&:blank?)
+
+    closed = ends.uniq.reject { |location| ingredient.can_access_location?(location) }
+    return if closed.empty?
+
+    errors.generate_message(:ingredient_id, :not_available_at_location,
+      item: ingredient.name.strip, locations: closed.map { |location| location.name.strip }.to_sentence)
+  end
+
   private
 
   def convert_requested_input
@@ -212,13 +229,7 @@ class StockTransferLine < ApplicationRecord
   end
 
   def ingredient_available_at_transfer_locations
-    return if ingredient.blank? || stock_transfer.blank?
-
-    from = source_location
-    to = stock_transfer.to_location
-    return if from.blank? || to.blank?
-    return if ingredient.can_access_location?(from) && ingredient.can_access_location?(to)
-
-    errors.add(:ingredient_id, :not_available_at_location)
+    message = unavailable_message
+    errors.add(:ingredient_id, message) if message
   end
 end

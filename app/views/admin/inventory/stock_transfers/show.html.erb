@@ -122,6 +122,14 @@
     </div>
   </div>
 
+  <% if @unavailable_items.any? %>
+    <ul class="freeze-still rounded-2xl border border-red-200 bg-red-50 px-4 py-3 mb-5 text-sm text-red-800 space-y-1 print-hide" role="alert">
+      <% @unavailable_items.each do |message| %>
+        <li><%= message %></li>
+      <% end %>
+    </ul>
+  <% end %>
+
   <%= render "progress" %>
 
   <%# Switched in the page, not from the server: quantities typed in the send or

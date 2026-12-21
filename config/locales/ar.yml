@@ -10732,7 +10732,7 @@ ar:
         stock_transfer_line:
           attributes:
             ingredient_id:
-              not_available_at_location: "غير متاح في موقع المصدر أو الوجهة"
+              not_available_at_location: "«%{item}» غير متاح في %{locations}"
         location_operating_day:
           attributes:
             location:

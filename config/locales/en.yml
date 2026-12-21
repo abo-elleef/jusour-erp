@@ -10334,7 +10334,7 @@ en:
         stock_transfer_line:
           attributes:
             ingredient_id:
-              not_available_at_location: "is not available at the source or destination location"
+              not_available_at_location: "“%{item}” is not available at %{locations}"
         location_operating_day:
           attributes:
             location:
@@ -10586,6 +10586,10 @@ en:
         one: "Staff member"
         other: "Staff members"
     attributes:
+      stock_transfer/stock_transfer_lines:
+        ingredient_id: "Item"
+      stock_transfer_line:
+        ingredient_id: "Item"
       cheapest_free_offer:
         name: "Offer name"
         category_ids: "Categories"
