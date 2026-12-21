@@ -36,6 +36,7 @@ en:
         tiktok: "TikTok"
         google: "Google"
         qr: "QR code"
+        app: "Saved app"
         other: "Other sites"
         direct: "Direct"
       total: "Total"

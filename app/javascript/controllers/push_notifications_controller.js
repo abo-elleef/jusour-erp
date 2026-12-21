@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { isIOS, isPhone, isStandalone } from "utils/installed_app"
 
 // Installing Jusour on a phone and push notifications for this device.
 //
@@ -21,19 +22,6 @@ import { Controller } from "@hotwired/stimulus"
 // The push itself arrives in public/service-worker.js.
 const DISMISS_MS = 14 * 24 * 60 * 60 * 1000
 const ACTIVE_KEY = "push-active"
-
-function isStandalone() {
-  return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true
-}
-
-function isIOS() {
-  const ua = window.navigator.userAgent
-  return /iPhone|iPad|iPod/.test(ua) || (window.navigator.platform === "MacIntel" && window.navigator.maxTouchPoints > 1)
-}
-
-function isPhone() {
-  return window.matchMedia("(pointer: coarse)").matches
-}
 
 function pushSupported() {
   return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window

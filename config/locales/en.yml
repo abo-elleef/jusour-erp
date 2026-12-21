@@ -162,6 +162,12 @@ en:
       no_branches: "No branches are available right now."
       empty: "No menu items are available at %{branch} yet."
       switch_branch: "Switch branch"
+      install:
+        title: "Keep %{name} on your phone"
+        button: "Install"
+        how: "How?"
+        not_now: "Not now"
+        close: "Close"
       category_filters: "Menu categories"
       offers: "Offers"
       offers_hint: "Limited-time prices and meal deals"

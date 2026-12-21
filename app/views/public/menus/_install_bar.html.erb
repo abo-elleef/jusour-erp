@@ -1,0 +1,33 @@
+<%# "Keep the menu on your phone" (menu_install_controller.js). Starts hidden. It sits
+    under the basket bar and leaves as soon as the basket has something in it. %>
+<div data-controller="menu-install"
+     data-action="online-order:cart@window->menu-install#cartChanged jusour:installable@window->menu-install#refresh"
+     data-menu-install-storage-key-value="menu-install:<%= @company.slug %>:<%= @location.slug %>"
+     data-menu-install-orders-key-value="<%= recent_orders_storage_key(@company, @location) %>"
+     data-testid="menu-install">
+  <div class="fixed inset-x-0 bottom-0 z-10 hidden border-t border-stone-200 bg-white px-4 py-3 text-stone-900 shadow-lg print:hidden"
+       data-menu-install-target="bar">
+    <div class="mx-auto flex max-w-3xl items-center gap-3">
+      <img src="<%= installed_app.icon_path %>" alt="" class="h-10 w-10 shrink-0 rounded-xl">
+      <p class="min-w-0 flex-1 text-sm font-semibold leading-snug"><%= t("public.menu.install.title", name: menu_app.name) %></p>
+      <button type="button" data-action="menu-install#dismiss" class="min-h-11 shrink-0 px-1 text-xs font-medium text-stone-600"><%= t("public.menu.install.not_now") %></button>
+      <button type="button" data-action="menu-install#install" data-menu-install-target="installButton"
+              class="hidden h-11 shrink-0 rounded-full bg-[var(--menu-accent)] px-5 text-sm font-semibold text-white"><%= t("public.menu.install.button") %></button>
+      <button type="button" data-action="menu-install#showSteps" data-menu-install-target="stepsButton"
+              class="hidden h-11 shrink-0 rounded-full bg-[var(--menu-accent)] px-5 text-sm font-semibold text-white"><%= t("public.menu.install.how") %></button>
+    </div>
+  </div>
+
+  <%# Safari lets no page start an install, so this only shows the way: the pictures are
+      grey and flat, not buttons. %>
+  <dialog data-menu-install-target="steps" class="mx-auto mb-4 mt-auto w-[calc(100%-2rem)] max-w-md rounded-2xl bg-white p-5 text-stone-900 backdrop:bg-black/50">
+    <div class="flex items-center gap-3">
+      <img src="<%= installed_app.icon_path %>" alt="" class="h-11 w-11 shrink-0 rounded-xl">
+      <h2 class="min-w-0 flex-1 text-base font-semibold leading-snug"><%= t("public.menu.install.title", name: menu_app.name) %></h2>
+    </div>
+    <%= render "shared/ios_install_steps" %>
+    <form method="dialog">
+      <button class="mt-5 min-h-11 w-full rounded-xl border border-stone-300 text-sm font-semibold text-stone-800"><%= t("public.menu.install.close") %></button>
+    </form>
+  </dialog>
+</div>

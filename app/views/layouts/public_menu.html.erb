@@ -22,6 +22,14 @@
     <% if content_for?(:theme_color) %>
       <meta name="theme-color" content="<%= yield(:theme_color) %>">
     <% end %>
+    <%# Saving the menu to a phone's home screen (MenuApp), under the restaurant's own icon. %>
+    <% if installed_app.own_icon? %>
+      <% if menu_app %>
+        <link rel="manifest" href="<%= menu_app.manifest_path %>" data-install-offer>
+      <% end %>
+      <meta name="apple-mobile-web-app-title" content="<%= menu_app&.name || installed_app.name %>">
+      <link rel="apple-touch-icon" href="<%= installed_app.icon_path %>">
+    <% end %>
     <%# Fonts for the online menu's .menu-brand look (public/menus#show). %>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

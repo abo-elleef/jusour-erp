@@ -59,6 +59,10 @@ Rails.application.routes.draw do
   get "app-icons/:company_id/:size.png", to: "public/installed_apps#icon", as: :installed_app_icon,
       constraints: { size: /192|512/ }, format: false
 
+  # A branch's public menu saved to a customer's phone (MenuApp). By id, so the
+  # address survives an edited branch link.
+  get "menu-app-manifest/:location_id", to: "public/installed_apps#menu_manifest", as: :menu_app_manifest, format: false
+
   # Public terms of service (reachable signed out, e.g. from the sign-in page).
   get "terms", to: "legal#terms", as: :terms
 

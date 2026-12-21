@@ -381,6 +381,7 @@ export default class extends Controller {
     const count = this.cart.reduce((sum, line) => sum + line.quantity, 0)
     this.cartBarTarget.classList.toggle("hidden", count === 0)
     this.cartCountTarget.textContent = String(count)
+    this.dispatch("cart", { detail: { count } }) // for menu_install_controller.js
   }
 
   removeLine(event) {

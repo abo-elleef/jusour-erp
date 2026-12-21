@@ -4,7 +4,7 @@ module Public
   class MenusController < ApplicationController
     include PublicMenuScoped
 
-    before_action :set_location, only: :show
+    before_action :set_location_or_list_branches, only: :show
 
     def index
       @locations = Location.publicly_accessible.ordered
@@ -15,7 +15,7 @@ module Public
 
       # Keep the link's source tag (see MenuVisits::Source).
       redirect_to public_menu_path(company_slug: @company.slug, location_slug: @locations.first.slug,
-                                   **params.permit(:src, :utm_source).to_h.symbolize_keys)
+                                   **source_tag)
     end
 
     def show
@@ -34,6 +34,21 @@ module Public
     end
 
     private
+
+    # A branch that closed its menu, or whose link changed: customers may have it
+    # saved on their phone, so show what the restaurant does have. The last slash
+    # keeps them inside the installed app (see MenuApp).
+    def set_location_or_list_branches
+      @location = Location.publicly_accessible.find_by(slug: params[:location_slug])
+      return if @location
+
+      redirect_to public_menus_path(company_slug: @company.slug, trailing_slash: true, **source_tag)
+    end
+
+    # Keeps the link's source tag across a redirect.
+    def source_tag
+      params.permit(:src, :utm_source).to_h.symbolize_keys
+    end
 
     # The dish whose photo stands for the branch list when its link is shared:
     # from the first branch that has one.

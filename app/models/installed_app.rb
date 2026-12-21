@@ -40,18 +40,22 @@ class InstalledApp
       background_color: COLOR,
       theme_color: COLOR,
       orientation: "any",
-      icons: HasAppIcon::APP_ICON_SIZES.map { |size| { src: icon_path(size), sizes: "#{size}x#{size}", type: "image/png" } }
+      icons: icons
     }
+  end
+
+  def icons
+    HasAppIcon::APP_ICON_SIZES.map { |size| { src: icon_path(size), sizes: "#{size}x#{size}", type: "image/png" } }
+  end
+
+  def own_icon?
+    setting&.app_icon&.attached? && setting.app_icon.persisted?
   end
 
   private
 
   def icon_version(size)
     Digest::SHA256.hexdigest([setting.app_icon.blob.key, CompanySetting.app_icon_transformations(size)].inspect).first(10)
-  end
-
-  def own_icon?
-    setting&.app_icon&.attached? && setting.app_icon.persisted?
   end
 
   def setting
