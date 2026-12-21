@@ -99,6 +99,41 @@ RSpec.describe "Inventory transfer trends report", type: :request do
       expect(result.rows.map(&:total)).to contain_exactly(10, 200)
     end
 
+    describe "with a count unit" do
+      let!(:bread) do
+        bread = ingredient("Bread", unit: "pieces")
+        Unit.find_or_create_by!(company: company, name: "bag")
+        bag = bread.ingredient_units.create!(unit: "bag", base_units_per_unit: 12)
+        bread.reload.update!(count_unit_id: bag.unit_id)
+        bread
+      end
+
+      it "restates quantities, totals and the chart in it" do
+        completed_transfer(on: 3.days.ago.to_date, lines: { bread => [30, 30] })
+        completed_transfer(on: 2.days.ago.to_date, lines: { bread => [24, 24] })
+
+        result = trends(granularity: "day")
+        row = row_for(result, "Bread")
+
+        expect(row.unit).to eq("bag")
+        expect(row.total).to eq(4.5)
+        expect(row.quantities[3.days.ago.to_date]).to eq(2.5)
+        expect(row.quantities[1.day.ago.to_date]).to eq(0)
+        expect(result.series.first[:total]).to eq(4.5)
+        expect(result.series.first[:data][2.days.ago.to_date]).to eq(2.0)
+        expect(response.body).to include("Bread (bag)")
+      end
+
+      it "exports it, rounded" do
+        completed_transfer(on: 3.days.ago.to_date, lines: { bread => [10, 10] })
+
+        get admin_inventory_reports_transfer_trends_path(format: :csv, start_date: 3.days.ago.to_date,
+          end_date: 3.days.ago.to_date, granularity: "day")
+
+        expect(response.body).to include("Bread,bag,Central Kitchen,Branch A,1,0.833,0.833")
+      end
+    end
+
     it "labels every chart series with its unit, since the axis is mixed" do
       ingredient("Tomatoes", unit: "kg")
       completed_transfer(on: 3.days.ago.to_date, lines: { Ingredient.find_by(name: "Tomatoes") => [10, 10] })

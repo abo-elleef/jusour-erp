@@ -72,6 +72,7 @@ ar:
         date: "التاريخ"
         type: "نوع الحركة"
         reference: "البيان"
+        unit: "الوحدة"
         unit_cost: "تكلفة الوحدة"
         in_value: "قيمة الوارد"
         out_value: "قيمة المنصرف"

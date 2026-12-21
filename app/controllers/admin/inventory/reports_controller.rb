@@ -361,8 +361,8 @@ module Admin
                 row.from_location.name,
                 row.to_location.name,
                 row.transfer_count,
-                row.total
-              ] + @trends.periods.map { |period| row.quantities[period] }
+                row.total.round(3)
+              ] + @trends.periods.map { |period| row.quantities[period].round(3) }
             end
           ]
         )

@@ -40,6 +40,12 @@ RSpec.describe "Valued inventory reports" do
       expect(totals.closing_value).to eq(24 * 140)
     end
 
+    it "keeps the decimals of a unit cost, which matter for items costed per gram" do
+      move(1000, "vendor_invoice", 6.11, at: Time.zone.local(2026, 10, 20))
+      # 24 left + 1000, all valued at the latest cost
+      expect(service.totals.closing_value).to eq((1024 * 6.11).round)
+    end
+
     it "carries the running balance from the opening, oldest first" do
       expect(service.movements.map { |row| row.running_qty.to_d }).to eq([30, 24])
     end

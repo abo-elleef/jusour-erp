@@ -5,8 +5,8 @@ module Inventory
   #
   # Units: quantities are summed per ingredient only, never across them — a kg and
   # a piece do not add up. quantity_received is stored in the ingredient's base
-  # unit (base_units_per returns 1 for it), so a straight sum is already in that
-  # ingredient's own unit and every row carries the unit it is expressed in.
+  # unit, so lines are summed in it, then each sum is restated in the unit the
+  # item is counted in (Ingredient#default_count_unit), which every row carries.
   #
   # The measure is quantity_received, not requested or sent: this report answers
   # what actually arrived at the destination.
@@ -15,9 +15,9 @@ module Inventory
 
     Row = Struct.new(:ingredient, :from_location, :to_location, :quantities,
                      :total, :transfer_ids, keyword_init: true) do
-      # Always the ingredient's base unit — see the note on summing above.
+      # The unit quantities and total are in — see the note on units above.
       def unit
-        ingredient.unit
+        ingredient.default_count_unit
       end
 
       # Ids, not a running count: one transfer carrying six ingredients is one
@@ -64,7 +64,9 @@ module Inventory
     def load_transfers
       scope = StockTransfer
         .where(status: "completed", transferred_on: @start_date..@end_date)
-        .includes(:from_location, :to_location, stock_transfer_lines: %i[ingredient dedicated_source])
+        .includes(:from_location, :to_location, stock_transfer_lines: [
+          :dedicated_source, { ingredient: [:unit_ref, :count_unit_ref, { ingredient_units: :unit_ref }] }
+        ])
       scope = scope.leaving_from(@from_location.id) if @from_location
       scope = scope.where(to_location_id: @to_location.id) if @to_location
       scope.select { |transfer| transfer.stock_transfer_lines.empty? || transfer.stock_transfer_lines.any? { |line| in_scope?(line) } }
@@ -103,15 +105,23 @@ module Inventory
 
     def build_rows(buckets)
       buckets.values.map { |bucket|
+        quantities = in_count_unit(bucket[:ingredient], bucket[:quantities])
         Row.new(
           ingredient: bucket[:ingredient],
           from_location: bucket[:from_location],
           to_location: bucket[:to_location],
-          quantities: bucket[:quantities],
-          total: bucket[:quantities].values.sum,
+          quantities: quantities,
+          total: quantities.values.sum,
           transfer_ids: bucket[:transfers]
         )
       }.sort_by { |row| [-row.total, row.ingredient.name.to_s.downcase] }
+    end
+
+    # Keeps the zero default, so a period with no movement still reads as 0.
+    def in_count_unit(ingredient, base_quantities)
+      base_quantities.each_with_object(Hash.new(0.to_d)) do |(period, quantity), converted|
+        converted[period] = ingredient.from_base(quantity, ingredient.default_count_unit)
+      end
     end
 
     # One series per ingredient, summed over whatever routes are in scope. Every
@@ -126,7 +136,7 @@ module Inventory
           {
             ingredient: ingredient,
             total: totals.values.sum,
-            data: periods.index_with { |period| totals[period].to_f }
+            data: periods.index_with { |period| totals[period].round(3).to_f }
           }
         }
         .sort_by { |series| [-series[:total], series[:ingredient].name.to_s.downcase] }
