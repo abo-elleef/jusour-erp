@@ -40,12 +40,13 @@ module Admin
         # line; without this the progress table fires a query per row.
         @lines = @stock_transfer.stock_transfer_lines
           .includes(:dedicated_source, :unit_ref,
-                    ingredient: [:ingredient_category, :unit_ref, { ingredient_units: :unit_ref }],
+                    ingredient: [:ingredient_category, :unit_ref, :restricted_locations, { ingredient_units: :unit_ref }],
                     stock_transfer_shipment_lines: :stock_transfer_shipment)
           .ordered
         ::StockTransferLine.preload_source_stock(@lines)
         @line_sources = @lines.map(&:source_location).uniq
           .sort_by { |location| [location.id == @stock_transfer.from_location_id ? 0 : 1, location.name] }
+        @unavailable_items = @stock_transfer.draft? ? @lines.filter_map(&:unavailable_message) : []
         @shipments = @stock_transfer.stock_transfer_shipments.ordered
           .includes(:sent_by, :received_by, :voided_by, :reverted_by, :stock_transfer_shipment_lines)
         # The same line objects as above, with all they already loaded.

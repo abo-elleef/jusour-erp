@@ -17,7 +17,8 @@ module Inventory
         raise ActiveRecord::RecordInvalid, @transfer
       end
 
-      lines = @transfer.stock_transfer_lines.includes(:ingredient).to_a
+      lines = @transfer.stock_transfer_lines
+        .includes(ingredient: %i[restricted_locations supply_location]).to_a
 
       if lines.empty?
         @transfer.errors.add(:base, I18n.t("inventory.stock_transfers.errors.lines_required"))
@@ -30,6 +31,15 @@ module Inventory
           "inventory.stock_transfers.errors.draft_lines_incomplete",
           ingredients: incomplete.map { |l| l.ingredient.name }.to_sentence
         ))
+        raise ActiveRecord::RecordInvalid, @transfer
+      end
+
+      # Drafts may hold items switched off at either end. Checked here because
+      # autosave skips unchanged lines, and against the item's current kitchen.
+      lines.each(&:assign_source_location)
+      unavailable = lines.filter_map(&:unavailable_message)
+      if unavailable.any?
+        unavailable.each { |message| @transfer.errors.add(:base, message) }
         raise ActiveRecord::RecordInvalid, @transfer
       end
 
