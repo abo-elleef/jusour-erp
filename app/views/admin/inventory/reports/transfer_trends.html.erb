@@ -139,7 +139,7 @@
                 connect, so toggling never needs a round trip. %>
             <% labels_by_period = @trends.periods.zip(@trends.period_labels).to_h %>
             <% series = @trends.series.map { |entry|
-                 { name: "#{entry[:ingredient].name} (#{ingredient_unit_label(entry[:ingredient].unit)})",
+                 { name: "#{entry[:ingredient].name} (#{ingredient_unit_label(entry[:ingredient].default_count_unit)})",
                    data: entry[:data].transform_keys { |period| labels_by_period[period] } }
                } %>
             <%# discrete: the buckets are already-formatted labels ("07 أغسطس", "March
