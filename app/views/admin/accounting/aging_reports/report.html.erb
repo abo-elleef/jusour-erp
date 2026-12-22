@@ -2,6 +2,9 @@
 <% scope = "accounting.aging.#{@side}" %>
 <% buckets = Accounting::AgingBuckets::ALL %>
 <% cell = "p-3 whitespace-nowrap" %>
+<%# ltr keeps the minus sign on the left of the number in Arabic. %>
+<% ltr_amount = ->(cents) { tag.bdi(format_amount(cents), dir: "ltr") } %>
+<% signed_amount = ->(cents) { copyable_amount(cents, text: ltr_amount.call(cents)) } %>
 <% export_params = request.query_parameters.except("print") %>
 <% content_for :title, t("#{scope}.title") %>
 
@@ -52,7 +55,7 @@
           tone: ninety.positive? ? :bad : :neutral, value: format_amount(ninety),
           hint: (@result.invoiced_cents.positive? ? t("accounting.aging.stats.share", percent: number_to_percentage(ninety * 100.0 / @result.invoiced_cents, precision: 0)) : nil) %>
     <%= render "admin/inventory/reports/valued/stat", label: t("accounting.aging.stats.unallocated"),
-          tone: @result.unallocated_cents.zero? ? :neutral : :warn, value: format_amount(@result.unallocated_cents),
+          tone: @result.unallocated_cents.zero? ? :neutral : :warn, value: ltr_amount.call(@result.unallocated_cents * @ledger_sign),
           hint: t("#{scope}.unallocated_hint") %>
   </div>
 
@@ -98,8 +101,8 @@
                 <% end %>
                 <td class="<%= cell %> text-end tabular-nums font-bold text-gray-900" data-sort-key="total" data-sort-value="<%= row.invoiced_cents %>"><%= copyable_amount(row.invoiced_cents) %></td>
                 <td class="<%= cell %> text-end tabular-nums text-gray-600" data-sort-key="oldest" data-sort-value="<%= row.oldest_days %>"><%= row.oldest_days.positive? ? row.oldest_days : t("sales.shared.em_dash") %></td>
-                <td class="<%= cell %> text-end tabular-nums text-gray-700" data-sort-key="ledger" data-sort-value="<%= row.ledger_cents %>"><%= copyable_amount(row.ledger_cents) %></td>
-                <td class="<%= cell %> text-end pe-5 tabular-nums <%= row.unallocated_cents.zero? ? "text-gray-300" : "text-amber-700" %>" data-sort-key="unallocated" data-sort-value="<%= row.unallocated_cents %>"><%= copyable_amount(row.unallocated_cents) %></td>
+                <td class="<%= cell %> text-end tabular-nums text-gray-700" data-sort-key="ledger" data-sort-value="<%= row.ledger_cents * @ledger_sign %>"><%= signed_amount.call(row.ledger_cents * @ledger_sign) %></td>
+                <td class="<%= cell %> text-end pe-5 tabular-nums <%= row.unallocated_cents.zero? ? "text-gray-300" : "text-amber-700" %>" data-sort-key="unallocated" data-sort-value="<%= row.unallocated_cents * @ledger_sign %>"><%= signed_amount.call(row.unallocated_cents * @ledger_sign) %></td>
               </tr>
             <% end %>
           </tbody>
@@ -112,8 +115,8 @@
               <% end %>
               <td class="<%= cell %> text-end tabular-nums"><%= copyable_amount(@result.invoiced_cents) %></td>
               <td class="<%= cell %>"></td>
-              <td class="<%= cell %> text-end tabular-nums"><%= copyable_amount(@result.ledger_cents) %></td>
-              <td class="<%= cell %> text-end pe-5 tabular-nums"><%= copyable_amount(@result.unallocated_cents) %></td>
+              <td class="<%= cell %> text-end tabular-nums"><%= signed_amount.call(@result.ledger_cents * @ledger_sign) %></td>
+              <td class="<%= cell %> text-end pe-5 tabular-nums"><%= signed_amount.call(@result.unallocated_cents * @ledger_sign) %></td>
             </tr>
           </tfoot>
         </table>

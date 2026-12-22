@@ -272,7 +272,7 @@
               <%= t("inventory.vendor_invoices.historical.cap_hint",
                     cap: format_money(@historical_cap_cents),
                     supplier: @vendor_invoice.supplier.name,
-                    ap: format_money(@vendor_invoice.supplier.ap_balance_cents)) %>
+                    ap: supplier_balance_text(@vendor_invoice.supplier.ap_balance_cents)) %>
             </p>
           </div>
           <%= submit_tag t("inventory.vendor_invoices.historical.submit"),

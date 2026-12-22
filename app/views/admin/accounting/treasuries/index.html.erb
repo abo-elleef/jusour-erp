@@ -73,9 +73,9 @@
             </td>
             <td class="p-3 text-end font-bold tabular-nums">
               <% bal = @as_of_date ? @as_of_balances[treasury.id] : treasury.balance_cents %>
-              <%= format_amount(bal) %>
+              <%= treasury_balance(treasury.treasury_type, bal) %>
               <% if @as_of_date %>
-                <div class="text-xs text-gray-400 font-normal"><%= t("accounting.treasuries.live_balance", amount: format_amount(treasury.balance_cents)) %></div>
+                <div class="text-xs text-gray-400 font-normal"><%= t("accounting.treasuries.live_balance", amount: treasury.supplier_ap? ? supplier_balance_text(treasury.balance_cents) : format_amount(treasury.balance_cents)) %></div>
               <% end %>
             </td>
             <% act = @activity[treasury.id] %>
@@ -97,7 +97,7 @@
         <tfoot class="border-t-2 border-gray-200 bg-gray-50/80">
           <tr>
             <td class="p-3 ps-5 font-semibold text-gray-700"><%= t("shared.total") %></td>
-            <td class="p-3 text-end font-bold tabular-nums <%= @active_type == "supplier_ap" ? "text-red-700" : "text-gray-900" %>"><%= format_amount(@filter_total_cents) %></td>
+            <td class="p-3 text-end font-bold tabular-nums <%= @active_type == "supplier_ap" ? "text-red-700" : "text-gray-900" %>"><%= treasury_balance(@active_type, @filter_total_cents) %></td>
             <td class="p-3 text-end font-bold tabular-nums text-emerald-700"><%= format_amount(@activity_in_total) %></td>
             <td class="p-3 text-end font-bold tabular-nums text-rose-700"><%= format_amount(@activity_out_total) %></td>
             <td colspan="2"></td>

@@ -25,9 +25,11 @@
       <%= treasury_transaction_description(tx, current_user) %>
     <% end %>
   </td>
-  <td class="p-3 text-end font-semibold tabular-nums <%= tx.inflow? ? 'text-emerald-700' : 'text-red-700' %>">
-    <%= tx.inflow? ? "+" : "" %><%= format_money(tx.amount_cents) %>
+  <%# A supplier's payable is shown flipped (Treasury#display_sign). %>
+  <% shown_cents = tx.amount_cents * @treasury.display_sign %>
+  <td class="p-3 text-end font-semibold tabular-nums <%= shown_cents.positive? ? 'text-emerald-700' : 'text-red-700' %>">
+    <%= shown_cents.positive? ? "+" : "" %><%= format_money(shown_cents) %>
   </td>
-  <td class="p-3 text-end tabular-nums"><%= format_money(tx.running_balance_cents) %></td>
+  <td class="p-3 text-end tabular-nums"><%= treasury_balance(@treasury.treasury_type, tx.running_balance_cents) { |cents| format_money(cents) } %></td>
   <td class="p-3 pe-5 text-gray-500 text-xs"><%= tx.user.name %></td>
 </tr>

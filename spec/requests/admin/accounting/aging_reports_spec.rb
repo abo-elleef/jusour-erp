@@ -41,6 +41,21 @@ RSpec.describe "Admin::Accounting aging reports", type: :request do
     expect(response.body).to include(admin_inventory_supplier_path(supplier, tab: "statement"))
   end
 
+  it "shows what we owe a supplier as negative, on the page and in the CSV" do
+    supplier = Supplier.create!(name: "Mill", lead_time_days: 1, company: company)
+    supplier.ap_treasury.update_columns(balance_cents: 500_00)
+    VendorInvoice.create!(company: company, supplier: supplier, user: owner, location: location, invoice_number: "V-1",
+                          invoice_date: Date.current, received_on: Date.current)
+                 .update_columns(total_cents: 700_00, payment_status: "unpaid")
+
+    get payable_admin_accounting_aging_reports_path
+    cells = Nokogiri::HTML(response.body).css("tbody td").to_h { |td| [td["data-sort-key"], td["data-sort-value"]] }
+    expect(cells).to include("total" => "70000", "ledger" => "-50000", "unallocated" => "20000")
+
+    get payable_admin_accounting_aging_reports_path(format: :csv)
+    expect(response.body.lines.grep(/Mill/).first.strip).to end_with("700.00,0,-500.00,200.00")
+  end
+
   it "filters customers to overdue ones with a switch that CSV and print carry along" do
     late = create(:customer, company: company, name: "Late Clinic", credit_terms_days: 0)
     on_time = create(:customer, company: company, name: "On Time Clinic", credit_terms_days: 30)

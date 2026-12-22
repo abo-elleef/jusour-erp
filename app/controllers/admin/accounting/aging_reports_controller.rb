@@ -29,6 +29,7 @@ module Admin
 
       def render_report(side)
         @side = side
+        @ledger_sign = ::Accounting::AgingReportService.display_sign(side)
         @overdue_only = params[:overdue_only] == "1"
         @result = ::Accounting::AgingReportService.new(side, overdue_only: @overdue_only).call
 
@@ -57,12 +58,12 @@ module Admin
             csv << [::Accounting::AgingReportService.party_name(row.party), row.invoice_count,
                     *::Accounting::AgingBuckets::ALL.map { |bucket| csv_amount(row.buckets[bucket]) },
                     csv_amount(row.invoiced_cents), row.oldest_days,
-                    csv_amount(row.ledger_cents), csv_amount(row.unallocated_cents)]
+                    csv_amount(row.ledger_cents * @ledger_sign), csv_amount(row.unallocated_cents * @ledger_sign)]
           end
           csv << [t("accounting.aging.table.grand_total"), @result.invoice_count,
                   *::Accounting::AgingBuckets::ALL.map { |bucket| csv_amount(@result.bucket_cents(bucket)) },
                   csv_amount(@result.invoiced_cents), nil,
-                  csv_amount(@result.ledger_cents), csv_amount(@result.unallocated_cents)]
+                  csv_amount(@result.ledger_cents * @ledger_sign), csv_amount(@result.unallocated_cents * @ledger_sign)]
         end
       end
 

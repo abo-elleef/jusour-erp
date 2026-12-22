@@ -435,7 +435,7 @@ module Admin
         when "lead_time"     then supplier.lead_time_days.to_i
         when "ingredients"   then helpers.main_vendor_item_count(supplier)
         when "invoice_total" then @invoice_total_cents_by_supplier[supplier.id] || 0
-        when "outstanding"   then @outstanding_cents_by_supplier[supplier.id] || 0
+        when "outstanding"   then -(@outstanding_cents_by_supplier[supplier.id] || 0) # as shown: owed is negative
         when "status"        then supplier.active? ? 1 : 0
         else                      supplier.name.to_s.downcase
         end
