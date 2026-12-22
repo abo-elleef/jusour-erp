@@ -2583,10 +2583,10 @@ module ApplicationHelper
 
     raw = (notification.params["message_params"] || notification.params[:message_params] || {}).to_h.with_indifferent_access
     if raw[:expires_on].present?
-      raw[:date] = l(Date.parse(raw[:expires_on].to_s), format: :short)
+      raw[:date] = date_with_day(Date.parse(raw[:expires_on].to_s), format: :day_month, plain: true)
     end
     if raw[:session_date].present?
-      raw[:date] = l(Date.parse(raw[:session_date].to_s), format: :short)
+      raw[:date] = date_with_day(Date.parse(raw[:session_date].to_s), format: :day_month, plain: true)
     end
     if raw[:handed_over].is_a?(Hash)
       raw[:summary] = raw[:handed_over].filter_map do |kind, count|
@@ -2596,16 +2596,16 @@ module ApplicationHelper
       end.to_sentence
     end
     if raw[:variance_cents].present?
-      raw[:variance] = format_money(raw[:variance_cents].to_i)
+      raw[:variance] = format_amount(raw[:variance_cents].to_i)
     end
     %i[counted expected threshold total].each do |field|
-      raw[field] = format_money(raw[:"#{field}_cents"].to_i) if raw[:"#{field}_cents"].present?
+      raw[field] = format_amount(raw[:"#{field}_cents"].to_i) if raw[:"#{field}_cents"].present?
     end
     if raw[:variance_kind].present?
       raw[:variance_kind] = t("notifications.variance_kinds.#{raw[:variance_kind]}", default: raw[:variance_kind].to_s)
     end
     if raw[:balance_cents].present?
-      raw[:balance] = format_money(raw[:balance_cents].to_i)
+      raw[:balance] = format_amount(raw[:balance_cents].to_i)
     end
     if raw[:unit].present?
       raw[:unit] = ingredient_unit_label(raw[:unit])
