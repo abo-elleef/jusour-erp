@@ -40,6 +40,6 @@ RSpec.describe ApplicationHelper, "#notification_message", type: :helper do
     expect(message("storefront_order_received", { "customer" => "Mona", "total_cents" => 125_000 }))
       .to eq("New web order from Mona — 1,250.00.")
     expect(message("vendor_balance_negative", { "supplier" => "Delta", "invoice_number" => "V-1", "balance_cents" => -5_000 }))
-      .to include("(-50.00)")
+      .to include("paid ahead by 50.00")
   end
 end

@@ -46,7 +46,7 @@ module Accounting
       cap = self.class.remaining_overstatement_cents(@invoice.supplier)
       if cap <= 0
         raise Error, I18n.t("inventory.vendor_invoices.historical.errors.nothing_overstated",
-          balance: money(@invoice.supplier.ap_balance_cents))
+          balance: ApplicationController.helpers.supplier_balance_text(@invoice.supplier.ap_balance_cents))
       end
       if @amount_cents > cap
         raise Error, I18n.t("inventory.vendor_invoices.historical.errors.exceeds_overstatement",

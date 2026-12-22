@@ -21,6 +21,10 @@ module Accounting
       def unallocated_cents = ledger_cents - invoiced_cents
     end
 
+    # What the ledger and unallocated columns are multiplied by when shown: a
+    # supplier's balance reads debit minus credit, so what we owe is negative.
+    def self.display_sign(side) = side == :payable ? -1 : 1
+
     Result = Struct.new(:side, :as_of, :rows, keyword_init: true) do
       def bucket_cents(bucket) = rows.sum { |row| row.buckets[bucket] }
       def invoiced_cents = rows.sum(&:invoiced_cents)

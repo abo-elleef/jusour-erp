@@ -140,19 +140,19 @@
                 </td>
                 <% if costs %>
                 <td class="p-3 text-right text-gray-700 tabular-nums">
-                  <%= format_money(invoice_total_cents) %>
+                  <%= format_amount(invoice_total_cents) %>
                 </td>
                 <td class="p-3 text-right tabular-nums">
                   <% if outstanding_cents.positive? %>
-                    <%= link_to format_money(outstanding_cents),
+                    <%= link_to supplier_balance(outstanding_cents),
                           admin_inventory_supplier_path(s),
                           class: "font-semibold text-amber-700 hover:text-amber-800" %>
                   <% elsif outstanding_cents.negative? %>
-                    <%= link_to format_money(outstanding_cents),
+                    <%= link_to supplier_balance(outstanding_cents),
                           admin_inventory_supplier_path(s),
                           class: "inline-flex font-bold text-red-700 hover:text-red-800 bg-red-50 border border-red-200 rounded-lg px-2 py-0.5" %>
                   <% else %>
-                    <span class="text-gray-400"><%= format_money(outstanding_cents) %></span>
+                    <span class="text-gray-400"><%= format_amount(outstanding_cents) %></span>
                   <% end %>
                 </td>
                 <% end %>
@@ -187,10 +187,10 @@
               </td>
               <% if costs %>
               <td class="p-3 text-right tabular-nums font-bold text-gray-900">
-                <%= format_money(@invoice_total_cents_by_supplier.values.sum) %>
+                <%= format_amount(@invoice_total_cents_by_supplier.values.sum) %>
               </td>
               <td class="p-3 text-right tabular-nums font-bold text-gray-900">
-                <%= format_money(@outstanding_cents_by_supplier.values.sum) %>
+                <%= supplier_balance(@outstanding_cents_by_supplier.values.sum) %>
               </td>
               <% end %>
               <td colspan="2"></td>
@@ -204,7 +204,7 @@
                         class: "ms-2 underline hover:text-amber-900" %>
                 </td>
                 <td class="p-3 text-right tabular-nums font-semibold text-amber-800">
-                  <%= format_money(@hidden_suppliers_invoice_cents) %>
+                  <%= format_amount(@hidden_suppliers_invoice_cents) %>
                 </td>
                 <td colspan="3"></td>
               </tr>
@@ -213,7 +213,7 @@
                   <%= t("inventory.suppliers.index.table.grand_total_row") %>
                 </td>
                 <td class="p-3 text-right tabular-nums font-black text-gray-900">
-                  <%= format_money(@invoice_total_cents_by_supplier.values.sum + @hidden_suppliers_invoice_cents) %>
+                  <%= format_amount(@invoice_total_cents_by_supplier.values.sum + @hidden_suppliers_invoice_cents) %>
                 </td>
                 <td colspan="3"></td>
               </tr>

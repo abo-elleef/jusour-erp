@@ -138,6 +138,12 @@ class Treasury < ApplicationRecord
     treasury_type == "supplier_ap"
   end
 
+  # Turns a stored amount into the one shown. A supplier's payable is stored
+  # positive = we owe, and shown debit minus credit like the general ledger.
+  # Display only: never store or calculate with it.
+  def self.display_sign(treasury_type) = treasury_type == "supplier_ap" ? -1 : 1
+  def display_sign = self.class.display_sign(treasury_type)
+
   def apply_balance_delta!(delta_cents)
     update!(balance_cents: balance_cents + delta_cents)
   end

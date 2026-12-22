@@ -18,4 +18,25 @@ module SupplierStatementHelper
   def supplier_statement_kind_label(kind)
     t("inventory.suppliers.statement.kinds.#{kind}", default: kind.to_s.humanize)
   end
+
+  # A supplier balance as the accountant reads it, debit minus credit: negative
+  # is what we owe them, positive is money paid ahead. Takes the stored balance
+  # (positive = we owe), which every calculation keeps using; only what is shown
+  # is flipped. ltr keeps the minus sign on the left of the number in Arabic.
+  def supplier_balance(cents)
+    tag.bdi(format_amount(-cents.to_i), dir: "ltr")
+  end
+
+  # The same inside a translated sentence, where invisible marks do ltr's job.
+  def supplier_balance_text(cents)
+    "\u2066#{format_amount(-cents.to_i)}\u2069"
+  end
+
+  # Any treasury's balance: a supplier's payable reads as supplier_balance, the
+  # rest as the block formats them (format_amount when none is given).
+  def treasury_balance(treasury_type, cents)
+    return supplier_balance(cents) if treasury_type == "supplier_ap"
+
+    block_given? ? yield(cents) : format_amount(cents)
+  end
 end

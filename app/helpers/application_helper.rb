@@ -2606,6 +2606,7 @@ module ApplicationHelper
     end
     if raw[:balance_cents].present?
       raw[:balance] = format_amount(raw[:balance_cents].to_i)
+      raw[:paid_ahead] = format_amount(raw[:balance_cents].to_i.abs)
     end
     if raw[:unit].present?
       raw[:unit] = ingredient_unit_label(raw[:unit])

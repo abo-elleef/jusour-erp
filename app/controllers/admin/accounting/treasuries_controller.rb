@@ -19,7 +19,10 @@ module Admin
         scoped = @active_type ? base.where(treasury_type: @active_type) : base
         @sort = %w[name balance_cents].include?(params[:sort]) ? params[:sort] : nil
         @direction = params[:direction] == "desc" ? "desc" : "asc"
-        @treasuries = @sort ? scoped.order(@sort => @direction) : scoped.ordered
+        # Sorted as shown, so a tab whose balances are flipped sorts the other way.
+        flipped = Treasury.display_sign(@active_type).negative?
+        db_direction = flipped && @sort == "balance_cents" ? { "asc" => "desc", "desc" => "asc" }[@direction] : @direction
+        @treasuries = @sort ? scoped.order(@sort => db_direction) : scoped.ordered
 
         # Point-in-time balance filter.
         # Uses opening_balance_cents + SUM(transactions up to date) — never balance_after_cents,
@@ -47,15 +50,18 @@ module Admin
         @group_by_day = params[:group_by] == "day"
         txn_scope = @treasury.treasury_transactions.on_date_range(@start_date, @end_date)
         @total_count    = txn_scope.count
-        @active_count   = txn_scope.where("amount_cents > 0").count
-        @reversed_count = txn_scope.where("amount_cents < 0").count
+        # A supplier's payable is shown flipped (Treasury#display_sign).
+        inflows  = txn_scope.where("amount_cents * ? > 0", @treasury.display_sign)
+        outflows = txn_scope.where("amount_cents * ? < 0", @treasury.display_sign)
+        @active_count   = inflows.count
+        @reversed_count = outflows.count
         @count_labels   = {
           total:    t("accounting.treasuries.stats_total"),
           active:   t("accounting.treasuries.stats_in"),
           reversed: t("accounting.treasuries.stats_out")
         }
-        in_cents = txn_scope.where("amount_cents > 0").sum(:amount_cents)
-        out_cents = txn_scope.where("amount_cents < 0").sum(:amount_cents).abs
+        in_cents = inflows.sum(:amount_cents).abs
+        out_cents = outflows.sum(:amount_cents).abs
         @range_sums = [
           { label: t("accounting.treasuries.stats_in_amount"), cents: in_cents, tone: :success },
           { label: t("accounting.treasuries.stats_out_amount"), cents: out_cents, tone: :danger }
@@ -177,6 +183,8 @@ module Admin
             Arel.sql("COALESCE(-SUM(amount_cents) FILTER (WHERE amount_cents < 0 AND occurred_on >= #{month_from}), 0)")
           )
         @activity = rows.to_h { |id, last_on, in_cents, out_cents| [id, { last_on: last_on, in: in_cents.to_i, out: out_cents.to_i }] }
+        # Shown amounts are flipped here, so what came in went out and back.
+        @activity.each_value { |a| a[:in], a[:out] = a[:out], a[:in] } if Treasury.display_sign(@active_type).negative?
         @activity_in_total = @activity.values.sum { |a| a[:in] }
         @activity_out_total = @activity.values.sum { |a| a[:out] }
       end
@@ -204,8 +212,8 @@ module Admin
         rows = listing.where(occurred_on: [@week_start, @start_date].max..[@week_end, @end_date].min).to_a
 
         @day_groups = rows.group_by(&:occurred_on).sort_by(&:first).reverse.map do |day, day_rows|
-          in_cents  = day_rows.sum { |tx| [tx.amount_cents, 0].max }
-          out_cents = day_rows.sum { |tx| [tx.amount_cents, 0].min }.abs
+          in_cents  = day_rows.sum { |tx| [tx.amount_cents * @treasury.display_sign, 0].max }
+          out_cents = day_rows.sum { |tx| [tx.amount_cents * @treasury.display_sign, 0].min }.abs
           { day: day, rows: day_rows, in_cents: in_cents, out_cents: out_cents, net_cents: in_cents - out_cents }
         end
         @week_in_cents  = @day_groups.sum { |g| g[:in_cents] }
@@ -225,13 +233,15 @@ module Admin
         CSV.generate(headers: true, encoding: "UTF-8") do |csv|
           csv << headers
           transactions.each do |tx|
-            sign = tx.inflow? ? "+" : ""
+            amount_cents = tx.amount_cents * @treasury.display_sign
+            balance_cents = tx.running_balance_cents * @treasury.display_sign
+            sign = amount_cents.positive? ? "+" : ""
             csv << [
               tx.occurred_on.iso8601,
               t("accounting.treasuries.transaction_kinds.#{tx.kind}", default: tx.kind.humanize),
               helpers.treasury_transaction_description(tx, current_user),
-              "#{sign}#{tx.amount_cents / 100.0}",
-              (tx.running_balance_cents / 100.0).to_s,
+              "#{sign}#{amount_cents / 100.0}",
+              (balance_cents / 100.0).to_s,
               tx.user.name
             ]
           end

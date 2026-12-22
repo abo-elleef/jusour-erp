@@ -62,7 +62,7 @@ RSpec.describe "Admin::Inventory::Suppliers index balance toggle", type: :reques
     expect(toggle).not_to include("balance=")
   end
 
-  it "shows only a negative balance in red" do
+  it "shows only money paid ahead in red" do
     overpaid = supplier("Overpaid Co", -2_000)
     owed = supplier("Owed Co", 5_000)
     settled = supplier("Settled Co", 0)
@@ -73,5 +73,16 @@ RSpec.describe "Admin::Inventory::Suppliers index balance toggle", type: :reques
     red = rows.select { |row| row.at_css(".text-red-700") }.map { |row| row.at_css("a").text }
     expect(rows.size).to eq([overpaid, owed, settled].size)
     expect(red).to eq(["Overpaid Co"])
+  end
+
+  it "shows what we owe as negative and money paid ahead as positive" do
+    supplier("Overpaid Co", -2_000)
+    supplier("Owed Co", 5_000)
+    supplier("Settled Co", 0)
+
+    get admin_inventory_suppliers_path
+
+    shown = Nokogiri::HTML(response.body).css("tbody tr").to_h { |row| [row.at_css("a").text, row.css("td")[6].text.squish] }
+    expect(shown).to eq("Overpaid Co" => "20.00", "Owed Co" => "-50.00", "Settled Co" => "0.00")
   end
 end

@@ -87,7 +87,7 @@ RSpec.describe "Mark invoice historical", type: :request do
         mark(new_invoice)
 
         expect(flash[:alert]).to include(I18n.t("inventory.vendor_invoices.historical.errors.nothing_overstated",
-          balance: ApplicationController.helpers.format_money(30_000)))
+          balance: ApplicationController.helpers.supplier_balance_text(30_000)))
         expect(new_invoice.reload.payment_status).to eq("unpaid")
       end
     end
