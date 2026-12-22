@@ -6883,12 +6883,10 @@ ar:
       due_today_switch: "متابعات اليوم"
       due_overdue_switch: "متابعات متأخرة"
       next_on: "المتابعة القادمة"
-      form_hint: "متى يتواصل المندوب المسؤول مع هذا العميل مرة أخرى. تسجيل تواصل أو بيع يحرّكها تلقائيًا."
     salesperson:
       label: "المندوب"
       none: "غير معيّن"
       anyone: "الكل"
-      hint: "المندوب الذي لا يملك صلاحية «رؤية الكل» يرى عملاءه فقط. العملاء غير المعيّنين يراهم المديرون فقط."
     online_orders:
       summary:
         zero: "لا طلبات أونلاين"
@@ -6909,7 +6907,6 @@ ar:
       unblock: "إلغاء الحظر"
       unblock_confirm: "السماح لهذا العميل بالطلب أونلاين مجددًا؟"
     new_button: "عميل جديد"
-    new_subtitle: "أضف حساب ولاء للضيوف المتكررين."
     edit_subtitle: "%{points} · %{lifetime} إجمالي الإنفاق"
     default_name: "عميل"
     search:
@@ -6999,7 +6996,6 @@ ar:
       ar_balance: "الرصيد المستحق"
     form:
       commercial_heading: "تجاري وائتمان"
-      commercial_hint: "صنّف العميل وحدّد التسعير وحدود الائتمان."
       customer_type: "نوع العميل"
       types:
         regular: "عادي"
@@ -7007,25 +7003,21 @@ ar:
       price_tier: "شريحة السعر"
       no_tier: "بدون شريحة"
       discount_override: "خصم مخصص %"
-      discount_override_hint: "يتجاوز خصم الشريحة لهذا العميل."
       warning_limit: "حد التحذير"
       hard_limit: "الحد الأقصى"
+      no_limit: "بلا حد"
       terms_days: "مدة السداد (أيام)"
-      credit_limits_hint: "البيع الذي يتجاوز حد التحذير يُنبَّه عليه؛ وتجاوز الحد الأقصى يمنع البيع. اتركه فارغاً لبلا حد."
       contact_heading: "بيانات الاتصال"
-      contact_hint: "البريد أو الهاتف مطلوب على الأقل"
       name: "الاسم"
       email: "البريد الإلكتروني"
       phone: "الهاتف"
       phone_secondary: "هاتف ثانٍ"
-      phone_secondary_hint: "رقم بديل اختياري"
       save: "حفظ التغييرات"
       create: "إنشاء عميل"
     addresses:
       none: "لا توجد عناوين محفوظة."
       heading: "عناوين الدليفري"
       title: "العناوين المحفوظة"
-      hint: "عناوين محفوظة لطلبات الدليفري في نقطة البيع"
       add: "إضافة عنوان"
       entry: "عنوان"
       label: "التسمية"

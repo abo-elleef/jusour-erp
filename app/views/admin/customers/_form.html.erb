@@ -1,7 +1,15 @@
 <%# locals: customer %>
-<% label_class = "block text-xs font-semibold text-gray-600 mb-1.5" %>
+<%
+  label_class = AdminFormHelper::FORM_LABEL_CLASS
+  card_class = AdminFormHelper::FORM_CARD_CLASS
+  heading_class = AdminFormHelper::FORM_HEADING_CLASS
+  credit_sales = Current.company&.feature_enabled?(:ar_credit_sales)
+  arabic_digits = { controller: "arabic-numerals", action: "input->arabic-numerals#normalize" }
+  # The pattern stops "1,500", which would otherwise be read as 1.
+  number_options = { class: form_input_class, inputmode: "decimal", pattern: "\\d+(\\.\\d+)?", autocomplete: "off", data: arabic_digits }
+%>
 
-<%= form_with model: [:admin, customer], class: "space-y-6 max-w-lg" do |f| %>
+<%= form_with model: [:admin, customer], class: "space-y-5" do |f| %>
   <%= hidden_field_tag :for, params[:for] if params[:for].present? %>
   <% if customer.errors.any? %>
     <div class="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert" data-testid="customer-errors">
@@ -13,134 +21,126 @@
     </div>
   <% end %>
 
-  <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
-    <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80">
-      <h2 class="text-sm font-semibold text-gray-900"><%= t("customers.form.contact_heading") %></h2>
-      <p class="text-xs text-gray-500 mt-0.5"><%= t("customers.form.contact_hint") %></p>
-    </div>
-    <div class="p-5 space-y-5">
-      <div>
-        <%= f.label :name, t("customers.form.name"), class: label_class %>
-        <%= f.text_field :name, class: pos_input_class, autofocus: true %>
-      </div>
-      <div>
-        <%= f.label :email, t("customers.form.email"), class: label_class %>
-        <%= f.email_field :email, class: pos_input_class, autocomplete: "email" %>
-      </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div>
-          <%= f.label :phone, t("customers.form.phone"), class: label_class %>
-          <%= f.telephone_field :phone, class: pos_input_class, autocomplete: "tel", inputmode: "tel", dir: "ltr",
-                data: { controller: "arabic-numerals", action: "input->arabic-numerals#normalize" } %>
+  <div class="grid grid-cols-1 lg:grid-cols-5 gap-5 items-start">
+    <section class="<%= card_class %> lg:col-span-3">
+      <h2 class="<%= heading_class %>"><%= t("customers.form.contact_heading") %></h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <div class="sm:col-span-2">
+          <%= f.label :name, t("customers.form.name"), class: label_class %>
+          <div class="relative">
+            <%= f.text_field :name, class: "#{form_input_class(:either_way)} font-semibold", autofocus: true, dir: "auto" %>
+            <%= form_input_icon(:user) %>
+          </div>
         </div>
-        <div>
-          <%= f.label :phone_secondary, t("customers.form.phone_secondary"), class: label_class %>
-          <%= f.telephone_field :phone_secondary, class: pos_input_class, autocomplete: "tel", inputmode: "tel", dir: "ltr",
-                data: { controller: "arabic-numerals", action: "input->arabic-numerals#normalize" } %>
-          <p class="text-xs text-gray-500 mt-1"><%= t("customers.form.phone_secondary_hint") %></p>
+        <% %i[phone phone_secondary].each do |field| %>
+          <div>
+            <%= f.label field, t("customers.form.#{field}"), class: label_class %>
+            <div class="relative">
+              <%= f.telephone_field field, class: form_input_class(:either_way), autocomplete: "tel", inputmode: "tel", dir: "ltr",
+                    data: arabic_digits %>
+              <%= form_input_icon(:phone) %>
+            </div>
+          </div>
+        <% end %>
+        <div class="sm:col-span-2">
+          <%= f.label :email, t("customers.form.email"), class: label_class %>
+          <div class="relative">
+            <%= f.email_field :email, class: form_input_class(:either_way), autocomplete: "email", dir: "ltr" %>
+            <%= form_input_icon(:email) %>
+          </div>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <% if Current.company&.feature_enabled?(:ar_credit_sales) %>
-    <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
-      <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80">
-        <h2 class="text-sm font-semibold text-gray-900"><%= t("customers.form.commercial_heading") %></h2>
-        <p class="text-xs text-gray-500 mt-0.5"><%= t("customers.form.commercial_hint") %></p>
-      </div>
-      <div class="p-5 space-y-5">
-        <% if @salespeople %>
-          <%# Only managers (sales:see_all) set this; a rep's new customer is theirs. %>
-          <div>
-            <%= f.label :assigned_user_id, t("customers.salesperson.label"), class: label_class %>
-            <%= f.collection_select :assigned_user_id, @salespeople, :id, :name,
-                  { include_blank: t("customers.salesperson.none") },
-                  class: "#{pos_input_class} appearance-none" %>
-            <p class="text-xs text-gray-500 mt-1"><%= t("customers.salesperson.hint") %></p>
-          </div>
-        <% end %>
-        <% if ::Sales::OwnershipScope.applies_to?(Current.company) %>
-          <div>
-            <%= f.label :next_follow_up_at, t("customers.follow_up.label"), class: label_class %>
-            <%= f.date_field :next_follow_up_at, class: pos_input_class %>
-            <p class="text-xs text-gray-500 mt-1"><%= t("customers.follow_up.form_hint") %></p>
-          </div>
-        <% end %>
-        <div>
-          <%= f.label :customer_type, t("customers.form.customer_type"), class: label_class %>
-          <%= f.select :customer_type,
-                options_for_select(
-                  Customer::CUSTOMER_TYPES.map { |t| [t("customers.form.types.#{t}"), t] },
-                  customer.customer_type
-                ),
-                {}, class: "#{pos_input_class} appearance-none" %>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
+    <% if credit_sales %>
+      <section class="<%= card_class %> lg:col-span-2 lg:row-span-2">
+        <h2 class="<%= heading_class %>"><%= t("customers.form.commercial_heading") %></h2>
+        <div class="grid grid-cols-2 gap-5">
+          <% if @salespeople %>
+            <%# Only managers (sales:see_all) set this; a rep's new customer is theirs. %>
+            <div class="col-span-2">
+              <%= f.label :assigned_user_id, t("customers.salesperson.label"), class: label_class %>
+              <div class="relative">
+                <%= f.collection_select :assigned_user_id, @salespeople, :id, :name,
+                      { include_blank: t("customers.salesperson.none") }, class: form_input_class(:icon_select) %>
+                <%= form_input_icon(:user) %><%= form_select_arrow %>
+              </div>
+            </div>
+          <% end %>
+          <% if ::Sales::OwnershipScope.applies_to?(Current.company) %>
+            <div class="col-span-2">
+              <%= f.label :next_follow_up_at, t("customers.follow_up.label"), class: label_class %>
+              <%= f.date_field :next_follow_up_at, class: form_input_class %>
+            </div>
+          <% end %>
+          <fieldset class="col-span-2" data-testid="customer-types">
+            <legend class="<%= label_class %>"><%= t("customers.form.customer_type") %></legend>
+            <div class="flex flex-wrap gap-2">
+              <% Customer::CUSTOMER_TYPES.each do |type| %>
+                <label class="<%= AdminFormHelper::FORM_CHIP_CLASS %>">
+                  <%= f.radio_button :customer_type, type, class: "sr-only" %><%= t("customers.form.types.#{type}") %>
+                </label>
+              <% end %>
+            </div>
+          </fieldset>
+          <div class="col-span-2">
             <%= f.label :price_tier_id, t("customers.form.price_tier"), class: label_class %>
-            <%= f.collection_select :price_tier_id, PriceTier.active.ordered, :id, :name,
-                  { include_blank: t("customers.form.no_tier") }, class: "#{pos_input_class} appearance-none" %>
+            <div class="relative">
+              <%= f.collection_select :price_tier_id, PriceTier.active.ordered, :id, :name,
+                    { include_blank: t("customers.form.no_tier") }, class: form_input_class(:select) %>
+              <%= form_select_arrow %>
+            </div>
           </div>
           <div>
             <%= f.label :discount_override_percent, t("customers.form.discount_override"), class: label_class %>
-            <%= f.number_field :discount_override_percent, step: 0.01, min: 0, max: 100, class: pos_input_class, placeholder: "—" %>
-            <p class="text-xs text-gray-500 mt-1"><%= t("customers.form.discount_override_hint") %></p>
-          </div>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div>
-            <%= f.label :credit_warning_limit_pounds, t("customers.form.warning_limit"), class: label_class %>
-            <%= f.number_field :credit_warning_limit_pounds, step: 0.01, min: 0, class: pos_input_class, placeholder: "—" %>
-          </div>
-          <div>
-            <%= f.label :credit_hard_limit_pounds, t("customers.form.hard_limit"), class: label_class %>
-            <%= f.number_field :credit_hard_limit_pounds, step: 0.01, min: 0, class: pos_input_class, placeholder: "—" %>
+            <%= f.text_field :discount_override_percent, **number_options, placeholder: "—" %>
           </div>
           <div>
             <%= f.label :credit_terms_days, t("customers.form.terms_days"), class: label_class %>
-            <%= f.number_field :credit_terms_days, step: 1, min: 0, class: pos_input_class, placeholder: "0" %>
+            <%= f.text_field :credit_terms_days, **number_options, inputmode: "numeric", pattern: "\\d+", placeholder: "0" %>
+          </div>
+          <div>
+            <%= f.label :credit_warning_limit_pounds, t("customers.form.warning_limit"), class: label_class %>
+            <%= f.text_field :credit_warning_limit_pounds, **number_options, placeholder: t("customers.form.no_limit") %>
+          </div>
+          <div>
+            <%= f.label :credit_hard_limit_pounds, t("customers.form.hard_limit"), class: label_class %>
+            <%= f.text_field :credit_hard_limit_pounds, **number_options, placeholder: t("customers.form.no_limit") %>
           </div>
         </div>
-        <p class="text-xs text-gray-500"><%= t("customers.form.credit_limits_hint") %></p>
+      </section>
+    <% end %>
+
+    <section class="<%= card_class %> <%= credit_sales ? "lg:col-span-3" : "lg:col-span-2" %>" data-controller="customer-addresses">
+      <div class="flex items-center justify-between gap-2 mb-5">
+        <h2 class="text-sm font-bold text-gray-900"><%= t("customers.addresses.heading") %></h2>
+        <button type="button" class="shrink-0 text-xs font-semibold text-amber-700 hover:text-amber-800 cursor-pointer"
+                data-action="customer-addresses#add">
+          <span aria-hidden="true">+</span> <%= t("customers.addresses.add") %>
+        </button>
       </div>
+      <div class="space-y-4" data-customer-addresses-target="list">
+        <%= f.fields_for :addresses do |af| %>
+          <%= render "address_fields", f: af %>
+        <% end %>
+      </div>
+      <template data-customer-addresses-target="template">
+        <%= f.fields_for :addresses, CustomerAddress.new, child_index: "NEW_RECORD" do |af| %>
+          <%= render "address_fields", f: af %>
+        <% end %>
+      </template>
     </section>
-  <% end %>
+  </div>
 
-  <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden"
-           data-controller="customer-addresses">
-    <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80 flex justify-between items-center gap-2">
-      <div>
-        <h2 class="text-sm font-semibold text-gray-900"><%= t("customers.addresses.heading") %></h2>
-        <p class="text-xs text-gray-500 mt-0.5"><%= t("customers.addresses.hint") %></p>
-      </div>
-      <button type="button"
-              class="text-xs font-semibold text-amber-700 hover:text-amber-800 shrink-0"
-              data-action="customer-addresses#add">
-        <%= t("customers.addresses.add") %>
-      </button>
-    </div>
-    <div class="p-5" data-customer-addresses-target="list">
-      <%= f.fields_for :addresses do |af| %>
-        <%= render "address_fields", f: af %>
-      <% end %>
-    </div>
-    <template data-customer-addresses-target="template">
-      <%= f.fields_for :addresses, CustomerAddress.new, child_index: "NEW_RECORD" do |af| %>
-        <%= render "address_fields", f: af %>
-      <% end %>
-    </template>
-  </section>
-
-  <div class="flex flex-wrap items-center gap-3">
-    <%= f.submit customer.persisted? ? t("customers.form.save") : t("customers.form.create"),
-          class: "bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-6 py-2.5 rounded-xl shadow-sm transition-colors" %>
+  <div class="flex justify-end gap-3">
     <% cancel_path = if customer.persisted? then admin_customer_path(customer)
                      elsif params[:for] == "credit_note" then new_admin_sales_credit_note_path
                      elsif params[:for] == "invoice" then new_admin_sales_customer_invoice_path
                      else admin_customers_path
                      end %>
     <%= link_to t("actions.cancel"), cancel_path,
-          class: "text-sm font-medium text-gray-700 hover:bg-gray-100 px-4 py-2.5 rounded-xl transition-colors" %>
+          class: "px-5 py-2.5 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-100 transition-colors" %>
+    <%= f.submit customer.persisted? ? t("customers.form.save") : t("customers.form.create"),
+          class: "bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-8 py-2.5 rounded-xl shadow-sm transition-colors cursor-pointer" %>
   </div>
 <% end %>
