@@ -1,8 +1,7 @@
 <% content_for :title, t("sales.leads.new_title") %>
 
-<div class="max-w-3xl">
-  <h1 class="text-2xl font-bold tracking-tight text-gray-900 mb-1"><span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[t("sales.leads.title"), admin_sales_leads_path]] %></span><%= t("sales.leads.new_title") %></h1>
-  <p class="text-gray-600 text-sm mb-6"><%= t("sales.leads.new_hint") %></p>
+<div class="max-w-5xl">
+  <h1 class="text-2xl font-bold tracking-tight text-gray-900 mb-6"><span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[t("sales.leads.title"), admin_sales_leads_path]] %></span><%= t("sales.leads.new_title") %></h1>
 
   <%= render "form", lead: @lead %>
 </div>

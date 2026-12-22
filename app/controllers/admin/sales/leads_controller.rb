@@ -65,7 +65,11 @@ module Admin
       end
 
       def create
-        @lead = Lead.new(lead_params)
+        attrs = lead_params
+        # A new lead may start at any open stage; converted/lost only happen
+        # through Lead#convert!/#mark_lost!.
+        attrs.delete(:stage) unless open_stage?(attrs[:stage])
+        @lead = Lead.new(attrs)
         @lead.created_by = current_user
         @lead.assigned_user = current_user if ownership.limited?
 
@@ -131,9 +135,13 @@ module Admin
 
       def apply_stage_change!(new_stage)
         return if new_stage.blank? || new_stage == @lead.stage
-        return unless Lead::STAGES.include?(new_stage) && Lead::TERMINAL_STAGES.exclude?(new_stage)
+        return unless open_stage?(new_stage)
 
         @lead.change_stage!(new_stage, by: current_user)
+      end
+
+      def open_stage?(stage)
+        (Lead::STAGES - Lead::TERMINAL_STAGES).include?(stage)
       end
 
       def apply_reassignment!(new_assigned_user_id)

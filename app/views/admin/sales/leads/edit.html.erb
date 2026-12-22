@@ -1,6 +1,6 @@
 <% content_for :title, t("sales.leads.edit_title", name: @lead.name) %>
 
-<div class="max-w-3xl">
+<div class="max-w-5xl">
   <div class="flex flex-wrap justify-between items-start gap-4 mb-6">
     <h1 class="text-2xl font-bold tracking-tight text-gray-900"><span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[t("sales.leads.title"), admin_sales_leads_path], [@lead.name, admin_sales_lead_path(@lead)]] %></span><%= t("actions.edit") %></h1>
     <%= render "pipeline_actions", lead: @lead %>
