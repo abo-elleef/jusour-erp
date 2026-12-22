@@ -6659,12 +6659,10 @@ en:
       due_today_switch: "Due today"
       due_overdue_switch: "Overdue"
       next_on: "Next follow-up"
-      form_hint: "When the assigned rep should next contact this customer. Logging a contact or a sale moves it automatically."
     salesperson:
       label: "Salesperson"
       none: "Unassigned"
       anyone: "Anyone"
-      hint: "Sales reps without “see all” see only their own customers. Unassigned customers are visible to managers only."
     online_orders:
       summary:
         one: "1 online order"
@@ -6681,7 +6679,6 @@ en:
       unblock: "Unblock"
       unblock_confirm: "Let this customer order online again?"
     new_button: "New customer"
-    new_subtitle: "Add a loyalty account for repeat guests."
     edit_subtitle: "%{points} · %{lifetime} lifetime"
     default_name: "Customer"
     search:
@@ -6767,7 +6764,6 @@ en:
       ar_balance: "Balance owed"
     form:
       commercial_heading: "Commercial & credit"
-      commercial_hint: "Classify the customer and set their pricing and credit limits."
       customer_type: "Customer type"
       types:
         regular: "Regular"
@@ -6775,25 +6771,21 @@ en:
       price_tier: "Price tier"
       no_tier: "No tier"
       discount_override: "Discount override %"
-      discount_override_hint: "Overrides the tier discount for this customer."
       warning_limit: "Warning limit"
       hard_limit: "Hard limit"
+      no_limit: "No limit"
       terms_days: "Terms (days)"
-      credit_limits_hint: "A sale that pushes the balance past the warning limit is flagged; past the hard limit it's blocked. Leave blank for no limit."
       contact_heading: "Contact details"
-      contact_hint: "At least email or phone is required"
       name: "Name"
       email: "Email"
       phone: "Phone"
       phone_secondary: "Second phone"
-      phone_secondary_hint: "Optional alternate number"
       save: "Save changes"
       create: "Create customer"
     addresses:
       none: "No saved addresses."
       heading: "Delivery addresses"
       title: "Saved addresses"
-      hint: "Saved addresses for delivery orders at the POS"
       add: "Add address"
       entry: "Address"
       label: "Label"

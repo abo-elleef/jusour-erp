@@ -1,0 +1,45 @@
+<%# How to reach the customer and who follows up with them. Links leave the tab frame. %>
+<% dt_class = "text-xs font-semibold text-gray-500" %>
+<section class="rounded-2xl border border-gray-200 bg-white p-5" data-testid="customer-contact-details">
+  <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-5 text-sm">
+    <div>
+      <dt class="<%= dt_class %>"><%= t("customers.form.phone") %></dt>
+      <dd class="text-gray-900 mt-1 space-y-0.5">
+        <% if customer.contact_phones.any? %>
+          <% customer.contact_phones.each do |number| %>
+            <p><bdi class="tabular-nums" dir="ltr"><%= number %></bdi></p>
+          <% end %>
+        <% else %>
+          <%= t("customers.shared.em_dash") %>
+        <% end %>
+      </dd>
+    </div>
+    <div>
+      <dt class="<%= dt_class %>"><%= t("customers.form.email") %></dt>
+      <dd class="text-gray-900 mt-1 break-words"><%= customer.email.presence || t("customers.shared.em_dash") %></dd>
+    </div>
+    <% if ::Sales::OwnershipScope.applies_to?(Current.company) %>
+      <div>
+        <dt class="<%= dt_class %>"><%= t("customers.salesperson.label") %></dt>
+        <dd class="text-gray-900 mt-1">
+          <% if customer.assigned_user && policy(customer.assigned_user).show? %>
+            <%= link_to customer.assigned_user.name, admin_user_path(customer.assigned_user), data: { turbo_frame: "_top" },
+                  class: "text-amber-700 hover:text-amber-800 hover:underline font-medium" %>
+          <% else %>
+            <%= customer.assigned_user&.name || t("customers.salesperson.none") %>
+          <% end %>
+        </dd>
+      </div>
+      <div data-testid="customer-next-follow-up">
+        <dt class="<%= dt_class %>"><%= t("customers.follow_up.label") %></dt>
+        <dd class="text-gray-900 mt-1" id="<%= dom_id(customer, :next_follow_up) %>"><%= render "admin/customers/follow_up_date", customer: customer %></dd>
+      </div>
+    <% end %>
+    <% if customer.legacy_code.present? %>
+      <div>
+        <dt class="<%= dt_class %>"><%= t("customers.show.legacy_code") %></dt>
+        <dd class="text-gray-900 mt-1 tabular-nums"><%= customer.legacy_code %></dd>
+      </div>
+    <% end %>
+  </dl>
+</section>

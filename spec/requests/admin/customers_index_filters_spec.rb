@@ -29,7 +29,7 @@ RSpec.describe "Admin customers index filters and export", type: :request do
     customer = create(:customer, company: company, name: "Old Timer", email: nil, phone: "01011111111",
                       legacy_code: "C-9001")
 
-    get admin_customer_path(customer)
+    get admin_customer_path(customer), headers: { "Turbo-Frame" => "customer_tab" }
 
     expect(response).to have_http_status(:ok)
     expect(response.body).to include("C-9001")

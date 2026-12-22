@@ -2,7 +2,7 @@
 <% action_btn_class = "text-sm font-semibold px-4 py-2 rounded-xl transition-colors" %>
 
 <div class="max-w-6xl">
-  <div class="flex flex-wrap justify-between items-start gap-4 mb-6">
+  <div class="flex flex-wrap justify-between items-start gap-4 mb-4">
     <div>
       <h1 class="text-2xl font-bold tracking-tight text-gray-900">
         <span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[admin_page_title("index"), admin_customers_path]] %></span><%= @customer.name.presence || t("customers.default_name") %>
@@ -24,27 +24,6 @@
           </span>
         <% end %>
       </h1>
-      <p class="text-gray-600 mt-1 space-y-0.5">
-        <% if @customer.legacy_code.present? %>
-          <span class="block text-sm text-gray-500"><%= t("customers.show.legacy_code") %>: <span class="tabular-nums"><%= @customer.legacy_code %></span></span>
-        <% end %>
-        <% if ::Sales::OwnershipScope.applies_to?(Current.company) %>
-          <span class="block text-sm text-gray-500"><%= t("customers.salesperson.label") %>:
-            <% if @customer.assigned_user && policy(@customer.assigned_user).show? %>
-              <%= link_to @customer.assigned_user.name, admin_user_path(@customer.assigned_user), class: "text-amber-700 hover:text-amber-800 font-medium" %>
-            <% else %>
-              <%= @customer.assigned_user&.name || t("customers.salesperson.none") %>
-            <% end %>
-          </span>
-          <span class="block text-sm text-gray-500" data-testid="customer-next-follow-up"><%= t("customers.follow_up.label") %>:
-            <span id="<%= dom_id(@customer, :next_follow_up) %>"><%= render "follow_up_date", customer: @customer %></span>
-          </span>
-        <% end %>
-        <% if @customer.email.present? %><span class="block"><%= @customer.email %></span><% end %>
-        <% @customer.contact_phones.each do |num| %>
-          <span class="block"><%= num %></span>
-        <% end %>
-      </p>
     </div>
     <div class="flex flex-wrap items-center gap-2 shrink-0">
       <% if policy(@customer).update? %>
