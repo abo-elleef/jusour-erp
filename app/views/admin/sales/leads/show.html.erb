@@ -1,32 +1,11 @@
 <% content_for :title, @lead.name %>
-<% link_class = "text-amber-700 hover:text-amber-800 hover:underline font-medium" %>
 
 <div class="max-w-6xl">
-  <div class="flex flex-wrap justify-between items-start gap-4 mb-6">
-    <div>
-      <h1 class="text-2xl font-bold tracking-tight text-gray-900">
-        <span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[t("sales.leads.title"), admin_sales_leads_path]] %></span><%= @lead.name %>
-        <span class="ms-2 align-middle inline-flex"><%= render "stage_badge", lead: @lead %></span>
-      </h1>
-      <div class="text-gray-600 mt-1 space-y-0.5">
-        <p class="text-sm text-gray-500"><%= t("sales.leads.form.assigned_to") %>:
-          <% if policy(@lead.assigned_user).show? %>
-            <%= link_to @lead.assigned_user.name, admin_user_path(@lead.assigned_user), class: link_class %>
-          <% else %>
-            <%= @lead.assigned_user.name %>
-          <% end %>
-        </p>
-        <% if @lead.open? %>
-          <p class="text-sm text-gray-500" data-testid="lead-next-follow-up"><%= t("sales.leads.form.next_follow_up") %>:
-            <span id="<%= dom_id(@lead, :next_follow_up) %>"><%= render "follow_up_cell", lead: @lead %></span>
-          </p>
-        <% end %>
-        <% if @lead.email.present? %><p><%= @lead.email %></p><% end %>
-        <% @lead.contact_phones.each do |number| %>
-          <p><bdi class="tabular-nums" dir="ltr"><%= number %></bdi></p>
-        <% end %>
-      </div>
-    </div>
+  <div class="flex flex-wrap justify-between items-start gap-4 mb-4">
+    <h1 class="text-2xl font-bold tracking-tight text-gray-900">
+      <span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[t("sales.leads.title"), admin_sales_leads_path]] %></span><%= @lead.name %>
+      <span class="ms-2 align-middle inline-flex"><%= render "stage_badge", lead: @lead %></span>
+    </h1>
     <% if current_user.can?("leads:manage") %>
       <%= link_to t("actions.edit"), edit_admin_sales_lead_path(@lead),
             class: "shrink-0 text-sm font-semibold px-4 py-2 rounded-xl transition-colors bg-gray-900 hover:bg-gray-800 text-white" %>
