@@ -134,7 +134,9 @@ RSpec.describe "Admin::Sales::Leads", type: :request do
       page = page_for
       expect(page.css("#lead_tab nav a").pluck("data-testid")).to eq(%w[lead-tab-details lead-tab-activity lead-tab-history])
       expect(active_tab(page)).to eq("lead-tab-details")
-      expect(page.at("[data-testid=lead-details]").text).to include("Wants a demo")
+      details = page.at("[data-testid=lead-details]")
+      expect(details.text).to include("Wants a demo", lead.phone, owner.name)
+      expect(details.at("[data-testid=lead-next-follow-up]")).to be_present
       expect(active_tab(page_for(tab: "nonsense"))).to eq("lead-tab-details")
     end
 

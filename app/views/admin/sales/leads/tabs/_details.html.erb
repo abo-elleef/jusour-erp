@@ -3,6 +3,38 @@
 <section class="rounded-2xl border border-gray-200 bg-white p-5" data-testid="lead-details">
   <dl class="grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-5 text-sm">
     <div>
+      <dt class="<%= dt_class %>"><%= t("sales.leads.form.phone") %></dt>
+      <dd class="text-gray-900 mt-1 space-y-0.5">
+        <% if @lead.contact_phones.any? %>
+          <% @lead.contact_phones.each do |number| %>
+            <p><bdi class="tabular-nums" dir="ltr"><%= number %></bdi></p>
+          <% end %>
+        <% else %>
+          <%= t("sales.shared.em_dash") %>
+        <% end %>
+      </dd>
+    </div>
+    <div>
+      <dt class="<%= dt_class %>"><%= t("sales.leads.form.email") %></dt>
+      <dd class="text-gray-900 mt-1 break-words"><%= @lead.email.presence || t("sales.shared.em_dash") %></dd>
+    </div>
+    <div>
+      <dt class="<%= dt_class %>"><%= t("sales.leads.form.assigned_to") %></dt>
+      <dd class="text-gray-900 mt-1">
+        <% if policy(@lead.assigned_user).show? %>
+          <%= link_to @lead.assigned_user.name, admin_user_path(@lead.assigned_user), class: link_class %>
+        <% else %>
+          <%= @lead.assigned_user.name %>
+        <% end %>
+      </dd>
+    </div>
+    <% if @lead.open? %>
+      <div data-testid="lead-next-follow-up">
+        <dt class="<%= dt_class %>"><%= t("sales.leads.form.next_follow_up") %></dt>
+        <dd class="text-gray-900 mt-1" id="<%= dom_id(@lead, :next_follow_up) %>"><%= render "admin/sales/leads/follow_up_cell", lead: @lead %></dd>
+      </div>
+    <% end %>
+    <div>
       <dt class="<%= dt_class %>"><%= t("sales.leads.form.source") %></dt>
       <dd class="text-gray-900 mt-1"><%= @lead.source.present? ? t("sales.leads.sources.#{@lead.source}") : t("sales.shared.em_dash") %></dd>
     </div>
