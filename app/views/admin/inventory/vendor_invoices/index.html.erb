@@ -90,7 +90,10 @@
                   <%= link_to invoice.invoice_number, admin_inventory_vendor_invoice_path(invoice),
                         class: "font-semibold text-amber-700 hover:text-amber-800" %>
                 </td>
-                <td class="p-3"><%= invoice.supplier.name %></td>
+                <td class="p-3">
+                  <%= link_to invoice.supplier.name, admin_inventory_supplier_path(invoice.supplier),
+                        class: "font-semibold text-amber-700 hover:text-amber-800" %>
+                </td>
                 <td class="p-3 text-gray-600"><%= invoice.location&.name || "—" %></td>
                 <td class="p-3 tabular-nums text-gray-600"><%= l(invoice.invoice_date) %></td>
                 <td class="p-3 text-gray-600"><%= invoice.user&.name || t("accounting.shared.em_dash") %></td>

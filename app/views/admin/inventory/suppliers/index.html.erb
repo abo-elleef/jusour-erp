@@ -147,6 +147,10 @@
                     <%= link_to format_money(outstanding_cents),
                           admin_inventory_supplier_path(s),
                           class: "font-semibold text-amber-700 hover:text-amber-800" %>
+                  <% elsif outstanding_cents.negative? %>
+                    <%= link_to format_money(outstanding_cents),
+                          admin_inventory_supplier_path(s),
+                          class: "inline-flex font-bold text-red-700 hover:text-red-800 bg-red-50 border border-red-200 rounded-lg px-2 py-0.5" %>
                   <% else %>
                     <span class="text-gray-400"><%= format_money(outstanding_cents) %></span>
                   <% end %>
