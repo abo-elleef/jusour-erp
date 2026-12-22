@@ -15,9 +15,9 @@ module Admin
         @activity.user = current_user
 
         if @activity.save
-          redirect_to admin_sales_lead_path(@lead), notice: t("sales.leads.flash.activity_logged")
+          redirect_to admin_sales_lead_path(@lead, tab: "activity"), notice: t("sales.leads.flash.activity_logged")
         else
-          redirect_to admin_sales_lead_path(@lead), alert: @activity.errors.full_messages.to_sentence
+          redirect_to admin_sales_lead_path(@lead, tab: "activity"), alert: @activity.errors.full_messages.to_sentence
         end
       end
 

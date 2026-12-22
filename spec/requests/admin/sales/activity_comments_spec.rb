@@ -132,20 +132,20 @@ RSpec.describe "Activity comments", type: :request do
     it "threads on the lead page and links the notification there" do
       sign_in coach
       comment!("Nice demo", on: lead_activity, kind: "lead", headers: {})
-      expect(response).to redirect_to(admin_sales_lead_path(lead))
+      expect(response).to redirect_to(admin_sales_lead_path(lead, tab: "activity"))
 
-      get admin_sales_lead_path(lead)
+      get admin_sales_lead_path(lead, tab: "activity")
       expect(response.body).to include("Nice demo", ActionView::RecordIdentifier.dom_id(lead_activity, :comments))
-      expect(Notification.where(recipient: rep_a).last.target_path).to start_with("/admin/sales/leads/#{lead.id}")
+      expect(Notification.where(recipient: rep_a).last.target_path).to start_with("/admin/sales/leads/#{lead.id}?tab=activity#")
     end
 
     it "shows a coach the feedback link, and a rep none until a thread exists" do
       sign_in rep_a
-      get admin_sales_lead_path(lead)
+      get admin_sales_lead_path(lead, tab: "activity")
       expect(response.body).not_to include('data-testid="activity-comment-toggle"')
 
       sign_in coach
-      get admin_sales_lead_path(lead)
+      get admin_sales_lead_path(lead, tab: "activity")
       expect(response.body).to include('data-testid="activity-comment-toggle"')
     end
   end

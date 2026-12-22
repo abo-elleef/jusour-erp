@@ -38,7 +38,7 @@ module ReachableActivity
     if @activity.is_a?(::CustomerActivity)
       admin_customer_path(subject, tab: "activity")
     elsif ownership.can_see_lead?(subject) || subject.customer_id.nil?
-      admin_sales_lead_path(subject)
+      admin_sales_lead_path(subject, tab: "activity")
     else
       admin_customer_path(subject.customer_id, tab: "lead_history")
     end

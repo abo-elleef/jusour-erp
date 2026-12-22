@@ -42,7 +42,7 @@ RSpec.describe "Lead follow-up cadence (admin)", type: :request do
     let(:lead) { create(:lead, created_by: owner, next_follow_up_at: Date.current - 1) }
 
     it "pre-fills the next follow-up on the log form" do
-      get admin_sales_lead_path(lead)
+      get admin_sales_lead_path(lead, tab: "activity")
       expect(response.body).to include(%(value="#{(Date.current + 3).iso8601}"))
     end
 

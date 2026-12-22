@@ -4220,7 +4220,11 @@ ar:
         address: "العنوان"
         notes: "ملاحظات"
       show:
-        details: "البيانات"
+        tabs:
+          label: "أقسام صفحة العميل المحتمل"
+          activity: "النشاط"
+          details: "البيانات"
+          history: "سجل التغييرات"
         actions: "نقل هذا العميل المحتمل"
         move_to: "وضع علامة %{stage}"
         reassign_to: "إعادة الإسناد إلى"
@@ -4233,12 +4237,10 @@ ar:
         converted_banner: "حُوِّل إلى عميل بتاريخ %{date}."
         view_customer: "عرض العميل"
         lost_banner: "خسارة — %{reason}"
-        timeline: "النشاط"
         log_placeholder: "ماذا حدث؟"
         next_follow_up_on: "المتابعة التالية"
         log: "تسجيل"
         no_activity: "لا يوجد نشاط مُسجَّل بعد."
-        change_history: "سجل التغييرات"
       sources:
         referral: "إحالة"
         walk_in: "زيارة مباشرة"
