@@ -36,11 +36,11 @@ RSpec.describe "Pay supplier", type: :request do
     inv
   end
 
-  def pay(pounds, treasury_id: treasury.id)
+  def pay(pounds, treasury_id: treasury.id, **extra)
     post admin_accounting_vouchers_path, params: {
       voucher: { direction: Voucher::PAYMENT, treasury_id: treasury_id, amount_pounds: pounds,
                  voucher_date: Date.current.to_s, party_selection: "Supplier:#{supplier.id}" },
-      settles: Admin::Accounting::VouchersController::OLDEST_FIRST
+      voucher_for: "account", **extra
     }
   end
 
@@ -50,8 +50,7 @@ RSpec.describe "Pay supplier", type: :request do
     it "links to a payment voucher instead of carrying its own payment form" do
       get_supplier_tab(supplier, "overview")
 
-      link = new_admin_accounting_voucher_path(direction: Voucher::PAYMENT, party: "Supplier:#{supplier.id}",
-                                               settles: Admin::Accounting::VouchersController::OLDEST_FIRST)
+      link = new_admin_accounting_voucher_path(direction: Voucher::PAYMENT, party: "Supplier:#{supplier.id}")
       expect(response.body).to include(ERB::Util.html_escape(link))
       expect(response.body).not_to include("pay_supplier")
     end
@@ -61,12 +60,11 @@ RSpec.describe "Pay supplier", type: :request do
         .to raise_error(ActionController::RoutingError)
     end
 
-    it "opens the voucher with the supplier, oldest-first, and the open total filled in" do
-      get new_admin_accounting_voucher_path(direction: Voucher::PAYMENT, party: "Supplier:#{supplier.id}",
-                                            settles: Admin::Accounting::VouchersController::OLDEST_FIRST)
+    it "opens the voucher with the supplier and what we owe them filled in" do
+      get new_admin_accounting_voucher_path(direction: Voucher::PAYMENT, party: "Supplier:#{supplier.id}")
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to match(/<option value="oldest_first" selected>/)
+      expect(response.body).not_to include('value="oldest_first"')
       expect(response.body).to match(/value="100\.0+"/)
     end
   end
@@ -107,15 +105,17 @@ RSpec.describe "Pay supplier", type: :request do
     it "records one voucher, with a line per invoice it settles" do
       expect { pay("150.00") }.to change(Voucher, :count).by(1)
 
-      expect(Voucher.last.payment_allocations.map(&:settles)).to eq([oldest, middle])
+      expect(Voucher.last.payment_allocations.map(&:settles)).to match_array([oldest, middle])
     end
 
-    it "refuses more than the open invoices come to, and writes nothing" do
-      pay("700.00")
-
+    it "asks before paying more than we owe, then keeps the rest for the next invoice" do
+      expect { pay("700.00") }.not_to change(Voucher, :count)
       expect(response).to have_http_status(:unprocessable_entity)
-      expect(oldest.reload.payment_status).to eq("unpaid")
-      expect(treasury.reload.balance_cents).to eq(1_000_000)
+      expect(response.body).to include("confirm_over_cap")
+
+      pay("700.00", confirm_over_cap: "1")
+      expect([oldest, middle, newest].map { |i| i.reload.payment_status }).to all(eq("paid"))
+      expect(Voucher.last.unallocated_cents).to eq(10_000)
     end
 
     it "refuses a zero amount" do
@@ -130,7 +130,7 @@ RSpec.describe "Pay supplier", type: :request do
   end
 
   describe "with nothing open" do
-    it "refuses the payment" do
+    it "asks before paying ahead" do
       expect { pay("100.00") }.not_to change(Voucher, :count)
       expect(response).to have_http_status(:unprocessable_entity)
     end

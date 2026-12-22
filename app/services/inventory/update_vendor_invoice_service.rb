@@ -17,8 +17,10 @@ module Inventory
       raise Error, I18n.t("inventory.vendor_invoices.errors.not_editable") unless @invoice.editable?
 
       old_ap_balance_cents = current_ap_balance_cents
+      old_supplier = @invoice.supplier
 
       ActiveRecord::Base.transaction do
+        Accounting::MatchSupplierPaymentsService.release!(@invoice)
         lines_to_reverse = @invoice.vendor_invoice_lines.includes(:stock_batch, :ingredient).to_a
 
         lines_to_reverse.each { |line| @stock_handler.reverse_line(line) }
@@ -37,13 +39,12 @@ module Inventory
           treasury: @freight_treasury
         )
 
-        # Cash already paid (amount_paid_cents) is untouched by the reverse/record
-        # above — only the ap_invoice leg moves to the new total. So if the
-        # corrected total lands below what was already paid, the AP treasury and
-        # this invoice's own balance_due_cents both land on the right negative
-        # number on their own; sync_payment_status! just has to catch up to it
-        # (e.g. a "paid" invoice becoming "partially_paid" when the total rises).
+        # What the payments cover depends on the new total, so they go back on:
+        # any excess moves to the next open invoice, and a supplier changed on
+        # the invoice leaves the money with the one it was paid to.
         @invoice.sync_payment_status!
+        [old_supplier, @invoice.supplier].uniq.each { |s| Accounting::MatchSupplierPaymentsService.call(s) }
+        @invoice.reload
       end
 
       # Checked after the transaction commits, so a rolled-back edit never

@@ -327,6 +327,9 @@ module Admin
       def prepare_show
         @lines = @vendor_invoice.vendor_invoice_lines.includes(:ingredient, :stock_batch)
         @payments = @vendor_invoice.payment_vouchers.includes(:user, :treasury)
+        # One voucher can cover several invoices; show this one's share.
+        @paid_here_cents = @vendor_invoice.payment_allocations.where(payment_type: "Voucher")
+                                          .group(:payment_id).sum(:amount_cents)
         @treasuries = Treasury.active.payable.visible_to(current_user).ordered
         @freight_expense = @vendor_invoice.freight_expense
         @prev_invoice = @vendor_invoice.newer

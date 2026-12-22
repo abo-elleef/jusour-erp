@@ -91,6 +91,7 @@ class Voucher < ApplicationRecord
   # they are the only route back to what this voucher paid off.
   before_destroy :unapply_from_invoices, prepend: true
   after_destroy :remove_ledger
+  after_destroy :match_suppliers!
 
   # Voiding is how a voucher is undone. The money goes back, the entry is
   # removed, what it settled is released — and the document stays in the book,
@@ -109,6 +110,7 @@ class Voucher < ApplicationRecord
       payment_allocations.destroy_all
       update!(voided_at: Time.current, voided_by: user,
               voided_reason: reason, replaced_by: replaced_by)
+      match_suppliers!
     end
 
     self
@@ -125,6 +127,13 @@ class Voucher < ApplicationRecord
     end
 
     self
+  end
+
+  # Whatever this voucher paid, or stopped paying, is spread over its supplier's
+  # open invoices oldest first.
+  def match_suppliers!
+    (@released_suppliers || [party]).grep(Supplier).uniq.each { |s| Accounting::MatchSupplierPaymentsService.call(s) }
+    payment_allocations.reset
   end
 
   def backfilled?          = backfilled_at.present?
@@ -283,8 +292,10 @@ class Voucher < ApplicationRecord
   def unapply_from_invoices
     return if backfilled?
 
+    @released_suppliers = [party]
     payment_allocations.each do |allocation|
       invoice = allocation.settles
+      @released_suppliers << invoice.supplier if invoice.is_a?(VendorInvoice)
       next unless invoice.is_a?(VendorInvoice) || invoice.is_a?(CustomerInvoice)
 
       invoice.update!(amount_paid_cents: [invoice.amount_paid_cents - allocation.amount_cents, 0].max)

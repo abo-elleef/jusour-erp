@@ -35,13 +35,24 @@ module Inventory
         restore_stock! if @credit_note.goods_return?
         release_invoice! if @credit_note.vendor_invoice.present?
         Accounting::SupplierApLedgerService.reverse_credit_note!(credit_note: @credit_note, user: @user)
+        release_matched_invoices!
         @credit_note.update!(status: "void", voided_at: Time.current, voided_by: @user)
+        Accounting::MatchSupplierPaymentsService.call(@credit_note.supplier)
       end
 
       @credit_note
     end
 
     private
+
+    # A note tied to no invoice was matched to the oldest open ones.
+    def release_matched_invoices!
+      @credit_note.payment_allocations.includes(:settles).each do |allocation|
+        Accounting::MatchSupplierPaymentsService.settle!(allocation.settles, @credit_note, -allocation.amount_cents)
+        allocation.destroy!
+      end
+      @credit_note.payment_allocations.reset
+    end
 
     def release_invoice!
       invoice = @credit_note.vendor_invoice

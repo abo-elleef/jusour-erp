@@ -64,6 +64,7 @@ module Accounting
 
         TreasuryLedgerService.sync_voucher!(voucher)
         JournalEntryService.record_voucher!(voucher)
+        voucher.match_suppliers!
       end
 
       voucher

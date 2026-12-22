@@ -22,8 +22,9 @@ module Inventory
           amount_cents: @freight_amount_cents,
           treasury: @freight_treasury
         )
+        Accounting::MatchSupplierPaymentsService.call(@invoice.supplier)
       end
-      @invoice
+      @invoice.reload
     end
   end
 end

@@ -128,7 +128,7 @@ RSpec.describe "Mark invoice historical", type: :request do
       direct_payment!(10_000)
       mark(old_invoice)
 
-      payable = ::Accounting::PaySupplierService.open_invoices_for(supplier.reload)
+      payable = ::Accounting::MatchSupplierPaymentsService.open_invoices_for(supplier.reload)
       expect(payable).to contain_exactly(new_invoice)
     end
   end
@@ -155,8 +155,8 @@ RSpec.describe "Mark invoice historical", type: :request do
 
       post admin_accounting_vouchers_path, params: {
         voucher: { direction: Voucher::PAYMENT, treasury_id: treasury.id, amount_pounds: "600.00",
-                   voucher_date: Date.current.to_s },
-        settles: "VendorInvoice:#{inv.id}"
+                   voucher_date: Date.current.to_s, party_selection: "Supplier:#{supplier.id}" },
+        voucher_for: "account"
       }
 
       expect(inv.reload.payment_status).to eq("paid")
@@ -172,7 +172,7 @@ RSpec.describe "Mark invoice historical", type: :request do
       mark(inv, pounds: "400.00")
       get admin_inventory_vendor_invoice_path(inv, locale: "en")
 
-      expect(response.body).to include(I18n.t("inventory.vendor_invoices.pay_by_voucher_heading", locale: :en))
+      expect(response.body).to include(I18n.t("inventory.vendor_invoices.pay_supplier_by_voucher", locale: :en))
     end
 
     it "lets more of the same invoice be marked historical later" do
@@ -194,8 +194,8 @@ RSpec.describe "Mark invoice historical", type: :request do
     it "does not let a normal payment and a historical marking together exceed the invoice" do
       post admin_accounting_vouchers_path, params: {
         voucher: { direction: Voucher::PAYMENT, treasury_id: treasury.id, amount_pounds: "800.00",
-                   voucher_date: Date.current.to_s },
-        settles: "VendorInvoice:#{inv.id}"
+                   voucher_date: Date.current.to_s, party_selection: "Supplier:#{supplier.id}" },
+        voucher_for: "account", confirm_over_cap: "1"
       }
       mark(inv, pounds: "400.00") # only 200.00 of room left on the invoice
 

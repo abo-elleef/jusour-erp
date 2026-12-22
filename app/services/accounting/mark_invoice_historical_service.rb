@@ -4,7 +4,7 @@ module Accounting
   # Marks an invoice as settled by a payment that was recorded against the
   # supplier's AP balance instead of against the invoice itself.
   #
-  # Before supplier payments were forced through invoices (see PaySupplierService),
+  # Before supplier payments were forced through invoices (see MatchSupplierPaymentsService),
   # a direct AP payment moved the balance and left every invoice it had actually
   # paid still reading as unpaid. The cash is already recorded — an Expense left
   # the treasury, the AP ledger already dropped — so this writes the invoice side
@@ -30,7 +30,7 @@ module Accounting
     # The most that may still be marked historical across this supplier, i.e. how
     # far the invoices currently overstate what the AP ledger says is owed.
     def self.remaining_overstatement_cents(supplier)
-      open_total = PaySupplierService.open_invoices_for(supplier).sum(&:balance_due_cents)
+      open_total = MatchSupplierPaymentsService.open_invoices_for(supplier).sum(&:balance_due_cents)
       [open_total - supplier.ap_balance_cents, 0].max
     end
 

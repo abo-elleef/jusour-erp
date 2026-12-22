@@ -15,6 +15,7 @@ module Inventory
       raise ArgumentError, "Credit note is not postable" unless @credit_note.postable?
 
       ActiveRecord::Base.transaction do
+        make_room_on_invoice! if @credit_note.vendor_invoice.present?
         @credit_note.update!(status: "confirmed")
         return_stock! if @credit_note.goods_return?
         apply_to_invoice! if @credit_note.vendor_invoice.present?
@@ -22,12 +23,21 @@ module Inventory
           credit_note: @credit_note,
           user: @user
         )
+        Accounting::MatchSupplierPaymentsService.call(@credit_note.supplier)
       end
 
       @credit_note
     end
 
     private
+
+    # Payments matched to this invoice since the note was drafted step aside for
+    # it, and go to the supplier's next open invoice.
+    def make_room_on_invoice!
+      invoice = @credit_note.vendor_invoice.reload
+      short = @credit_note.total_cents - invoice.balance_due_cents
+      Accounting::MatchSupplierPaymentsService.release!(invoice, cents: short) if short.positive?
+    end
 
     # Settle the invoice by the credited amount. Without this the supplier's AP
     # treasury drops by the credit while the invoice still shows the full balance

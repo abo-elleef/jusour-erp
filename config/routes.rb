@@ -667,7 +667,6 @@ Rails.application.routes.draw do
           patch :void
           patch :attach_invoice_image
         end
-        resources :vendor_invoice_payments, only: [:destroy], module: :vendor_invoices
       end
       resources :vendor_credit_notes, only: %i[index show new create] do
         member do

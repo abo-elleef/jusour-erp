@@ -76,7 +76,7 @@ RSpec.describe Accounting::UndoVendorInvoiceService do
   end
 
   describe "fully paid invoice" do
-    it "restores both the payment treasury and the supplier AP balance" do
+    it "keeps the payment as credit with the supplier" do
       invoice = receive_invoice!(total_cents: 5_000)
       ap = supplier.reload.ap_treasury
       expect(ap.balance_cents).to eq(5_000)
@@ -100,13 +100,13 @@ RSpec.describe Accounting::UndoVendorInvoiceService do
       expect(invoice).to be_void
       expect(invoice.amount_paid_cents).to eq(0)
       expect(invoice.payment_vouchers).to be_empty
-      expect(voucher.reload).to be_voided
-      expect(payment_treasury.balance_cents).to eq(100_000)
-      expect(ap.balance_cents).to eq(0)
+      expect(voucher.reload).not_to be_voided
+      expect(voucher.party).to eq(supplier)
+      expect(voucher.unallocated_cents).to eq(5_000)
+      expect(payment_treasury.balance_cents).to eq(95_000)
+      expect(ap.balance_cents).to eq(-5_000)
       expect(TreasuryTransaction.where(source_record: invoice)).to be_empty
-      expect(TreasuryTransaction.where(source_record_type: "Voucher")).to be_empty
       expect(JournalEntry.where(source_record_type: "VendorInvoice", source_record_id: invoice.id)).to be_empty
-      expect(JournalEntry.where(source_record_type: "Voucher")).to be_empty
     end
   end
 
@@ -121,7 +121,7 @@ RSpec.describe Accounting::UndoVendorInvoiceService do
       )
     end
 
-    it "restores each payment treasury and leaves AP at zero" do
+    it "leaves each payment where it was" do
       invoice = receive_invoice!(total_cents: 5_000)
       ap = supplier.reload.ap_treasury
 
@@ -144,9 +144,9 @@ RSpec.describe Accounting::UndoVendorInvoiceService do
       invoice.reload
 
       expect(invoice).to be_void
-      expect(payment_treasury.balance_cents).to eq(100_000)
-      expect(second_treasury.balance_cents).to eq(50_000)
-      expect(ap.balance_cents).to eq(0)
+      expect(payment_treasury.balance_cents).to eq(98_000)
+      expect(second_treasury.balance_cents).to eq(47_000)
+      expect(ap.balance_cents).to eq(-5_000)
       expect(Expense.where("description LIKE ?", "%INV-UNDO-1%")).to be_empty
     end
   end
