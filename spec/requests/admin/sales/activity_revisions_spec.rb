@@ -153,7 +153,7 @@ RSpec.describe "Activity revisions", type: :request do
       expect(entry.reload).to have_attributes(note: "Asked for a visit", next_follow_up_on: day + 1)
       expect(lead.reload.next_follow_up_at).to eq(day + 1)
 
-      get admin_sales_lead_path(lead, locale: "en")
+      get admin_sales_lead_path(lead, tab: "activity", locale: "en")
       expect(response.body).to include('data-testid="activity-edit"', 'data-testid="activity-edited"', 'data-testid="activity-dialog"')
     end
 

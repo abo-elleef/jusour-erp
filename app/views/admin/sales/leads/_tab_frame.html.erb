@@ -1,0 +1,22 @@
+<%# The lead page's tabs. The page renders the active one directly; a tab click
+    swaps only this frame and advances the URL (LeadsController#show). Links
+    inside leave the frame unless they say otherwise. %>
+<%= turbo_frame_tag Admin::Sales::LeadsController::TAB_FRAME, target: "_top", data: { turbo_action: "advance" } do %>
+  <nav class="flex gap-1 overflow-x-auto border-b border-gray-200" data-controller="active-tab-in-view" aria-label="<%= t("sales.leads.show.tabs.label") %>">
+    <% @tabs.each_with_index do |name, index| %>
+      <% active = name == @tab %>
+      <%= link_to admin_sales_lead_path(@lead, (index.zero? ? {} : { tab: name })),
+            class: admin_section_tab_class(active),
+            aria: { current: (active ? "page" : nil) },
+            data: { turbo_frame: Admin::Sales::LeadsController::TAB_FRAME, testid: "lead-tab-#{name}" } do %>
+        <%= t("sales.leads.show.tabs.#{name}") %>
+        <% if name == "activity" %>
+          <span class="ms-1.5 text-xs tabular-nums rounded-full px-1.5 py-0.5 <%= active ? 'bg-amber-100 text-amber-800' : 'bg-gray-100 text-gray-500' %>"><%= @activities_count %></span>
+        <% end %>
+      <% end %>
+    <% end %>
+  </nav>
+  <div class="mt-6">
+    <%= render "admin/sales/leads/tabs/#{@tab}" %>
+  </div>
+<% end %>

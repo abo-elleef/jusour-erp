@@ -1,0 +1,37 @@
+<% dt_class = "text-xs font-semibold text-gray-500" %>
+<% link_class = "text-amber-700 hover:text-amber-800 hover:underline font-medium" %>
+<section class="rounded-2xl border border-gray-200 bg-white p-5" data-testid="lead-details">
+  <dl class="grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-5 text-sm">
+    <div>
+      <dt class="<%= dt_class %>"><%= t("sales.leads.form.source") %></dt>
+      <dd class="text-gray-900 mt-1"><%= @lead.source.present? ? t("sales.leads.sources.#{@lead.source}") : t("sales.shared.em_dash") %></dd>
+    </div>
+    <div>
+      <dt class="<%= dt_class %>"><%= t("sales.leads.form.location") %></dt>
+      <dd class="text-gray-900 mt-1">
+        <% if @lead.location %>
+          <%= link_to @lead.location.name, admin_location_path(@lead.location), class: link_class %>
+        <% else %>
+          <%= t("sales.shared.em_dash") %>
+        <% end %>
+      </dd>
+    </div>
+    <div>
+      <dt class="<%= dt_class %>"><%= t("sales.leads.table.created") %></dt>
+      <dd class="text-gray-900 mt-1">
+        <%= date_with_day(@lead.created_at.to_date, format: :long) %> ·
+        <% if policy(@lead.created_by).show? %>
+          <%= link_to @lead.created_by.name, admin_user_path(@lead.created_by), class: link_class %>
+        <% else %>
+          <%= @lead.created_by.name %>
+        <% end %>
+      </dd>
+    </div>
+    <% { address: @lead.address, notes: @lead.notes }.each do |field, text| %>
+      <div class="sm:col-span-3 border-t border-gray-100 pt-4">
+        <dt class="<%= dt_class %>"><%= t("sales.leads.form.#{field}") %></dt>
+        <dd class="text-gray-900 mt-1 whitespace-pre-line"><%= text.presence || t("sales.shared.em_dash") %></dd>
+      </div>
+    <% end %>
+  </dl>
+</section>

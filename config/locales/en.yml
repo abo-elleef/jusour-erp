@@ -4119,7 +4119,11 @@ en:
         address: "Address"
         notes: "Notes"
       show:
-        details: "Details"
+        tabs:
+          label: "Lead page sections"
+          activity: "Activity"
+          details: "Details"
+          history: "Change history"
         actions: "Move this lead"
         move_to: "Mark %{stage}"
         reassign_to: "Reassign to"
@@ -4132,12 +4136,10 @@ en:
         converted_banner: "Converted to a customer on %{date}."
         view_customer: "View customer"
         lost_banner: "Lost — %{reason}"
-        timeline: "Activity"
         log_placeholder: "What happened?"
         next_follow_up_on: "Next follow-up"
         log: "Log"
         no_activity: "No activity logged yet."
-        change_history: "Change history"
       sources:
         referral: "Referral"
         walk_in: "Walk-in"

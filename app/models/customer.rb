@@ -305,10 +305,6 @@ class Customer < ApplicationRecord
     addresses.find_by(is_default: true) || addresses.ordered.first
   end
 
-  def contact_phones
-    [phone, phone_secondary].compact_blank
-  end
-
   # Catch DB unique-index races (and any validation misses) as model errors
   # instead of bubbling ActiveRecord::RecordNotUnique as a 500.
   def save(**options, &block)

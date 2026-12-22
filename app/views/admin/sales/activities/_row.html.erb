@@ -1,6 +1,6 @@
 <%# One contact. locals: activity, leads, today %>
 <% subject = activity.subject_record %>
-<% subject_path = leads ? admin_sales_lead_path(subject) : admin_customer_path(subject, tab: "activity") %>
+<% subject_path = leads ? admin_sales_lead_path(subject, tab: "activity") : admin_customer_path(subject, tab: "activity") %>
 <%# The report loads the count with the list; a single swapped row counts its own. %>
 <% comments_count = activity.has_attribute?(:comments_count) ? activity.comments_count : activity.comments.size %>
 <tr id="<%= dom_id(activity, :row) %>" class="hover:bg-gray-50 transition-colors align-top" data-testid="activity-row">

@@ -1,6 +1,6 @@
 <%# One contact on a phone. locals: activity, leads, today %>
 <% subject = activity.subject_record %>
-<% subject_path = leads ? admin_sales_lead_path(subject) : admin_customer_path(subject, tab: "activity") %>
+<% subject_path = leads ? admin_sales_lead_path(subject, tab: "activity") : admin_customer_path(subject, tab: "activity") %>
 <li id="<%= dom_id(activity, :card) %>" class="px-4 py-3">
   <div class="flex items-center justify-between gap-3">
     <%= link_to subject.name, subject_path, class: "font-semibold text-amber-700 truncate" %>

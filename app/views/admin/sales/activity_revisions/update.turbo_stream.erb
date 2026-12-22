@@ -8,7 +8,7 @@
 <%= turbo_stream.replace dom_id(activity, :card), partial: "admin/sales/activities/card", formats: :html,
       locals: { activity: activity, leads: leads, today: Date.current } %>
 <% if leads %>
-  <%= turbo_stream.update dom_id(subject, :next_follow_up) do %><%= subject.next_follow_up_at ? l(subject.next_follow_up_at, format: :long) : t("sales.shared.em_dash") %><% end %>
+  <%= turbo_stream.update dom_id(subject, :next_follow_up), partial: "admin/sales/leads/follow_up_cell", formats: :html, locals: { lead: subject } %>
 <% else %>
   <%= turbo_stream.update dom_id(subject, :next_follow_up), partial: "admin/customers/follow_up_date", formats: :html, locals: { customer: subject } %>
 <% end %>

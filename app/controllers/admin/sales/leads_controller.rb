@@ -10,6 +10,9 @@ module Admin
     class LeadsController < Admin::BaseController
       include DueFollowUpFilter
 
+      TAB_FRAME = "lead_tab"
+      TABS = %w[details activity history].freeze
+
       before_action { require_feature!(:leads) }
       before_action :require_leads_view
       before_action :require_leads_manage, only: %i[new create edit update destroy convert mark_lost]
@@ -49,14 +52,17 @@ module Admin
         @assignable_users = assignable_users
       end
 
+      # Header plus tabs, like the customer page. The active tab (?tab=) renders
+      # with the page; a tab click asks for the same URL inside TAB_FRAME.
       def show
-        # LeadActivity.new (not @lead.lead_activities.build) so this unsaved form
-        # object doesn't get cached into @lead.lead_activities' in-memory target —
-        # the timeline below iterates that same association and would otherwise
-        # render this blank, unvalidated record alongside the real ones.
-        @activity = LeadActivity.new(lead: @lead, next_follow_up_on: ::LeadActivity.suggested_next_follow_up(@lead))
-        @assignable_users = assignable_users
-        @timeline = @lead.lead_activities.includes(:user, :lead, comments: :user)
+        @tabs = TABS
+        @tab = params[:tab].presence_in(TABS) || TABS.first
+        @activities_count = @lead.lead_activities.count
+        load_activity_tab if @tab == "activity"
+
+        # The admin layout is set explicitly and would override turbo-rails'
+        # bare frame layout.
+        render "tab", layout: "turbo_rails/frame" if turbo_frame_request_id == TAB_FRAME
       end
 
       def new
@@ -132,6 +138,15 @@ module Admin
       end
 
       private
+
+      def load_activity_tab
+        # LeadActivity.new (not @lead.lead_activities.build) so this unsaved form
+        # object doesn't get cached into @lead.lead_activities' in-memory target —
+        # the timeline below iterates that same association and would otherwise
+        # render this blank, unvalidated record alongside the real ones.
+        @activity = LeadActivity.new(lead: @lead, next_follow_up_on: ::LeadActivity.suggested_next_follow_up(@lead))
+        @timeline = @lead.lead_activities.includes(:user, :lead, comments: :user)
+      end
 
       def apply_stage_change!(new_stage)
         return if new_stage.blank? || new_stage == @lead.stage

@@ -63,6 +63,10 @@ module ContactPhones
     I18n.t(key, **args)
   end
 
+  def contact_phones
+    [phone, phone_secondary].compact_blank
+  end
+
   private
 
   # The phone columns this save is setting (any phone on create; only an edited

@@ -1,0 +1,4 @@
+<%# Turbo takes the document title from this response when the frame advances
+    the URL, so give it the title the full page has. %>
+<% content_for :head, tag.title(@lead.name) %>
+<%= render "tab_frame" %>

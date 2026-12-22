@@ -24,7 +24,7 @@
           <td class="p-3 ps-5 whitespace-nowrap tabular-nums text-gray-600"><%= l(activity.occurred_at, format: "%H:%M") %></td>
           <td class="p-3 whitespace-nowrap text-gray-700"><%= person.call(activity.user) %></td>
           <td class="p-3">
-            <%= link_to subject.name, (leads ? admin_sales_lead_path(subject) : admin_customer_path(subject, tab: "activity")), class: link_cls, data: { turbo_frame: "_top" } %>
+            <%= link_to subject.name, (leads ? admin_sales_lead_path(subject, tab: "activity") : admin_customer_path(subject, tab: "activity")), class: link_cls, data: { turbo_frame: "_top" } %>
             <% if subject.phone.present? %><div class="text-xs text-gray-500 tabular-nums"><bdi dir="ltr"><%= subject.phone %></bdi></div><% end %>
           </td>
           <td class="p-3 whitespace-nowrap"><span class="rounded-md bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-700"><%= t("sales.leads.activity_types.#{activity.activity_type}") %></span></td>

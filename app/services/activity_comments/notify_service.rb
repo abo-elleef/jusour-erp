@@ -54,7 +54,7 @@ module ActivityComments
         if @subject.customer_id
           helpers.admin_customer_path(@subject.customer_id, tab: "lead_history", anchor: anchor)
         else
-          helpers.admin_sales_lead_path(@subject, anchor: anchor)
+          helpers.admin_sales_lead_path(@subject, tab: "activity", anchor: anchor)
         end
       end
     end

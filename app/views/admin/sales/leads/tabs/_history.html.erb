@@ -1,0 +1,1 @@
+<%= render "shared/audit_history", audits: @lead.audits.includes(:user).reorder(version: :desc), header: false %>

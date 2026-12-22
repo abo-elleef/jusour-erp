@@ -119,6 +119,61 @@ RSpec.describe "Admin::Sales::Leads", type: :request do
     expect(lead.reload).not_to be_converted
   end
 
+  describe "the lead page tabs" do
+    let(:lead) { create(:lead, created_by: owner, notes: "Wants a demo") }
+
+    def page_for(**params)
+      get admin_sales_lead_path(lead, **params)
+      expect(response).to have_http_status(:ok)
+      Nokogiri::HTML(response.body)
+    end
+
+    def active_tab(page) = page.at("turbo-frame#lead_tab nav a[aria-current=page]")["data-testid"]
+
+    it "opens on the details tab" do
+      page = page_for
+      expect(page.css("#lead_tab nav a").pluck("data-testid")).to eq(%w[lead-tab-details lead-tab-activity lead-tab-history])
+      expect(active_tab(page)).to eq("lead-tab-details")
+      expect(page.at("[data-testid=lead-details]").text).to include("Wants a demo")
+      expect(active_tab(page_for(tab: "nonsense"))).to eq("lead-tab-details")
+    end
+
+    it "shows the activity, with the log form, and the change history on their own tabs" do
+      page = page_for(tab: "activity")
+      expect(active_tab(page)).to eq("lead-tab-activity")
+      expect(page.at("[data-testid=lead-activity-form]")).to be_present
+      expect(page.at("[data-testid=lead-details]")).to be_nil
+      expect(active_tab(page_for(tab: "history"))).to eq("lead-tab-history")
+    end
+
+    it "returns to the activity tab after logging" do
+      post admin_sales_lead_lead_activities_path(lead), params: { lead_activity: { activity_type: "call", note: "Called" } }
+      expect(response).to redirect_to(admin_sales_lead_path(lead, tab: "activity"))
+    end
+
+    it "answers a tab click with the frame alone" do
+      get admin_sales_lead_path(lead, tab: "details"), headers: { "Turbo-Frame" => "lead_tab" }
+
+      page = Nokogiri::HTML(response.body)
+      expect(active_tab(page)).to eq("lead-tab-details")
+      expect(page.at("title").text).to eq(lead.name)
+      expect(page.at("h1")).to be_nil
+    end
+
+    it "shows a converted and a lost lead without a next follow-up" do
+      lead.convert!(by: owner)
+      lost = create(:lead, created_by: owner)
+      lost.mark_lost!(by: owner, lost_reason: "price")
+
+      expect(page_for.at("[data-testid=lead-next-follow-up]")).to be_nil
+
+      get admin_sales_lead_path(lost)
+      page = Nokogiri::HTML(response.body)
+      expect(page.at("[data-testid=lead-next-follow-up]")).to be_nil
+      expect(page.text).to include(I18n.t("sales.leads.lost_reasons.price"))
+    end
+  end
+
   describe "phone rules" do
     def error_box
       Nokogiri::HTML(response.body).at("[data-testid=lead-errors]")
