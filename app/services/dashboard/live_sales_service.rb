@@ -8,6 +8,10 @@ module Dashboard
   # counts every *placed* order instead (submitted, in prep, ready or completed;
   # never a draft or a cancelled one), the moment it is placed.
   #
+  # A day is the orders' business_date, as in the sales report, so a branch that
+  # runs its day by hand and rings up yesterday's sales this morning has them
+  # counted on yesterday. The hour within the day is when the order was placed.
+  #
   # Pace: today up to this minute against the same weekday last week up to the
   # same minute of its business day, so a slow afternoon shows as a drop while
   # there is still time to act on it. Last week's orders are long completed, so
@@ -38,11 +42,11 @@ module Dashboard
       elapsed = @now - today_range.begin
       last_week_date = date - 7
       last_week_range = BusinessDay.range(last_week_date)
-      last_week_so_far = last_week_range.begin...(last_week_range.begin + elapsed)
+      last_week_cutoff = last_week_range.begin + elapsed
 
-      today = rows(today_range.begin...@now)
-      last_week = rows(last_week_range)
-      last_week_so_far_rows = last_week.select { |r| last_week_so_far.cover?(r[:placed_at]) }
+      today = rows(date).select { |r| r[:placed_at] < @now }
+      last_week = rows(last_week_date)
+      last_week_so_far_rows = last_week.select { |r| r[:placed_at] < last_week_cutoff }
 
       sales = sum(today)
       before = sum(last_week_so_far_rows)
@@ -60,15 +64,15 @@ module Dashboard
         last_week_full_day_cents: sum(last_week),
         change_percent: before.positive? ? ((sales - before) * 100.0 / before).round : nil,
         by_branch: by_branch(today, last_week_so_far_rows),
-        by_hour: by_hour(today, last_week, today_range.begin, last_week_range.begin)
+        by_hour: by_hour(today, last_week, today_range.begin)
       )
     end
 
     private
 
     # One hash per order: when, which branch, and its sales net of refunds.
-    def rows(range)
-      scope = Order.where(status: COUNTED_STATUSES, placed_at: range)
+    def rows(date)
+      scope = Order.where(status: COUNTED_STATUSES).on_date(date).where.not(placed_at: nil)
       scope = scope.where(location_id: @location_ids) unless @location_ids.nil?
       orders = scope.pluck(:id, :placed_at, :location_id, Arel.sql("orders.total_cents - orders.delivery_fee_cents"))
       refunds = refunds_by_order(orders.map(&:first))
@@ -117,20 +121,21 @@ module Dashboard
 
     # Sales per hour of the business day, today (up to now) and all of last week's
     # same day, keyed "HH:00" in business-day order (06:00 → 05:00), with the
-    # order count behind each figure for the chart tooltip.
-    def by_hour(today, last_week, today_start, last_week_start)
-      bucket = ->(rows, start) {
-        rows.group_by { |r| ((r[:placed_at] - start) / 3600).floor }
+    # order count behind each figure for the chart tooltip. Bucketed by clock hour,
+    # because a hand-run day can take orders outside the 24 hours from its start.
+    def by_hour(today, last_week, today_start)
+      bucket = ->(rows) {
+        rows.group_by { |r| (r[:placed_at].in_time_zone.hour - today_start.hour) % 24 }
           .transform_values { |rs| { cents: sum(rs), count: rs.size } }
       }
       empty = { cents: 0, count: 0 }
-      today_hours = bucket.call(today, today_start)
-      last_week_hours = bucket.call(last_week, last_week_start)
+      today_hours = bucket.call(today)
+      last_week_hours = bucket.call(last_week)
       current_hour = ((@now - today_start) / 3600).floor
 
       (0..23).map do |i|
         starts_at = today_start + i.hours
-        upcoming = i > current_hour
+        upcoming = i > current_hour && !today_hours.key?(i)
         {
           hour: starts_at.strftime("%H:00"),
           hour_of_day: starts_at.hour,

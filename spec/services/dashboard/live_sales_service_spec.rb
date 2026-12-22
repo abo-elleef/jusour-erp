@@ -83,4 +83,41 @@ RSpec.describe Dashboard::LiveSalesService do
     expect(hours.find { |h| h[:hour] == "15:00" }[:today_count]).to be_nil
     expect(hours.find { |h| h[:hour] == "15:00" }[:today_cents]).to be_nil
   end
+
+  context "with a branch that runs its business day by hand" do
+    def order_on(date, at:, total:)
+      order(status: "completed", at: at, total: total, location: south).update_columns(business_date: date)
+    end
+
+    it "leaves out sales rung up today for yesterday's business day" do
+      order(status: "submitted", at: now - 1.hour, total: 800)
+      order_on(Date.new(2026, 11, 15), at: now - 2.hours, total: 9000)
+
+      result = described_class.call(now: now)
+
+      expect(result.sales_cents).to eq(800)
+      expect(result.by_hour.sum { |h| h[:today_cents].to_i }).to eq(800)
+    end
+
+    it "counts last week's day in full when it was rung up the next morning, but not in the pace" do
+      order_on(Date.new(2026, 11, 8), at: Time.zone.local(2026, 11, 9, 11, 50), total: 9000)
+      order_on(Date.new(2026, 11, 9), at: Time.zone.local(2026, 11, 10, 12, 20), total: 7000)
+
+      result = described_class.call(now: now)
+
+      expect(result.last_week_full_day_cents).to eq(7000)
+      expect(result.last_week_same_time_cents).to eq(0)
+      hours = result.by_hour.to_h { |h| [h[:hour], h[:last_week_cents]] }
+      expect(hours).to include("11:00" => 0, "12:00" => 7000)
+    end
+
+    it "keeps an order placed before the day's start hour in the chart" do
+      order_on(Date.new(2026, 11, 16), at: Time.zone.local(2026, 11, 15, 23, 10), total: 500)
+
+      result = described_class.call(now: now)
+
+      expect(result.sales_cents).to eq(500)
+      expect(result.by_hour.find { |h| h[:hour] == "23:00" }[:today_cents]).to eq(500)
+    end
+  end
 end
