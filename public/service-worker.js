@@ -157,7 +157,8 @@ async function showPush(data) {
     tag: data.tag,
     data: { url: data.url || "/admin/notifications" },
     icon: data.icon || "/icons/icon-192.png",
-    badge: "/icons/icon-192.png",
+    // Android paints only the shape of this one (white on transparent).
+    badge: "/icons/badge-96.png",
     lang: data.lang,
     dir: data.dir || "auto",
     requireInteraction: data.level === "alert"
