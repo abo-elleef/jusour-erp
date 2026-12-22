@@ -1,8 +1,41 @@
 <%# locals: lead %>
-<% input_class = "w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm focus:border-amber-500 focus:ring-amber-500" %>
-<% label_class = "block text-xs font-semibold text-gray-600 mb-1.5" %>
+<%
+  label_class = "block text-xs font-semibold text-gray-600 mb-1.5"
+  input_base = "w-full rounded-xl border border-gray-200 bg-white py-2.5 text-sm text-gray-900 shadow-xs transition-colors hover:border-gray-300 focus:border-amber-500 focus:ring-amber-500"
+  # px-10 on both sides for values that may run against the page (phone, email,
+  # an English name), so the icon never covers them.
+  side_input = "#{input_base} px-10 rtl:text-right"
+  icon_input = "#{input_base} ps-10 pe-3.5"
+  select_input = "#{input_base} ps-10 pe-9 appearance-none cursor-pointer"
+  card_class = "rounded-2xl border border-gray-200 bg-white shadow-sm p-5 sm:p-6"
+  heading_class = "text-sm font-bold text-gray-900 mb-5"
 
-<%= form_with model: lead, url: lead.persisted? ? admin_sales_lead_path(lead) : admin_sales_leads_path, class: "space-y-6" do |f| %>
+  # Same colours as _stage_badge.
+  stage_styles = {
+    "new" => ["bg-gray-400", "has-[:checked]:bg-gray-100 has-[:checked]:border-gray-400 has-[:checked]:text-gray-900"],
+    "contacted" => ["bg-blue-500", "has-[:checked]:bg-blue-50 has-[:checked]:border-blue-400 has-[:checked]:text-blue-800"],
+    "qualified" => ["bg-indigo-500", "has-[:checked]:bg-indigo-50 has-[:checked]:border-indigo-400 has-[:checked]:text-indigo-800"],
+    "proposal_sent" => ["bg-purple-500", "has-[:checked]:bg-purple-50 has-[:checked]:border-purple-400 has-[:checked]:text-purple-800"],
+    "negotiation" => ["bg-amber-500", "has-[:checked]:bg-amber-50 has-[:checked]:border-amber-400 has-[:checked]:text-amber-900"]
+  }
+  icon_paths = {
+    user: "M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.5 20.118a7.5 7.5 0 0 1 15 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.5-1.632Z",
+    phone: "M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 0 0 2.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 0 1-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 0 0-1.091-.852H4.5A2.25 2.25 0 0 0 2.25 4.5v2.25Z",
+    email: "M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75",
+    pin: "M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z",
+    branch: "M2.25 21h19.5M3.75 3v18m16.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21M3 3h18"
+  }
+  icon = lambda do |key, top: "top-1/2 -translate-y-1/2"|
+    tag.svg(tag.path(d: icon_paths.fetch(key), "stroke-linecap": "round", "stroke-linejoin": "round"),
+      class: "pointer-events-none absolute start-3.5 #{top} h-4 w-4 text-gray-400",
+      viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.75", "aria-hidden": "true")
+  end
+  chevron = tag.svg(tag.path(d: "m19.5 8.25-7.5 7.5-7.5-7.5", "stroke-linecap": "round", "stroke-linejoin": "round"),
+    class: "pointer-events-none absolute end-3.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400",
+    viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "2", "aria-hidden": "true")
+%>
+
+<%= form_with model: lead, url: lead.persisted? ? admin_sales_lead_path(lead) : admin_sales_leads_path, class: "space-y-5" do |f| %>
   <% if lead.errors.any? %>
     <div class="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert" data-testid="lead-errors">
       <ul class="space-y-1">
@@ -13,70 +46,105 @@
     </div>
   <% end %>
 
-  <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
-    <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80">
-      <h2 class="text-sm font-semibold text-gray-900"><%= t("sales.leads.form.details") %></h2>
-    </div>
-    <div class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-5">
-      <div>
-        <%= f.label :name, t("sales.leads.form.name"), class: label_class %>
-        <%= f.text_field :name, class: input_class, required: true %>
+  <% if lead.open? %>
+    <fieldset class="<%= card_class %>" data-testid="lead-stages">
+      <legend class="sr-only"><%= t("sales.leads.table.stage") %></legend>
+      <div class="<%= heading_class %>" aria-hidden="true"><%= t("sales.leads.table.stage") %></div>
+      <div class="flex flex-wrap gap-2 sm:grid sm:grid-cols-5">
+        <%# relative: anchors the sr-only radio, which otherwise stretches the page past its scroll area. %>
+        <% stage_styles.each do |stage, (dot, checked)| %>
+          <label class="relative flex items-center justify-center gap-2 rounded-xl border border-gray-200 px-3 py-2.5 text-sm font-semibold text-gray-600 cursor-pointer transition-colors hover:border-gray-300 hover:bg-gray-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-amber-300 <%= checked %>">
+            <%= f.radio_button :stage, stage, class: "sr-only" %>
+            <span class="h-2 w-2 shrink-0 rounded-full <%= dot %>" aria-hidden="true"></span>
+            <span class="whitespace-nowrap"><%= t("sales.leads.stages.#{stage}") %></span>
+          </label>
+        <% end %>
       </div>
-      <div>
-        <%= f.label :source, t("sales.leads.form.source"), class: label_class %>
-        <%= f.select :source, Lead::SOURCES.map { |s| [t("sales.leads.sources.#{s}"), s] },
-              { include_blank: t("sales.leads.form.select_source") }, class: "#{input_class} appearance-none" %>
-      </div>
-      <div>
-        <%= f.label :phone, t("sales.leads.form.phone"), class: label_class %>
-        <%= f.telephone_field :phone, class: input_class, inputmode: "tel", autocomplete: "tel", dir: "ltr",
-              data: { controller: "arabic-numerals", action: "input->arabic-numerals#normalize" } %>
-      </div>
-      <div>
-        <%= f.label :phone_secondary, t("sales.leads.form.phone_secondary"), class: label_class %>
-        <%= f.telephone_field :phone_secondary, class: input_class, inputmode: "tel", autocomplete: "tel", dir: "ltr",
-              data: { controller: "arabic-numerals", action: "input->arabic-numerals#normalize" } %>
-      </div>
-      <div>
-        <%= f.label :email, t("sales.leads.form.email"), class: label_class %>
-        <%= f.email_field :email, class: input_class %>
-      </div>
-      <div>
-        <%= f.label :location_id, t("sales.leads.form.location"), class: label_class %>
-        <%= f.collection_select :location_id, @locations, :id, :name,
-              { include_blank: t("sales.leads.form.select_location") }, class: "#{input_class} appearance-none" %>
-      </div>
-      <div>
-        <%= f.label :assigned_user_id, t("sales.leads.form.assigned_to"), class: label_class %>
-        <%= f.collection_select :assigned_user_id, @assignable_users, :id, :name, {}, class: "#{input_class} appearance-none" %>
-      </div>
-      <% if lead.persisted? && lead.open? %>
-        <div>
-          <%= f.label :stage, t("sales.leads.table.stage"), class: label_class %>
-          <%= f.select :stage, (Lead::STAGES - Lead::TERMINAL_STAGES).map { |s| [t("sales.leads.stages.#{s}"), s] },
-                {}, class: "#{input_class} appearance-none" %>
+    </fieldset>
+  <% end %>
+
+  <div class="grid grid-cols-1 lg:grid-cols-5 gap-5 items-start">
+    <section class="<%= card_class %> lg:col-span-3">
+      <h2 class="<%= heading_class %>"><%= t("sales.leads.form.contact") %></h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <div class="sm:col-span-2">
+          <%= f.label :name, t("sales.leads.form.name"), class: label_class %>
+          <div class="relative">
+            <%= f.text_field :name, class: "#{side_input} font-semibold", required: true, autofocus: lead.new_record?, dir: "auto" %>
+            <%= icon.call(:user) %>
+          </div>
         </div>
-      <% end %>
-      <div>
-        <%= f.label :next_follow_up_at, t("sales.leads.form.next_follow_up"), class: label_class %>
-        <%= f.date_field :next_follow_up_at, class: input_class %>
+        <% { phone: "phone", phone_secondary: "phone_secondary" }.each do |field, key| %>
+          <div>
+            <%= f.label field, t("sales.leads.form.#{key}"), class: label_class %>
+            <div class="relative">
+              <%= f.telephone_field field, class: side_input, inputmode: "tel", autocomplete: "tel", dir: "ltr",
+                    data: { controller: "arabic-numerals", action: "input->arabic-numerals#normalize" } %>
+              <%= icon.call(:phone) %>
+            </div>
+          </div>
+        <% end %>
+        <div class="sm:col-span-2">
+          <%= f.label :email, t("sales.leads.form.email"), class: label_class %>
+          <div class="relative">
+            <%= f.email_field :email, class: side_input, dir: "ltr" %>
+            <%= icon.call(:email) %>
+          </div>
+        </div>
+        <div class="sm:col-span-2">
+          <%= f.label :address, t("sales.leads.form.address"), class: label_class %>
+          <div class="relative">
+            <%= f.text_area :address, rows: 2, class: icon_input %>
+            <%= icon.call(:pin, top: "top-3") %>
+          </div>
+        </div>
+        <div class="sm:col-span-2">
+          <%= f.label :notes, t("sales.leads.form.notes"), class: label_class %>
+          <%= f.text_area :notes, rows: 3, class: "#{input_base} px-3.5" %>
+        </div>
       </div>
-      <div class="sm:col-span-2">
-        <%= f.label :address, t("sales.leads.form.address"), class: label_class %>
-        <%= f.text_area :address, rows: 2, class: input_class, dir: "auto" %>
-        <p class="text-xs text-gray-500 mt-1"><%= t("sales.leads.form.address_hint") %></p>
+    </section>
+
+    <section class="<%= card_class %> lg:col-span-2">
+      <h2 class="<%= heading_class %>"><%= t("sales.leads.form.follow_up") %></h2>
+      <div class="space-y-5">
+        <div>
+          <%= f.label :assigned_user_id, t("sales.leads.form.assigned_to"), class: label_class %>
+          <div class="relative">
+            <%= f.collection_select :assigned_user_id, @assignable_users, :id, :name, {}, class: select_input %>
+            <%= icon.call(:user) %><%= chevron %>
+          </div>
+        </div>
+        <div>
+          <%= f.label :next_follow_up_at, t("sales.leads.form.next_follow_up"), class: label_class %>
+          <%= f.date_field :next_follow_up_at, class: "#{input_base} px-3.5" %>
+        </div>
+        <div>
+          <%= f.label :location_id, t("sales.leads.form.location"), class: label_class %>
+          <div class="relative">
+            <%= f.collection_select :location_id, @locations, :id, :name,
+                  { include_blank: t("sales.leads.form.select_location") }, class: select_input %>
+            <%= icon.call(:branch) %><%= chevron %>
+          </div>
+        </div>
+        <fieldset data-testid="lead-sources">
+          <legend class="<%= label_class %>"><%= t("sales.leads.form.source") %></legend>
+          <div class="flex flex-wrap gap-2">
+            <% [["", t("sales.leads.form.no_source")], *Lead::SOURCES.map { |s| [s, t("sales.leads.sources.#{s}")] }].each do |value, text| %>
+              <label class="relative rounded-full border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-600 cursor-pointer transition-colors hover:border-gray-300 hover:bg-gray-50 has-[:checked]:border-amber-500 has-[:checked]:bg-amber-50 has-[:checked]:text-amber-900 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-amber-300">
+                <%= f.radio_button :source, value, class: "sr-only" %><%= text %>
+              </label>
+            <% end %>
+          </div>
+        </fieldset>
       </div>
-      <div class="sm:col-span-2">
-        <%= f.label :notes, t("sales.leads.form.notes"), class: label_class %>
-        <%= f.text_area :notes, rows: 3, class: input_class %>
-      </div>
-    </div>
-  </section>
+    </section>
+  </div>
 
   <div class="flex justify-end gap-3">
     <%= link_to t("actions.cancel"), lead.persisted? ? admin_sales_lead_path(lead) : admin_sales_leads_path,
           class: "px-5 py-2.5 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-100 transition-colors" %>
     <%= f.submit t("actions.save"),
-          class: "bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-6 py-2.5 rounded-xl shadow-sm transition-colors cursor-pointer" %>
+          class: "bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-8 py-2.5 rounded-xl shadow-sm transition-colors cursor-pointer" %>
   </div>
 <% end %>

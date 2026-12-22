@@ -22,6 +22,36 @@ RSpec.describe "Admin::Sales::Leads", type: :request do
     expect(lead.created_by).to eq(owner)
   end
 
+  it "offers the open stages on the new lead form, starting at new" do
+    get new_admin_sales_lead_path
+
+    radios = Nokogiri::HTML(response.body).css("input[type=radio][name='lead[stage]']")
+    expect(radios.pluck("value")).to eq(Lead::STAGES - Lead::TERMINAL_STAGES)
+    expect(radios.select { |r| r["checked"] }.pluck("value")).to eq(["new"])
+  end
+
+  it "creates a lead at the chosen stage" do
+    post admin_sales_leads_path, params: { lead: { name: "Acme Pharmacy", phone: "5551234", stage: "qualified" } }
+
+    expect(Lead.last.stage).to eq("qualified")
+  end
+
+  it "keeps the chosen stage when the form comes back with errors" do
+    post admin_sales_leads_path, params: { lead: { name: "Acme Pharmacy", stage: "contacted" } }
+
+    expect(response).to have_http_status(:unprocessable_entity)
+    checked = Nokogiri::HTML(response.body).at("input[name='lead[stage]'][checked]")
+    expect(checked["value"]).to eq("contacted")
+  end
+
+  it "ignores a terminal stage when creating a lead" do
+    %w[converted lost].each_with_index do |stage, i|
+      post admin_sales_leads_path, params: { lead: { name: "Lead #{stage}", phone: "555123#{i}", stage: stage } }
+
+      expect(Lead.find_by!(name: "Lead #{stage}").stage).to eq("new")
+    end
+  end
+
   it "is unavailable to a company without the leads feature" do
     company.update!(business_type: "restaurant", feature_overrides: {})
 
