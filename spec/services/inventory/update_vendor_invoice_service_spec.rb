@@ -213,7 +213,7 @@ RSpec.describe Inventory::UpdateVendorInvoiceService do
     expect(invoice.balance_due_cents).to eq(800)
   end
 
-  it "leaves a negative balance when editing a paid invoice down, with no extra ledger entry" do
+  it "leaves the excess on the supplier's account when editing a paid invoice down" do
     invoice = receive_invoice!(quantity: 4) # total 1,000
     Accounting::RecordVendorInvoicePaymentService.new(
       vendor_invoice: invoice, user: user, treasury: treasury, amount_cents: 1_000
@@ -242,10 +242,11 @@ RSpec.describe Inventory::UpdateVendorInvoiceService do
 
     invoice.reload
     expect(invoice.total_cents).to eq(750)
-    expect(invoice.amount_paid_cents).to eq(1_000)
+    expect(invoice.amount_paid_cents).to eq(750)
     expect(invoice.credit_applied_cents).to eq(0)
     expect(invoice).to be_paid
-    expect(invoice.balance_due_cents).to eq(-250)
+    expect(invoice.balance_due_cents).to eq(0)
+    expect(Voucher.sole.unallocated_cents).to eq(250)
 
     # The ap_invoice leg moved from +1,000 to +750; the ap_payment leg (-1,000)
     # was never touched — the treasury nets to -250 with no separate entry.

@@ -62,8 +62,8 @@ RSpec.describe "Vendor credit note applied to an invoice", type: :request do
     # Paying the remaining balance closes the invoice and lands the AP at zero.
     post admin_accounting_vouchers_path, params: {
       voucher: { direction: Voucher::PAYMENT, treasury_id: treasury.id, amount_pounds: "90.00",
-                 voucher_date: Date.current.to_s },
-      settles: "VendorInvoice:#{invoice.id}"
+                 voucher_date: Date.current.to_s, party_selection: "Supplier:#{supplier.id}" },
+      voucher_for: "account"
     }
 
     invoice.reload
@@ -79,8 +79,8 @@ RSpec.describe "Vendor credit note applied to an invoice", type: :request do
     expect {
       post admin_accounting_vouchers_path, params: {
         voucher: { direction: Voucher::PAYMENT, treasury_id: treasury.id, amount_pounds: "100.00",
-                   voucher_date: Date.current.to_s },
-        settles: "VendorInvoice:#{invoice.id}"
+                   voucher_date: Date.current.to_s, party_selection: "Supplier:#{supplier.id}" },
+        voucher_for: "account"
       }
     }.not_to change { invoice.reload.amount_paid_cents }
 

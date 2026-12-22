@@ -49,6 +49,7 @@ module Admin
             source_record:       je,
             balance_after_cents: treasury.balance_cents
           )
+          ::Accounting::MatchSupplierPaymentsService.call(treasury.supplier) if treasury.supplier
         end
       end
     end

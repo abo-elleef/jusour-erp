@@ -25,6 +25,8 @@ class VendorCreditNote < ApplicationRecord
     -> { order(:position, :created_at) },
     dependent: :destroy,
     inverse_of: :vendor_credit_note
+  # The invoices oldest-first matching put this credit on, when it names none.
+  has_many :payment_allocations, as: :payment, dependent: :destroy
   # The stock a goods return sent back, so voiding the note can put it back.
   has_many :stock_adjustments, dependent: :restrict_with_exception
 
@@ -86,12 +88,13 @@ class VendorCreditNote < ApplicationRecord
   end
 
   # What this note can still take off its invoice: the invoice's outstanding
-  # balance, plus whatever this note has already applied (so re-validating a
+  # balance, the matched payments that would step aside for it, plus whatever this note has already applied (so re-validating a
   # confirmed note does not count its own credit against it).
   def invoice_headroom_cents
     return 0 if vendor_invoice.blank?
 
-    vendor_invoice.balance_due_cents + applied_cents
+    vendor_invoice.balance_due_cents + applied_cents +
+      Accounting::MatchSupplierPaymentsService.releasable(vendor_invoice).sum(:amount_cents)
   end
 
   def applied_cents

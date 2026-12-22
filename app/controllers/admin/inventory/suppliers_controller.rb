@@ -299,10 +299,9 @@ module Admin
         @price_history_pagy, @price_histories = pagy(:offset, scope, limit: 25)
       end
 
-      # What a payment voucher can land on, in the order it will be applied.
+      # The invoices a payment lands on, in the order it will be applied.
       def load_pay_supplier
-        @payable_invoices = ::Accounting::PaySupplierService.open_invoices_for(@supplier)
-        @payable_total_cents = @payable_invoices.sum(&:balance_due_cents)
+        @payable_invoices = ::Accounting::MatchSupplierPaymentsService.open_invoices_for(@supplier)
       end
 
       # URL params only, not the session-shared report range: a statement is

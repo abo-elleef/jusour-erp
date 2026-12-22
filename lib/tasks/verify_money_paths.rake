@@ -204,16 +204,15 @@ class MoneyPathChecker
     ).call
     check "vendor invoice — payment"
 
-    Accounting::ReverseVendorInvoicePaymentService.new(payment: voucher, user: owner).call
-    check "vendor invoice — payment reversed"
+    voucher.void_by_hand!(user: owner)
+    check "vendor invoice — payment voided"
 
-    # What the voucher form issues for "Pay by voucher" / the supplier page: the
-    # supplier as the voucher's party, settling their invoices oldest first.
+    # What the voucher form issues: money to the supplier's account, matched to
+    # their open invoices oldest first.
     voucher = Accounting::RecordVoucherService.new(
       direction: Voucher::PAYMENT, treasury: safe, user: owner, amount_cents: 3_000,
       voucher_date: Date.current, counterparty: supplier.name, company: @company,
-      party_type: "Supplier", party_id: supplier.id,
-      allocations: [{ settles: invoice.reload, amount_cents: 3_000 }]
+      party_type: "Supplier", party_id: supplier.id
     ).call
     check "vendor invoice — voucher with supplier as party"
 

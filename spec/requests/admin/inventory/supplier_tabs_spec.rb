@@ -37,7 +37,7 @@ RSpec.describe "Supplier page tabs and statement of account", type: :request do
     post admin_accounting_vouchers_path, params: {
       voucher: { direction: Voucher::PAYMENT, treasury_id: treasury.id, amount_pounds: pounds,
                  voucher_date: on.to_s, party_selection: "Supplier:#{supplier.id}" },
-      settles: Admin::Accounting::VouchersController::OLDEST_FIRST
+      voucher_for: "account"
     }
   end
 

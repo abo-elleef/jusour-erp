@@ -2,9 +2,13 @@
 
 module Accounting
   # Fully undoes a vendor invoice's accounting side-effects:
-  #   - payment expenses + cash/bank treasury withdrawals
-  #   - supplier AP payment + invoice ledger rows
+  #   - the courier freight expense
+  #   - the supplier AP invoice ledger row
   #   - related journal entries
+  #
+  # Money already paid stays paid: one voucher can cover many invoices, so its
+  # share here moves on to the supplier's next open invoice, or waits on their
+  # account. To take the money back, void the voucher.
   #
   # Stock received from the invoice is intentionally left in place
   # (same behaviour as the previous void action).
@@ -20,12 +24,13 @@ module Accounting
       raise Error, I18n.t("flash.vendor_invoice.already_void") if @invoice.void?
 
       ActiveRecord::Base.transaction do
-        @invoice.payment_vouchers.to_a.each { |voucher| voucher.void!(user: @user, reason: :invoice_undone) }
+        MatchSupplierPaymentsService.release!(@invoice)
 
         clear_freight_expense!
 
         SupplierApLedgerService.reverse_invoice!(invoice: @invoice, user: @user)
         @invoice.update!(payment_status: "void", amount_paid_cents: 0)
+        MatchSupplierPaymentsService.call(@invoice.supplier)
       end
 
       @invoice

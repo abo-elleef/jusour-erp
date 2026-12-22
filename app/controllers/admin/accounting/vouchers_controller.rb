@@ -70,7 +70,7 @@ module Admin
       def show
         authorize @voucher
         @journal_entry = JournalEntry.for_source(@voucher).includes(:lines).first
-        @allocations = @voucher.payment_allocations.includes(:settles)
+        @allocations = @voucher.payment_allocations.includes(:settles).order(:created_at)
         @audits = @voucher.audits.includes(:user).reorder(version: :desc) if @voucher.direct?
       end
 
@@ -78,7 +78,7 @@ module Admin
       # that is shown on the form only.
       def print
         authorize @voucher, :show?
-        @allocations = @voucher.payment_allocations.includes(:settles)
+        @allocations = @voucher.payment_allocations.includes(:settles).order(:created_at)
         render_print_document
       end
 
@@ -100,7 +100,7 @@ module Admin
         @kind = requested_kind
         check_kind!
 
-        if (@over_cap = staff_payment_over_cap)
+        if (@over_cap = staff_payment_over_cap) || (@over_owed = supplier_payment_over_owed)
           load_form_collections
           return render :new, status: :unprocessable_entity
         end
@@ -192,6 +192,17 @@ module Admin
           excess_cents: @voucher.amount_cents.to_i - headroom }
       end
 
+      # The same kind of warning for a supplier: paying ahead is allowed, but
+      # only once the amount above what we owe them has been seen.
+      def supplier_payment_over_owed
+        return unless @kind == "account" && @voucher.payment? && @voucher.party.is_a?(::Supplier)
+        return if params[:confirm_over_cap] == "1"
+
+        owed = [@voucher.party.ap_balance_cents, 0].max
+        excess = @voucher.amount_cents.to_i - owed
+        { supplier: @voucher.party, owed_cents: owed, excess_cents: excess } if excess.positive?
+      end
+
       # `direction` comes as a query param on new, and inside the form on a
       # failed create that re-renders it.
       def requested_direction
@@ -217,7 +228,7 @@ module Admin
           @voucher.category = picked_category
           kind_error!("pick_category") if @voucher.category.nil?
         when "document"
-          kind_error!("pick_document") if params[:settles].blank?
+          kind_error!("pick_document") if params[:settles] != OLDEST_FIRST && find_settles_target.nil?
         when "account"
           kind_error!("pick_party") if @voucher.party.nil?
         else
@@ -286,38 +297,23 @@ module Admin
         case type
         when "Expense"         then Expense.find_by(id: id)
         when "Income"          then Income.find_by(id: id)
-        when "VendorInvoice"   then VendorInvoice.find_by(id: id)
         when "CustomerInvoice" then CustomerInvoice.find_by(id: id)
         end
       end
 
-      # One amount spread across the party's open invoices, oldest first — what the
-      # supplier page's "pay supplier" and the customer statement's "record a
-      # payment" used to do, now as a single voucher. A customer may pay ahead:
-      # anything left over is allocated to the customer, on their own receivable.
-      # A supplier may not, so their AP balance always equals what the open
-      # invoices still owe.
+      # One amount spread across the customer's open invoices, oldest first, as a
+      # single voucher. A customer may pay ahead: anything left over is allocated
+      # to the customer, on their own receivable. A supplier has no such option to
+      # pick: every payment to their account is matched that way by itself (see
+      # Accounting::MatchSupplierPaymentsService).
       def oldest_first_allocations
         party = @voucher.party
-        direction = voucher_params[:direction]
-
-        invoices =
-          if party.is_a?(::Supplier) && direction == Voucher::PAYMENT
-            ::Accounting::PaySupplierService.open_invoices_for(party)
-          elsif party.is_a?(::Customer) && direction == Voucher::RECEIPT
-            open_customer_invoices(party)
-          else
-            raise ::Accounting::RecordVoucherService::Error, t("accounting.vouchers.errors.oldest_first_needs_party")
-          end
-
-        remaining = @voucher.amount_cents.to_i
-        open_total = invoices.sum(&:balance_due_cents)
-        if party.is_a?(::Supplier) && remaining > open_total
-          raise ::Accounting::RecordVoucherService::Error,
-                t("accounting.vouchers.errors.exceeds_open_invoices", open_total: helpers.format_amount(open_total))
+        unless party.is_a?(::Customer) && voucher_params[:direction] == Voucher::RECEIPT
+          raise ::Accounting::RecordVoucherService::Error, t("accounting.vouchers.errors.oldest_first_needs_party")
         end
 
-        allocations = invoices.each_with_object([]) do |invoice, list|
+        remaining = @voucher.amount_cents.to_i
+        allocations = open_customer_invoices(party).each_with_object([]) do |invoice, list|
           break list if remaining <= 0
 
           applied = [remaining, invoice.balance_due_cents].min
@@ -333,40 +329,32 @@ module Admin
                 .select { |invoice| invoice.balance_due_cents.positive? }
       end
 
-      # The supplier page and customer statement link in with
-      # `party=Supplier:<id>&settles=oldest_first`.
+      # The supplier and supplier invoice pages link in with `party=Supplier:<id>`,
+      # the customer statement with `party=Customer:<id>&settles=oldest_first`.
       def prefill_from_party
-        return unless params[:settles] == OLDEST_FIRST && params[:party].present?
-
-        @voucher.party_selection = params[:party]
         party = @voucher.party
-        invoices = case party
-                   when ::Supplier then ::Accounting::PaySupplierService.open_invoices_for(party)
-                   when ::Customer then open_customer_invoices(party)
-                   else return
-                   end
-        @selected_settles = OLDEST_FIRST
-        @voucher.amount_cents = invoices.sum(&:balance_due_cents)
-        @voucher.counterparty = party.is_a?(::Supplier) ? party.name : party.display_name
+        if party.is_a?(::Supplier) && @voucher.payment? && params[:settles].blank?
+          @voucher.amount_cents = [party.ap_balance_cents, 0].max
+          @voucher.counterparty = party.name
+        elsif party.is_a?(::Customer) && params[:settles] == OLDEST_FIRST
+          @selected_settles = OLDEST_FIRST
+          @voucher.amount_cents = open_customer_invoices(party).sum(&:balance_due_cents)
+          @voucher.counterparty = party.display_name
+        end
       end
 
-      # Invoices are paid from here and nowhere else, so the invoice page links in
-      # with `settles=VendorInvoice:<id>` (or CustomerInvoice). Start the voucher
-      # off with what's left on it and the party it's owed to or by.
+      # Customer invoices are collected from here and nowhere else, so the invoice
+      # page links in with `settles=CustomerInvoice:<id>`. Start the voucher off
+      # with what's left on it and the customer it's owed by.
       def prefill_from_invoice
         invoice = find_settles_target
-        return unless invoice.is_a?(::VendorInvoice) || invoice.is_a?(::CustomerInvoice)
+        return unless invoice.is_a?(::CustomerInvoice)
 
-        party = invoice_party(invoice)
         @selected_settles = params[:settles]
         @voucher.amount_cents = [invoice.balance_due_cents, 0].max
-        @voucher.party_type = party.class.name
-        @voucher.party_id = party.id
-        @voucher.counterparty = invoice.is_a?(::VendorInvoice) ? party.name : party.display_name
-      end
-
-      def invoice_party(invoice)
-        invoice.is_a?(::VendorInvoice) ? invoice.supplier : invoice.customer
+        @voucher.party_type = "Customer"
+        @voucher.party_id = invoice.customer_id
+        @voucher.counterparty = invoice.customer.display_name
       end
 
       # RecordVoucherService trusts what it settles; an invoice has a balance and a
@@ -374,19 +362,16 @@ module Admin
       def validate_invoice_allocations!(allocations)
         allocations.each do |allocation|
           invoice = allocation[:settles]
-          next unless invoice.is_a?(::VendorInvoice) || invoice.is_a?(::CustomerInvoice)
+          next unless invoice.is_a?(::CustomerInvoice)
 
-          expected_direction = invoice.is_a?(::VendorInvoice) ? Voucher::PAYMENT : Voucher::RECEIPT
-          open = invoice.is_a?(::VendorInvoice) ? invoice.payable? : payable_customer_invoice?(invoice)
-
-          if voucher_params[:direction] != expected_direction || !open
+          if voucher_params[:direction] != Voucher::RECEIPT || !payable_customer_invoice?(invoice)
             raise ::Accounting::RecordVoucherService::Error, t("accounting.vouchers.errors.invoice_not_payable")
           end
           if allocation[:amount_cents] > invoice.balance_due_cents
             raise ::Accounting::RecordVoucherService::Error, t("accounting.vouchers.errors.exceeds_invoice_balance",
                                                                amount: helpers.format_amount(invoice.balance_due_cents))
           end
-          if @voucher.party.present? && @voucher.party != invoice_party(invoice)
+          if @voucher.party.present? && @voucher.party != invoice.customer
             raise ::Accounting::RecordVoucherService::Error, t("accounting.vouchers.errors.invoice_party_mismatch")
           end
         end
@@ -420,15 +405,13 @@ module Admin
           .sort_by { |record| record.public_send(requested_direction == Voucher::RECEIPT ? :income_date : :expense_date) }
       end
 
-      # Open invoices this voucher can pay (supplier) or collect (customer).
+      # Open customer invoices a receipt can collect. Supplier invoices are never
+      # picked: a payment to the supplier closes the oldest.
       def outstanding_invoices
-        if requested_direction == Voucher::RECEIPT
-          CustomerInvoice.outstanding.on_account.includes(:customer).order(:invoice_date, :created_at)
-                         .select { |invoice| invoice.balance_due_cents.positive? }
-        else
-          VendorInvoice.posted.outstanding.includes(:supplier).order(:invoice_date, :created_at)
-                       .select(&:payable?)
-        end
+        return [] unless requested_direction == Voucher::RECEIPT
+
+        CustomerInvoice.outstanding.on_account.includes(:customer).order(:invoice_date, :created_at)
+                       .select { |invoice| invoice.balance_due_cents.positive? }
       end
 
       def voucher_params

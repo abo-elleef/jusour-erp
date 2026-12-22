@@ -109,8 +109,4 @@ class InventoryPolicy < ApplicationPolicy
   def void_confirmed_vendor_credit_note?
     user&.owner?
   end
-
-  def reverse_vendor_invoice_payment?
-    user&.can?("inventory:finance")
-  end
 end

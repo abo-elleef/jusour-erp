@@ -118,10 +118,10 @@ class VendorInvoice < ApplicationRecord
   # and editing skips the reverse-and-re-receive a posted invoice needs.
   #
   # Cash paid against this invoice (amount_paid_cents) is deliberately not part
-  # of this gate: UpdateVendorInvoiceService can edit a cash-paid invoice, and if
-  # the corrected total lands below what was already paid, balance_due_cents
-  # just goes negative (the untouched original payment already accounts for the
-  # excess — see settled_cents). A credit note or a historical settlement is a
+  # of this gate: UpdateVendorInvoiceService takes the payments off, edits, and
+  # matches them again, so any excess moves to the supplier's next invoice. (A
+  # payment from before vouchers stays put, and can leave the balance negative.)
+  # A credit note or a historical settlement is a
   # deliberate, owner-level call about how this invoice was settled — editing is
   # blocked once either applies, so that settlement isn't quietly reopened by an
   # ordinary edit.
@@ -134,7 +134,7 @@ class VendorInvoice < ApplicationRecord
   def edit_blocked_reason
     return if draft?
     return :void if void?
-    return :credit_applied unless credit_applied_cents.zero?
+    return :credit_applied if linked_credit_cents.positive?
     :historical_settled unless historical_settled_cents.zero?
   end
 
@@ -187,17 +187,24 @@ class VendorInvoice < ApplicationRecord
     total_cents - settled_cents
   end
 
+  # Credit from notes raised against this very invoice. Credit that oldest-first
+  # matching placed here is left out: an edit gives it back and matches again.
+  def linked_credit_cents
+    return 0 if credit_applied_cents.zero?
+
+    credit_applied_cents - payment_allocations.where(payment_type: "VendorCreditNote").sum(:amount_cents)
+  end
+
+  def settled_payment_status
+    return "unpaid" if settled_cents <= 0
+
+    settled_cents >= total_cents ? "paid" : "partially_paid"
+  end
+
   def sync_payment_status!
     return if void?
 
-    new_status = if settled_cents <= 0
-                   "unpaid"
-                 elsif settled_cents >= total_cents
-                   "paid"
-                 else
-                   "partially_paid"
-                 end
-
+    new_status = settled_payment_status
     update!(payment_status: new_status) if payment_status != new_status
   end
 
