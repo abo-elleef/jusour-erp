@@ -14,7 +14,16 @@ export default class extends Controller {
     this.itemTargets.forEach((item) => {
       if (item.dataset.sortableBound === "true") return
 
-      item.setAttribute("draggable", "true")
+      // With a handle, the row drags only from it, so text in the row's boxes
+      // can still be selected with the mouse.
+      const handle = item.querySelector("[data-sortable-list-handle]")
+      if (handle) {
+        handle.addEventListener("mousedown", () => item.setAttribute("draggable", "true"))
+        handle.addEventListener("mouseup", () => item.removeAttribute("draggable"))
+        item.addEventListener("dragend", () => item.removeAttribute("draggable"))
+      } else {
+        item.setAttribute("draggable", "true")
+      }
       item.addEventListener("dragstart", this.onDragStart)
       item.addEventListener("dragover", this.onDragOver)
       item.addEventListener("drop", this.onDrop)

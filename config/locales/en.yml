@@ -5696,6 +5696,43 @@ en:
 
   menu:
     modifier_groups:
+      type: "How it is picked"
+      all_types: "All types"
+      types:
+        single: "Pick one"
+        multi: "Pick several"
+        multi_up_to: "Up to %{count}"
+        split: "Split by count"
+      list_tabs:
+        all: "All"
+        unused: "Not on any item"
+      options: "Options"
+      items: "Menu items"
+      drag_handle: "Drag to reorder"
+      empty_filtered: "No groups match."
+      "yes": "Yes"
+      "no": "No"
+      tabs:
+        options: "Options"
+        items: "Menu items"
+        sales: "Sales"
+        history: "History"
+      add_item: "Add a menu item"
+      pick_item: "Search menu items…"
+      item: "Menu item"
+      category: "Category"
+      pieces: "Pieces"
+      pieces_of: "Pieces of %{item}"
+      own_recipe: "Own recipe per choice"
+      no_items: "Not on any menu item yet."
+      confirm_remove_item: "Take this group off %{name}?"
+      confirm_remove_item_recipes: "Take this group off %{name}? Its recipe per choice will be deleted."
+      sales:
+        picked: "Times picked"
+        pieces: "Pieces"
+        share: "Share"
+        extra: "Extra price"
+        change: "Change in picks"
       description: "Reusable option sets (size, sauce, extras) shared across menu items."
       new_button: "New modifier group"
       create_button: "Create group"
@@ -5708,7 +5745,7 @@ en:
       position: "Sort order"
       position_hint: "Lower numbers appear first in lists."
       search: "Search"
-      search_placeholder: "Group name…"
+      search_placeholder: "Group or option…"
       list_heading: "All groups"
       required: "Required"
       multi_select: "Multi-select"
@@ -5738,6 +5775,13 @@ en:
         other: "%{count} menu items"
       assigned_items: "Assigned menu items"
     modifiers:
+      new_option: "New option"
+      extra_price: "Extra price"
+      extra_price_piece: "Extra price per piece"
+      recipe: "Recipe"
+      recipe_piece: "Recipe per piece"
+      cost: "Cost"
+      edit_recipe: "Edit recipe"
       new_button: "New modifier"
       create_button: "Create modifier"
       list_heading: "Modifiers"
@@ -8147,6 +8191,8 @@ en:
             record: "Record"
           types:
             MenuItem: "Menu item"
+            ModifierGroup: "Modifier group"
+            Modifier: "Modifier"
             MenuPromo: "Promo"
             Bundle: "Bundle"
             BundleItem: "Bundle item"
@@ -9579,6 +9625,12 @@ en:
         "true": "Yes"
         "false": "No"
       fields:
+        required: "Required"
+        multi_select: "Pick several"
+        max_selections: "Maximum choices"
+        split: "Split by count"
+        public_name: "Name on public menu"
+        price_adjustment_cents: "Extra price"
         unit: "Unit"
         per_old_unit: "Per old unit"
         from: "From"
@@ -9992,6 +10044,11 @@ en:
       removed: "Menu item removed."
       cannot_delete_used: "Cannot delete: this item is used in orders or combos."
     modifier_group:
+      options_saved: "Options saved."
+      pick_item: "Pick a menu item first."
+      item_added: "Added to %{name}."
+      item_saved: "%{name} saved."
+      item_removed: "Taken off %{name}."
       created: "Modifier group created."
       updated: "Modifier group updated."
       removed: "Modifier group removed."
@@ -10311,6 +10368,11 @@ en:
               bundle_over_returned: "Only %{count} of %{name} left to return on this invoice."
               bundled_product_alone: "%{name} was sold inside a bundle on this invoice. Return the whole bundle instead."
               bundled_product_over_loose: "Only %{count} of %{name} was sold on its own on this invoice; the rest came in a bundle. Return the whole bundle for those."
+        modifier_group:
+          attributes:
+            base:
+              items_have_choice_recipes: "These items have their own recipe per choice, which needs a pick-one group. Turn it off on their Options tab first: %{items}"
+              items_need_piece_count: "Enter the number of pieces for: %{items}"
         menu_item_modifier_group:
           attributes:
             recipe_matrix:

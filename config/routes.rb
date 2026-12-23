@@ -355,8 +355,11 @@ Rails.application.routes.draw do
     resources :cheapest_free_offers, except: [:show]
     resources :upsell_rules, except: [:show]
     resource :upsell_settings, only: [:update]
-    resources :modifier_groups, except: [] do
+    resources :modifier_groups do
+      collection { patch :reorder }
+      resources :menu_items, only: %i[create update destroy], module: :modifier_groups
       resources :modifiers, except: %i[index show] do
+        collection { patch :reorder }
         resources :modifier_recipes, only: %i[create destroy], module: :modifiers
       end
     end

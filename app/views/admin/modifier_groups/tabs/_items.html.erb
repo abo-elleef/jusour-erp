@@ -1,0 +1,94 @@
+<%# The items the group is on: the same links each item's Options tab ticks. %>
+<% can_edit = policy(MenuItem).update? %>
+<% split = @modifier_group.split? %>
+<% single = @modifier_group.choice_type == "single" %>
+<% count_box = "w-20 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm text-gray-900 tabular-nums text-end focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500" %>
+<% digits = { controller: "arabic-numerals", action: "input->arabic-numerals#normalize" } %>
+
+<% if can_edit && @other_items.any? %>
+  <%= form_with url: admin_modifier_group_menu_items_path(@modifier_group),
+        class: "rounded-2xl border border-gray-200 bg-white p-4 mb-6 flex flex-wrap items-end gap-3",
+        data: { searchable_select_options: menu_item_search_options(@other_items), testid: "add-item" } do %>
+    <div class="flex-1 min-w-[14rem] max-w-md" data-controller="searchable-select" data-searchable-select-no-results="<%= t("shared.searchable_select.no_results") %>">
+      <label for="add_menu_item" class="block text-xs font-semibold text-gray-600 mb-1.5"><%= t("menu.modifier_groups.add_item") %></label>
+      <%= hidden_field_tag :menu_item_id, nil, id: nil, data: { searchable_select_target: "hidden" } %>
+      <input type="text" id="add_menu_item" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-autocomplete="list"
+             placeholder="<%= t("menu.modifier_groups.pick_item") %>" class="<%= pos_input_class %>"
+             data-searchable-select-target="input"
+             data-action="input->searchable-select#filter focus->searchable-select#open keydown->searchable-select#keydown" />
+      <ul data-searchable-select-target="menu" role="listbox" class="hidden overflow-auto rounded-xl border border-gray-200 bg-white shadow-lg py-1"></ul>
+    </div>
+    <% if split %>
+      <div class="w-32">
+        <%= label_tag :split_count, t("menu.modifier_groups.pieces"), class: "block text-xs font-semibold text-gray-600 mb-1.5" %>
+        <%= text_field_tag :split_count, nil, required: true, inputmode: "numeric", autocomplete: "off", class: "#{pos_input_class} tabular-nums", data: digits %>
+      </div>
+    <% end %>
+    <%= submit_tag t("actions.add"), name: nil,
+          class: "bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors cursor-pointer" %>
+  <% end %>
+<% end %>
+
+<section class="rounded-2xl border border-gray-200 bg-white overflow-hidden" data-testid="modifier-items">
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="border-b border-gray-100 bg-gray-50/80 text-xs font-semibold text-gray-500">
+        <tr>
+          <th class="p-3 ps-5 text-start w-12 text-gray-400"><%= t("shared.row_index") %></th>
+          <th class="p-3 text-start"><%= t("menu.modifier_groups.item") %></th>
+          <th class="p-3 text-start"><%= t("menu.modifier_groups.category") %></th>
+          <% if split %><th class="p-3 text-start"><%= t("menu.modifier_groups.pieces") %></th><% end %>
+          <% if single %><th class="p-3 text-start"><%= t("menu.modifier_groups.own_recipe") %></th><% end %>
+          <th class="p-3 pe-5 w-16"></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        <% @links.each_with_index do |link, index| %>
+          <% item = link.menu_item %>
+          <tr class="hover:bg-gray-100 transition-colors">
+            <td class="p-3 ps-5 text-gray-400 tabular-nums"><%= index + 1 %></td>
+            <td class="p-3">
+              <%= link_to item.name, admin_menu_item_path(item), class: "font-semibold text-amber-700 hover:text-amber-800", data: { turbo_frame: "_top" } %>
+              <% unless item.available? %><span class="ms-1 text-xs text-gray-500"><%= t("admin.menu_items.unavailable") %></span><% end %>
+            </td>
+            <td class="p-3 text-gray-700"><%= item.category.name %></td>
+            <% if split %>
+              <td class="p-3">
+                <% if can_edit %>
+                  <%= form_with url: admin_modifier_group_menu_item_path(@modifier_group, item), method: :patch, class: "flex items-center gap-2" do %>
+                    <%= text_field_tag :split_count, link.split_count, id: nil, inputmode: "numeric", autocomplete: "off", required: true,
+                          aria: { label: t("menu.modifier_groups.pieces_of", item: item.name) }, class: count_box, data: digits %>
+                    <%= submit_tag t("actions.save"), name: nil, class: "text-xs font-semibold text-gray-700 hover:bg-gray-100 px-3 py-1.5 rounded-lg border border-gray-200 bg-white cursor-pointer" %>
+                  <% end %>
+                <% else %>
+                  <span class="tabular-nums"><%= link.split_count || "—" %></span>
+                <% end %>
+              </td>
+            <% end %>
+            <% if single %>
+              <td class="p-3 text-gray-700">
+                <% if link.recipe_matrix %>
+                  <%= link_to t("menu.modifier_groups.yes"), admin_menu_item_path(item, tab: "recipe"), class: "hover:text-amber-700 hover:underline", data: { turbo_frame: "_top" } %>
+                <% else %><%= t("menu.modifier_groups.no") %><% end %>
+              </td>
+            <% end %>
+            <td class="p-3 pe-5 text-end">
+              <% if can_edit %>
+                <% loses_recipes = link.recipe_matrix && @choice_recipe_item_ids.include?(item.id) %>
+                <%= button_to admin_modifier_group_menu_item_path(@modifier_group, item), method: :delete,
+                      class: "inline-flex items-center justify-center w-8 h-8 rounded-lg text-gray-500 hover:bg-red-50 hover:text-red-700 cursor-pointer",
+                      title: t("actions.remove"), aria: { label: "#{t("actions.remove")}: #{item.name}" },
+                      form: { data: { turbo_confirm: t(loses_recipes ? "menu.modifier_groups.confirm_remove_item_recipes" : "menu.modifier_groups.confirm_remove_item", name: item.name) } } do %>
+                  <%= render "admin/modifier_groups/trash" %>
+                <% end %>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+        <% if @links.empty? %>
+          <tr><td colspan="6" class="p-8 text-center text-gray-500"><%= t("menu.modifier_groups.no_items") %></td></tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</section>
