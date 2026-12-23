@@ -89,6 +89,16 @@ en:
         expired: "This code has expired or was tried too many times. Press Resend code."
         blocked: "We can't sign you in. Please contact the restaurant."
     online_order:
+      expected:
+        title: "Expected time"
+        range: "%{min}–%{max} minutes"
+        about: "About %{min} minutes"
+        delivery_after_confirm: "Expected delivery: %{time} after the restaurant confirms."
+        pickup_after_confirm: "Expected to be ready: %{time} after the restaurant confirms."
+        delivery_between: "Expected to arrive between %{from} and %{to}."
+        pickup_between: "Expected to be ready between %{from} and %{to}."
+        delivery_at: "Expected to arrive around %{from}."
+        pickup_at: "Expected to be ready around %{from}."
       split_total: "(%{count} pieces)"
       split_all: "All %{option}"
       split_half: "Mix"
@@ -155,6 +165,8 @@ en:
         rejected: "Sorry, the restaurant couldn't take this order."
         expired: "The restaurant didn't confirm in time."
         expired_hint: "Please call or WhatsApp the branch to place your order."
+        cancelled: "This order was cancelled."
+        cancelled_hint: "If you have a question, please call or WhatsApp the branch."
       reject_reasons:
         closed: "We're closed or too busy right now."
         out_of_area: "We don't deliver to this address."
@@ -5893,12 +5905,24 @@ en:
         public: "Public menu"
         call_center: "Call center"
       sent_by: "Sent by"
+    prep_time:
+      title: "Preparation time for online orders"
+      hint: "Customers see this time plus the delivery area's minutes before they send an online order. Leave both blank to show no time. A branch can set its own."
+      online_prep_min_minutes: "Preparation from (minutes)"
+      online_prep_max_minutes: "Preparation to (minutes)"
+      branch_hint: "Leave both blank to use the company's preparation time from Settings."
+      errors:
+        minutes: "must be whole minutes, from %{min} to %{max}"
+        both_or_neither: "Set both ends of the preparation time, or leave both blank"
+        wrong_order: "Preparation time: the end can't be less than the start"
     delivery_areas:
       title: "Delivery areas"
       description: "The areas this branch delivers online orders to, each with its own delivery fee."
       new_button: "New delivery area"
       new_title: "New delivery area"
       edit_title: "Edit delivery area"
+      times_button: "Delivery times"
+      times_title: "Delivery times"
       empty: "No delivery areas yet. Without one, online customers can only choose pickup."
       empty_filtered: "No delivery areas match these filters."
       delete_confirm: "Delete the delivery area %{name}? Past orders keep their fee. To hide it for now, untick Active instead."
@@ -5910,6 +5934,7 @@ en:
         name_ar_hint: "Shown on the public menu when it is in Arabic. Leave blank to use the name above."
         fee: "Delivery fee"
         fee_hint: "Added to the customer's order. Leave blank or 0 for free delivery."
+        minutes: "Minutes on the road"
         position: "Order"
         active: "Active"
       filters:
@@ -9821,6 +9846,7 @@ en:
     delivery_area:
       created: "Delivery area added."
       updated: "Delivery area updated."
+      times_updated: "Delivery times saved."
       removed: "Delivery area deleted."
     unauthorized: "You are not authorized to perform this action."
     access_denied: "Access denied."
@@ -10231,6 +10257,14 @@ en:
 
   activerecord:
     attributes:
+      delivery_area:
+        delivery_minutes: "Minutes on the road"
+      location:
+        online_prep_min_minutes: "Preparation from"
+        online_prep_max_minutes: "Preparation to"
+      company_setting:
+        online_prep_min_minutes: "Preparation from"
+        online_prep_max_minutes: "Preparation to"
       voucher:
         location_id: "Branch"
         notes: "Notes"

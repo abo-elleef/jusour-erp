@@ -8,7 +8,7 @@
       <h1 class="text-2xl text-stone-900"><%= @location.name %></h1>
     </div>
 
-    <% status = @request.overdue? ? "expired" : @request.status %>
+    <% status = @request.customer_status %>
     <%# Saves this order in the browser so the branch menu can link back to it. %>
     <div hidden data-controller="recent-orders"
          data-recent-orders-mode-value="remember"
@@ -18,7 +18,7 @@
                                                 placedAt: @request.created_at.iso8601,
                                                 total: format_money(@request.total_cents),
                                                 status: status }.to_json %>"></div>
-    <section class="rounded-2xl border p-5 <%= { "pending" => "border-amber-200 bg-amber-50", "accepted" => "border-emerald-200 bg-emerald-50", "rejected" => "border-rose-200 bg-rose-50", "expired" => "border-stone-300 bg-white" }[status] %>"
+    <section class="rounded-2xl border p-5 <%= { "pending" => "border-amber-200 bg-amber-50", "accepted" => "border-emerald-200 bg-emerald-50", "rejected" => "border-rose-200 bg-rose-50", "cancelled" => "border-rose-200 bg-rose-50", "expired" => "border-stone-300 bg-white" }[status] %>"
              id="online-order-status" data-status="<%= status %>">
       <% case status %>
       <% when "pending" %>
@@ -27,22 +27,34 @@
           <%= t("public.online_order.status.pending") %>
         </p>
         <p class="mt-1 text-sm text-amber-900/80"><%= t("public.online_order.status.pending_hint") %></p>
+        <% if (expected = expected_minutes_label(@request.eta_min_minutes, @request.eta_max_minutes)) %>
+          <p class="mt-3 text-sm font-semibold text-amber-900" data-testid="expected-time"><%= t("public.online_order.expected.#{@request.fulfillment}_after_confirm", time: expected) %></p>
+        <% end %>
       <% when "accepted" %>
         <p class="text-lg font-semibold text-emerald-900"><%= t("public.online_order.status.accepted", number: @request.order&.order_number) %></p>
         <p class="mt-1 text-sm text-emerald-900/80">
           <%= t(@request.delivery? ? "public.online_order.status.accepted_hint_delivery" : "public.online_order.status.accepted_hint_pickup") %>
         </p>
+        <% from, to = @request.expected_between %>
+        <% if from && !@request.order&.delivered_at %>
+          <p class="mt-3 text-sm font-semibold text-emerald-900" data-testid="expected-time">
+            <%= t("public.online_order.expected.#{@request.fulfillment}_#{from == to ? "at" : "between"}", from: l(from, format: "%-I:%M %p"), to: l(to, format: "%-I:%M %p")) %>
+          </p>
+        <% end %>
       <% when "rejected" %>
         <p class="text-base font-semibold text-rose-900"><%= t("public.online_order.status.rejected") %></p>
         <% if @request.reject_reason.present? %>
           <p class="mt-1 text-sm text-rose-900/80"><%= t("public.online_order.reject_reasons.#{@request.reject_reason}", default: "") %></p>
         <% end %>
+      <% when "cancelled" %>
+        <p class="text-base font-semibold text-rose-900"><%= t("public.online_order.status.cancelled") %></p>
+        <p class="mt-1 text-sm text-rose-900/80"><%= t("public.online_order.status.cancelled_hint") %></p>
       <% else %>
         <p class="text-base font-semibold text-stone-900"><%= t("public.online_order.status.expired") %></p>
         <p class="mt-1 text-sm text-stone-600"><%= t("public.online_order.status.expired_hint") %></p>
       <% end %>
 
-      <% if %w[rejected expired].include?(status) && (@location.phone.present? || @location.whatsapp_url) %>
+      <% if %w[rejected expired cancelled].include?(status) && (@location.phone.present? || @location.whatsapp_url) %>
         <div class="mt-4 flex gap-2">
           <% if @location.phone.present? %>
             <%= link_to @location.phone, @location.phone_url, dir: "ltr", class: "flex-1 rounded-full border border-stone-300 bg-white px-4 py-2.5 text-center text-sm font-medium" %>

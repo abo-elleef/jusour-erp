@@ -61,6 +61,18 @@ module PublicOrderingHelper
     "#{phone.first(3)}•••#{phone.last(4)}"
   end
 
+  # "45–60 minutes", or "About 45 minutes" when both ends are the same.
+  def expected_minutes_label(min, max)
+    return if min.nil? || max.nil?
+
+    min == max ? t("public.online_order.expected.about", min: min) : t("public.online_order.expected.range", min: min, max: max)
+  end
+
+  # See OnlineOrders::ExpectedTime; nil when the branch hasn't set the times.
+  def expected_time_label(span)
+    span && expected_minutes_label(span.min, span.max)
+  end
+
   def recent_orders_storage_key(company, location)
     "online-orders:#{company.slug}:#{location.slug}"
   end

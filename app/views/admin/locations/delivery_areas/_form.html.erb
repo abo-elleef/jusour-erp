@@ -31,6 +31,15 @@
     <p class="text-xs text-gray-500 mt-1"><%= t("admin.delivery_areas.fields.fee_hint") %></p>
   </div>
 
+  <% if Current.company&.feature_enabled?(:menu) %>
+    <div>
+      <%= f.label :delivery_minutes, t("admin.delivery_areas.fields.minutes"), class: label_class %>
+      <%= f.text_field :delivery_minutes, inputmode: "numeric", autocomplete: "off",
+            data: { controller: "arabic-numerals", action: "input->arabic-numerals#normalize" },
+            class: "w-40 rounded-xl border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none" %>
+    </div>
+  <% end %>
+
   <% if Current.company&.feature_enabled?(:storefront) && ShippingCompany.exists? %>
     <div>
       <%= f.label :shipping_company_id, t("admin.delivery_areas.fields.shipping_company"), class: label_class %>

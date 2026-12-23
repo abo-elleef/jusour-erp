@@ -3,6 +3,7 @@
 class CompanySetting < ApplicationRecord
   include HasReceiptLogo
   include HasAppIcon
+  include HasOnlinePrepTime
 
   belongs_to :company
 

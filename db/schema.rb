@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_23_013046) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_23_025759) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pgcrypto"
   enable_extension "plpgsql"
@@ -364,6 +364,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_23_013046) do
     t.string "upsell_pos_trigger", default: "both", null: false
     t.string "app_name", default: "", null: false
     t.boolean "customer_sign_in", default: false, null: false
+    t.integer "online_prep_min_minutes"
+    t.integer "online_prep_max_minutes"
     t.index ["company_id"], name: "index_company_settings_on_company_id", unique: true
   end
 
@@ -644,6 +646,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_23_013046) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.uuid "shipping_company_id"
+    t.integer "delivery_minutes"
     t.index ["company_id"], name: "index_delivery_areas_on_company_id"
     t.index ["location_id", "position"], name: "index_delivery_areas_on_location_id_and_position"
     t.index ["location_id"], name: "index_delivery_areas_on_location_id"
@@ -1162,6 +1165,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_23_013046) do
     t.string "pickup_customer_mode", default: "optional", null: false
     t.string "table_customer_mode", default: "optional", null: false
     t.boolean "receipt_claim_qr", default: false, null: false
+    t.integer "online_prep_min_minutes"
+    t.integer "online_prep_max_minutes"
     t.index ["active"], name: "index_locations_on_active"
     t.index ["cash_over_income_category_id"], name: "index_locations_on_cash_over_income_category_id"
     t.index ["cash_over_treasury_id"], name: "index_locations_on_cash_over_treasury_id"
@@ -1408,6 +1413,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_23_013046) do
     t.jsonb "upsell", default: {}, null: false
     t.uuid "menu_visit_id"
     t.boolean "verified_phone", default: false, null: false
+    t.integer "eta_min_minutes"
+    t.integer "eta_max_minutes"
     t.index ["company_id", "created_by_id", "created_at"], name: "idx_on_company_id_created_by_id_created_at_f5142bc2c2"
     t.index ["company_id", "ip", "created_at"], name: "idx_on_company_id_ip_created_at_5cc7233531"
     t.index ["company_id", "phone", "created_at"], name: "idx_on_company_id_phone_created_at_09f9c425ff"

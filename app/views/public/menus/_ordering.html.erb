@@ -179,9 +179,11 @@
           <%# Searchable (shared searchable-select): a branch can deliver to dozens of
               areas. Typing matches the English or Arabic name. The fee rides on each
               option for the fee row; the server prices it again. %>
+          <% expected_times = OnlineOrders::ExpectedTime.new(@location) %>
           <% area_options = @delivery_areas.map do |area|
                { value: area.id, label: "#{area.display_name} — #{format_money(area.fee_cents)}",
-                 keywords: [area.name, area.name_ar].compact.join(" "), fee: format_money(area.fee_cents) }
+                 keywords: [area.name, area.name_ar].compact.join(" "), fee: format_money(area.fee_cents),
+                 expected: expected_time_label(expected_times.for_area(area)) }
              end %>
           <div class="relative"
                data-searchable-select-options="<%= area_options.to_json %>"
@@ -214,6 +216,12 @@
         <div class="flex justify-between"><dt class="text-stone-600"><%= t("public.online_order.subtotal") %></dt><dd class="tabular-nums" data-online-order-target="subtotal">—</dd></div>
         <div class="hidden justify-between" data-online-order-target="feeRow"><dt class="text-stone-600"><%= t("public.online_order.delivery_fee") %></dt><dd class="tabular-nums" data-online-order-target="fee" data-choose-text="<%= t("public.online_order.choose_area") %>">—</dd></div>
         <div class="flex justify-between border-t border-stone-200 pt-1.5 text-base font-semibold"><dt><%= t("public.online_order.total") %></dt><dd class="tabular-nums" data-online-order-target="total">—</dd></div>
+        <%# Pickup's time is known now; a delivery's comes with the chosen area. %>
+        <% pickup_expected = expected_time_label(expected_times.for_pickup) %>
+        <div class="<%= pickup_expected ? "flex" : "hidden" %> justify-between gap-3 border-t border-stone-200 pt-1.5" data-online-order-target="expectedRow" data-pickup-text="<%= pickup_expected %>">
+          <dt class="text-stone-600"><%= t("public.online_order.expected.title") %></dt>
+          <dd class="font-semibold text-stone-900" data-online-order-target="expected"><%= pickup_expected %></dd>
+        </div>
       </dl>
       <%# Payment: the methods the branch offers (OnlinePaymentMethod). A "pay before
           ordering" method asks for a screenshot of the transfer; Send waits for it. %>

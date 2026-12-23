@@ -122,6 +122,29 @@
   </section>
   <% end %>
 
+  <% if Current.company.feature_enabled?(:menu) %>
+  <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden mb-6" data-testid="settings-prep-time">
+    <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80">
+      <h2 class="text-sm font-semibold text-gray-900"><%= t("admin.prep_time.title") %><%= info_tooltip_icon(t("admin.prep_time.hint")) %></h2>
+    </div>
+    <div class="p-5">
+      <%= form_with url: admin_settings_path, method: :patch, class: "space-y-4" do %>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <% { online_prep_min_minutes: @online_prep_min_minutes, online_prep_max_minutes: @online_prep_max_minutes }.each do |key, value| %>
+            <div>
+              <%= label_tag key, t("admin.prep_time.#{key}"), class: "block text-sm font-semibold text-gray-900 mb-1" %>
+              <%= text_field_tag key, value, inputmode: "numeric", dir: "ltr", autocomplete: "off",
+                    class: "w-24 rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-amber-500 focus:ring-amber-500/40",
+                    data: { controller: "arabic-numerals", action: "input->arabic-numerals#normalize" } %>
+            </div>
+          <% end %>
+        </div>
+        <%= submit_tag t("actions.save"), class: "bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold px-5 py-2.5 rounded-xl" %>
+      <% end %>
+    </div>
+  </section>
+  <% end %>
+
   <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden mb-6" data-testid="settings-payroll-days">
     <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80">
       <h2 class="text-sm font-semibold text-gray-900"><%= t("settings.payroll_days.title") %></h2>

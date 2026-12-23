@@ -42,7 +42,8 @@ module Public
       return [] unless current_menu_customer
 
       current_menu_customer.online_order_requests.where(location: @location, status: %w[pending accepted])
-                           .where(created_at: 30.days.ago..).includes(:order).recent_first.limit(5).to_a
+                           .where(created_at: 30.days.ago..).includes(:order).recent_first.limit(5)
+                           .select { |req| %w[pending accepted].include?(req.customer_status) }
     end
 
     # A branch that closed its menu, or whose link changed: customers may have it

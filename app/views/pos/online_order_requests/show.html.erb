@@ -20,6 +20,9 @@
           <div class="text-end text-sm text-gray-600">
             <p class="font-semibold text-gray-900"><%= order_type_label(@request.fulfillment) %></p>
             <p><%= t("pos.online_orders.ago", time: time_ago_in_words(@request.created_at)) %></p>
+            <% if (expected = expected_minutes_label(@request.eta_min_minutes, @request.eta_max_minutes)) %>
+              <p><%= t("public.online_order.expected.title") %>: <%= expected %></p>
+            <% end %>
           </div>
         </div>
         <% if @request.delivery? %>

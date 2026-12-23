@@ -26,6 +26,7 @@ module Admin
       @lead_follow_up_every_days = Setting.lead_follow_up_every_days
       @customer_follow_up_every_days = Setting.customer_follow_up_every_days
       @notification_levels = ::Notifications::Levels.all
+      @online_prep_min_minutes, @online_prep_max_minutes = Current.company.company_setting&.online_prep_minutes
       @tax_rates = TaxRate.ordered
     end
 
@@ -96,6 +97,10 @@ module Admin
         return redirect_to admin_settings_path, alert: @app_error
       end
 
+      if params.key?(:online_prep_min_minutes) && !update_online_prep_time
+        return redirect_to admin_settings_path, alert: @prep_time_error
+      end
+
       redirect_to admin_settings_path, notice: t("flash.settings.updated")
     end
 
@@ -120,6 +125,18 @@ module Admin
       return true if setting.save
 
       @logo_error = setting.errors.full_messages.to_sentence
+      false
+    end
+
+    # Both blank turns the expected time off. Returns false, with the message in
+    # @prep_time_error, when the two don't make a from-to range.
+    def update_online_prep_time
+      setting = CompanySetting.current_or_initialize
+      setting.online_prep_min_minutes = arabic_digits(params[:online_prep_min_minutes]).presence
+      setting.online_prep_max_minutes = arabic_digits(params[:online_prep_max_minutes]).presence
+      return true if setting.save
+
+      @prep_time_error = setting.errors.full_messages.to_sentence
       false
     end
 

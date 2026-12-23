@@ -34,6 +34,18 @@
             data: { controller: "arabic-numerals", action: "input->arabic-numerals#normalize" },
             class: form_input_class %>
     </div>
+    <% if Current.company&.feature_enabled?(:menu) %>
+      <%# Blank = the company's preparation time, shown as the placeholder. %>
+      <% company_prep = Current.company.company_setting&.online_prep_minutes || [] %>
+      <% %i[online_prep_min_minutes online_prep_max_minutes].each_with_index do |field, index| %>
+        <div>
+          <%= location_field_label "location_#{field}", t("admin.prep_time.#{field}"), hint: (t("admin.prep_time.branch_hint") if index.zero?) %>
+          <%= f.text_field field, inputmode: "numeric", autocomplete: "off", placeholder: company_prep[index],
+                data: { controller: "arabic-numerals", action: "input->arabic-numerals#normalize" },
+                class: form_input_class %>
+        </div>
+      <% end %>
+    <% end %>
   </div>
 </section>
 
