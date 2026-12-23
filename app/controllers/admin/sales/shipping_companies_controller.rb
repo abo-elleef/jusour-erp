@@ -109,18 +109,19 @@ module Admin
           t("accounting.shared.day"),
           t("accounting.treasuries.transaction_kind"),
           t("accounting.shared.description"),
-          t("accounting.treasuries.amount"),
+          t("accounting.ledger.debit"),
+          t("accounting.ledger.credit"),
           t("accounting.treasuries.balance_after")
         ]
         CSV.generate(headers: true, encoding: "UTF-8") do |csv|
           csv << headers
           transactions.each do |tx|
-            sign = tx.inflow? ? "+" : ""
             csv << [
               tx.occurred_on.iso8601,
               helpers.accounting_treasury_transaction_kind(tx.kind),
               helpers.treasury_transaction_description(tx, current_user),
-              "#{sign}#{tx.amount_cents / 100.0}",
+              (tx.amount_cents / 100.0 if tx.amount_cents.positive?),
+              (-tx.amount_cents / 100.0 if tx.amount_cents.negative?),
               (tx.running_balance_cents / 100.0).to_s
             ]
           end

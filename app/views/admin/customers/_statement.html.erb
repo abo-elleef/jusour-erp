@@ -3,7 +3,10 @@
     supplier statements.
     Locals: statement (Accounting::CustomerStatementService result), form_url,
     hidden_params (extra query to keep on apply), and optionally printable_url
-    (the tab passes it; the printable page has its own button). %>
+    (the tab passes it; the printable page has its own button).
+
+    A customer is a receivable: what adds to it (increase) is debit, what
+    settles it (decrease) is credit. %>
 <% label_class = "block text-xs font-semibold text-gray-600 mb-1.5" %>
 <% cell = "p-3 print:px-2 print:py-1.5 whitespace-nowrap" %>
 <% wrap_cell = "p-3 print:px-2 print:py-1.5" %>
@@ -44,8 +47,8 @@
           <th class="<%= cell %> text-start"><%= t("sales.statements.account.type") %></th>
           <th class="<%= cell %> text-start"><%= t("sales.statements.account.reference") %></th>
           <th class="<%= wrap_cell %> text-start"><%= t("sales.statements.account.description") %></th>
-          <th class="<%= cell %> text-end"><%= t("sales.statements.account.increase") %></th>
-          <th class="<%= cell %> text-end"><%= t("sales.statements.account.decrease") %></th>
+          <th class="<%= cell %> text-end"><%= t("accounting.ledger.debit") %></th>
+          <th class="<%= cell %> text-end"><%= t("accounting.ledger.credit") %></th>
           <th class="<%= cell %> pe-5 text-end"><%= t("sales.statements.account.balance") %></th>
         </tr>
       </thead>
