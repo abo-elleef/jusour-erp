@@ -5,9 +5,11 @@
     <div class="flex flex-wrap gap-2 shrink-0">
       <%= link_to t("accounting.nav.expense_categories"), admin_accounting_expense_categories_path,
             class: "border border-gray-200 text-gray-700 text-sm font-semibold px-5 py-2.5 rounded-xl hover:bg-gray-50" %>
-      <%= link_to t("actions.export_csv"),
-            admin_accounting_expenses_path(**request.query_parameters.symbolize_keys, format: :csv),
-            class: "border border-gray-200 text-gray-700 text-sm font-semibold px-5 py-2.5 rounded-xl hover:bg-gray-50" %>
+      <% unless @match_tab %>
+        <%= link_to t("actions.export_csv"),
+              admin_accounting_expenses_path(**request.query_parameters.symbolize_keys, format: :csv),
+              class: "border border-gray-200 text-gray-700 text-sm font-semibold px-5 py-2.5 rounded-xl hover:bg-gray-50" %>
+      <% end %>
       <%= link_to t("accounting.expenses.new_button"), new_admin_accounting_expense_path,
             class: "bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl" %>
     </div>
@@ -19,98 +21,39 @@
   <div class="flex gap-1 mb-6 border-b border-gray-200">
     <%= link_to t("accounting.expenses.tabs.transactions"),
           admin_accounting_expenses_path(base_params.merge(tab: "transactions")),
-          class: "px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors #{!@ledger_tab ? 'border-amber-500 text-amber-700' : 'border-transparent text-gray-500 hover:text-gray-700'}" %>
-    <%= link_to t("accounting.expenses.tabs.ledger"),
-          admin_accounting_expenses_path(base_params.merge(tab: "ledger")),
-          class: "px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors #{@ledger_tab ? 'border-amber-500 text-amber-700' : 'border-transparent text-gray-500 hover:text-gray-700'}" %>
+          class: "px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors #{!@unpaid_tab && !@match_tab ? 'border-amber-500 text-amber-700' : 'border-transparent text-gray-500 hover:text-gray-700'}" %>
+    <%= link_to admin_accounting_expenses_path(base_params.merge(status: "unpaid")), data: { testid: "unpaid-tab" },
+          class: "px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors #{@unpaid_tab ? 'border-amber-500 text-amber-700' : 'border-transparent text-gray-500 hover:text-gray-700'}" do %>
+      <%= t("accounting.expenses.tabs.unpaid") %><%= admin_tab_count(@unpaid_count, active: @unpaid_tab) %>
+    <% end %>
+    <%= link_to t("accounting.unpaid_reconciliation.title"),
+          admin_accounting_expenses_path(start_date: @start_date, end_date: @end_date, tab: "match"), data: { testid: "match-tab" },
+          class: "px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors #{@match_tab ? 'border-amber-500 text-amber-700' : 'border-transparent text-gray-500 hover:text-gray-700'}" %>
   </div>
 
-  <% if @ledger_tab %>
-    <%# ── LEDGER SUMMARY TAB — matches P&L exactly ─────────────────── %>
-    <div class="mb-4 p-4 rounded-2xl bg-blue-50 border border-blue-200 text-sm text-blue-800">
-      <%= t("accounting.expenses.ledger_note") %>
-    </div>
-
-    <%# Summary cards %>
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-      <div class="rounded-2xl border border-red-200 bg-red-50 p-4">
-        <p class="text-xs font-semibold text-red-600 uppercase tracking-wide mb-1"><%= t("accounting.expenses.ledger.purchases") %></p>
-        <p class="text-2xl font-black tabular-nums text-red-900"><%= format_amount(@ledger_summary[:purchases_cents]) %></p>
-        <p class="text-xs text-red-500 mt-1"><%= t("accounting.expenses.ledger.purchases_hint") %></p>
-        <%= link_to t("accounting.expenses.ledger.view_in_pl"),
-              profit_loss_admin_accounting_financial_statements_path(start_date: @start_date, end_date: @end_date),
-              class: "text-xs font-semibold text-red-700 underline mt-2 inline-block" %>
-      </div>
-      <div class="rounded-2xl border border-purple-200 bg-purple-50 p-4">
-        <p class="text-xs font-semibold text-purple-600 uppercase tracking-wide mb-1"><%= t("accounting.expenses.ledger.payroll") %></p>
-        <p class="text-2xl font-black tabular-nums text-purple-900"><%= format_amount(@ledger_summary[:payroll_cents]) %></p>
-        <p class="text-xs text-purple-500 mt-1"><%= t("accounting.expenses.ledger.payroll_hint") %></p>
-      </div>
-      <div class="rounded-2xl border border-amber-200 bg-amber-50 p-4">
-        <p class="text-xs font-semibold text-amber-700 uppercase tracking-wide mb-1"><%= t("accounting.expenses.ledger.operations") %></p>
-        <p class="text-2xl font-black tabular-nums text-amber-900"><%= format_amount(@ledger_summary[:operations_cents]) %></p>
-        <p class="text-xs text-amber-600 mt-1"><%= t("accounting.expenses.ledger.operations_hint") %></p>
-      </div>
-    </div>
-
-    <%# Operations breakdown table %>
-    <% if @ledger_summary[:operations_lines].any? %>
-      <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden mb-6">
-        <div class="px-5 py-3 border-b border-gray-100 bg-gray-50/80">
-          <h2 class="text-sm font-semibold text-gray-700"><%= t("accounting.expenses.ledger.operations_breakdown") %></h2>
-        </div>
-        <table class="w-full text-sm">
-          <thead class="text-xs font-semibold text-gray-500 uppercase bg-gray-50/60 border-b border-gray-100">
-            <tr>
-              <th class="p-3 ps-5 text-start w-24"><%= t("accounting.journal_entries.col.code") %></th>
-              <th class="p-3 text-start"><%= t("accounting.journal_entries.col.account") %></th>
-              <th class="p-3 pe-5 text-end"><%= t("order.labels.total") %></th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-gray-100 table-zebra">
-            <% @ledger_summary[:operations_lines].each do |line| %>
-              <tr class="hover:bg-amber-50/30 transition-colors cursor-pointer"
-                  onclick="window.location='<%= admin_accounting_journal_entries_path(start_date: @start_date, end_date: @end_date, account_code: line[:code]) %>'">
-                <td class="p-3 ps-5 font-mono text-xs text-blue-700 font-semibold"><%= line[:code] %></td>
-                <td class="p-3 text-gray-900"><%= line[:name] %></td>
-                <td class="p-3 pe-5 text-end tabular-nums font-semibold text-gray-900"><%= format_amount(line[:cents]) %></td>
-              </tr>
-            <% end %>
-          </tbody>
-          <tfoot class="border-t-2 border-gray-200 bg-gray-50/80">
-            <tr>
-              <td colspan="2" class="p-3 ps-5 text-xs font-bold text-gray-700 uppercase tracking-wide">
-                <%= t("accounting.expenses.ledger.operations_total") %>
-              </td>
-              <td class="p-3 pe-5 text-end tabular-nums font-black text-gray-900">
-                <%= format_amount(@ledger_summary[:operations_cents]) %>
-              </td>
-            </tr>
-          </tfoot>
-        </table>
-      </section>
-    <% end %>
-
-    <%# Grand total banner %>
-    <div class="rounded-2xl border-2 border-gray-300 bg-white p-4 flex justify-between items-center">
-      <span class="text-sm font-bold text-gray-700 uppercase tracking-wide"><%= t("accounting.expenses.ledger.total") %></span>
-      <span class="text-2xl font-black tabular-nums text-gray-900"><%= format_amount(@ledger_summary[:total_cents]) %></span>
-    </div>
-
+  <% if @match_tab %>
+    <%= render "admin/accounting/unpaid_reconciliation", reconciliation: @reconciliation, total_label: t("accounting.expenses.unpaid_total") %>
   <% else %>
     <%# ── TRANSACTIONS TAB — expense records ────────────────────────── %>
 
     <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
+      <div class="overflow-x-auto">
       <table class="w-full text-sm">
         <thead class="border-b border-gray-100 bg-gray-50/80 text-xs font-semibold text-gray-500 uppercase">
           <tr>
             <th class="p-3 ps-5 text-start w-12 text-gray-400"><%= t("shared.row_index") %></th>
-            <th class="p-3 text-start"><%= t("accounting.shared.day") %></th>
+            <th class="p-3 text-start"><%= sort_header_link(t("accounting.shared.day"), "date", sort: @sort, direction: @direction) %></th>
             <th class="p-3 text-start"><%= t("accounting.shared.category") %></th>
             <th class="p-3 text-start"><%= t("accounting.shared.treasury") %></th>
             <th class="p-3 text-start"><%= t("accounting.shared.branch") %></th>
             <th class="p-3 text-start"><%= t("accounting.shared.description") %></th>
-            <th class="p-3 text-end"><%= t("order.labels.total") %></th>
+            <% if @unpaid_tab %>
+              <th class="p-3 text-start"><%= t("accounting.expenses.party") %></th>
+              <th class="p-3 text-end"><%= t("accounting.shared.days_open") %></th>
+            <% end %>
+            <th class="p-3 text-end"><%= sort_header_link(t("order.labels.total"), "amount", sort: @sort, direction: @direction) %></th>
+            <% if @unpaid_tab %><th class="p-3 text-end"><%= sort_header_link(t("accounting.shared.outstanding"), "outstanding", sort: @sort, direction: @direction) %></th><% end %>
+            <th class="p-3 text-start"><%= t("accounting.shared.status") %></th>
             <th class="p-3 pe-5 text-end"></th>
           </tr>
         </thead>
@@ -120,32 +63,36 @@
                 data-href="<%= category_movement_path(expense) %>"
                 onclick="if(!event.target.closest('a,button,form'))Turbo.visit(this.dataset.href)">
               <td class="p-3 ps-5 text-gray-400 tabular-nums"><%= table_row_number(index, pagy: @pagy) %></td>
-              <td class="p-3"><%= l(expense.expense_date, format: :long) %></td>
+              <td class="p-3"><%= date_with_day(expense.expense_date, format: :long) %></td>
               <td class="p-3"><%= category_name_link(expense.expense_category) %></td>
-              <td class="p-3 text-gray-600"><%= expense.treasury&.name || t("accounting.shared.em_dash") %></td>
+              <td class="p-3 text-gray-600"><%= expense.paying_treasury&.name || t("accounting.shared.em_dash") %></td>
               <td class="p-3 text-gray-600"><%= expense.location&.name || t("accounting.shared.whole_company") %></td>
               <td class="p-3">
                 <%= expense.description %>
                 <% if expense.is_auto_generated? %><span class="text-xs text-gray-400"><%= t("accounting.shared.auto") %></span><% end %>
                 <% if expense.voucher? %><div class="mt-0.5 text-xs"><%= voucher_number_link(expense.voucher) %></div><% end %>
               </td>
+              <% if @unpaid_tab %>
+                <td class="p-3 text-gray-700"><%= party_link(expense.party, class: "text-amber-700 hover:text-amber-800") || t("accounting.shared.em_dash") %></td>
+                <td class="p-3 text-end tabular-nums text-gray-700"><%= movement_days_open(expense, @end_date) %></td>
+              <% end %>
               <td class="p-3 text-end font-semibold tabular-nums"><%= format_amount(expense.amount_cents) %></td>
-              <td class="p-3 pe-5 text-end" onclick="event.stopPropagation()">
-                <% unless expense.is_auto_generated? || expense.voucher? %>
-                  <%= link_to t("actions.edit"), edit_admin_accounting_expense_path(expense), class: "text-amber-700 text-xs font-semibold" %>
-                  <%= button_to t("actions.delete"),
-                        admin_accounting_expense_path(expense),
-                        method: :delete,
-                        class: "text-red-700 text-xs font-semibold ms-2 cursor-pointer",
-                        form: { style: "display:inline" },
-                        data: { turbo_confirm: t("accounting.records.confirm_delete") } %>
-                <% end %>
+              <% if @unpaid_tab %><td class="p-3 text-end font-semibold tabular-nums text-gray-900"><%= format_amount(expense.outstanding_cents) %></td><% end %>
+              <td class="p-3">
+                <%= movement_status_badge(expense) %>
+                <% if @voided_voucher_ids.include?(expense.id) %><div class="mt-0.5 text-xs text-gray-600 whitespace-nowrap"><%= t("accounting.shared.voucher_voided") %></div><% end %>
+                <% if @unpaid_tab && expense.paid_later_cents.positive? %><div class="mt-0.5 text-xs text-gray-600 whitespace-nowrap"><%= t("accounting.expenses.paid_later", amount: format_amount(expense.paid_later_cents)) %></div><% end %>
+                <% if !@unpaid_tab && expense.payment_status == :partly_paid %><div class="mt-0.5 text-xs text-gray-600 whitespace-nowrap"><%= t("accounting.vouchers.outstanding_of", amount: format_amount(expense.outstanding_cents)) %></div><% end %>
+              </td>
+              <td class="p-3 pe-5 text-end whitespace-nowrap" onclick="event.stopPropagation()">
+                <%= render "admin/accounting/movement_actions", movement: expense, settle_label: t("accounting.expenses.settle"),
+                      edit_path: edit_admin_accounting_expense_path(expense), delete_path: admin_accounting_expense_path(expense) %>
               </td>
             </tr>
           <% end %>
         </tbody>
         <tfoot class="border-t-2 border-gray-200 bg-gray-50/80 text-sm">
-          <% if @system_cents > 0 %>
+          <% if @system_cents > 0 && !@unpaid_tab %>
             <tr class="border-t border-gray-100">
               <td colspan="6" class="p-3 ps-5 text-xs text-gray-500">
                 <%= t("accounting.expenses.totals.system_controlled") %>
@@ -153,10 +100,10 @@
               <td class="p-3 text-end tabular-nums text-gray-600 font-medium">
                 <%= format_amount(@system_cents) %>
               </td>
-              <td></td>
+              <td></td><td></td>
             </tr>
           <% end %>
-          <% if @custom_cents > 0 %>
+          <% if @custom_cents > 0 && !@unpaid_tab %>
             <tr class="border-t border-gray-100">
               <td colspan="6" class="p-3 ps-5 text-xs text-gray-500">
                 <%= t("accounting.expenses.totals.custom_controlled") %>
@@ -164,20 +111,22 @@
               <td class="p-3 text-end tabular-nums text-gray-600 font-medium">
                 <%= format_amount(@custom_cents) %>
               </td>
-              <td></td>
+              <td></td><td></td>
             </tr>
           <% end %>
           <tr class="border-t border-gray-200">
-            <td colspan="6" class="p-3 ps-5 text-xs font-bold text-gray-700 uppercase tracking-wide">
+            <td colspan="<%= @unpaid_tab ? 8 : 6 %>" class="p-3 ps-5 text-xs font-bold text-gray-700 uppercase tracking-wide">
               <%= t("accounting.expenses.totals.grand_total") %>
             </td>
             <td class="p-3 text-end tabular-nums font-black text-gray-900">
               <%= format_amount(@total_active_cents) %>
             </td>
-            <td></td>
+            <% if @unpaid_tab %><td class="p-3 text-end tabular-nums font-black text-gray-900" data-testid="outstanding-total"><%= format_amount(@outstanding_cents) %></td><% end %>
+            <td></td><td></td>
           </tr>
         </tfoot>
       </table>
+      </div>
       <%= render "admin/accounting/pagination", pagy: @pagy %>
     </section>
   <% end %>

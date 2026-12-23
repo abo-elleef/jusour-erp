@@ -55,6 +55,17 @@
     </div>
   <% end %>
 
+  <% if @voided_record %>
+    <div class="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 space-y-2" data-testid="voided-warning">
+      <p class="font-semibold"><%= t("accounting.vouchers.voided_record.title") %></p>
+      <p><%= settled_link(@voided_record, class: "font-semibold underline") %></p>
+      <label class="inline-flex items-center gap-2 font-semibold">
+        <%= check_box_tag :confirm_voided, @voided_record.id, params[:confirm_voided] == @voided_record.id, class: "rounded border-amber-400" %>
+        <%= t("accounting.vouchers.voided_record.confirm") %>
+      </label>
+    </div>
+  <% end %>
+
   <%# ── What it is for. Nothing is picked beforehand. ─────────────── %>
   <fieldset class="rounded-2xl border border-gray-200 bg-white p-5">
     <legend class="sr-only"><%= t("accounting.vouchers.kind") %></legend>
@@ -129,7 +140,7 @@
               <% @outstanding.each do |record| %>
                 <% value = "#{record.class.name}:#{record.id}" %>
                 <option value="<%= value %>" <%= "selected" if value == @selected_settles %>>
-                  <%= l(record.public_send(date_field), format: :short) %> —
+                  <%= date_with_day(record.public_send(date_field), format: :long, plain: true) %> —
                   <%= record.description %> —
                   <%= t("accounting.vouchers.outstanding_of", amount: format_amount(record.outstanding_cents)) %>
                 </option>

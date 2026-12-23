@@ -7847,6 +7847,11 @@ en:
       reversed_yes: "Yes"
       reversed_no: "No"
     shared:
+      days_open: "Days open"
+      voucher_voided: "Voucher voided"
+      status: "Status"
+      outstanding: "Remaining"
+      up_to: "Up to"
       branch: "Branch"
       whole_company: "Whole company"
       whole_company_only: "Whole company only (no branch)"
@@ -8895,7 +8900,24 @@ en:
       weekly: "Weekly"
       monthly: "Monthly"
       annually: "Annually"
+    unpaid_reconciliation:
+      title: "Match with the ledger"
+      lines:
+        party_accounts: "On a supplier's, customer's or employee's own account"
+        on_account: "Vouchers not linked to any record"
+        paid_early: "Paid before the record's date"
+        old_payments: "Already paid before vouchers, then edited"
+        manual_entries: "Manual journal entries"
+        other: "Unexplained difference"
     expenses:
+      party: "Owed to"
+      paid_later: "%{amount} paid later"
+      unpaid_total: "Unpaid expenses"
+      settle: "Pay"
+      payment_status:
+        paid: "Paid"
+        partly_paid: "Partly paid"
+        unpaid: "Unpaid"
       on_account_option: "On account — not paid yet"
       treasury_hint: "Leave blank if this is not paid yet. Naming a treasury records the payment now and issues a payment voucher."
       auto:
@@ -8908,19 +8930,7 @@ en:
       recurrence: "Recurrence"
       tabs:
         transactions: "Transactions"
-        ledger: "Ledger Summary"
-      ledger_note: "These figures come from journal entry lines — the same source as the P&L. They will match exactly."
-      ledger:
-        purchases: "Purchases"
-        purchases_hint: "Vendor invoices posted to account 5100"
-        payroll: "Payroll"
-        payroll_hint: "Salaries, advances & staff meals (5500–5502)"
-        operations: "Operating Expenses"
-        operations_hint: "All other expense accounts"
-        operations_breakdown: "Operating Expenses Breakdown"
-        operations_total: "Operations Total"
-        total: "Total Expenses (matches P&L)"
-        view_in_pl: "View in P&L →"
+        unpaid: "Unpaid"
       totals:
         system_controlled: "System-controlled expenses (auto-generated)"
         custom_controlled: "Custom-controlled expenses (manually entered)"
@@ -9024,10 +9034,15 @@ en:
         already_paid_by_voucher: "This was already paid by a voucher, so it can't name a treasury. Pay what's left with another voucher."
         below_paid: "The amount can't be less than the %{amount} already paid by voucher."
         invoice_not_payable: "This invoice cannot be settled by this voucher."
+        exceeds_record_balance: "The amount is more than what is left on this record (%{amount})."
         exceeds_invoice_balance: "The amount settled exceeds the invoice balance due (%{amount})."
         oldest_first_needs_party: "To spread a voucher across open invoices, receive from a customer as its party."
         invoice_party_mismatch: "The voucher's party must be the invoice's supplier or customer."
         invalid_allocation: "Every line on a voucher must be a positive amount."
+      voided_record:
+        unconfirmed: "Not issued: confirm below that you checked this record."
+        title: "The voucher for this record was voided, so it may be a mistake or a duplicate. If so, delete it instead."
+        confirm: "I checked: the money is really moving"
       supplier_over_owed:
         title: "This pays %{name} %{excess} more than the %{owed} we owe them."
         confirm: "I know — issue it anyway"
@@ -9037,6 +9052,17 @@ en:
         confirm: "I know — issue it anyway"
         detail_in_debt: "They already owe the company %{debt}. Monthly salary: %{salary}."
     incomes:
+      party: "Owed by"
+      paid_later: "%{amount} collected later"
+      unpaid_total: "Uncollected income"
+      settle: "Collect"
+      payment_status:
+        paid: "Collected"
+        partly_paid: "Partly collected"
+        unpaid: "Uncollected"
+      tabs:
+        all: "All"
+        unpaid: "Uncollected"
       on_account_option: "On account — not collected yet"
       treasury_hint: "Leave blank if this is not collected yet. Naming a treasury records the collection now and issues a receipt voucher."
       title: "Income"

@@ -27,7 +27,7 @@
   # map rather than a dead end — the same drill-down the P&L and cash flow give.
   detail_path_for = lambda do |key|
     case key
-    when :inventory_build
+    when :inventory_build, :ledger_only_expenses
       profit_loss_admin_accounting_financial_statements_path(**range)
     when :unpaid_purchases
       admin_accounting_journal_entries_path(account_code: 5100, **range)
@@ -39,8 +39,6 @@
       cash_flow_lines_admin_accounting_financial_statements_path(kind: "staff_payment", **range)
     when :digital_payments
       cash_flow_lines_admin_accounting_financial_statements_path(kind: "online_payment", **range)
-    when :ledger_only_expenses
-      admin_accounting_expenses_path(tab: "ledger", **range)
     when :unpaid_expenses
       admin_accounting_journal_entries_path(
         account_code: ::Accounting::JournalEntryService::ACCRUED_EXPENSES_CODE, **range)

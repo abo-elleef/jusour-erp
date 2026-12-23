@@ -5,6 +5,8 @@ require "csv"
 module Admin
   module Accounting
     class IncomesController < BaseController
+      include PaymentStatusList
+
       before_action :set_income, only: %i[show edit update destroy]
 
       def show
@@ -17,16 +19,16 @@ module Admin
         parse_date_range(default_start: Date.current.beginning_of_month)
         # The records and the vouchers paid straight to a category, in one list.
         scope = IncomeMovement.includes(:income_category, :user, :treasury, :location, :voucher)
-        scope = scope.on_date_range(@start_date, @end_date)
         scope = scope.where(is_auto_generated: false) if params[:manual_only] == "1"
         scope = scope.where(income_category_id: params[:category_id]) if params[:category_id].present?
         scope = scope.where(treasury_id: params[:treasury_id]) if params[:treasury_id].present?
         scope = scope.for_location(params[:location_id]) if params[:location_id].present?
         @search = params[:search].to_s.strip
         scope = scope.search_text(@search) if @search.present?
+        scope = narrow_to_payment_tab(scope)
 
         @total_cents = scope.unscope(:includes).sum(:amount_cents)
-        ordered = scope.order(income_date: :desc, created_at: :desc)
+        ordered = sort_movements(scope)
 
         # CSV exports the whole filtered set, not the page on screen — an export
         # that silently stopped at 50 rows would be worse than none.
@@ -37,6 +39,8 @@ module Admin
         end
 
         @pagy, @incomes = pagy(:offset, ordered, limit: 50)
+        flag_voided_vouchers(@incomes)
+        reconcile_with_ledger(IncomeMovement)
         @category = IncomeCategory.find_by(id: params[:category_id]) if params[:category_id].present?
         # Filter list: AR/AP ledgers never hold an expense or income.
         @treasuries = Treasury.active.payable.visible_to(current_user).ordered
@@ -121,7 +125,9 @@ module Admin
             t("accounting.shared.start"), t("accounting.shared.category"),
             t("accounting.shared.description"), t("accounting.shared.amount"),
             t("accounting.shared.treasury"), t("accounting.shared.branch"), t("accounting.shared.reference_number"),
-            t("accounting.shared.recorded_by"), t("accounting.export.source")
+            t("accounting.shared.recorded_by"), t("accounting.export.source"),
+            t("accounting.shared.status"), t("accounting.shared.outstanding"),
+            t("accounting.incomes.party"), t("accounting.shared.days_open")
           ]
           scope.find_each do |record|
             csv << [
@@ -129,11 +135,15 @@ module Admin
               record.income_category&.name,
               record.description,
               helpers.plain_money(record.amount_cents),
-              record.treasury&.name,
+              record.paying_treasury&.name,
               record.location&.name || t("accounting.shared.whole_company"),
               record.reference_number,
               record.user&.name,
-              record.is_auto_generated? ? t("accounting.shared.auto") : t("accounting.export.manual")
+              record.is_auto_generated? ? t("accounting.shared.auto") : t("accounting.export.manual"),
+              payment_status_label(record),
+              helpers.plain_money(record.outstanding_cents),
+              helpers.party_label(record.party),
+              days_open(record)
             ]
           end
         end
