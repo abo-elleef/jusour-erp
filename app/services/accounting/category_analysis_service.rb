@@ -129,19 +129,8 @@ module Accounting
       end
     end
 
-    # Whole calendar months compare with the same number of months before
-    # (October with September, a quarter with the quarter before); any other
-    # range with the same number of days just before it.
     def previous_range
-      @previous_range ||= begin
-        if @start_date == @start_date.beginning_of_month && @end_date == @end_date.end_of_month
-          months = (@end_date.year * 12 + @end_date.month) - (@start_date.year * 12 + @start_date.month) + 1
-          (@start_date << months)..(@start_date - 1)
-        else
-          finish = @start_date - 1
-          (finish - (@end_date - @start_date))..finish
-        end
-      end
+      @previous_range ||= ComparePeriod.just_before(@start_date, @end_date)
     end
 
     def assign_shares!(rows, expense_cents, income_cents)

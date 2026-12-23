@@ -172,7 +172,7 @@
                 onclick="if(!event.target.closest('a,button,form'))Turbo.visit(this.dataset.href)">
               <td class="p-3 ps-5 text-gray-400 tabular-nums"><%= table_row_number(index, pagy: @pagy) %></td>
               <td class="p-3"><%= l(expense.expense_date, format: :long) %></td>
-              <td class="p-3"><%= expense.expense_category.name %></td>
+              <td class="p-3"><%= category_name_link(expense.expense_category) %></td>
               <td class="p-3 text-gray-600"><%= expense.treasury&.name || t("accounting.shared.em_dash") %></td>
               <td class="p-3 text-gray-600"><%= expense.location&.name || t("accounting.shared.whole_company") %></td>
               <td class="p-3">

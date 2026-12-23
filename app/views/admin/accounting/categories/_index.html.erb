@@ -1,0 +1,139 @@
+<%# The list of one side's categories: what each came to in the period, beside
+    the period it is compared with. locals: scope_t (its own translations) %>
+<% side = category_side %>
+<% figures = figures_visible? %>
+<% period = { start_date: params[:start_date], end_date: params[:end_date], compare: params[:compare], compare_start: params[:compare_start],
+              compare_end: params[:compare_end], location_id: @location_id }.compact_blank %>
+<% sort_opts = { sort: @sort, direction: @direction } %>
+<% icon_btn_class = "inline-flex items-center justify-center w-8 h-8 rounded-lg text-gray-500 hover:text-amber-700 hover:bg-amber-50 transition-colors" %>
+<% num = "p-3 text-end tabular-nums whitespace-nowrap" %>
+<% mergeable = can_merge_categories? && @rows.count { |row| !row.category.system_managed? } > 1 %>
+
+<div class="max-w-full">
+  <div class="flex flex-wrap justify-between items-start gap-4 mb-4">
+    <h1 class="text-2xl font-bold tracking-tight text-gray-900"><%= t("#{scope_t}.title") %></h1>
+    <div class="flex flex-wrap gap-2 shrink-0">
+      <% if mergeable %>
+        <%# Submits the ticked rows of the table; more can be added on the merge page. %>
+        <%= form_with url: merge_categories_path(side), method: :get, id: "merge-categories" do %>
+          <%= button_tag t("accounting.category_pages.merge.button"), type: "submit", name: nil,
+                class: "border border-gray-200 bg-white text-gray-700 text-sm font-semibold px-5 py-2.5 rounded-xl hover:bg-gray-50 cursor-pointer" %>
+        <% end %>
+      <% end %>
+      <%= link_to t("#{scope_t}.new_button"), side.expense? ? new_admin_accounting_expense_category_path : new_admin_accounting_income_category_path,
+            class: "bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors" %>
+    </div>
+  </div>
+
+  <% narrowed = @filtered || period.any? || @sort %>
+  <%= render layout: "admin/accounting/categories/filters",
+        locals: { url: categories_index_path(side), clear_url: (categories_index_path(side) if narrowed),
+                  hidden: { sort: @sort, dir: (@direction if @sort) }.compact } do %>
+    <div class="flex-1 min-w-[12rem]">
+      <%= label_tag "q_name_cont", t("#{scope_t}.name"), class: "block text-xs font-semibold text-gray-600 mb-1.5" %>
+      <%= search_field_tag "q[name_cont]", @q.name_cont, id: "q_name_cont", placeholder: t("#{scope_t}.search_placeholder"), class: pos_input_class %>
+    </div>
+    <div class="min-w-[10rem]">
+      <%= label_tag "q_category_type_eq", t("#{scope_t}.category_type"), class: "block text-xs font-semibold text-gray-600 mb-1.5" %>
+      <%= select_tag "q[category_type_eq]",
+            options_for_select(side.category_class::CATEGORY_TYPES.map { |type| [t("#{scope_t}.types.#{type}"), type] }, @q.category_type_eq),
+            id: "q_category_type_eq", include_blank: t("#{scope_t}.all_types"), class: pos_input_class %>
+    </div>
+  <% end %>
+
+  <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
+    <% if @rows.any? %>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm" data-testid="categories-table">
+          <thead class="border-b border-gray-100 bg-gray-50/80 text-xs font-semibold text-gray-500">
+            <tr>
+              <% if @reorderable %><th class="p-3 ps-5 w-12" aria-label="<%= t("#{scope_t}.drag_handle") %>"></th><% end %>
+              <% if mergeable %><th class="p-3 w-10" aria-label="<%= t("accounting.category_pages.merge.button") %>"></th><% end %>
+              <th class="p-3 text-start min-w-[12rem]"><%= sort_header_link(t("#{scope_t}.name"), :name, **sort_opts) %></th>
+              <th class="p-3 text-start"><%= sort_header_link(t("#{scope_t}.category_type"), :type, **sort_opts) %></th>
+              <% if figures %>
+                <th class="p-3 text-end"><%= sort_header_link(t("accounting.category_pages.entries"), :count, **sort_opts) %></th>
+                <th class="p-3 text-end">
+                  <%= sort_header_link(t("accounting.category_pages.this_period"), :total, **sort_opts) %>
+                  <span class="block font-normal text-gray-400"><%= category_range_label(@start_date..@end_date) %></span>
+                </th>
+                <th class="p-3 text-end">
+                  <%= sort_header_link(t("accounting.category_pages.compared_period"), :previous, **sort_opts) %>
+                  <span class="block font-normal text-gray-400" data-testid="compare-range"><%= category_range_label(@compare.range) %></span>
+                </th>
+                <th class="p-3 text-end"><%= sort_header_link(t("accounting.category_pages.change"), :change, **sort_opts) %></th>
+                <th class="p-3 text-end whitespace-nowrap"><%= t("accounting.category_pages.share") %><%= info_tooltip_icon(t("accounting.category_pages.share_hint.#{side.kind}")) %></th>
+              <% end %>
+              <th class="p-3 pe-5 w-16"></th>
+            </tr>
+          </thead>
+          <%= tag.tbody class: "divide-y divide-gray-100 table-zebra",
+                data: (@reorderable ? { controller: "sortable-list", sortable_list_url_value: side.expense? ? reorder_admin_accounting_expense_categories_path : reorder_admin_accounting_income_categories_path } : {}) do %>
+            <% @rows.each do |row| %>
+              <% cat = row.category %>
+              <%= tag.tr class: "group hover:bg-gray-100 transition-colors",
+                    data: (@reorderable ? { sortable_list_target: "item", id: cat.id } : {}) do %>
+                <% if @reorderable %>
+                  <td class="p-3 ps-5">
+                    <span class="flex items-center justify-center w-8 h-8 rounded-lg bg-gray-100 text-gray-400 group-hover:bg-gray-200 group-hover:text-gray-600 select-none cursor-grab active:cursor-grabbing"
+                          aria-hidden="true" title="<%= t("#{scope_t}.drag_handle") %>">⠿</span>
+                  </td>
+                <% end %>
+                <% if mergeable %>
+                  <td class="p-3">
+                    <% unless cat.system_managed? %>
+                      <%= check_box_tag "ids[]", cat.id, false, id: nil, form: "merge-categories", aria: { label: cat.name },
+                            class: "rounded border-gray-300 text-amber-600 focus:ring-amber-500/30 cursor-pointer" %>
+                    <% end %>
+                  </td>
+                <% end %>
+                <td class="p-3 font-semibold text-gray-900">
+                  <%= figures ? link_to(cat.name, category_page_path(cat, **period), class: "text-amber-700 hover:text-amber-800") : cat.name %>
+                  <span class="ms-1 font-mono text-xs font-normal text-gray-400 tabular-nums"><%= cat.account_code %></span>
+                  <% if cat.system_managed? %>
+                    <span class="ms-1 inline-flex rounded-lg border border-amber-200 bg-amber-50/80 px-2 py-0.5 text-xs font-semibold text-amber-800"><%= t("accounting.shared.system") %></span>
+                  <% end %>
+                </td>
+                <td class="p-3 text-gray-600"><%= category_type_label(cat) %></td>
+                <% if figures %>
+                  <td class="<%= num %> text-gray-600"><%= row.count %></td>
+                  <td class="<%= num %> font-bold text-gray-900">
+                    <% if row.count.zero? %><span class="font-normal text-gray-300">—</span>
+                    <% else %><%= link_to format_amount(row.cents), category_entries_path(side, cat, @start_date..@end_date, location_id: @location_id), class: "hover:text-amber-700 hover:underline" %><% end %>
+                  </td>
+                  <td class="<%= num %> text-gray-600">
+                    <% if row.previous_count.zero? %><span class="text-gray-300">—</span>
+                    <% else %><%= link_to format_amount(row.previous_cents), category_entries_path(side, cat, @compare.range, location_id: @location_id), class: "hover:text-amber-700 hover:underline" %><% end %>
+                  </td>
+                  <td class="<%= num %>"><%= category_change(side, row.change_cents, row.change_pct) %></td>
+                  <td class="<%= num %> text-gray-600"><%= row.cents.zero? ? tag.span("—", class: "text-gray-300") : "#{number_with_precision(row.share_pct, precision: 1)}%" %></td>
+                <% end %>
+                <td class="p-3 pe-5 text-end">
+                  <% unless cat.system_managed? %>
+                    <%= link_to edit_category_page_path(cat), class: icon_btn_class, title: t("actions.edit"), aria: { label: t("actions.edit") } do %>
+                      <%= render "admin/accounting/categories/pencil" %>
+                    <% end %>
+                  <% end %>
+                </td>
+              <% end %>
+            <% end %>
+          <% end %>
+          <% if figures %>
+            <tfoot class="border-t-2 border-gray-200 bg-gray-50/80 font-semibold" data-testid="categories-total">
+              <tr>
+                <td class="p-3 ps-5" colspan="<%= 2 + (@reorderable ? 1 : 0) + (mergeable ? 1 : 0) %>"><%= t("order.labels.total") %></td>
+                <td class="<%= num %>"><%= @total.count %></td>
+                <td class="<%= num %> font-black"><%= format_amount(@total.cents) %></td>
+                <td class="<%= num %>"><%= format_amount(@total.previous_cents) %></td>
+                <td class="<%= num %>"><%= category_change(side, @total.change_cents, @total.change_pct) %></td>
+                <td colspan="2"></td>
+              </tr>
+            </tfoot>
+          <% end %>
+        </table>
+      </div>
+    <% else %>
+      <p class="p-10 text-center text-sm text-gray-500"><%= t(@filtered ? "#{scope_t}.empty_filtered" : "#{scope_t}.empty") %></p>
+    <% end %>
+  </section>
+</div>

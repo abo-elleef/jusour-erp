@@ -1,0 +1,69 @@
+en:
+  accounting:
+    audit_history:
+      actions:
+        expense_category:
+          merge: "Merged"
+        income_category:
+          merge: "Merged"
+      fields:
+        merged_categories: "Merged into this category"
+    category_pages:
+      this_period: "This period"
+      compared_period: "Compared with"
+      change: "Change"
+      share: "Share"
+      entries: "Entries"
+      average_entry: "Average entry"
+      largest_entry: "Largest entry"
+      share_hint:
+        expense: "The category's amount ÷ all expenses in the same period and branch. Filtering by name or type does not change it."
+        income: "The category's amount ÷ all income in the same period and branch. Filtering by name or type does not change it."
+      share_of:
+        expense: "Share of all expenses"
+        income: "Share of all income"
+      no_entries: "No entries in this period."
+      last_months: "Last %{count} months"
+      monthly_average: "Monthly average"
+      month: "Month"
+      change_from_month_before: "Change from the month before"
+      budget: "Budget"
+      open_list:
+        expense: "Open in expenses"
+        income: "Open in income"
+      tabs:
+        overview: "Overview"
+        entries: "Entries"
+        history: "History"
+      compare:
+        label: "Compare with"
+        last_month: "Same days last month"
+        previous: "The period just before"
+        last_year: "Same days last year"
+        custom: "Dates I choose"
+        from: "Compare from"
+        to: "Compare to"
+      merge:
+        button: "Merge"
+        title: "Merge categories"
+        keep: "Keep"
+        without_branch: "Without a branch"
+        branch: "Give them this branch"
+        leave_out: "Leave out"
+        add: "Add a category…"
+        name: "Name after merging"
+        submit: "Merge %{count} categories"
+        confirm: "Merge these %{count} categories into one? Past entries and reports move too, and this cannot be undone."
+        done:
+          one: "Merged into %{name}. 1 entry moved."
+          other: "Merged into %{name}. %{count} entries moved."
+        refused:
+          choose_two: "Choose at least two categories and which one to keep."
+          mixed: "Expense and income categories cannot be merged together."
+          system: "A system category cannot be merged."
+          automatic: "“%{name}” is used automatically by import shipments. Keep that one instead."
+          drawer_shortage: "One of these is where a branch's drawer shortages are recorded. It can only be merged with another drawer shortage category."
+          shared_account: "“%{name}” shares its account with sales. Keep another category instead, and give it the name you want."
+          name_taken: "Another category is already called “%{name}”. Add it to the merge, or choose another name."
+          branch: "Choose a branch from the list."
+          changed: "Something was recorded in one of these categories just now. Nothing was merged; try again."

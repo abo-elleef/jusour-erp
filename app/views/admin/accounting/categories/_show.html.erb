@@ -1,0 +1,40 @@
+<%# One category: figures for the period, its entries, its history.
+    locals: scope_t (its side's translations) %>
+<% side = category_side %>
+<% period = { start_date: params[:start_date], end_date: params[:end_date], compare: params[:compare], compare_start: params[:compare_start],
+              compare_end: params[:compare_end], location_id: @location_id }.compact_blank %>
+<div class="max-w-full">
+  <div class="flex flex-wrap justify-between items-start gap-4 mb-4">
+    <h1 class="text-2xl font-bold tracking-tight text-gray-900">
+      <%= render "admin/title_crumbs", crumbs: [[t("#{scope_t}.title"), categories_index_path(side, **period)]] %><%= @category.name %>
+      <span class="ms-1 align-middle text-xs font-normal text-gray-500"><%= category_type_label(@category) %> · <span class="font-mono"><%= @category.account_code %></span></span>
+    </h1>
+    <% unless @category.system_managed? %>
+      <div class="flex gap-2 shrink-0">
+        <% if can_merge_categories? %>
+          <%= link_to t("accounting.category_pages.merge.button"), merge_categories_path(side, ids: [@category.id], keep: @category.id),
+                class: "border border-gray-200 bg-white text-gray-700 text-sm font-semibold px-5 py-2.5 rounded-xl hover:bg-gray-50" %>
+        <% end %>
+        <%= link_to t("actions.edit"), edit_category_page_path(@category),
+              class: "border border-gray-200 bg-white text-gray-700 text-sm font-semibold px-5 py-2.5 rounded-xl hover:bg-gray-50" %>
+      </div>
+    <% end %>
+  </div>
+
+  <%= render layout: "admin/accounting/categories/filters",
+        locals: { url: category_page_path(@category), clear_url: nil, hidden: { tab: @tab } } do %><% end %>
+
+  <nav class="flex gap-1 overflow-x-auto border-b border-gray-200 mb-6" data-controller="tab-strip" aria-label="<%= @category.name %>">
+    <% CategoryPages::TABS.each do |tab| %>
+      <%= link_to category_page_path(@category, **period, tab: tab), class: admin_section_tab_class(@tab == tab), aria: { current: ("page" if @tab == tab) } do %>
+        <%= t("accounting.category_pages.tabs.#{tab}") %><%= admin_tab_count(@insights.current.count, active: @tab == tab) if tab == "entries" %>
+      <% end %>
+    <% end %>
+  </nav>
+
+  <% if @tab == "history" %>
+    <%= render "shared/audit_history", audits: @audits, header: false %>
+  <% else %>
+    <%= render "admin/accounting/categories/#{@tab}", side: side %>
+  <% end %>
+</div>
