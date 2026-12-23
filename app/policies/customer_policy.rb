@@ -9,6 +9,12 @@ class CustomerPolicy < ApplicationPolicy
     user.can_access_pos? || user.can_access_admin?
   end
 
+  # The CSV export carries every customer's contact details, so it is tied to
+  # the owner role on purpose: no permission can grant it to anyone else.
+  def export?
+    owner?
+  end
+
   def new?
     create?
   end
