@@ -568,6 +568,14 @@ en:
         phone: "Enter your full mobile number."
         unavailable: "This receipt can no longer be claimed."
   printing:
+    qr:
+      title: "QR code"
+      sizes:
+        a4: "A4"
+        a5: "2 × A5"
+      scan:
+        menu: "Scan to view our menu"
+        website: "Scan to visit our website"
     document:
       print: "Print"
       size_80mm: "80 mm"

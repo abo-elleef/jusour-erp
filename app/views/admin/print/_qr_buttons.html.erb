@@ -1,0 +1,10 @@
+<%# locals: path: %>
+<%# Print the QR code poster: each size opens in a new tab with the print dialog. %>
+<% button = "text-sm font-semibold text-gray-700 px-2.5 py-1 rounded-lg hover:bg-gray-100 transition-colors" %>
+<div class="inline-flex items-center gap-1 bg-white border border-gray-200 rounded-xl ps-3 pe-1.5 py-1" data-testid="qr-buttons">
+  <span class="text-sm text-gray-500 whitespace-nowrap"><%= t("printing.qr.title") %></span>
+  <% PrintableQrPoster::POSTER_SIZES.each do |size| %>
+    <%= link_to t("printing.qr.sizes.#{size}"), path.call(size), target: "_blank", rel: "noopener",
+          class: "#{button} whitespace-nowrap", aria: { label: "#{t("printing.qr.title")} #{t("printing.qr.sizes.#{size}")}" }, data: { testid: "qr-#{size}" } %>
+  <% end %>
+</div>

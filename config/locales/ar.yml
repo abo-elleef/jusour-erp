@@ -596,6 +596,14 @@ ar:
         phone: "اكتب رقم الموبايل كاملًا."
         unavailable: "انتهت مدة إضافة هذا الإيصال."
   printing:
+    qr:
+      title: "رمز QR"
+      sizes:
+        a4: "A4"
+        a5: "2 × A5"
+      scan:
+        menu: "امسح الكود لمشاهدة المنيو"
+        website: "امسح الكود لزيارة موقعنا"
     document:
       print: "طباعة"
       size_80mm: "80 مم"
