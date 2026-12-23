@@ -35,6 +35,7 @@ module Admin
       @show_last_invoice = Current.company&.feature_enabled?(:ar_credit_sales)
       scope = joined_scope(@q.result)
       scope = filter_by_salesperson(scope)
+      scope = filter_by_balance(scope)
       @show_follow_up = ::Sales::OwnershipScope.applies_to?(Current.company)
       if @show_follow_up
         # Counted before the due filter itself, so ticking a switch doesn't make
@@ -53,7 +54,8 @@ module Admin
       end
 
       @date_filtered = @joined_from.present? || @joined_to.present?
-      @filtered = @date_filtered || @orders_filtered || @salesperson_filter.present? || @due_today || @due_overdue ||
+      @filtered = @date_filtered || @orders_filtered || @salesperson_filter.present? || @balance_filter.present? ||
+        @due_today || @due_overdue ||
         (params[:q].present? && params[:q].to_unsafe_h.values.any?(&:present?))
       @show_salesperson = ::Sales::OwnershipScope.applies_to?(Current.company)
       @salespeople = salespeople if ownership.manages_assignment?
@@ -359,6 +361,20 @@ module Admin
       end
     end
 
+    BALANCE_FILTERS = { "debit" => :owing_us, "credit" => :in_credit }.freeze
+
+    # "Balance" filter: customers who owe us (debit) or whom we owe (credit).
+    # Only for those who may open a customer's statement.
+    def filter_by_balance(scope)
+      @can_filter_balance = invoices_visible?
+      @balance_filter = balance_filter_param
+      @balance_filter ? scope.public_send(BALANCE_FILTERS.fetch(@balance_filter)) : scope
+    end
+
+    def balance_filter_param
+      params[:balance] if invoices_visible? && BALANCE_FILTERS.key?(params[:balance])
+    end
+
     def parse_date_param(key)
       params[key].presence&.to_date
     rescue ArgumentError, TypeError, Date::Error
@@ -372,6 +388,7 @@ module Admin
       selects = ["customers.*", "#{Customer.order_count_sql} AS orders_count"]
       # Invoices exist only with credit sales; restaurants skip the subquery.
       selects << "(#{Customer.last_invoice_date_sql}) AS last_invoice_date" if @show_last_invoice
+      selects << "#{Customer.ar_balance_sql} AS balance_due_cents" if @balance_filter
       if @orders_filtered
         period = { from: @orders_from, to: @orders_to }
         selects << "#{Customer.order_count_sql(**period)} AS period_orders_count"
@@ -393,7 +410,7 @@ module Admin
       end
     end
 
-    COMPUTED_SORTS = %w[orders_count period_orders_count period_spent_cents last_invoice_date].freeze
+    COMPUTED_SORTS = %w[orders_count period_orders_count period_spent_cents last_invoice_date balance_due_cents].freeze
 
     # Joined-date range is inclusive of both days, in the app time zone.
     def joined_scope(scope)
@@ -443,6 +460,7 @@ module Admin
       sort = params[:sort].to_s
       return sort if sort == "orders_count"
       return sort if sort == "last_invoice_date" && Current.company&.feature_enabled?(:ar_credit_sales)
+      return sort if sort == "balance_due_cents" && balance_filter_param
       return sort if sort.start_with?("period_") && COMPUTED_SORTS.include?(sort) &&
         (parse_date_param(:orders_from) || parse_date_param(:orders_to))
 

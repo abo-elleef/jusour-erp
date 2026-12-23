@@ -62,13 +62,22 @@
                   class: "#{pos_input_class} appearance-none" %>
           </div>
         <% end %>
+        <% if @can_filter_balance %>
+          <div class="min-w-0">
+            <%= label_tag :balance, t("customers.balance.label"), class: "max-sm:sr-only #{label_class}" %>
+            <%= select_tag :balance,
+                  options_for_select([[t("customers.balance.any"), ""], [t("customers.balance.debit"), "debit"],
+                                      [t("customers.balance.credit"), "credit"]], @balance_filter),
+                  class: "#{pos_input_class} appearance-none" %>
+          </div>
+        <% end %>
         <%# Keeps the follow-up switches (beside the title) on when searching. %>
         <%= hidden_field_tag :due_today, 1 if @due_today %>
         <%= hidden_field_tag :due_overdue, 1 if @due_overdue %>
         <% dates_used = @date_filtered || @orders_filtered %>
         <input type="checkbox" id="customers-more-filters" class="peer hidden" <%= "checked" if dates_used %>>
         <label for="customers-more-filters"
-               class="sm:hidden <%= @salespeople ? "" : "col-span-2" %> flex items-center justify-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 text-sm font-medium text-gray-700 cursor-pointer select-none hover:bg-gray-50">
+               class="sm:hidden <%= @salespeople.present? ^ @can_filter_balance ? "" : "col-span-2" %> flex items-center justify-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm font-medium text-gray-700 cursor-pointer select-none hover:bg-gray-50">
           <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5h18M6 12h12M10 19h4"/></svg>
           <%= t("customers.search.more_filters") %>
         </label>
@@ -118,6 +127,9 @@
                 <div class="shrink-0 text-end">
                   <div class="text-sm font-semibold text-gray-900 tabular-nums"><%= format_amount(c.total_spent_cents) %></div>
                   <div class="text-xs text-gray-500 tabular-nums"><%= t("customers.cards.orders", count: c.orders_count.to_i) %></div>
+                  <% if @balance_filter %>
+                    <div class="text-xs font-semibold tabular-nums <%= money_tone(c.balance_due_cents) %>"><%= t("customers.balance.label") %>: <%= format_amount(c.balance_due_cents) %></div>
+                  <% end %>
                 </div>
               </div>
               <% if @show_follow_up || @show_salesperson || (@show_last_invoice && c.last_invoice_date) %>
@@ -159,6 +171,13 @@
                   <%= sort_header_link(t("customers.table.lifetime_spend"), :total_spent_cents, **sort_opts) %>
                 </div>
               </th>
+              <% if @balance_filter %>
+                <th class="p-3 text-end bg-amber-50/60">
+                  <div class="flex justify-end">
+                    <%= sort_header_link(t("customers.balance.label"), :balance_due_cents, **sort_opts) %>
+                  </div>
+                </th>
+              <% end %>
               <% if @orders_filtered %>
                 <th class="p-3 text-end bg-amber-50/60">
                   <div class="flex justify-end">
@@ -215,6 +234,11 @@
                 <td class="p-3 text-end font-semibold text-gray-900 tabular-nums whitespace-nowrap">
                   <%= format_money(c.total_spent_cents) %>
                 </td>
+                <% if @balance_filter %>
+                  <td class="p-3 text-end font-semibold tabular-nums whitespace-nowrap bg-amber-50/40 <%= money_tone(c.balance_due_cents) %>">
+                    <%= format_amount(c.balance_due_cents) %>
+                  </td>
+                <% end %>
                 <% if @orders_filtered %>
                   <td class="p-3 text-end text-gray-900 tabular-nums bg-amber-50/40"><%= c.period_orders_count %></td>
                   <td class="p-3 text-end font-semibold text-gray-900 tabular-nums whitespace-nowrap bg-amber-50/40">

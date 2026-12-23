@@ -202,7 +202,28 @@
     </div>
   <% end %>
 
-  <%# ── Quick links ─────────────────────────────────────────────── %>
+  <%# ── Create new: links that open a new form ─────────────────── %>
+  <%# Each link needs the same access as the form it opens. %>
+  <% create_links = [] %>
+  <% if current_user.can?("customers:manage") && tab_feature_enabled?(feature: :ar_credit_sales) %>
+    <% create_links << [t("sales.customer_invoices.new_button"), new_admin_sales_customer_invoice_path] %>
+  <% end %>
+  <% if current_user.can?("accounting:transactions") %>
+    <% create_links << [t("accounting.expenses.new_button"), new_admin_accounting_expense_path] if policy(Expense).new? %>
+    <% create_links << [t("accounting.incomes.new_button"), new_admin_accounting_income_path] if policy(Income).new? %>
+  <% end %>
+  <% if create_links.any? %>
+    <section class="mt-8" data-testid="dashboard-create-links">
+      <h2 class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3"><%= t("dashboard.create_links") %></h2>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <% create_links.each do |label, path| %>
+          <%= link_to "+ #{label}", path, class: "p-4 bg-white rounded-2xl border border-gray-200 hover:border-gray-300 text-center text-sm font-semibold transition-colors" %>
+        <% end %>
+      </div>
+    </section>
+  <% end %>
+
+  <%# ── Quick links: lists and reports ────────────────────────────────────────────────────────────────────── %>
   <section class="mt-8">
     <h2 class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3"><%= t("dashboard.quick_links") %></h2>
     <div class="grid grid-cols-2 md:grid-cols-4 gap-3">

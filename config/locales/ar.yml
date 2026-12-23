@@ -7053,6 +7053,11 @@ ar:
       due_today_switch: "متابعات اليوم"
       due_overdue_switch: "متابعات متأخرة"
       next_on: "المتابعة القادمة"
+    balance:
+      label: "الرصيد"
+      any: "كل الأرصدة"
+      debit: "مدين (عليه لنا)"
+      credit: "دائن (له عندنا)"
     salesperson:
       label: "المندوب"
       none: "غير معيّن"
@@ -11360,6 +11365,7 @@ ar:
     payroll_done: "مُنتهٍ"
     payroll_pending: "معلّق"
     no_pending_access: "لا توجد عناصر للعرض."
+    create_links: "إضافة جديد"
     quick_links: "روابط سريعة"
     view_website: "عرض الموقع"
     treasury_flow_section: "حركة الخزينة — اليوم"
