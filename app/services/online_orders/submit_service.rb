@@ -34,9 +34,13 @@ module OnlineOrders
     #         items (array of { menu_item_id | combo_id, modifier_ids, quantity, notes }),
     #         website (honeypot — must stay blank), started_at (signed, see .page_stamp),
     #         upsell ({ shown, accepted } rule ids from the popup before checkout)
-    def initialize(location:, params:, ip: nil, user_agent: nil, now: Time.current, staff: nil)
+    # verified_device: the customer's remembered browser (CustomerSignIn), when
+    # signed in on the public menu. Its proved phone and customer win over the
+    # typed ones, and the request is marked verified_phone for the cashier.
+    def initialize(location:, params:, ip: nil, user_agent: nil, now: Time.current, staff: nil, verified_device: nil)
       @location = location
       @staff = staff
+      @verified_device = verified_device unless staff
       @params = params.to_h.with_indifferent_access
       @ip = ip
       @user_agent = user_agent.to_s.first(255)
@@ -60,11 +64,11 @@ module OnlineOrders
         return fail(:spam) if @params[:website].present? || too_fast?
       end
 
-      @phone = Phones::EgyptianMobile.normalize(@params[:phone])
+      @phone = @verified_device&.phone || Phones::EgyptianMobile.normalize(@params[:phone])
       return fail(:invalid_phone) if @phone.nil?
       return fail(:missing_name) if customer_name.blank?
 
-      customer = FindOrCreateCustomer.lookup(@phone)
+      customer = @verified_device&.customer || FindOrCreateCustomer.lookup(@phone)
       return fail(:blocked) if customer&.blocked?
       unless staff?
         return fail(:too_many_pending) if recent.pending.where(phone: @phone).count >= MAX_PENDING_PER_PHONE
@@ -120,6 +124,7 @@ module OnlineOrders
         ip: @ip,
         user_agent: @user_agent,
         channel: staff? ? "call_center" : "public",
+        verified_phone: @verified_device.present?,
         created_by: @staff,
         upsell: UpsellRule.clean_shown(@params[:upsell] || {}),
         expires_at: (@now + @location.online_accept_timeout_minutes.minutes unless staff?)

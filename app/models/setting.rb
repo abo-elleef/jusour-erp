@@ -13,6 +13,7 @@ class Setting
     lead_first_follow_up_days lead_follow_up_every_days customer_follow_up_every_days
     payroll_days_base max_off_days_per_month pos_discount_max_percent
     pos_discount_rounding_cents pos_discount_enabled pos_discount_rounding_direction
+    customer_sign_in
   ].freeze
 
   INTEGER_COLUMNS = %w[
@@ -24,7 +25,7 @@ class Setting
 
   BOOLEAN_COLUMNS = %w[
     restrict_stock_transfers_to_source allow_fractional_sales_quantities require_eleven_digit_phones
-    pos_discount_enabled
+    pos_discount_enabled customer_sign_in
   ].freeze
 
   def self.get(key, default = nil)
@@ -135,6 +136,12 @@ class Setting
 
   # Whether cashiers may give a discount on the POS at all. Off by default; an
   # admin turns it on in Settings.
+  # Public-menu customers may prove their phone with a WhatsApp code
+  # (CustomerSignIn). Off by default; it also needs a sender (WhatsApp::Sender).
+  def self.customer_sign_in?
+    get_bool("customer_sign_in", false)
+  end
+
   def self.pos_discount_enabled?
     get_bool("pos_discount_enabled", false)
   end

@@ -48,6 +48,8 @@ class Customer < ApplicationRecord
   # customer; without this the FK on online_order_requests raised a 500 on delete.
   has_many :online_order_requests, dependent: :nullify
   has_many :storefront_order_requests, dependent: :nullify
+  # Browsers where the customer proved their phone on the public menu.
+  has_many :customer_devices, dependent: :delete_all
   # A lead converted into this customer goes back to pointing at nobody.
   has_many :converted_leads, class_name: "Lead", dependent: :nullify
   # Money documents: a customer with credit notes or an AR ledger stays.
@@ -205,6 +207,9 @@ class Customer < ApplicationRecord
   end
 
   def deleted? = deleted_at.present?
+
+  # Proved the phone with a WhatsApp code on the public menu (CustomerSignIn).
+  def phone_verified? = phone_verified_at.present?
 
   # Takes the customer out of the lists and pickers, keeping every record.
   # False, with the reasons in errors, while something is still open with them.

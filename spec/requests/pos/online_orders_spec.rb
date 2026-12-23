@@ -179,4 +179,18 @@ RSpec.describe "POS online orders inbox", type: :request do
     patch accept_pos_online_order_request_path(prepaid)
     expect(prepaid.reload.order).to be_fully_paid
   end
+
+  it "marks a request whose phone the customer proved with a WhatsApp code" do
+    request_record.update_columns(verified_phone: true)
+    other = OnlineOrders::SubmitService.call(location: branch, params: online_params(item: item, phone: "01111111111")).request
+
+    get pos_online_order_requests_path
+    doc = Nokogiri::HTML(response.body)
+    expect(doc.css("[data-testid=online-order-verified-phone]").size).to eq(1)
+
+    get pos_online_order_request_path(request_record)
+    expect(Nokogiri::HTML(response.body).at("[data-testid=online-order-verified-phone]")).to be_present
+    get pos_online_order_request_path(other)
+    expect(Nokogiri::HTML(response.body).at("[data-testid=online-order-verified-phone]")).to be_nil
+  end
 end

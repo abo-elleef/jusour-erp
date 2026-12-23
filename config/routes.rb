@@ -198,6 +198,13 @@ Rails.application.routes.draw do
 
   scope module: :public, path: "m" do
     get ":company_slug", to: "menus#index", as: :public_menus
+    # Customer sign-in by WhatsApp code (CustomerSignIn). Above the branch menu,
+    # or "sign-in" would be read as a branch slug.
+    get ":company_slug/sign-in", to: "customer_sign_ins#new", as: :public_customer_sign_in
+    post ":company_slug/sign-in/code", to: "customer_sign_ins#send_code", as: :public_customer_sign_in_code
+    get ":company_slug/sign-in/code", to: "customer_sign_ins#code", as: :public_customer_sign_in_code_form
+    post ":company_slug/sign-in/verify", to: "customer_sign_ins#verify", as: :public_customer_sign_in_verify
+    delete ":company_slug/sign-in", to: "customer_sign_ins#destroy"
     get ":company_slug/:location_slug", to: "menus#show", as: :public_menu
     # Customer self-ordering (see Public::OnlineOrdersController).
     # Visit counting. Not named after visits or tracking: ad blockers drop those.
@@ -369,6 +376,8 @@ Rails.application.routes.draw do
       end
       resources :customer_activities, only: %i[create], module: :customers
       resource :merge, only: %i[new create], module: :customers
+      # Remembered phones from the online menu's sign-in (CustomerDevice).
+      resources :devices, only: %i[destroy], module: :customers
     end
     resources :users do
       member do
@@ -383,6 +392,11 @@ Rails.application.routes.draw do
     end
     get "settings", to: "settings#index", as: :settings
     patch "settings", to: "settings#update"
+    # The company's own WhatsApp sender and the public-menu sign-in switch.
+    resource :whatsapp_account, only: %i[edit update] do
+      patch :customer_sign_in
+      post :test
+    end
     get "reports", to: "reports#index", as: :reports
     resources :roles, except: %i[show]
     resources :tax_rates, only: %i[new create edit update destroy]

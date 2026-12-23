@@ -61,6 +61,16 @@
   </section>
   <% end %>
 
+  <%# Owner only: the page holds the token to the company's Meta account. %>
+  <% if current_user.owner? %>
+  <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden mb-6" data-testid="settings-whatsapp">
+    <div class="px-5 py-4">
+      <%= link_to t("whatsapp_accounts.link"), edit_admin_whatsapp_account_path,
+            class: "text-sm font-semibold text-amber-700 hover:underline" %>
+    </div>
+  </section>
+  <% end %>
+
   <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden mb-6" data-testid="settings-phones">
     <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80">
       <h2 class="text-sm font-semibold text-gray-900"><%= t("settings.phones.title") %></h2>

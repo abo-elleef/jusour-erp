@@ -51,6 +51,43 @@ en:
       new_product: "New product"
 
   public:
+    customer_sign_in:
+      title: "Sign in with your phone"
+      why: "Keep your orders and points on any phone. We send you a code on WhatsApp; no password."
+      phone: "Mobile number"
+      send_code: "Send code on WhatsApp"
+      as_guest: "Carry on as guest"
+      code_title: "Enter the code"
+      code_sent_html: "We sent a 6-digit code on WhatsApp from <strong>%{sender}</strong> to %{phone}."
+      code: "Code"
+      confirm: "Confirm"
+      resend: "Resend code"
+      resend_in: "Resend in %{seconds} s"
+      signed_in: "Number confirmed. You're signed in on this phone."
+      link: "Sign in"
+      greeting: "Hi, %{name}"
+      verified_number: "Confirmed number"
+      not_you: "Not you? Sign out"
+      card_title: "Keep your orders and points"
+      card_body_html: "Confirm %{phone} with a code on WhatsApp, and this phone will remember you next time."
+      card_confirm: "Confirm on WhatsApp"
+      card_later: "Not now"
+      points:
+        zero: "0 points"
+        one: "1 point"
+        other: "%{count} points"
+      no_orders: "No orders in the last 30 days."
+      errors:
+        invalid_phone: "Enter an Egyptian mobile number, e.g. 01012345678."
+        too_many: "Too many codes for now. Try again later, or carry on as guest."
+        busy: "We can't send codes right now. You can still order as a guest."
+        unavailable: "Sign-in isn't available right now. You can still order as a guest."
+        too_soon: "A code was just sent. Wait a moment before asking again."
+        wrong_code:
+          one: "That code isn't right. 1 try left."
+          other: "That code isn't right. %{count} tries left."
+        expired: "This code has expired or was tried too many times. Press Resend code."
+        blocked: "We can't sign you in. Please contact the restaurant."
     online_order:
       split_total: "(%{count} pieces)"
       split_all: "All %{option}"
@@ -1381,6 +1418,37 @@ en:
         purchases: "Purchases and suppliers"
         cash: "Cash and expenses"
         staff: "Staff"
+  whatsapp_accounts:
+    title: "WhatsApp"
+    link: "WhatsApp and customer sign-in"
+    customer_sign_in: "Customer sign-in on the online menu"
+    own_account: "Your own WhatsApp number"
+    codes_this_month: "Codes this month: %{own} from your number, %{shared} from Jusour's"
+    last_test_ok: "Last test %{at}: sent"
+    last_test_failed: "Last test %{at} failed: %{error}"
+    sender:
+      own: "Codes sent from %{name}"
+      shared: "Codes sent from Jusour's number"
+      fake: "Development: codes go to the log"
+      none: "No WhatsApp sender"
+    form:
+      enabled: "Use this number"
+      display_name: "Display name"
+      auth_template_name: "Template name"
+      phone_number_id: "Phone number ID"
+      business_account_id: "WhatsApp Business Account ID"
+      access_token: "Access token"
+      token_saved: "Saved — leave blank to keep"
+    test:
+      phone: "Send a test code to"
+      send: "Send test code"
+    flash:
+      saved: "Saved."
+      no_sender: "Set up and enable a WhatsApp number first."
+      bad_phone: "Enter an Egyptian mobile number."
+      not_set_up: "Save the phone number ID and access token first."
+      test_sent: "Test code sent. Check WhatsApp on that phone."
+      test_failed: "The test code wasn't sent. See the error above."
   settings:
     phone_app:
       title: "Phone app"
@@ -5120,6 +5188,7 @@ en:
         last_order: "Last order"
         voided: "Voided orders"
         earlier_requests: "Earlier online requests from this phone"
+        verified_phone: "Verified number"
         levels:
           blocked: "Blocked"
           caution: "Caution — call first"
@@ -6577,6 +6646,12 @@ en:
       assigned_to: "assigned to %{name}"
       unassigned: "unassigned"
   customers:
+    devices:
+      verified_html: "Verified by WhatsApp on %{date}"
+      device_html: "Signed in on the online menu with %{phone}, last seen %{date}"
+      sign_out: "Sign out this phone"
+      sign_out_confirm: "Sign this phone out of the online menu?"
+      signed_out: "Phone signed out."
     deletion:
       tab_active: "Customers"
       tab_deleted: "Deleted"

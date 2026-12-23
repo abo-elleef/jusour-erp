@@ -27,6 +27,7 @@ module Public
       @top_seller_items = Menus::TopSellerRow.call(location: @location, channel: :public, menu_items: @menu_items)
       @branch_count = Location.publicly_accessible.count
       @accepting_orders = @location.accepting_online_orders?
+      @customer_requests = customer_requests
       return unless @accepting_orders
 
       @delivery_areas = @location.delivery_areas.active.ordered
@@ -34,6 +35,15 @@ module Public
     end
 
     private
+
+    # A signed-in customer's own orders at this branch, from the server
+    # (journey step 7): they survive a cleared browser, unlike the guest list.
+    def customer_requests
+      return [] unless current_menu_customer
+
+      current_menu_customer.online_order_requests.where(location: @location, status: %w[pending accepted])
+                           .where(created_at: 30.days.ago..).includes(:order).recent_first.limit(5).to_a
+    end
 
     # A branch that closed its menu, or whose link changed: customers may have it
     # saved on their phone, so show what the restaurant does have. The last slash

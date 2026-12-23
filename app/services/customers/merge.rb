@@ -27,7 +27,8 @@ module Customers
     DIRECT_LINKS = [
       [CustomerInvoice, :customer_id], [CreditNote, :customer_id], [Ticket, :customer_id],
       [Order, :customer_id], [LoyaltyTransaction, :customer_id], [CustomerActivity, :customer_id],
-      [Lead, :customer_id], [OnlineOrderRequest, :customer_id], [StorefrontOrderRequest, :customer_id]
+      [Lead, :customer_id], [OnlineOrderRequest, :customer_id], [StorefrontOrderRequest, :customer_id],
+      [CustomerDevice, :customer_id]
     ].freeze
     PARTY_MODELS = [Voucher, Expense, Income].freeze
     FILL_IF_BLANK = %i[notes standing_note price_tier_id discount_override_percent credit_warning_limit_cents

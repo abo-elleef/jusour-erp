@@ -54,6 +54,30 @@
       <% end %>
     </section>
 
+    <%# Journey step 3: offer to confirm the number, after the order is sent and
+        never before. "Not now" hides it for this order on this browser. %>
+    <% if menu_sign_in_offered? && current_menu_customer.nil? && %w[pending accepted].include?(status) %>
+      <section class="rounded-2xl border border-[#B7DFC5] bg-[#E7F5EC] p-5" data-testid="sign-in-card"
+               data-controller="dismissible-banner" data-dismissible-banner-id-value="sign-in-<%= @request.token %>">
+        <p class="text-base font-semibold text-[#0F4D2A]"><%= t("public.customer_sign_in.card_title") %></p>
+        <p class="mt-1 text-sm text-[#146B3A]">
+          <%= t("public.customer_sign_in.card_body_html", phone: tag.bdi(masked_phone(@request.phone), dir: "ltr", class: "tabular-nums")) %>
+        </p>
+        <div class="mt-4 flex gap-2">
+          <%= form_with url: public_customer_sign_in_code_path(company_slug: @company.slug), method: :post, class: "flex-1" do %>
+            <%= hidden_field_tag :order_token, @request.token %>
+            <%= hidden_field_tag :return_to, request.path %>
+            <%= submit_tag t("public.customer_sign_in.card_confirm"),
+                  class: "w-full cursor-pointer rounded-full bg-[#146B3A] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#0F5A30]" %>
+          <% end %>
+          <button type="button" data-action="dismissible-banner#dismiss"
+                  class="rounded-full border border-[#B7DFC5] bg-white px-4 py-2.5 text-sm font-medium text-stone-700">
+            <%= t("public.customer_sign_in.card_later") %>
+          </button>
+        </div>
+      </section>
+    <% end %>
+
     <section class="rounded-2xl border border-stone-200 bg-white p-5">
       <ul class="divide-y divide-stone-100">
         <% @request.lines.each do |line| %>

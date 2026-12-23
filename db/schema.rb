@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_21_184146) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_23_013046) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pgcrypto"
   enable_extension "plpgsql"
@@ -363,6 +363,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_21_184146) do
     t.integer "upsell_max_shown", default: 4, null: false
     t.string "upsell_pos_trigger", default: "both", null: false
     t.string "app_name", default: "", null: false
+    t.boolean "customer_sign_in", default: false, null: false
     t.index ["company_id"], name: "index_company_settings_on_company_id", unique: true
   end
 
@@ -450,6 +451,21 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_21_184146) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["customer_id"], name: "index_customer_addresses_on_customer_id"
+  end
+
+  create_table "customer_devices", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "company_id", null: false
+    t.uuid "customer_id", null: false
+    t.string "phone", null: false
+    t.string "token_digest", null: false
+    t.string "user_agent"
+    t.datetime "last_seen_at", null: false
+    t.datetime "expires_at", null: false
+    t.datetime "signed_out_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["company_id", "customer_id"], name: "index_customer_devices_on_company_id_and_customer_id"
+    t.index ["token_digest"], name: "index_customer_devices_on_token_digest", unique: true
   end
 
   create_table "customer_invoice_bundles", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -548,6 +564,27 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_21_184146) do
     t.index ["voided_by_id"], name: "index_customer_invoices_on_voided_by_id"
   end
 
+  create_table "customer_phone_codes", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "company_id", null: false
+    t.string "phone", null: false
+    t.string "code_digest", null: false
+    t.datetime "expires_at", null: false
+    t.integer "attempts", default: 0, null: false
+    t.datetime "consumed_at"
+    t.string "sender", null: false
+    t.string "locale"
+    t.string "ip"
+    t.string "user_agent"
+    t.string "whatsapp_message_id"
+    t.datetime "sent_at"
+    t.string "send_error"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["company_id", "created_at"], name: "index_customer_phone_codes_on_company_id_and_created_at"
+    t.index ["company_id", "phone", "created_at"], name: "idx_on_company_id_phone_created_at_535530033d"
+    t.index ["ip", "created_at"], name: "index_customer_phone_codes_on_ip_and_created_at"
+  end
+
   create_table "customers", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "name"
     t.string "email"
@@ -579,6 +616,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_21_184146) do
     t.datetime "merged_at"
     t.datetime "deleted_at"
     t.uuid "deleted_by_id"
+    t.datetime "phone_verified_at"
     t.index ["assigned_user_id"], name: "index_customers_on_assigned_user_id"
     t.index ["blocked_by_id"], name: "index_customers_on_blocked_by_id"
     t.index ["company_id", "assigned_user_id", "next_follow_up_at"], name: "index_customers_on_company_rep_follow_up"
@@ -1369,6 +1407,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_21_184146) do
     t.uuid "created_by_id"
     t.jsonb "upsell", default: {}, null: false
     t.uuid "menu_visit_id"
+    t.boolean "verified_phone", default: false, null: false
     t.index ["company_id", "created_by_id", "created_at"], name: "idx_on_company_id_created_by_id_created_at_f5142bc2c2"
     t.index ["company_id", "ip", "created_at"], name: "idx_on_company_id_ip_created_at_5cc7233531"
     t.index ["company_id", "phone", "created_at"], name: "idx_on_company_id_phone_created_at_09f9c425ff"
@@ -2795,6 +2834,21 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_21_184146) do
     t.index ["voucher_date"], name: "index_vouchers_on_voucher_date"
   end
 
+  create_table "whatsapp_accounts", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "company_id", null: false
+    t.boolean "enabled", default: false, null: false
+    t.string "phone_number_id"
+    t.string "business_account_id"
+    t.text "access_token"
+    t.string "auth_template_name", default: "customer_login_code", null: false
+    t.string "display_name"
+    t.datetime "last_test_at"
+    t.string "last_test_error"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["company_id"], name: "index_whatsapp_accounts_on_company_id", unique: true
+  end
+
   create_table "workstations", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "company_id", null: false
     t.uuid "location_id", null: false
@@ -2853,6 +2907,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_21_184146) do
   add_foreign_key "customer_activities", "tickets", on_delete: :nullify
   add_foreign_key "customer_activities", "users"
   add_foreign_key "customer_addresses", "customers"
+  add_foreign_key "customer_devices", "customers"
   add_foreign_key "customer_invoice_bundles", "bundles"
   add_foreign_key "customer_invoice_bundles", "customer_invoices"
   add_foreign_key "customer_invoice_lines", "customer_invoice_bundles"

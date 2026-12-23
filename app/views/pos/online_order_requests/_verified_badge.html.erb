@@ -1,0 +1,7 @@
+<%# locals: online_request. Sent by a customer who proved the phone with a WhatsApp code
+    on the public menu (CustomerSignIn). %>
+<% if online_request.verified_phone? %>
+  <span class="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2 py-0.5 text-xs font-bold text-white" data-testid="online-order-verified-phone">
+    <span aria-hidden="true">✓</span><%= t("pos.online_orders.check.verified_phone") %>
+  </span>
+<% end %>

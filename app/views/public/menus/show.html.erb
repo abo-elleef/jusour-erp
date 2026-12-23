@@ -56,8 +56,18 @@
         </div>
       </div>
 
-      <% if @location.phone.present? || @location.whatsapp_url %>
-        <div class="flex shrink-0 gap-2">
+      <% if @location.phone.present? || @location.whatsapp_url || menu_sign_in_offered? %>
+        <div class="flex shrink-0 items-center gap-2">
+          <%# Customer sign-in (CustomerSignIn): journey steps 1 and 7. %>
+          <% if current_menu_customer %>
+            <span class="max-w-[8rem] truncate text-sm text-[#FFF7EE]" data-testid="menu-customer-greeting">
+              <%= t("public.customer_sign_in.greeting", name: current_menu_customer.name.to_s.split.first.presence || masked_phone(current_menu_device.phone)) %>
+            </span>
+          <% elsif menu_sign_in_offered? %>
+            <%= link_to t("public.customer_sign_in.link"), public_customer_sign_in_path(company_slug: @company.slug, return_to: request.path),
+                  class: "inline-flex h-11 items-center rounded-full border border-[#3A302A] px-4 text-sm text-[#FFF7EE] hover:bg-[#241C18]",
+                  data: { testid: "menu-sign-in-link" } %>
+          <% end %>
           <% if @location.phone.present? %>
             <%= link_to @location.phone_url,
                   class: "inline-flex h-11 w-11 items-center justify-center gap-2 rounded-full border border-[#3A302A] text-sm text-[#FFF7EE] hover:bg-[#241C18] sm:w-auto sm:px-4",
@@ -140,7 +150,33 @@
     </div>
   </section>
 
-  <% if @location.online_ordering_enabled? %>
+  <% if @location.online_ordering_enabled? && current_menu_customer %>
+    <%# A signed-in customer's orders and points, from the server (CustomerSignIn). %>
+    <section class="mx-auto mt-6 w-full max-w-6xl px-5 sm:px-8" data-testid="customer-orders"
+             aria-label="<%= t("public.online_order.recent.title") %>">
+      <div class="space-y-2 rounded-[1.25rem] bg-[#FFF7EE] p-4 text-stone-900">
+        <div class="flex items-center justify-between gap-3">
+          <h2 class="text-sm font-bold"><%= t("public.online_order.recent.title") %></h2>
+          <span class="text-xs font-medium text-amber-800 tabular-nums" data-testid="customer-points">
+            <%= t("public.customer_sign_in.points", count: current_menu_customer.loyalty_points) %>
+          </span>
+        </div>
+        <% if @customer_requests.empty? %>
+          <p class="text-sm text-stone-500"><%= t("public.customer_sign_in.no_orders") %></p>
+        <% end %>
+        <% @customer_requests.each do |req| %>
+          <%= link_to public_online_order_path(company_slug: @company.slug, token: req.token),
+                class: "flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-white px-4 py-3 text-sm hover:bg-amber-50" do %>
+            <span class="flex flex-col">
+              <span class="font-medium text-stone-900"><%= t("public.online_order.recent.#{req.status}") %></span>
+              <span class="text-xs text-stone-500 tabular-nums"><%= date_with_day(req.created_at.to_date) %> · <%= l(req.created_at, format: "%H:%M") %> · <%= format_money(req.total_cents) %></span>
+            </span>
+            <span class="text-xs font-semibold text-amber-800"><%= t("public.online_order.recent.view") %></span>
+          <% end %>
+        <% end %>
+      </div>
+    </section>
+  <% elsif @location.online_ordering_enabled? %>
     <%# Orders this browser sent in the last day; filled by recent_orders_controller.js. %>
     <section class="mx-auto mt-6 hidden w-full max-w-6xl px-5 sm:px-8"
              data-controller="recent-orders"
