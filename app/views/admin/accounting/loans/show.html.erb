@@ -108,10 +108,10 @@
                   <%= line.journal_entry.description %>
                 <% end %>
               </td>
-              <td class="p-3 text-end tabular-nums <%= line.debit_cents > 0 ? 'text-red-700 font-semibold' : 'text-gray-300' %>">
+              <td class="p-3 text-end tabular-nums <%= line.debit_cents > 0 ? "#{debit_tone(line.debit_cents)} font-semibold" : 'text-gray-300' %>">
                 <%= line.debit_cents > 0 ? format_money(line.debit_cents) : "—" %>
               </td>
-              <td class="p-3 pe-5 text-end tabular-nums <%= line.credit_cents > 0 ? 'text-green-700 font-semibold' : 'text-gray-300' %>">
+              <td class="p-3 pe-5 text-end tabular-nums <%= line.credit_cents > 0 ? "#{credit_tone(line.credit_cents)} font-semibold" : 'text-gray-300' %>">
                 <%= line.credit_cents > 0 ? format_money(line.credit_cents) : "—" %>
               </td>
             </tr>
@@ -120,8 +120,8 @@
         <tfoot class="border-t-2 border-gray-200 bg-gray-50/80">
           <tr>
             <td colspan="3" class="p-3 ps-5 text-xs font-bold text-gray-600 text-end"><%= t("accounting.journal_entries.totals") %></td>
-            <td class="p-3 text-end font-bold tabular-nums text-red-700"><%= format_money(@lines.sum(&:debit_cents)) %></td>
-            <td class="p-3 pe-5 text-end font-bold tabular-nums text-green-700"><%= format_money(@lines.sum(&:credit_cents)) %></td>
+            <td class="p-3 text-end font-bold tabular-nums <%= debit_tone(@lines.sum(&:debit_cents)) %>"><%= format_money(@lines.sum(&:debit_cents)) %></td>
+            <td class="p-3 pe-5 text-end font-bold tabular-nums <%= credit_tone(@lines.sum(&:credit_cents)) %>"><%= format_money(@lines.sum(&:credit_cents)) %></td>
           </tr>
         </tfoot>
       </table>

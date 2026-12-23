@@ -73,8 +73,8 @@
             </td>
             <%# A voucher's description already carries its number and notes. %>
             <td class="<%= wrap_cell %> text-gray-900"><%= row.description %></td>
-            <td class="<%= cell %> text-end tabular-nums text-gray-900"><%= format_amount(row.increase_cents) if row.increase_cents.positive? %></td>
-            <td class="<%= cell %> text-end tabular-nums text-gray-900"><%= format_amount(row.decrease_cents) if row.decrease_cents.positive? %></td>
+            <td class="<%= cell %> text-end tabular-nums <%= debit_tone(row.increase_cents) %>"><%= format_amount(row.increase_cents) if row.increase_cents.positive? %></td>
+            <td class="<%= cell %> text-end tabular-nums <%= credit_tone(row.decrease_cents) %>"><%= format_amount(row.decrease_cents) if row.decrease_cents.positive? %></td>
             <td class="<%= cell %> pe-5 text-end tabular-nums font-semibold <%= money_tone(row.balance_cents) %>"><%= format_amount(row.balance_cents) %></td>
           </tr>
         <% end %>
@@ -94,8 +94,8 @@
             <%= t("sales.statements.account.closing_balance") %>
             <% if closing.positive? %>· <%= t("sales.statements.account.owes_us") %><% elsif closing.negative? %>· <%= t("sales.statements.account.credit_balance") %><% end %>
           </td>
-          <td class="<%= cell %> text-end tabular-nums text-gray-900"><%= format_amount(statement.total_increase_cents) %></td>
-          <td class="<%= cell %> text-end tabular-nums text-gray-900"><%= format_amount(statement.total_decrease_cents) %></td>
+          <td class="<%= cell %> text-end tabular-nums <%= debit_tone(statement.total_increase_cents) %>"><%= format_amount(statement.total_increase_cents) %></td>
+          <td class="<%= cell %> text-end tabular-nums <%= credit_tone(statement.total_decrease_cents) %>"><%= format_amount(statement.total_decrease_cents) %></td>
           <td class="<%= cell %> pe-5 text-end tabular-nums <%= money_tone(closing) %>"><%= format_amount(closing) %></td>
         </tr>
       </tfoot>

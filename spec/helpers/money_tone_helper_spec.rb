@@ -30,4 +30,10 @@ RSpec.describe MoneyToneHelper, type: :helper do
     expect(helper.money_panel(-1)).to eq("border-red-200 bg-red-50")
     expect(helper.money_panel(1)).to eq("border-green-200 bg-green-50")
   end
+
+  it "gives a statement's debit the positive colour and its credit the negative one" do
+    expect(helper.debit_tone(500)).to eq(helper.money_tone(1))
+    expect(helper.credit_tone(500)).to eq(helper.money_tone(-1))
+    expect([helper.debit_tone(0), helper.credit_tone(0)]).to all(eq(helper.money_tone(0)))
+  end
 end

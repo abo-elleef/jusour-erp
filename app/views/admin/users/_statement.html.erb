@@ -87,8 +87,8 @@
                 <% end %>
               <% end %>
             </td>
-            <td class="<%= cell %> text-end tabular-nums text-blue-700"><%= format_amount(line.debit_cents) if line.debit_cents.positive? %></td>
-            <td class="<%= cell %> text-end tabular-nums text-green-700"><%= format_amount(line.credit_cents) if line.credit_cents.positive? %></td>
+            <td class="<%= cell %> text-end tabular-nums <%= debit_tone(line.debit_cents) %>"><%= format_amount(line.debit_cents) if line.debit_cents.positive? %></td>
+            <td class="<%= cell %> text-end tabular-nums <%= credit_tone(line.credit_cents) %>"><%= format_amount(line.credit_cents) if line.credit_cents.positive? %></td>
             <td class="<%= cell %> pe-5 text-end tabular-nums font-semibold <%= running.negative? ? 'text-red-700' : 'text-gray-900' %>"><%= staff_signed_amount(running) %></td>
           </tr>
         <% end %>
@@ -104,8 +104,8 @@
         <tr>
           <td class="<%= cell %> ps-5 text-gray-600 tabular-nums"><%= l(statement.to) %></td>
           <td class="<%= wrap_cell %> text-gray-900" colspan="2"><%= t("staff.wages_ledger.closing") %> · <%= staff_balance_label(closing) %></td>
-          <td class="<%= cell %> text-end tabular-nums text-blue-700"><%= format_amount(statement.range_debit_cents) %></td>
-          <td class="<%= cell %> text-end tabular-nums text-green-700"><%= format_amount(statement.range_credit_cents) %></td>
+          <td class="<%= cell %> text-end tabular-nums <%= debit_tone(statement.range_debit_cents) %>"><%= format_amount(statement.range_debit_cents) %></td>
+          <td class="<%= cell %> text-end tabular-nums <%= credit_tone(statement.range_credit_cents) %>"><%= format_amount(statement.range_credit_cents) %></td>
           <td class="<%= cell %> pe-5 text-end tabular-nums <%= closing.negative? ? 'text-red-700' : 'text-gray-900' %>"><%= staff_signed_amount(closing) %></td>
         </tr>
       </tfoot>

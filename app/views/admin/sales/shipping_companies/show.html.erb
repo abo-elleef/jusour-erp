@@ -75,8 +75,8 @@
                     <% end %>
                   </td>
                   <%# A receivable: what adds to their balance is debit. %>
-                  <td class="p-3 text-end tabular-nums text-gray-900"><%= format_amount(tx.amount_cents) if tx.amount_cents.positive? %></td>
-                  <td class="p-3 text-end tabular-nums text-gray-900"><%= format_amount(-tx.amount_cents) if tx.amount_cents.negative? %></td>
+                  <td class="p-3 text-end tabular-nums <%= debit_tone(tx.amount_cents) %>"><%= format_amount(tx.amount_cents) if tx.amount_cents.positive? %></td>
+                  <td class="p-3 text-end tabular-nums <%= credit_tone(-tx.amount_cents) %>"><%= format_amount(-tx.amount_cents) if tx.amount_cents.negative? %></td>
                   <td class="p-3 pe-5 text-end tabular-nums <%= money_tone(tx.running_balance_cents) %>"><%= format_amount(tx.running_balance_cents) %></td>
                 </tr>
               <% end %>
