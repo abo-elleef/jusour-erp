@@ -1,0 +1,69 @@
+<%# locals: step — a small drawing that acts out where the order is. How each one
+    moves is in application.css, under .order-scene. Decoration only: the text
+    beside it says the same thing. %>
+<div class="order-scene" data-scene="<%= step %>" aria-hidden="true">
+  <svg viewBox="0 0 200 120" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <% case step %>
+    <% when "confirming" %>
+      <g class="scene-wave" stroke="#d97706" stroke-width="4">
+        <path d="M62 44a28 28 0 0 0 0 32"/><path d="M138 44a28 28 0 0 1 0 32"/>
+      </g>
+      <g class="scene-wave scene-late" stroke="#fbbf24" stroke-width="4">
+        <path d="M48 34a46 46 0 0 0 0 52"/><path d="M152 34a46 46 0 0 1 0 52"/>
+      </g>
+      <g class="scene-ring">
+        <rect x="80" y="24" width="40" height="72" rx="8" fill="#292524"/>
+        <rect x="84" y="32" width="32" height="52" rx="2" fill="#fef3c7"/>
+        <path d="M92 48h16M92 58h16M92 68h9" stroke="#b45309" stroke-width="4"/>
+        <circle cx="100" cy="90" r="2.5" fill="#a8a29e"/>
+      </g>
+    <% when "preparing" %>
+      <g stroke="#a8a29e" stroke-width="3">
+        <path class="scene-steam" d="M68 46c-5-6 5-9 0-16"/>
+        <path class="scene-steam scene-late" d="M116 46c-5-6 5-9 0-16"/>
+      </g>
+      <g class="scene-toss"><rect x="74" y="58" width="17" height="11" rx="5.5" fill="#d97706"/><path d="M79 62h5" stroke="#fcd34d" stroke-width="2"/></g>
+      <g class="scene-toss scene-late"><rect x="96" y="58" width="17" height="11" rx="5.5" fill="#b45309"/><path d="M101 62h5" stroke="#fcd34d" stroke-width="2"/></g>
+      <g class="scene-pan">
+        <path d="M130 72l42-9" stroke="#292524" stroke-width="7"/>
+        <path d="M54 68h78c0 12-8 20-20 20H74c-12 0-20-8-20-20Z" fill="#44403c"/>
+      </g>
+      <g>
+        <path class="scene-flame" d="M74 110c-6-6 0-10 2-16 5 5 9 11 3 16Z" fill="#f59e0b"/>
+        <path class="scene-flame scene-late" d="M90 110c-7-7 0-11 3-18 5 6 10 12 3 18Z" fill="#ea580c"/>
+        <path class="scene-flame" d="M107 110c-6-6 0-10 2-16 5 5 9 11 3 16Z" fill="#f59e0b"/>
+      </g>
+    <% when "on_the_way" %>
+      <path class="scene-road" d="M-40 106H240" stroke="#a8a29e" stroke-width="3" stroke-dasharray="22 18"/>
+      <g stroke="#d6d3d1" stroke-width="3">
+        <path class="scene-wind" d="M14 48h22"/><path class="scene-wind scene-late" d="M4 66h26"/>
+      </g>
+      <g class="scene-ride">
+        <rect x="50" y="34" width="34" height="30" rx="4" fill="#d97706"/>
+        <path d="M50 46h34" stroke="#fef3c7" stroke-width="4"/>
+        <circle cx="105" cy="26" r="10" fill="#059669"/><path d="M106 26h10" stroke="#d1fae5" stroke-width="5"/>
+        <path d="M102 38l-6 26h18l6 18" stroke="#292524" stroke-width="9"/>
+        <path d="M105 44l22 8" stroke="#292524" stroke-width="6"/>
+        <path d="M54 84c0-12 8-18 20-18h24c4 0 6 16 12 16h12l10-34h-9" stroke="#b45309" stroke-width="7"/>
+        <circle cx="138" cy="60" r="4" fill="#fbbf24"/>
+      </g>
+      <% [62, 142].each do |x| %>
+        <g class="scene-wheel"><circle cx="<%= x %>" cy="92" r="11" fill="#fff" stroke="#292524" stroke-width="6"/><path d="M<%= x - 5 %> 92h10M<%= x %> 87v10" stroke="#a8a29e" stroke-width="2"/></g>
+      <% end %>
+    <% else %>
+      <% if step == "delivered" %>
+        <% [[40, 30, "#f59e0b"], [62, 14, "#059669"], [88, 8, "#e11d48"], [118, 12, "#0284c7"], [140, 28, "#f59e0b"], [162, 18, "#059669"]].each do |x, y, colour| %>
+          <rect class="scene-confetti" x="<%= x %>" y="<%= y %>" width="7" height="7" rx="1.5" fill="<%= colour %>"/>
+        <% end %>
+      <% end %>
+      <ellipse class="scene-shadow" cx="100" cy="108" rx="32" ry="4" fill="#d6d3d1"/>
+      <g class="scene-bag">
+        <path d="M86 46v-6a14 14 0 0 1 28 0v6" stroke="#92400e" stroke-width="5"/>
+        <path d="M70 46h60l5 58H65Z" fill="#d97706"/>
+        <path d="M70 46h60l1 12H69Z" fill="#b45309"/>
+        <circle cx="100" cy="80" r="14" fill="#fff"/>
+        <path class="scene-tick" d="M93 80l5 6 10-11" stroke="#059669" stroke-width="5" pathLength="1"/>
+      </g>
+    <% end %>
+  </svg>
+</div>

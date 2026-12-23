@@ -805,6 +805,126 @@ td [data-tip]::after {
   }
 }
 
+/* The drawing on a customer's order page, acting out the step the order is at
+   (public/online_orders/_scene). Only transform, opacity and dashes move.
+   Resting styles are what people who turned animations off see. */
+.order-scene {
+  max-width: 15rem;
+  margin: 0 auto 1rem;
+}
+.order-scene svg {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+}
+[dir="rtl"] .order-scene[data-scene="on_the_way"] {
+  transform: scaleX(-1);
+}
+.order-scene :is(g, path, rect, ellipse) {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.scene-ring { animation: scene-ring 1.6s ease-in-out infinite; }
+.scene-wave { animation: scene-wave 1.6s ease-out infinite; }
+.scene-wave.scene-late { animation-delay: 0.2s; }
+@keyframes scene-ring {
+  0%, 50%, 100% { transform: none; }
+  8%, 24%, 40% { transform: rotate(-7deg); }
+  16%, 32%, 48% { transform: rotate(7deg); }
+}
+@keyframes scene-wave {
+  0%, 70%, 100% { opacity: 0.15; }
+  25% { opacity: 1; }
+}
+
+.scene-toss { animation: scene-toss 1.8s cubic-bezier(0.3, 0, 0.7, 1) infinite; }
+.scene-toss.scene-late { animation-delay: 0.12s; }
+.order-scene .scene-pan {
+  transform-origin: 80% 50%;
+  animation: scene-pan 1.8s ease-in-out infinite;
+}
+.scene-steam { animation: scene-steam 2.4s ease-out infinite; }
+.scene-steam.scene-late { animation-delay: 1.2s; }
+.order-scene .scene-flame {
+  transform-origin: bottom;
+  animation: scene-flame 0.5s ease-in-out infinite alternate;
+}
+.scene-flame.scene-late { animation-delay: -0.25s; }
+@keyframes scene-toss {
+  0%, 20%, 80%, 100% { transform: none; }
+  50% { transform: translateY(-42px) rotate(200deg); }
+  79% { transform: rotate(360deg); }
+}
+@keyframes scene-pan {
+  0%, 32%, 75%, 100% { transform: none; }
+  12% { transform: translateY(3px) rotate(3deg); }
+  22% { transform: translateY(-4px) rotate(-5deg); }
+  82% { transform: translateY(2px); }
+}
+@keyframes scene-steam {
+  0% { transform: translateY(10px); opacity: 0; }
+  40% { opacity: 0.8; }
+  100% { transform: translateY(-14px); opacity: 0; }
+}
+@keyframes scene-flame {
+  from { transform: scaleY(0.75); }
+  to { transform: scaleY(1.1); }
+}
+
+.scene-road { animation: scene-road 0.7s linear infinite; }
+.scene-ride { animation: scene-ride 0.35s ease-in-out infinite alternate; }
+.scene-wheel { animation: scene-wheel 0.7s linear infinite; }
+.scene-wind { animation: scene-wind 0.9s linear infinite; }
+.scene-wind.scene-late { animation-delay: 0.45s; }
+@keyframes scene-road { to { stroke-dashoffset: 40; } }
+@keyframes scene-ride {
+  from { transform: none; }
+  to { transform: translateY(-2.5px) rotate(-1deg); }
+}
+@keyframes scene-wheel { to { transform: rotate(360deg); } }
+@keyframes scene-wind {
+  0% { transform: translateX(24px); opacity: 0; }
+  40% { opacity: 1; }
+  100% { transform: translateX(-20px); opacity: 0; }
+}
+
+.order-scene .scene-bag { transform-origin: bottom; }
+.order-scene[data-scene="ready"] .scene-bag { animation: scene-hop 1.6s ease-in-out infinite; }
+.order-scene[data-scene="ready"] .scene-shadow { animation: scene-shadow 1.6s ease-in-out infinite; }
+.order-scene[data-scene="delivered"] .scene-bag { animation: scene-land 0.8s ease-out; }
+.scene-tick {
+  stroke-dasharray: 1;
+  animation: scene-tick 0.5s ease-out 0.7s backwards;
+}
+.scene-confetti { animation: scene-confetti 1.8s ease-out 0.5s backwards; }
+.scene-confetti:nth-of-type(even) { animation-delay: 0.7s; }
+@keyframes scene-hop {
+  0%, 55%, 100% { transform: none; }
+  8% { transform: scale(1.06, 0.92); }
+  28% { transform: translateY(-14px) scale(0.98, 1.03); }
+  48% { transform: scale(1.05, 0.94); }
+}
+@keyframes scene-shadow {
+  0%, 48%, 100% { transform: none; }
+  28% { transform: scale(0.7); }
+}
+@keyframes scene-land {
+  0% { transform: translateY(-70px); opacity: 0; }
+  60% { transform: none; opacity: 1; }
+  75% { transform: scale(1.08, 0.9); }
+}
+@keyframes scene-tick { from { stroke-dashoffset: 1; } }
+@keyframes scene-confetti {
+  0% { transform: translateY(40px) scale(0); opacity: 0; }
+  40% { transform: translateY(-8px) rotate(180deg); opacity: 1; }
+  100% { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .order-scene * {
+    animation: none !important;
+  }
+}
+
 /* Long tables on an ordinary flowing page: the page is the only thing that
    scrolls, and the column titles stay at the top of the screen. On a narrow
    screen the page also moves sideways; then the second column (the item name)

@@ -42,6 +42,17 @@ RSpec.describe "Admin location online ordering settings", type: :request do
     expect(branch.online_max_order_cents).to eq(75_000)
   end
 
+  it "switches the customers' live order stages on and off" do
+    get edit_admin_location_path(branch)
+    expect(response.body).to include("location[online_tracking_enabled]")
+
+    patch admin_location_path(branch), params: { location: { online_tracking_enabled: "1" } }
+    expect(branch.reload.online_tracking_enabled).to be(true)
+
+    patch admin_location_path(branch), params: { location: { online_tracking_enabled: "0" } }
+    expect(branch.reload.online_tracking_enabled).to be(false)
+  end
+
   it "clears the hours and the cap when left blank" do
     branch.update!(online_open_time: "10:00", online_close_time: "22:00", online_max_order_cents: 1000)
 

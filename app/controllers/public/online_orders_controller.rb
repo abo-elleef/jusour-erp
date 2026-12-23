@@ -34,8 +34,16 @@ module Public
       end
     end
 
+    # json: what the open page asks every few seconds (order_tracking_controller.js).
     def show
       @location = @request.location
+      respond_to do |format|
+        format.html
+        format.json do
+          response.headers["Cache-Control"] = "no-store"
+          render json: { version: @request.tracking_version }
+        end
+      end
     end
 
     private
