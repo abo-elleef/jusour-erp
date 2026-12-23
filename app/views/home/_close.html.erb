@@ -1,0 +1,12 @@
+<section class="bg-teal-800 text-white">
+  <div class="<%= wrap %> py-14 lg:py-20 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+    <div class="max-w-2xl">
+      <h2 class="text-2xl sm:text-3xl font-bold"><%= title %></h2>
+      <p class="mt-3 text-lg leading-relaxed text-teal-50"><%= text %></p>
+    </div>
+    <%# The target is read by landing-cta, on pages that have the bottom bar. %>
+    <div class="shrink-0 grid" data-landing-cta-target="button">
+      <%= render "home/whatsapp_button", css: "bg-white text-teal-900 hover:bg-teal-50 focus-visible:outline-white" %>
+    </div>
+  </div>
+</section>

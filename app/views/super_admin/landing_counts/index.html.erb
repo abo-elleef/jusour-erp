@@ -1,0 +1,38 @@
+<div class="flex items-center justify-between mb-6">
+  <h1 class="text-xl font-bold text-white">Landing pages</h1>
+  <nav class="flex gap-2 text-sm">
+    <% SuperAdmin::LandingCountsController::PERIODS.each do |days| %>
+      <%= link_to "#{days} days", super_admin_landing_counts_path(days: days),
+            aria: { current: (days == @days ? "page" : nil) },
+            class: "px-3 py-2 rounded-lg #{days == @days ? "bg-gray-800 text-white" : "text-gray-400 hover:text-white"}" %>
+    <% end %>
+  </nav>
+</div>
+
+<div class="rounded-2xl border border-gray-800 bg-gray-900 overflow-x-auto">
+  <table class="w-full text-sm">
+    <thead>
+      <tr class="border-b border-gray-800 text-xs font-semibold uppercase tracking-wide text-gray-500">
+        <th class="px-5 py-3 text-left">Page</th>
+        <th class="px-5 py-3 text-left">Source / campaign</th>
+        <th class="px-5 py-3 text-right">Opens</th>
+        <th class="px-5 py-3 text-right">WhatsApp taps</th>
+        <th class="px-5 py-3 text-right">Taps per 100 opens</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-gray-800 text-gray-300 tabular-nums">
+      <% @rows.each do |page, source, visits, clicks| %>
+        <tr>
+          <td class="px-5 py-3 text-white"><%= page %></td>
+          <td class="px-5 py-3"><%= source %></td>
+          <td class="px-5 py-3 text-right"><%= visits %></td>
+          <td class="px-5 py-3 text-right"><%= clicks %></td>
+          <td class="px-5 py-3 text-right"><%= visits.positive? ? (clicks * 100.0 / visits).round(1) : "—" %></td>
+        </tr>
+      <% end %>
+      <% if @rows.empty? %>
+        <tr><td colspan="5" class="px-5 py-10 text-center text-gray-500">No visits in this period.</td></tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>

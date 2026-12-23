@@ -21,9 +21,12 @@ module ApplicationHelper
   end
 
   # wa.me link to support, or nil when no number is configured.
-  def support_whatsapp_url
+  # `text` fills in the visitor's first message.
+  def support_whatsapp_url(text: nil)
     number = support_whatsapp_number
-    number && "https://wa.me/#{number}"
+    return unless number
+
+    text ? "https://wa.me/#{number}?text=#{ERB::Util.url_encode(text)}" : "https://wa.me/#{number}"
   end
 
   # Clickable table header that toggles sort on `key`, preserving all other

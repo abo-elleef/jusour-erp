@@ -1,0 +1,11 @@
+<section class="<%= wrap %> py-16 lg:py-24">
+  <h2 class="text-2xl sm:text-3xl font-bold text-slate-900"><%= t("landing.questions_title") %></h2>
+  <dl class="mt-10 grid md:grid-cols-2 gap-x-16 gap-y-10">
+    <% questions.each do |question| %>
+      <div>
+        <dt class="text-lg font-semibold text-slate-900"><%= question[:q] %></dt>
+        <dd class="mt-2 leading-relaxed"><%= question[:a] %></dd>
+      </div>
+    <% end %>
+  </dl>
+</section>

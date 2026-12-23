@@ -1,0 +1,4 @@
+<footer class="<%= wrap %> py-8 flex flex-wrap items-center justify-between gap-4 text-sm text-slate-600">
+  <p><%= t("brand.rights", year: Date.current.year) %></p>
+  <%= link_to t("legal.terms_link"), terms_path, class: "underline underline-offset-2 hover:text-slate-900" %>
+</footer>

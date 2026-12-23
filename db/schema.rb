@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_23_032847) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_24_011431) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pgcrypto"
   enable_extension "plpgsql"
@@ -1021,6 +1021,17 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_23_032847) do
     t.index ["journal_entry_id", "account_code"], name: "index_journal_entry_lines_on_journal_entry_id_and_account_code"
     t.index ["journal_entry_id"], name: "index_journal_entry_lines_on_journal_entry_id"
     t.index ["treasury_id"], name: "index_journal_entry_lines_on_treasury_id"
+  end
+
+  create_table "landing_counts", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.string "page", null: false
+    t.string "source", null: false
+    t.date "counted_on", null: false
+    t.integer "visits", default: 0, null: false
+    t.integer "whatsapp_clicks", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["counted_on", "page", "source"], name: "index_landing_counts_on_counted_on_and_page_and_source", unique: true
   end
 
   create_table "lead_activities", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|

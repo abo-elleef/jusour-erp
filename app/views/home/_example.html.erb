@@ -1,0 +1,33 @@
+<%# One invoice and the three records it changes, joined by the bridge from the logo. %>
+<figure class="w-full max-w-md mx-auto lg:mx-0 lg:justify-self-end">
+  <div class="rounded-lg bg-white text-slate-900 p-5">
+    <div class="flex items-baseline justify-between gap-4">
+      <p class="font-semibold"><%= t("landing.example.invoice") %></p>
+      <p class="text-xl font-semibold tabular-nums"><bdi dir="ltr"><%= t("landing.example.total") %></bdi></p>
+    </div>
+    <p class="mt-1 text-sm text-slate-600"><%= t("landing.example.line") %></p>
+  </div>
+
+  <svg class="block w-full h-14 text-teal-300" viewBox="0 0 400 56" preserveAspectRatio="none" aria-hidden="true">
+    <g fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M20 54 Q200 -42 380 54" vector-effect="non-scaling-stroke" />
+      <path d="M110 20 V54 M200 6 V54 M290 20 V54" vector-effect="non-scaling-stroke" />
+    </g>
+  </svg>
+
+  <div class="rounded-lg border border-teal-300/50 bg-white/5 px-5 py-4">
+    <p class="text-sm text-teal-200"><%= t("landing.example.changes") %></p>
+    <dl class="mt-2 divide-y divide-white/15">
+      <% %w[stock balance sales].each do |key| %>
+        <div class="flex items-baseline justify-between gap-4 py-3">
+          <dt class="text-sm text-slate-200"><%= t("landing.example.#{key}") %></dt>
+          <dd class="flex items-baseline gap-2 tabular-nums whitespace-nowrap">
+            <s class="text-sm text-slate-400"><bdi dir="ltr"><%= t("landing.example.#{key}_from") %></bdi></s>
+            <strong class="text-lg font-semibold text-white"><bdi dir="ltr"><%= t("landing.example.#{key}_to") %></bdi></strong>
+          </dd>
+        </div>
+      <% end %>
+    </dl>
+  </div>
+  <figcaption class="mt-3 text-sm text-slate-300"><%= t("landing.example.label") %></figcaption>
+</figure>

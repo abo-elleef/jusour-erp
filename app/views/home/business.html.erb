@@ -1,0 +1,84 @@
+<% wrap = "max-w-6xl mx-auto px-5 sm:px-8" %>
+<%# The page of one business type. Its words are in landing_<page> of the locale. %>
+<% text = t("landing_#{@page}") %>
+<% content_for :title, text[:title] %>
+<% content_for :description, text[:description] %>
+<% client = HomeController::CLIENTS.find { |c| c.page == @page } %>
+
+<%= render "home/header", wrap: wrap %>
+
+<main data-controller="landing-cta">
+  <%# -mt-px: no hairline between the header and the first section. %>
+  <section class="-mt-px bg-[#0b2a4a] text-white">
+    <div class="<%= wrap %> grid lg:grid-cols-2 items-center gap-12 pt-8 pb-14 lg:pt-16 lg:pb-20">
+      <div>
+        <h1 class="text-3xl sm:text-4xl lg:text-5xl font-bold leading-snug lg:leading-snug"><%= text[:hero_title] %></h1>
+        <p class="mt-5 max-w-xl text-lg leading-relaxed text-slate-200"><%= text[:hero_text] %></p>
+        <div class="mt-8" data-landing-cta-target="button">
+          <%= render "home/whatsapp_button", css: "bg-teal-300 text-slate-950 hover:bg-teal-200 focus-visible:outline-white" %>
+        </div>
+      </div>
+      <figure class="w-full max-w-md mx-auto lg:mx-0 lg:justify-self-end">
+        <%= render "home/panel", panel: text[:hero_panel] %>
+        <figcaption class="mt-3 text-sm text-slate-300"><%= t("landing.example.label") %></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="border-b border-slate-200">
+    <div class="<%= wrap %> py-8 flex flex-wrap items-center gap-x-8 gap-y-4">
+      <%= image_tag "/clients/#{client.logo}", alt: client.name, class: "#{client.height} w-auto" %>
+      <p class="text-lg text-slate-900"><%= text[:client] %></p>
+    </div>
+  </section>
+
+  <div class="<%= wrap %> py-16 lg:py-24 space-y-16 lg:space-y-24">
+    <% text[:answers].each do |answer| %>
+      <section class="grid lg:grid-cols-2 items-center gap-x-16 gap-y-8">
+        <div>
+          <h2 class="text-2xl sm:text-3xl font-bold leading-snug text-slate-900"><%= answer[:title] %></h2>
+          <p class="mt-4 max-w-lg text-lg leading-relaxed"><%= answer[:text] %></p>
+        </div>
+        <%= render "home/panel", panel: answer[:panel] %>
+      </section>
+    <% end %>
+  </div>
+
+  <section class="bg-slate-50 border-y border-slate-200">
+    <div class="<%= wrap %> py-16 lg:py-24">
+      <h2 class="text-2xl sm:text-3xl font-bold text-slate-900"><%= text[:included_title] %></h2>
+      <dl class="mt-10 grid sm:grid-cols-2 lg:grid-cols-3 gap-x-12 gap-y-8">
+        <% text[:included].each do |part| %>
+          <div>
+            <dt class="text-lg font-semibold text-slate-900"><%= part[:title] %></dt>
+            <dd class="mt-1.5 leading-relaxed"><%= part[:text] %></dd>
+          </div>
+        <% end %>
+      </dl>
+    </div>
+  </section>
+
+  <section class="<%= wrap %> pt-16 lg:pt-24">
+    <h2 class="text-2xl sm:text-3xl font-bold text-slate-900"><%= t("landing.start_title") %></h2>
+    <ol class="mt-10 grid md:grid-cols-3 gap-10">
+      <% t("landing.steps").each.with_index(1) do |step, number| %>
+        <li>
+          <p class="text-lg font-semibold text-slate-900"><span class="text-teal-700 tabular-nums"><%= number %>.</span> <%= step[:title] %></p>
+          <p class="mt-2 leading-relaxed"><%= step[:text] %></p>
+        </li>
+      <% end %>
+    </ol>
+  </section>
+
+  <%= render "home/questions", wrap: wrap, questions: text[:questions] %>
+  <%= render "home/close", wrap: wrap, title: text[:close_title], text: text[:close_text] %>
+
+  <%# Phones: the button follows the reader while no other one is on screen. %>
+  <% if support_whatsapp_url %>
+    <div data-landing-cta-target="bar" hidden class="sm:hidden fixed inset-x-0 bottom-0 z-10 p-3 bg-white border-t border-slate-200">
+      <%= render "home/whatsapp_button", css: "w-full bg-teal-800 text-white hover:bg-teal-900 focus-visible:outline-teal-800" %>
+    </div>
+  <% end %>
+</main>
+
+<div class="pb-16 sm:pb-0"><%= render "home/footer", wrap: wrap %></div>

@@ -36,6 +36,217 @@ en:
       online: "Online store & menus"
     rights: "© %{year} Jusour. All rights reserved."
 
+  landing:
+    title: "For distribution companies and restaurants"
+    description: "Sales, stock, accounts and staff in one system, in Arabic and English, for distribution companies and restaurants in Egypt."
+    sign_in: "Sign in"
+    whatsapp: "Ask for a demo on WhatsApp"
+    whatsapp_messages:
+      welcome: "Hello, I would like to see a demo of Jusour. My business is: "
+      distribution: "Hello, I have a distribution company and would like to see a demo of Jusour. We distribute: "
+      restaurants: "Hello, I have a restaurant and would like to see a demo of Jusour. Number of branches: "
+    see_distribution: "See the page for distribution companies"
+    see_restaurants: "See the page for restaurants"
+    hero_title: "Record the sale once. Stock and accounts follow."
+    hero_text: "Jusour runs sales, stock, accounts and staff for distribution companies and restaurants in Egypt, in one system that works in Arabic and English."
+    example:
+      label: "Example with sample figures"
+      invoice: "Sales invoice"
+      line: "40 boxes × 310"
+      total: "12,400"
+      changes: "After you confirm it"
+      stock: "Boxes in the warehouse"
+      stock_from: "140"
+      stock_to: "100"
+      balance: "What the customer owes"
+      balance_from: "8,000"
+      balance_to: "20,400"
+      sales: "Sales in your accounts"
+      sales_from: "31,500"
+      sales_to: "43,900"
+    clients:
+      title: "They run on Jusour today"
+      bazzar: "Dental supplies distribution"
+      saqr: "Restaurant"
+    fits_title: "Built around how you work"
+    distribution:
+      title: "Distribution companies"
+      items:
+        - "Customer invoices, price levels and credit limits"
+        - "Who owes you, how much, and for how long"
+        - "The true cost of an import after freight and customs"
+        - "Sales reps' leads, from first call to first invoice"
+        - "Your products on your own website"
+    restaurants:
+      title: "Restaurants"
+      items:
+        - "Cashier screen, with cash orders even when the internet is down"
+        - "Kitchen tickets and receipts printed in Arabic"
+        - "Recipes that take ingredients out of stock with every sale"
+        - "Cash drawer and day close for each branch"
+        - "An online menu your customers can order from"
+    both_title: "In both"
+    both: "Purchasing and suppliers, stock counts and transfers, expenses, treasuries, payroll, profit and loss, and permissions for each employee."
+    start_title: "How you start"
+    steps:
+      - title: "We look at your work"
+        text: "A short call and a demo close to your business. If Jusour does not suit you, we tell you."
+      - title: "We set it up with you"
+        text: "You send your products, customers, suppliers and balances. We enter them and check them with you."
+      - title: "We train your team"
+        text: "Each person learns their own screen, and we stay close during the first days."
+    questions_title: "Common questions"
+    questions:
+      - q: "Can we bring our old data?"
+        a: "Yes. Products, customers and opening balances can be moved. We look at your files first and tell you what can be moved."
+      - q: "Do we need special devices?"
+        a: "No. Jusour opens in the browser on a computer, tablet or phone. Restaurants also need a receipt printer."
+      - q: "Can an employee see everything?"
+        a: "No. You choose what each person can see and do, and the branches they work in."
+      - q: "How much does it cost?"
+        a: "It depends on your branches and the parts you need. Message us and you will get a clear price before you start."
+    close_title: "See it with an example from your business"
+    close_text: "Tell us what you sell and how many branches you have, and we will prepare the demo around it."
+
+  landing_distribution:
+    title: "For distribution companies"
+    description: "Invoices, collections, stock and accounts for distribution companies in Egypt, in one system in Arabic and English."
+    hero_title: "Know what every customer owes you, and what every product really costs."
+    hero_text: "Jusour runs invoices, collections, stock and accounts for distribution companies in Egypt, in one system."
+    hero_panel:
+      title: "What customers owe you"
+      note: "Today"
+      rows:
+        - { label: "Al Noor Dental Clinic", note: "45 days late", late: true, value: "18,400" }
+        - { label: "Smile Center", note: "12 days late", late: true, value: "9,750" }
+        - { label: "Dr. Hany's Clinic", note: "Not due yet", value: "6,200" }
+      total: { label: "Total", value: "34,350" }
+    client: "Bazzar Dent runs its dental supplies distribution on Jusour."
+    answers:
+      - title: "Collect what you are owed"
+        text: "See each customer's balance and how late it is, and print their statement of account. Set a limit for each customer, and Jusour stops sales on credit once they pass it."
+        panel:
+          title: "Statement: Al Noor Dental Clinic"
+          note: "Limit 25,000"
+          rows:
+            - { label: "Opening balance", value: "8,000" }
+            - { label: "Sales invoice", value: "+14,400" }
+            - { label: "Payment received", value: "−4,000" }
+          total: { label: "They owe you", value: "18,400" }
+      - title: "Price from the real cost of an import"
+        text: "Add freight, customs and clearance to the shipment. Jusour shares them across its products, so you see what each one cost you to bring in."
+        panel:
+          title: "Import shipment"
+          note: "Supplier price → real cost"
+          rows:
+            - { label: "Implant kit", value: "1,500 → 1,800" }
+            - { label: "Composite syringe", value: "300 → 360" }
+            - { label: "Gloves, box", value: "150 → 180" }
+      - title: "Follow each order until it is delivered"
+        text: "The sales rep records the invoice, accounts approve the transfer, the warehouse ships it, and the delivery is confirmed. Everyone sees the step that is theirs."
+        panel:
+          title: "Invoice for Smile Center"
+          note: "9,750"
+          rows:
+            - { label: "Invoice recorded", note: "Sales", value: "10:15" }
+            - { label: "Payment approved", note: "Accounts", value: "10:40" }
+            - { label: "With the shipping company", note: "Warehouse", value: "13:20" }
+            - { label: "Delivered", note: "Follow-up", value: "17:05" }
+    included_title: "And the rest of your work, in the same system"
+    included:
+      - title: "Selling"
+        text: "Price levels, discounts, bundles, returns and sales by rep."
+      - title: "New customers"
+        text: "Leads from the first call to the first invoice, with follow-up reminders."
+      - title: "Your own website"
+        text: "Your products online, and orders that reach your sales team."
+      - title: "Stock and purchasing"
+        text: "Warehouses, transfers, counts, expiry dates, suppliers and what you owe them."
+      - title: "Accounts"
+        text: "Treasuries, expenses, vouchers, and profit and loss."
+      - title: "Team"
+        text: "Payroll, permissions for each person, and reps who see only their own customers."
+    questions:
+      - q: "Can we bring our old data?"
+        a: "Yes. Products, customers and opening balances can be moved. We look at your files first and tell you what can be moved."
+      - q: "Do we need special devices?"
+        a: "No. Jusour opens in the browser on a computer, tablet or phone."
+      - q: "Can a rep see the whole company's figures?"
+        a: "No. You choose what each person can see and do, including whether they see cost prices."
+      - q: "How much does it cost?"
+        a: "It depends on your warehouses and the parts you need. Message us and you will get a clear price before you start."
+    close_title: "See it with products like yours"
+    close_text: "Tell us what you distribute, and we will prepare the demo around it."
+
+  landing_restaurants:
+    title: "For restaurants"
+    description: "Cashier, kitchen, stock and accounts for restaurants in Egypt, in one system in Arabic and English."
+    hero_title: "Know what each branch sold, and whether its cash adds up."
+    hero_text: "Jusour runs the cashier, kitchen, stock and accounts for restaurants in Egypt, in one system."
+    hero_panel:
+      title: "Sales by branch"
+      note: "Yesterday"
+      rows:
+        - { label: "Nasr City", note: "Drawer matches", value: "31,400" }
+        - { label: "Maadi", note: "Drawer 50 short", late: true, value: "24,850" }
+        - { label: "Dokki", note: "Drawer matches", value: "18,300" }
+      total: { label: "Total", value: "74,550" }
+    client: "SAQR Fried Chicken runs its branches on Jusour."
+    answers:
+      - title: "Close every drawer with a clear figure"
+        text: "Jusour works out what should be in the drawer, and the cashier enters what they counted. A shortage goes on the cashier's account, unless a manager waives it."
+        panel:
+          title: "Maadi, evening shift"
+          note: "Counted 8,850"
+          rows:
+            - { label: "Opening cash", value: "1,000" }
+            - { label: "Cash sales", value: "+8,450" }
+            - { label: "Paid to drivers", value: "−550" }
+          total: { label: "Should be in the drawer", value: "8,900" }
+      - title: "Keep selling when the internet is down"
+        text: "The cashier keeps taking orders and printing receipts and kitchen tickets. When the internet is back, the orders are added to your sales and stock."
+        panel:
+          title: "Friday evening"
+          note: "Maadi"
+          rows:
+            - { label: "Internet goes down", value: "20:10" }
+            - { label: "Order taken", note: "Receipt and kitchen ticket printed", value: "20:12" }
+            - { label: "Internet is back", note: "Order added to sales and stock", value: "20:31" }
+      - title: "Know what each dish costs you"
+        text: "Write the recipe once. Each sale takes its ingredients out of stock, and you see how much of the price goes on food."
+        panel:
+          title: "Food cost"
+          note: "Share of the price"
+          rows:
+            - { label: "Chicken meal", note: "63 of 180", value: "35%" }
+            - { label: "Crispy sandwich", note: "38 of 95", value: "40%" }
+            - { label: "Family box", note: "182 of 520", value: "35%" }
+    included_title: "And the rest of your work, in the same system"
+    included:
+      - title: "Orders"
+        text: "Dine-in, takeaway, delivery and call center, with combos and offers."
+      - title: "Online menu"
+        text: "Customers order from their phones, and your cashier accepts the order."
+      - title: "Kitchen"
+        text: "A kitchen screen, and Arabic tickets on each station's printer."
+      - title: "Stock and purchasing"
+        text: "Central kitchen production, transfers between branches, counts and suppliers."
+      - title: "Accounts"
+        text: "Treasuries, expenses, profit and loss by branch, and a daily summary by email."
+      - title: "Team"
+        text: "Attendance, payroll, and permissions for each person and branch."
+    questions:
+      - q: "Does everything work without internet?"
+        a: "The cashier screen does. Reports and the other screens need the internet."
+      - q: "Do we need special devices?"
+        a: "Jusour opens in the browser on a computer, tablet or phone. You also need a receipt printer, and one for the kitchen if you want printed tickets."
+      - q: "Can we bring our old data?"
+        a: "Yes. The menu, customers and opening balances can be moved. We look at your files first and tell you what can be moved."
+      - q: "How much does it cost?"
+        a: "It depends on your branches and the parts you need. Message us and you will get a clear price before you start."
+    close_title: "See it with your own menu"
+    close_text: "Tell us what you serve and how many branches you have, and we will prepare the demo around it."
+
   app:
     name: "Jusour"
     admin_name: "Jusour Admin"
