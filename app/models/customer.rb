@@ -114,6 +114,11 @@ class Customer < ApplicationRecord
                    "invoice_date", nil, nil)
   end
 
+  # #ar_balance_cents as SQL: + they owe us, − we owe them.
+  def self.ar_balance_sql
+    "COALESCE((SELECT t.balance_cents FROM treasuries t WHERE t.id = customers.treasury_id), 0)"
+  end
+
   def self.stats_subquery(table, aggregate, condition, date_column, from, to)
     sql = "SELECT #{aggregate} FROM #{table} s WHERE s.customer_id = customers.id AND s.#{condition}"
     sql += " AND s.#{date_column} >= #{connection.quote(from.to_date)}" if from
@@ -129,6 +134,11 @@ class Customer < ApplicationRecord
   # (and comes back when they buy — RestoresCustomer).
   scope :kept, -> { where(deleted_at: nil) }
   scope :deleted, -> { where.not(deleted_at: nil) }
+
+  # By what the AR ledger says (#ar_balance_cents). No ledger is a zero balance,
+  # so such a customer is in neither list.
+  scope :owing_us, -> { where(treasury_id: Treasury.where("treasuries.balance_cents > 0").select(:id)) }
+  scope :in_credit, -> { where(treasury_id: Treasury.where("treasuries.balance_cents < 0").select(:id)) }
 
   scope :blocked, -> { where.not(blocked_at: nil) }
 

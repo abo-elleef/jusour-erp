@@ -6822,6 +6822,11 @@ en:
       due_today_switch: "Due today"
       due_overdue_switch: "Overdue"
       next_on: "Next follow-up"
+    balance:
+      label: "Balance"
+      any: "All balances"
+      debit: "Debit (owes us)"
+      credit: "Credit (we owe them)"
     salesperson:
       label: "Salesperson"
       none: "Unassigned"
@@ -10953,6 +10958,7 @@ en:
     payroll_done: "Finalized"
     payroll_pending: "Pending"
     no_pending_access: "No items to show."
+    create_links: "Create new"
     quick_links: "Quick links"
     view_website: "View website"
     treasury_flow_section: "Treasury flow — today"
