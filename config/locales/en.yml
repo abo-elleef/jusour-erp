@@ -160,6 +160,7 @@ en:
         pending: "Waiting for the restaurant to confirm…"
         pending_hint: "This page updates by itself. Keep it open."
         accepted: "Confirmed! Your order number is #%{number}."
+        order_number: "Order #%{number}"
         rejected: "Sorry, the restaurant couldn't take this order."
         expired: "The restaurant didn't confirm in time."
         expired_hint: "Please call or WhatsApp the branch to place your order."

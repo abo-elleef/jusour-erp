@@ -58,6 +58,8 @@ RSpec.describe "Following an online order", type: :request do
     doc = page(request_record)
     expect([step(doc), live?(doc)]).to eq(["on_the_way", true])
     expect(doc.at("[aria-current='step']").text).to include("On the way")
+    expect(doc.at("#online-order-status").text).to include("Order ##{order.order_number}")
+    expect(doc.at("#online-order-status").text).not_to include("Confirmed")
 
     order.reload.mark_delivery_stage!("delivered", by: cashier)
     versions << version(request_record)
