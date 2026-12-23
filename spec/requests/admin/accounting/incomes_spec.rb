@@ -33,6 +33,32 @@ RSpec.describe "Admin::Accounting::Incomes", type: :request do
   def money(cents) = ApplicationController.helpers.format_amount(cents)
 
   describe "GET /admin/accounting/incomes" do
+    it "names the category a report narrowed the list to, with a way out" do
+      create_income
+      get admin_accounting_incomes_path
+      expect(Nokogiri::HTML(response.body).at("[data-testid=category-chip]")).to be_nil
+
+      get admin_accounting_incomes_path(category_id: category.id, search: "200")
+      chip = Nokogiri::HTML(response.body).at("[data-testid=category-chip]")
+      expect(chip.text).to include(category.name)
+      expect(chip.css("a").last["href"]).to eq(admin_accounting_incomes_path(search: "200"))
+    end
+
+    it "searches by amount, on the page and in the file" do
+      create_income(amount_cents: 123_400)
+      create_income(amount_cents: 56_700)
+      range = { start_date: Date.current.beginning_of_month, end_date: Date.current, search: "1234" }
+
+      get admin_accounting_incomes_path(range)
+      expect(response.body).to include(money(123_400))
+      expect(response.body).not_to include(money(56_700))
+      expect(Nokogiri::HTML(response.body).at("input[type=search][name=search]")["value"]).to eq("1234")
+
+      get admin_accounting_incomes_path(range.merge(format: :csv))
+      expect(response.body).to include(money(123_400))
+      expect(response.body).not_to include(money(56_700))
+    end
+
     # Every row listed is a live one now: undoing an income deletes it rather
     # than flagging it, so the total is simply the sum of what is there.
     it "shows the sum of incomes in the selected range" do

@@ -1,0 +1,60 @@
+<%# locals: placeholder: %>
+<%# One row of filters for the vouchers, expenses and incomes lists: search,
+    dates, treasury and branch. A single form, so changing one filter never
+    drops what was typed in another. Treasury and branch apply when picked;
+    the text and the dates apply with the button or Enter. Whatever else
+    narrows the page (category, direction, tab) is carried along. %>
+<% own = %w[search start_date end_date treasury_id location_id page commit format] %>
+<% input_class = "w-full h-10 text-sm bg-white border border-gray-200 rounded-xl px-3 py-2 text-gray-900 " \
+                 "placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500" %>
+<% treasury_options = [{ value: "", label: t("accounting.shared.all_treasuries") }] +
+                      @treasuries.map { |treasury| { value: treasury.id, label: treasury.name } } %>
+<%# turbo: false because the dates are kept in the session (see SessionDateRange). %>
+<%= form_with url: request.path, method: :get, class: "mb-4 flex flex-wrap items-center gap-2",
+      data: { controller: "auto-submit", turbo: false, testid: "filter-bar" } do |f| %>
+  <% request.query_parameters.except(*own).each do |key, value| %>
+    <%= hidden_field_tag key, value, id: nil if value.is_a?(String) %>
+  <% end %>
+
+  <%= search_field_tag :search, @search, placeholder: placeholder, "aria-label": t("actions.search"),
+        class: "#{input_class} flex-1 min-w-[14rem]" %>
+
+  <div class="flex items-center gap-1.5">
+    <%= date_field_tag :start_date, @start_date, "aria-label": t("accounting.shared.start"), class: input_class %>
+    <span class="text-gray-400" aria-hidden="true">–</span>
+    <%= date_field_tag :end_date, @end_date, "aria-label": t("accounting.shared.end"), class: input_class %>
+  </div>
+
+  <div class="w-40" data-searchable-select-options="<%= treasury_options.to_json %>"
+       data-action="change->auto-submit#submitOnChange">
+    <%= render "shared/searchable_select",
+          form: f, field: :treasury_id, selected: params[:treasury_id],
+          placeholder: t("accounting.shared.all_treasuries"),
+          input_class: input_class,
+          html: { data: { searchable_select_browse_on_open_value: true } } %>
+  </div>
+
+  <div class="w-40">
+    <%= select_tag :location_id, branch_filter_options(params[:location_id]),
+          "aria-label": t("accounting.shared.branch"), class: input_class,
+          data: { action: "change->auto-submit#submit" } %>
+  </div>
+
+  <%= submit_tag t("actions.search"), name: nil,
+        class: "h-10 bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold px-4 rounded-xl cursor-pointer" %>
+  <% if [@search, params[:treasury_id], params[:location_id]].any?(&:present?) %>
+    <%= link_to t("actions.clear"),
+          url_for(request.query_parameters.except("search", "treasury_id", "location_id", "page", "commit").merge(only_path: true)),
+          class: "text-sm font-semibold text-gray-500 hover:text-gray-800 px-1" %>
+  <% end %>
+
+  <%# Reports and category pages open the list narrowed to one category: say so,
+      with a way out. %>
+  <% if @category %>
+    <span class="inline-flex items-center gap-1.5 h-10 rounded-xl border border-amber-200 bg-amber-50 px-3 text-sm text-gray-700" data-testid="category-chip">
+      <%= t("accounting.shared.category") %>: <span class="font-semibold"><%= category_name_link(@category) %></span>
+      <%= link_to "✕", url_for(request.query_parameters.except("category_id", "page", "commit").merge(only_path: true)),
+            "aria-label": t("actions.clear"), class: "text-gray-500 hover:text-gray-900" %>
+    </span>
+  <% end %>
+<% end %>

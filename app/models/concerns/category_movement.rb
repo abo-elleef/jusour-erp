@@ -19,6 +19,8 @@ module CategoryMovement
   SHARED = %w[id company_id user_id treasury_id location_id amount_cents created_at updated_at].freeze
 
   included do
+    include AmountSearchable
+
     belongs_to :company
     belongs_to :user
     belongs_to :treasury, optional: true
@@ -38,6 +40,7 @@ module CategoryMovement
       self.table_name = table
       define_singleton_method(:record_class) { record }
       belongs_to category.to_s.delete_suffix("_id").to_sym, optional: true
+      define_singleton_method(:category_column) { category }
 
       sql = <<~SQL.squish
         (SELECT #{SHARED.join(", ")}, #{date}, #{category}, description, reference_number, is_auto_generated,
@@ -54,6 +57,19 @@ module CategoryMovement
         Current.company.present? ? rows.where(company_id: Current.company.id) : rows
       end
       scope :on_date_range, ->(start_date, end_date) { where(date => start_date..end_date) }
+    end
+
+    # Free-text search for the lists: the description, the category's name or
+    # the amount.
+    def search_text(term)
+      term = term.to_s.strip
+      return all if term.blank?
+
+      like = "%#{sanitize_sql_like(term)}%"
+      categories = reflect_on_association(category_column.to_s.delete_suffix("_id")).klass
+      where("#{table_name}.description ILIKE ?", like)
+        .or(where(category_column => categories.where("#{categories.table_name}.name ILIKE ?", like).select(:id)))
+        .or(with_amount(term))
     end
   end
 

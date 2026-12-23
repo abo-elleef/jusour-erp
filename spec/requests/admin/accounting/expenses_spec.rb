@@ -33,6 +33,32 @@ RSpec.describe "Admin::Accounting::Expenses", type: :request do
   end
 
   describe "GET /admin/accounting/expenses" do
+    it "names the category a report narrowed the list to, with a way out" do
+      create_expense
+      get admin_accounting_expenses_path
+      expect(Nokogiri::HTML(response.body).at("[data-testid=category-chip]")).to be_nil
+
+      get admin_accounting_expenses_path(category_id: category.id, search: "200")
+      chip = Nokogiri::HTML(response.body).at("[data-testid=category-chip]")
+      expect(chip.text).to include(category.name)
+      expect(chip.css("a").last["href"]).to eq(admin_accounting_expenses_path(search: "200"))
+    end
+
+    it "searches by amount, on the page and in the file" do
+      create_expense(amount_cents: 123_400)
+      create_expense(amount_cents: 56_700)
+      range = { start_date: Date.current.beginning_of_month, end_date: Date.current, search: "1234" }
+
+      get admin_accounting_expenses_path(range)
+      expect(response.body).to include(money(123_400))
+      expect(response.body).not_to include(money(56_700))
+      expect(Nokogiri::HTML(response.body).at("input[type=search][name=search]")["value"]).to eq("1234")
+
+      get admin_accounting_expenses_path(range.merge(format: :csv))
+      expect(response.body).to include(money(123_400))
+      expect(response.body).not_to include(money(56_700))
+    end
+
     # Every row listed is a live one now: undoing an expense deletes it rather
     # than flagging it, so the total is simply the sum of what is there.
     it "shows the sum of expenses in the selected range" do
@@ -42,7 +68,7 @@ RSpec.describe "Admin::Accounting::Expenses", type: :request do
       get admin_accounting_expenses_path(start_date: Date.current.beginning_of_month, end_date: Date.current)
       expect(response).to have_http_status(:ok)
       expect(response.body).to include(money(35_000))
-      expect(response.body).to include(I18n.t("accounting.expenses.stats_spent"))
+      expect(response.body).to include(I18n.t("accounting.expenses.totals.grand_total"))
     end
 
     it "drops a deleted expense out of the total" do

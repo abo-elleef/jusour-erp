@@ -167,6 +167,20 @@ RSpec.describe "Admin::Accounting::Vouchers", type: :request do
         expect(response.body).not_to include("PV-#{year}-00001")
       end
 
+      it "finds by amount, without reading a voucher number as one" do
+        cash
+        issue(amount_cents: 150_050)
+        issue(amount_cents: 200)
+
+        get admin_accounting_vouchers_path(range.merge(search: "1,500.50"))
+        expect(response.body).to include("PV-#{year}-00001")
+        expect(response.body).not_to include("PV-#{year}-00002")
+
+        get admin_accounting_vouchers_path(range.merge(search: "00001"))
+        expect(response.body).to include("PV-#{year}-00001")
+        expect(response.body).not_to include("PV-#{year}-00002")
+      end
+
       it "treats % and _ literally and keeps the other filters" do
         cash
         issue(counterparty: "plain name")
@@ -179,6 +193,22 @@ RSpec.describe "Admin::Accounting::Vouchers", type: :request do
         expect(response.body).to include("RV-#{year}-00001")
         expect(response.body).not_to include("PV-#{year}-00001")
       end
+    end
+
+    # One form: changing a filter must never drop another one.
+    it "keeps every filter in the one filter bar, and clears only its own" do
+      get admin_accounting_vouchers_path(search: "500", treasury_id: cash.id, direction: Voucher::PAYMENT, page: 1,
+                                         start_date: "2026-09-01", end_date: "2026-09-30")
+
+      bars = Nokogiri::HTML(response.body).css("main form[method=get]")
+      expect(bars.size).to eq(1)
+      values = bars.first.css("input[name]").map { |input| [input["name"], input["value"]] }
+      expect(values).to contain_exactly(["search", "500"], ["start_date", "2026-09-01"], ["end_date", "2026-09-30"],
+                                        ["treasury_id", cash.id], ["direction", Voucher::PAYMENT])
+
+      clear = bars.first.css("a").find { |link| link.text == I18n.t("actions.clear") }
+      expect(Rack::Utils.parse_query(URI(clear["href"]).query))
+        .to eq("direction" => Voucher::PAYMENT, "start_date" => "2026-09-01", "end_date" => "2026-09-30")
     end
 
     it "exports CSV" do

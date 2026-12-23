@@ -16,14 +16,14 @@ module Admin
       def index
         parse_date_range(default_start: Date.current.beginning_of_month)
         # The records and the vouchers paid straight to a category, in one list.
-        @q = ExpenseMovement.ransack(params[:q])
-        scope = @q.result.includes(:expense_category, :user, :treasury, :location, :voucher)
+        scope = ExpenseMovement.includes(:expense_category, :user, :treasury, :location, :voucher)
         scope = scope.on_date_range(@start_date, @end_date)
         scope = scope.where(is_auto_generated: false) if params[:manual_only] == "1"
         scope = scope.where(expense_category_id: params[:category_id]) if params[:category_id].present?
         scope = scope.where(treasury_id: params[:treasury_id]) if params[:treasury_id].present?
         scope = scope.for_location(params[:location_id]) if params[:location_id].present?
-        @total_count = scope.count
+        @search = params[:search].to_s.strip
+        scope = scope.search_text(@search) if @search.present?
         totals_scope = scope.unscope(:includes)
         @total_active_cents  = totals_scope.sum(:amount_cents)
         @system_cents        = totals_scope.where(is_auto_generated: true).sum(:amount_cents)
@@ -32,13 +32,6 @@ module Admin
         # Ledger summary — from journal entry lines so it matches the P&L exactly
         @ledger_tab = params[:tab] == "ledger"
         @ledger_summary = build_ledger_summary(@start_date, @end_date)
-        @range_sums = [
-          {
-            label: t("accounting.expenses.stats_spent"),
-            cents: @total_active_cents,
-            tone: :danger
-          }
-        ]
         ordered = scope.order(expense_date: :desc, created_at: :desc)
 
         # CSV exports the whole filtered set, not the page on screen — an export
@@ -50,15 +43,7 @@ module Admin
         end
 
         @pagy, @expenses = pagy(:offset, ordered, limit: 50)
-        @active_category_id = params[:category_id].presence
-        totals_by_category_scope = ExpenseMovement.joins(:expense_category).on_date_range(@start_date, @end_date)
-        totals_by_category_scope = totals_by_category_scope.where(treasury_id: params[:treasury_id]) if params[:treasury_id].present?
-        totals_by_category_scope = totals_by_category_scope.for_location(params[:location_id]) if params[:location_id].present?
-        @totals_by_category = totals_by_category_scope
-          .group("expense_categories.id", "expense_categories.name")
-          .order("expense_categories.name")
-          .sum(:amount_cents)
-        @categories = ExpenseCategory.ordered
+        @category = ExpenseCategory.find_by(id: params[:category_id]) if params[:category_id].present?
         # Filter list: AR/AP ledgers never hold an expense or income.
         @treasuries = Treasury.active.payable.visible_to(current_user).ordered
       end
