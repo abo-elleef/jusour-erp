@@ -7,8 +7,13 @@ module Admin
     before_action :set_location, only: %i[show edit update destroy qr_code]
 
     def index
-      @locations = policy_scope(Location).includes(:ingredient_locations, :location_menu_items).ordered
       authorize Location
+      @locations = policy_scope(Location).ordered
+      # Counted the way the location's own page counts them, one query each.
+      @ingredients_counts = IngredientLocation.where(location: @locations.unscope(:order))
+                                              .joins(ingredient: :ingredient_category).group(:location_id).count
+      @menu_items_counts = LocationMenuItem.where(location: @locations.unscope(:order))
+                                           .joins(menu_item: :category).group(:location_id).count
     end
 
     def show

@@ -5988,6 +5988,9 @@ en:
         remove_confirm: "Remove this mapping? Online payments via this method won't be booked to any treasury until you reassign."
         hint: "Totals are booked automatically when a cashier closes the drawer. If no treasury is mapped for a method, that method's payments are skipped."
     locations:
+      table:
+        menu_items: "Menu items"
+        ingredients: "Ingredients"
       top_sellers:
         heading: "Most sold row"
         hint: "A row of up to %{count} items at the top of the menu: the pinned items below first, then this branch's best sellers of the last 14 days."
