@@ -1,0 +1,8 @@
+<nav class="flex gap-1 overflow-x-auto border-b border-gray-200 mb-6" aria-label="<%= @modifier_group.name %>">
+  <% Admin::ModifierGroupsController::TABS.each_with_index do |tab, index| %>
+    <%= link_to admin_modifier_group_path(@modifier_group, (index.zero? ? {} : { tab: tab })), class: admin_section_tab_class(@tab == tab), aria: { current: ("page" if @tab == tab) } do %>
+      <%= t("menu.modifier_groups.tabs.#{tab}") %><%= admin_tab_count(@modifier_group.menu_item_modifier_groups.size, active: @tab == tab) if tab == "items" %>
+    <% end %>
+  <% end %>
+</nav>
+<%= render "admin/modifier_groups/tabs/#{@tab}" %>

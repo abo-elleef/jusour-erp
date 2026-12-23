@@ -22,10 +22,7 @@ module Admin
 
     def edit
       authorize @modifier
-      @modifier_recipes = @modifier.modifier_recipes.includes(:unit_ref, ingredient: :ingredient_units)
-      used_ids = @modifier_recipes.map(&:ingredient_id)
-      @recipe_ingredients = Ingredient.active.stocked.includes(:ingredient_units, :ingredient_category).where.not(id: used_ids).order(:name)
-      @recipe_audits = @modifier.associated_audits.includes(:user).reorder(created_at: :desc).limit(50)
+      load_recipe
     end
 
     def update
@@ -38,6 +35,7 @@ module Admin
       elsif @modifier.update(modifier_params)
         redirect_to admin_modifier_group_path(@modifier_group), notice: t("flash.modifier.updated")
       else
+        load_recipe
         render :edit, status: :unprocessable_entity
       end
     end
@@ -53,7 +51,24 @@ module Admin
       redirect_to admin_modifier_group_path(@modifier_group), notice: t("flash.modifier.removed")
     end
 
+    # The dragged order of the group's options.
+    def reorder
+      authorize @modifier_group, :update?
+      params.require(:positions).permit!.to_h.each do |id, position|
+        @modifier_group.modifiers.where(id: id).update_all(position: position.to_i)
+      end
+      head :ok
+    end
+
     private
+
+    # The recipe card and the history under the form, also when a save failed.
+    def load_recipe
+      @modifier_recipes = @modifier.modifier_recipes.includes(:unit_ref, ingredient: :ingredient_units)
+      used_ids = @modifier_recipes.map(&:ingredient_id)
+      @recipe_ingredients = Ingredient.active.stocked.includes(:ingredient_units, :ingredient_category).where.not(id: used_ids).order(:name)
+      @recipe_audits = @modifier.own_and_associated_audits.includes(:user).reorder(created_at: :desc).limit(50)
+    end
 
     def set_modifier_group
       @modifier_group = ModifierGroup.find(params[:modifier_group_id])

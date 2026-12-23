@@ -5903,6 +5903,43 @@ ar:
 
   menu:
     modifier_groups:
+      type: "طريقة الاختيار"
+      all_types: "كل الطرق"
+      types:
+        single: "اختيار واحد"
+        multi: "أكثر من اختيار"
+        multi_up_to: "حتى %{count}"
+        split: "توزيع بالعدد"
+      list_tabs:
+        all: "الكل"
+        unused: "غير مرتبطة بأصناف"
+      options: "الخيارات"
+      items: "الأصناف"
+      drag_handle: "اسحب لإعادة الترتيب"
+      empty_filtered: "لا توجد مجموعات مطابقة."
+      "yes": "نعم"
+      "no": "لا"
+      tabs:
+        options: "الخيارات"
+        items: "الأصناف"
+        sales: "المبيعات"
+        history: "السجل"
+      add_item: "إضافة صنف"
+      pick_item: "ابحث في الأصناف…"
+      item: "الصنف"
+      category: "التصنيف"
+      pieces: "عدد القطع"
+      pieces_of: "عدد قطع %{item}"
+      own_recipe: "وصفة لكل اختيار"
+      no_items: "غير مرتبطة بأي صنف بعد."
+      confirm_remove_item: "إزالة هذه المجموعة من %{name}؟"
+      confirm_remove_item_recipes: "إزالة هذه المجموعة من %{name}؟ سيتم حذف وصفات الاختيارات الخاصة به."
+      sales:
+        picked: "مرات الاختيار"
+        pieces: "القطع"
+        share: "النسبة"
+        extra: "السعر الإضافي"
+        change: "التغيّر في الاختيار"
       description: "مجموعات خيارات قابلة لإعادة الاستخدام (الحجم، الصوص، الإضافات) لعدة أصناف."
       new_button: "مجموعة جديدة"
       create_button: "إنشاء المجموعة"
@@ -5915,7 +5952,7 @@ ar:
       position: "ترتيب العرض"
       position_hint: "الأرقام الأصغر تظهر أولاً في القوائم."
       search: "بحث"
-      search_placeholder: "اسم المجموعة…"
+      search_placeholder: "اسم المجموعة أو الخيار…"
       list_heading: "كل المجموعات"
       required: "إلزامي"
       multi_select: "متعدد الاختيار"
@@ -5945,6 +5982,13 @@ ar:
         other: "%{count} أصناف"
       assigned_items: "أصناف القائمة المرتبطة"
     modifiers:
+      new_option: "خيار جديد"
+      extra_price: "السعر الإضافي"
+      extra_price_piece: "السعر الإضافي للقطعة"
+      recipe: "الوصفة"
+      recipe_piece: "وصفة القطعة"
+      cost: "التكلفة"
+      edit_recipe: "تعديل الوصفة"
       new_button: "معدّل جديد"
       create_button: "إنشاء المعدّل"
       list_heading: "المعدّلات"
@@ -8504,6 +8548,8 @@ ar:
             record: "السجل"
           types:
             MenuItem: "صنف"
+            ModifierGroup: "مجموعة معدّلات"
+            Modifier: "معدّل"
             MenuPromo: "عرض"
             Bundle: "باقة"
             BundleItem: "صنف في باقة"
@@ -9963,6 +10009,12 @@ ar:
         "true": "نعم"
         "false": "لا"
       fields:
+        required: "إلزامي"
+        multi_select: "أكثر من اختيار"
+        max_selections: "أقصى عدد للاختيارات"
+        split: "توزيع بالعدد"
+        public_name: "الاسم في المنيو العام"
+        price_adjustment_cents: "السعر الإضافي"
         unit: "الوحدة"
         per_old_unit: "لكل وحدة قديمة"
         from: "من"
@@ -10383,6 +10435,11 @@ ar:
       removed: "تم حذف الصنف."
       cannot_delete_used: "لا يمكن الحذف: هذا الصنف مستخدم في طلبات أو وجبات مجمّعة."
     modifier_group:
+      options_saved: "تم حفظ الخيارات."
+      pick_item: "اختر صنفاً أولاً."
+      item_added: "تمت الإضافة إلى %{name}."
+      item_saved: "تم حفظ %{name}."
+      item_removed: "تمت الإزالة من %{name}."
       created: "تم إنشاء مجموعة المعدّلات."
       updated: "تم تحديث مجموعة المعدّلات."
       removed: "تم حذف مجموعة المعدّلات."
@@ -10716,6 +10773,11 @@ ar:
               bundle_over_returned: "المتبقي للإرجاع من %{name} على هذه الفاتورة %{count} فقط."
               bundled_product_alone: "%{name} بيع داخل باقة على هذه الفاتورة. أرجع الباقة كاملة بدلاً منه."
               bundled_product_over_loose: "بيع %{count} فقط من %{name} منفرداً على هذه الفاتورة، والباقي ضمن باقة. أرجع الباقة كاملة لهذه الكمية."
+        modifier_group:
+          attributes:
+            base:
+              items_have_choice_recipes: "هذه الأصناف لها وصفة لكل اختيار، وهي تحتاج مجموعة باختيار واحد. أوقفها أولاً من تبويب الخيارات في الصنف: %{items}"
+              items_need_piece_count: "أدخل عدد القطع لـ: %{items}"
         menu_item_modifier_group:
           attributes:
             recipe_matrix:

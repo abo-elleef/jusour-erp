@@ -13,6 +13,8 @@
      "IngredientCategory" => ->(r) { admin_inventory_ingredient_category_path(r) },
      "ExpenseCategory" => ->(r) { admin_accounting_expense_category_path(r) },
      "IncomeCategory" => ->(r) { admin_accounting_income_category_path(r) },
+     "ModifierGroup" => ->(r) { admin_modifier_group_path(r) },
+     "Modifier" => ->(r) { edit_admin_modifier_group_modifier_path(r.modifier_group_id, r) },
      "CompanySetting" => ->(_r) { admin_settings_path }
    } %>
 

@@ -759,12 +759,18 @@ module ApplicationHelper
       combo = recipe ? recipe.modifier_ids : Array(Audited::Audit.where(auditable_type: "CombinationRecipe", auditable_id: recipe_id)
         .where(action: %w[create destroy]).pick(:audited_changes)&.dig("modifier_ids"))
     end
+    # On a group's history: which option a change, or a recipe line, belongs to.
+    if type == "Modifier"
+      return audit_recorded_value(audit, "name")
+    elsif type == "ModifierRecipe"
+      combo_name = Modifier.unscoped.find_by(id: audit.associated_id)&.name
+    end
     combo_label = combo && t("accounting.audit_history.combination", options: Modifier.unscoped.where(id: combo).pluck(:name).sort.join(" · "))
     return combo_label unless AUDIT_INGREDIENT_LINE_TYPES.include?(type)
 
     ingredient_id = audit_recorded_value(audit, "ingredient_id")
     ingredient = ingredient_id && Ingredient.unscoped.find_by(id: ingredient_id)&.name
-    [combo_label, ingredient].compact.join(" — ").presence
+    [combo_label || combo_name, ingredient].compact.join(" — ").presence
   end
 
   # A field's value on the audited record: from this audit's changes (a create
