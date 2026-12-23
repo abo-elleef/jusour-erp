@@ -11,6 +11,7 @@
 <section class="<%= AdminFormHelper::FORM_CARD_CLASS %>">
   <h2 class="text-sm font-bold text-gray-900 mb-2"><%= t("admin.locations.online_ordering.heading") %><%= info_tooltip_icon(t("admin.locations.online_ordering.description")) %></h2>
   <%= location_switch_row f, :online_ordering_enabled, t("admin.locations.online_ordering.enabled"), hint: t("admin.locations.online_ordering.enabled_hint") %>
+  <%= location_switch_row f, :online_tracking_enabled, t("admin.locations.online_ordering.tracking"), hint: t("admin.locations.online_ordering.tracking_hint") %>
 
   <div class="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-4">
     <div>

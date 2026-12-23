@@ -8,6 +8,10 @@
 # Every step is one the staff really marked (OrderStages); nothing moves on by
 # the clock alone. When nobody marks a step the page stays where it is, and says
 # the order is late once the promised time has passed.
+#
+# Only for branches that switched it on (Location#online_tracking_enabled).
+# Elsewhere there is no step, and the page follows the order just until the
+# branch decides.
 module OnlineOrderTracking
   extend ActiveSupport::Concern
 
@@ -20,8 +24,11 @@ module OnlineOrderTracking
   # is surely wrong, so the page goes back to plain "Confirmed".
   FOLLOW_FOR = 3.hours
 
-  # nil when there is no step to show: refused, cancelled, expired, or given up on.
+  # nil when there is no step to show: switched off, refused, cancelled, expired,
+  # or given up on.
   def tracking_step(now = Time.current)
+    return unless location.online_tracking_enabled?
+
     case customer_status
     when "pending" then "confirming"
     when "accepted" then accepted_step(now)
@@ -42,6 +49,8 @@ module OnlineOrderTracking
 
   # Whether the page should keep asking for news.
   def tracking_live?(now = Time.current)
+    return customer_status == "pending" unless location.online_tracking_enabled?
+
     step = tracking_step(now)
     step.present? && step != "delivered" && (step != "ready" || !order.completed?)
   end

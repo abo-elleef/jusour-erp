@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_23_025759) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_23_032847) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pgcrypto"
   enable_extension "plpgsql"
@@ -1167,6 +1167,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_23_025759) do
     t.boolean "receipt_claim_qr", default: false, null: false
     t.integer "online_prep_min_minutes"
     t.integer "online_prep_max_minutes"
+    t.boolean "online_tracking_enabled", default: false, null: false
     t.index ["active"], name: "index_locations_on_active"
     t.index ["cash_over_income_category_id"], name: "index_locations_on_cash_over_income_category_id"
     t.index ["cash_over_treasury_id"], name: "index_locations_on_cash_over_treasury_id"
@@ -1861,7 +1862,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_23_025759) do
     t.index ["endpoint"], name: "index_push_subscriptions_on_endpoint", unique: true
     t.index ["user_id"], name: "index_push_subscriptions_on_user_id"
   end
-  
+
   create_table "receipt_logs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "order_id", null: false
     t.string "delivery_method", null: false

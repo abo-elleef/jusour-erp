@@ -14,7 +14,7 @@ RSpec.describe "Following an online order", type: :request do
   before do
     Current.company = company
     create(:location_menu_item, location: branch, menu_item: item, available: true)
-    branch.update!(online_prep_min_minutes: 30, online_prep_max_minutes: 45)
+    branch.update!(online_prep_min_minutes: 30, online_prep_max_minutes: 45, online_tracking_enabled: true)
   end
 
   def send_order(area: self.area, accept: true)
@@ -145,6 +145,38 @@ RSpec.describe "Following an online order", type: :request do
       doc = page(request_record, locale: "ar")
       expect(step(doc)).to eq(name)
       expect(doc.to_html).not_to match(/translation[ _]missing/i)
+    end
+  end
+
+  it "is off for a new branch" do
+    expect(create(:location, company: company).online_tracking_enabled).to be(false)
+  end
+
+  context "when the branch has not switched it on" do
+    before { branch.update!(online_tracking_enabled: false) }
+
+    it "keeps the plain page, which stops asking once the branch decides" do
+      request_record = send_order(accept: false)
+      doc = page(request_record)
+      expect([live?(doc), doc.at(".order-scene"), doc.at("[data-testid='order-steps']")]).to eq([true, nil, nil])
+      before = version(request_record)
+
+      Current.company = company
+      OnlineOrders::AcceptService.call(request: request_record, user: cashier)
+      expect(version(request_record)).not_to eq(before)
+
+      request_record.reload.order.update_columns(picked_up_at: Time.current)
+      doc = page(request_record)
+      expect([live?(doc), doc.at(".order-scene"), doc.at("[data-testid='order-steps']")]).to eq([false, nil, nil])
+      expect(doc.at("#online-order-status").text).to include("Confirmed", "will be delivered to you")
+      expect(doc.at("[data-testid='expected-time']")).to be_present
+    end
+
+    it "never says the order is late" do
+      request_record = send_order
+      travel_to(request_record.decided_at + 61.minutes) do
+        expect(page(request_record).at("[data-testid='running-late']")).to be_nil
+      end
     end
   end
 end
