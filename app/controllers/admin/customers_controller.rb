@@ -13,6 +13,9 @@ module Admin
 
     def index
       authorize Customer
+      if request.format.csv? && !policy(Customer).export?
+        return redirect_to admin_customers_path, alert: t("flash.unauthorized")
+      end
 
       # A sales rep without sales:see_all lists their own customers only
       # (Sales::OwnershipScope); restaurants are never narrowed.
