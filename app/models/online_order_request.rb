@@ -13,6 +13,7 @@
 # may cancel it until a cashier decides.
 class OnlineOrderRequest < ApplicationRecord
   include Tenantable
+  include OnlineOrderTracking
 
   STATUSES = %w[pending accepted rejected expired cancelled].freeze
   CHANNELS = %w[public call_center].freeze

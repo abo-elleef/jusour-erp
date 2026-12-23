@@ -1,0 +1,16 @@
+<%# locals: request_record, step — the steps of the order as dots on a line, the
+    current one ringed. See OnlineOrderTracking. %>
+<% steps = request_record.tracking_steps %>
+<% current = steps.index(step) %>
+<ol class="mt-5 flex" data-testid="order-steps">
+  <% steps.each_with_index do |name, index| %>
+    <% reached = index <= current %>
+    <li class="relative flex-1 text-center" <% if index == current %>aria-current="step"<% end %>>
+      <% if index.positive? %>
+        <span class="absolute top-[5px] end-1/2 h-0.5 w-full <%= reached ? "bg-emerald-600" : "bg-stone-300" %>" aria-hidden="true"></span>
+      <% end %>
+      <span class="relative z-10 mx-auto block h-3 w-3 rounded-full <%= reached ? "bg-emerald-600" : "border-2 border-stone-300 bg-white" %> <%= "ring-4 ring-emerald-600/20" if index == current %>" aria-hidden="true"></span>
+      <span class="mt-2 block text-xs <%= index == current ? "font-semibold text-stone-900" : "text-stone-500" %>"><%= t("public.online_order.steps.#{name}") %></span>
+    </li>
+  <% end %>
+</ol>
