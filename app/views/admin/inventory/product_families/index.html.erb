@@ -68,7 +68,7 @@
               <div class="mt-1 flex items-center justify-between gap-3 text-xs text-gray-500">
                 <span class="tabular-nums">
                   <%= t("inventory.product_families.fields.variants") %>: <%= family.variants_count %>
-                  · <%= t("inventory.product_families.fields.on_hand") %>: <%= stats[:on_hand] ? format_stock_number(stats[:on_hand]) : t("accounting.shared.em_dash") %>
+                  · <%= t("inventory.product_families.fields.on_hand") %>: <%= stats[:on_hand] ? ltr_number(format_stock_number(stats[:on_hand])) : t("accounting.shared.em_dash") %>
                 </span>
                 <span class="tabular-nums font-semibold text-gray-900"><%= render "price_range", stats: stats if can_see_selling_prices? %></span>
               </div>
@@ -104,7 +104,7 @@
                   <% end %>
                 </td>
                 <td class="p-3 tabular-nums"><%= family.variants_count %></td>
-                <td class="p-3 tabular-nums"><%= stats[:on_hand] ? format_stock_number(stats[:on_hand]) : t("accounting.shared.em_dash") %></td>
+                <td class="p-3 tabular-nums"><%= stats[:on_hand] ? ltr_number(format_stock_number(stats[:on_hand])) : t("accounting.shared.em_dash") %></td>
                 <% if can_see_selling_prices? %>
                 <td class="p-3 tabular-nums">
                   <%= render "price_range", stats: stats %>

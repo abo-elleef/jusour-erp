@@ -73,13 +73,13 @@
       <% if carried_cents.positive? %>
         <div class="flex justify-between gap-3">
           <dt><%= t("staff.payroll_portal.breakdown_carried") %></dt>
-          <dd class="tabular-nums">+<%= format_amount(carried_cents) %></dd>
+          <dd class="tabular-nums"><%= with_sign("+", format_amount(carried_cents)) %></dd>
         </div>
       <% end %>
       <% if taken_cents.positive? %>
         <div class="flex justify-between gap-3 text-red-700">
           <dt><%= t("staff.payroll_portal.breakdown_deduction") %></dt>
-          <dd class="tabular-nums">−<%= format_amount(taken_cents) %></dd>
+          <dd class="tabular-nums"><%= with_sign("−", format_amount(taken_cents)) %></dd>
         </div>
       <% end %>
       <div class="flex justify-between gap-3 border-t border-amber-200 pt-1.5 font-semibold text-amber-950">
@@ -114,14 +114,14 @@
     </div>
     <div class="rounded-2xl border border-red-100 bg-red-50/80 p-4 shadow-sm">
       <p class="text-[0.65rem] font-semibold text-red-600 uppercase tracking-wide leading-tight"><%= t("staff.payroll.penalties") %></p>
-      <p class="text-base sm:text-lg font-bold text-red-700 tabular-nums mt-1.5 break-all">−<%= format_amount(payroll_summary.penalties_cents) %></p>
+      <p class="text-base sm:text-lg font-bold text-red-700 tabular-nums mt-1.5 break-all"><%= with_sign("−", format_amount(payroll_summary.penalties_cents)) %></p>
       <% if payroll_summary.penalties_waived_cents.to_i.positive? %>
         <p class="text-[11px] text-emerald-700 mt-1"><%= t("staff.payroll.waiver.waived", amount: format_amount(payroll_summary.penalties_waived_cents)) %></p>
       <% end %>
     </div>
     <div class="rounded-2xl border border-emerald-100 bg-emerald-50/80 p-4 shadow-sm">
       <p class="text-[0.65rem] font-semibold text-emerald-600 uppercase tracking-wide leading-tight"><%= t("staff.payroll.bonuses") %></p>
-      <p class="text-base sm:text-lg font-bold text-emerald-700 tabular-nums mt-1.5 break-all">+<%= format_amount(payroll_summary.bonuses_cents) %></p>
+      <p class="text-base sm:text-lg font-bold text-emerald-700 tabular-nums mt-1.5 break-all"><%= with_sign("+", format_amount(payroll_summary.bonuses_cents)) %></p>
     </div>
   </div>
 
@@ -154,7 +154,7 @@
               <%# Signed from the employee's side: money paid to them is +, money
                   they paid back is −. %>
               <p class="shrink-0 text-base font-bold tabular-nums <%= voucher.payment? ? 'text-emerald-700' : 'text-red-700' %>" data-payment-amount>
-                <%= voucher.payment? ? "+" : "−" %><%= format_amount(voucher.amount_cents) %>
+                <%= with_sign(voucher.payment? ? "+" : "−", format_amount(voucher.amount_cents)) %>
               </p>
             </div>
           </li>
@@ -187,7 +187,7 @@
                 <% end %>
               </div>
               <p class="shrink-0 text-base font-bold tabular-nums <%= adj.penalty? ? 'text-red-700' : 'text-emerald-700' %>">
-                <%= adj.penalty? ? "−" : "+" %><%= format_amount(adj.amount_cents) %>
+                <%= with_sign(adj.penalty? ? "−" : "+", format_amount(adj.amount_cents)) %>
               </p>
             </div>
           </li>

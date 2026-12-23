@@ -24,12 +24,12 @@ module SupplierStatementHelper
   # (positive = we owe), which every calculation keeps using; only what is shown
   # is flipped. ltr keeps the minus sign on the left of the number in Arabic.
   def supplier_balance(cents)
-    tag.bdi(format_amount(-cents.to_i), dir: "ltr")
+    tag.bdi(plain_amount(-cents.to_i), dir: "ltr")
   end
 
   # The same inside a translated sentence, where invisible marks do ltr's job.
   def supplier_balance_text(cents)
-    "\u2066#{format_amount(-cents.to_i)}\u2069"
+    "\u2066#{plain_amount(-cents.to_i)}\u2069"
   end
 
   # Any treasury's balance: a supplier's payable reads as supplier_balance, the

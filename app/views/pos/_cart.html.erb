@@ -42,7 +42,7 @@
         <% if (offer = item.cheapest_free_discount) %>
           <p class="mt-1 flex justify-between gap-2 text-xs font-medium text-emerald-700" data-testid="cheapest-free-line">
             <span><%= offer.cheapest_free_offer.name %></span>
-            <span class="tabular-nums shrink-0">-<%= format_money(offer.amount_cents) %></span>
+            <span class="tabular-nums shrink-0"><%= with_sign("-", format_money(offer.amount_cents)) %></span>
           </p>
         <% end %>
         <% if item.notes.present? %>
@@ -116,7 +116,7 @@
       <% if order.discount_cents.positive? %>
         <div class="flex justify-between text-emerald-700">
           <dt class="font-normal"><%= order.discount_label %></dt>
-          <dd class="tabular-nums font-medium">-<%= format_money(order.discount_cents) %></dd>
+          <dd class="tabular-nums font-medium"><%= with_sign("-", format_money(order.discount_cents)) %></dd>
         </div>
       <% end %>
       <% if order.tax_cents.positive? %>

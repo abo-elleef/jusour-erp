@@ -48,7 +48,7 @@
                 <% end %>
               </td>
               <td class="p-3 text-end font-semibold tabular-nums <%= voucher.payment? ? 'text-blue-700' : 'text-emerald-700' %>">
-                <%= voucher.payment? ? "−" : "+" %><%= format_amount(voucher.amount_cents) %>
+                <%= with_sign(voucher.payment? ? "−" : "+", format_amount(voucher.amount_cents)) %>
               </td>
               <td class="p-3 text-gray-600">
                 <% if readonly %>

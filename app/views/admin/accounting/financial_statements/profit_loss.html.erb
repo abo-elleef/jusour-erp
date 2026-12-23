@@ -189,11 +189,11 @@
     </details>
 
     <%# ── GROSS PROFIT ── %>
-    <div class="flex items-center justify-between px-5 py-4 border-t-2 border-gray-300 <%= gross_profit_cents >= 0 ? 'bg-emerald-50' : 'bg-orange-50' %>">
-      <span class="text-base font-bold <%= gross_profit_cents >= 0 ? 'text-emerald-800' : 'text-orange-800' %>">
+    <div class="flex items-center justify-between px-5 py-4 border-t-2 border-gray-300 <%= money_fill(gross_profit_cents) %>">
+      <span class="text-base font-bold <%= money_tone(gross_profit_cents) %>">
         <%= t("accounting.financial_statements.trading.gross_profit") %>
       </span>
-      <span class="text-lg font-bold tabular-nums <%= gross_profit_cents >= 0 ? 'text-emerald-700' : 'text-orange-700' %>">
+      <span class="text-lg font-bold tabular-nums <%= money_tone(gross_profit_cents) %>">
         <%= gross_profit_cents < 0 ? "(" : "" %><%= copyable_amount(gross_profit_cents, text: format_amount(gross_profit_cents.abs)) %><%= gross_profit_cents < 0 ? ")" : "" %>
       </span>
     </div>
@@ -281,11 +281,11 @@
     </details><%# end outer operating expenses details %>
 
     <%# ── NET PROFIT ── %>
-    <div class="flex items-center justify-between px-5 py-5 border-t-2 border-gray-900 <%= net_profit_cents >= 0 ? 'bg-emerald-50' : 'bg-orange-50' %>">
-      <span class="text-lg font-black <%= net_profit_cents >= 0 ? 'text-emerald-900' : 'text-orange-900' %>">
+    <div class="flex items-center justify-between px-5 py-5 border-t-2 border-gray-900 <%= money_fill(net_profit_cents) %>">
+      <span class="text-lg font-black <%= money_tone(net_profit_cents) %>">
         <%= t("accounting.financial_statements.trading.net_profit") %>
       </span>
-      <span class="text-xl font-black tabular-nums <%= net_profit_cents >= 0 ? 'text-emerald-700' : 'text-orange-700' %>">
+      <span class="text-xl font-black tabular-nums <%= money_tone(net_profit_cents) %>">
         <%= net_profit_cents < 0 ? "(" : "" %><%= copyable_amount(net_profit_cents, text: format_amount(net_profit_cents.abs)) %><%= net_profit_cents < 0 ? ")" : "" %>
       </span>
     </div>

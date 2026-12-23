@@ -124,7 +124,7 @@
       <div class="border-t border-gray-200 px-5 py-4 text-sm space-y-1.5 bg-gray-50/80">
         <div class="flex justify-between text-gray-600"><span><%= t("order.labels.subtotal") %></span><span class="tabular-nums"><%= format_money(@order.subtotal_cents) %></span></div>
         <% if @order.discount_cents.positive? %>
-          <div class="flex justify-between text-green-700 font-medium"><span><%= @order.discount_label %></span><span class="tabular-nums">-<%= format_money(@order.discount_cents) %></span></div>
+          <div class="flex justify-between text-green-700 font-medium"><span><%= @order.discount_label %></span><span class="tabular-nums"><%= with_sign("-", format_money(@order.discount_cents)) %></span></div>
         <% end %>
         <div class="flex justify-between text-gray-600"><span><%= t("order.labels.tax") %></span><span class="tabular-nums"><%= format_money(@order.tax_cents) %></span></div>
         <% if @order.delivery_fee_cents.positive? %>

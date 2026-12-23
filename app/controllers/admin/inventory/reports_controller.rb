@@ -369,7 +369,7 @@ module Admin
       end
 
       def vendor_basket_csv
-        money = ->(cents) { helpers.format_money(cents) }
+        money = ->(cents) { helpers.plain_money(cents) }
         build_csv(
           [
             ["Purchase price drift", "#{@start_date} to #{@end_date} vs #{@basket.prior_start_date} to #{@basket.prior_end_date}"],
@@ -417,7 +417,7 @@ module Admin
       end
 
       def vendor_purchases_summary_csv
-        money = ->(cents) { helpers.format_money(cents) }
+        money = ->(cents) { helpers.plain_money(cents) }
         build_csv(
           [
             ["Vendor purchases summary", "#{@start_date} to #{@end_date}"],

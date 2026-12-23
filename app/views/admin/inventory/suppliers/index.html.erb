@@ -143,14 +143,10 @@
                   <%= format_amount(invoice_total_cents) %>
                 </td>
                 <td class="p-3 text-right tabular-nums">
-                  <% if outstanding_cents.positive? %>
+                  <% if outstanding_cents.nonzero? %>
                     <%= link_to supplier_balance(outstanding_cents),
                           admin_inventory_supplier_path(s),
-                          class: "font-semibold text-amber-700 hover:text-amber-800" %>
-                  <% elsif outstanding_cents.negative? %>
-                    <%= link_to supplier_balance(outstanding_cents),
-                          admin_inventory_supplier_path(s),
-                          class: "inline-flex font-bold text-red-700 hover:text-red-800 bg-red-50 border border-red-200 rounded-lg px-2 py-0.5" %>
+                          class: "font-semibold hover:underline #{supplier_balance_tone(outstanding_cents)}" %>
                   <% else %>
                     <span class="text-gray-400"><%= format_amount(outstanding_cents) %></span>
                   <% end %>
@@ -189,7 +185,7 @@
               <td class="p-3 text-right tabular-nums font-bold text-gray-900">
                 <%= format_amount(@invoice_total_cents_by_supplier.values.sum) %>
               </td>
-              <td class="p-3 text-right tabular-nums font-bold text-gray-900">
+              <td class="p-3 text-right tabular-nums font-bold <%= supplier_balance_tone(@outstanding_cents_by_supplier.values.sum) %>">
                 <%= supplier_balance(@outstanding_cents_by_supplier.values.sum) %>
               </td>
               <% end %>

@@ -13,7 +13,7 @@
                  .merge(line.account_code ? { account_code: line.account_code } : {})) %>
           <tr class="hover:bg-gray-50/60 print:hover:bg-white">
             <td class="px-5 py-2.5 text-gray-800"><%= line.label %></td>
-            <td class="px-5 py-2.5 text-end tabular-nums <%= line.amount_cents >= 0 ? 'text-gray-900 font-medium' : 'text-red-700 font-medium' %>">
+            <td class="px-5 py-2.5 text-end tabular-nums font-medium <%= money_tone(line.amount_cents) %>">
               <%= link_to detail_url, class: "hover:underline" do %>
                 <% if line.amount_cents >= 0 %>
                   <%= copyable_amount(line.amount_cents) %>
@@ -32,7 +32,7 @@
 
   <div class="px-5 py-3 bg-gray-50 border-t-2 border-gray-200 flex items-center justify-between">
     <span class="text-sm font-bold text-gray-900"><%= total_label %></span>
-    <span class="text-sm font-bold tabular-nums <%= section.total_cents >= 0 ? 'text-emerald-700' : 'text-red-700' %>">
+    <span class="text-sm font-bold tabular-nums <%= money_tone(section.total_cents) %>">
       <% if section.total_cents >= 0 %>
         <%= copyable_amount(section.total_cents) %>
       <% else %>

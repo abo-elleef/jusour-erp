@@ -49,8 +49,8 @@ RSpec.describe "Admin::Inventory::Suppliers index sorting", type: :request do
 
     get admin_inventory_suppliers_path(sort: "outstanding", dir: "asc")
     expect(order_of(["High AP", "Low AP"])).to eq(["High AP", "Low AP"])
-    expect(response.body).to include(ApplicationController.helpers.format_amount(-8_000))
-    expect(response.body).to include(ApplicationController.helpers.format_amount(-1_000))
+    expect(response.body).to include(ApplicationController.helpers.plain_amount(-8_000))
+    expect(response.body).to include(ApplicationController.helpers.plain_amount(-1_000))
   end
 
   it "ignores an unknown sort column (falls back to name)" do

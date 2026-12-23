@@ -220,7 +220,7 @@
                 <td class="<%= th %> tabular-nums font-bold"><%= g_costed ? "#{gt[:food_cost_pct]}%" : t("#{scope}.statuses.no_recipe") %></td>
                 <td class="<%= th %> tabular-nums text-gray-600"><%= g_costed ? "#{gt[:target_pct]}%" : "—" %></td>
                 <td class="<%= th %> tabular-nums <%= g_gap&.positive? ? 'text-red-700' : 'text-green-700' %>">
-                  <% if g_gap %><%= "+" if g_gap.positive? %><%= g_gap %><% else %>—<% end %>
+                  <% if g_gap %><%= with_sign(("+" if g_gap.positive?), g_gap) %><% else %>—<% end %>
                 </td>
                 <td class="<%= th %> pe-5 tabular-nums <%= 'text-red-700' if gt[:over_cents].positive? %>"><%= gt[:over_cents].positive? ? format_amount(gt[:over_cents]) : "—" %></td>
               </tr>
@@ -237,7 +237,7 @@
                 <td class="<%= th %> tabular-nums font-bold"><%= row.costed? ? "#{row.food_cost_pct}%" : t("#{scope}.statuses.no_recipe") %></td>
                 <td class="<%= th %> tabular-nums text-gray-600"><%= row.target_pct %>%</td>
                 <td class="<%= th %> tabular-nums <%= row.over? ? 'text-red-700 font-semibold' : 'text-green-700' %>">
-                  <% if row.gap_pts %><%= "+" if row.gap_pts.positive? %><%= row.gap_pts %><% else %>—<% end %>
+                  <% if row.gap_pts %><%= with_sign(("+" if row.gap_pts.positive?), row.gap_pts) %><% else %>—<% end %>
                 </td>
                 <td class="<%= th %> pe-5 tabular-nums <%= 'text-red-700 font-semibold' if row.over? %>"><%= row.over? ? format_amount(row.over_cents) : "—" %></td>
               </tr>

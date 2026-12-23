@@ -142,7 +142,7 @@
               </td>
               <% change = row.change_pct %>
               <td class="<%= th %> tabular-nums font-semibold <%= change.to_f.positive? ? 'text-green-700' : ('text-red-700' if change.to_f.negative?) %>">
-                <%= change ? "#{'+' if change.positive?}#{number_with_precision(change, precision: 0)}%" : "—" %>
+                <%= change ? with_sign(("+" if change.positive?), "#{number_with_precision(change, precision: 0)}%") : "—" %>
               </td>
               <td class="p-3 text-center">
                 <% points = row.series %>

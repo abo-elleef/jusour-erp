@@ -117,7 +117,7 @@ RSpec.describe "Admin::Sales step-2 UI", type: :request do
       expect(body).to include("Dr Walk-in", "Clinic", "Regular")
       expect(body).not_to include(never_invoiced.name)
       expect(body.index("Clinic")).to be < body.index("Dr Walk-in") # default: biggest balance first
-      expect(body).to include(ApplicationController.helpers.format_money(customer.reload.ar_balance_cents + walk_in.ar_balance_cents))
+      expect(body).to include(ApplicationController.helpers.format_amount(customer.reload.ar_balance_cents + walk_in.ar_balance_cents))
 
       get admin_sales_customer_statements_path(sort: "balance", dir: "asc", locale: "en")
       expect(response.body.index("Dr Walk-in")).to be < response.body.index("Clinic")

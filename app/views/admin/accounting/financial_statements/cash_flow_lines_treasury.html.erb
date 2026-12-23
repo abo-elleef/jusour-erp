@@ -19,7 +19,7 @@
       <div class="rounded-2xl border border-gray-200 bg-white px-5 py-3 text-right">
         <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-0.5"><%= t("accounting.cash_flow.total") %></p>
         <% total = @transactions.sum(:amount_cents) %>
-        <p class="text-xl font-bold <%= total >= 0 ? 'text-emerald-700' : 'text-red-700' %>">
+        <p class="text-xl font-bold <%= money_tone(total) %>">
           <%= total >= 0 ? format_amount(total) : "(#{format_amount(total.abs)})" %>
         </p>
       </div>
@@ -54,7 +54,7 @@
                     <%= tx.description.presence || "—" %>
                   <% end %>
                 </td>
-                <td class="px-5 py-2.5 text-end tabular-nums font-medium <%= tx.amount_cents >= 0 ? 'text-gray-900' : 'text-red-700' %>">
+                <td class="px-5 py-2.5 text-end tabular-nums font-medium <%= money_tone(tx.amount_cents) %>">
                   <% if tx.amount_cents >= 0 %>
                     <%= copyable_amount(tx.amount_cents) %>
                   <% else %>
@@ -67,7 +67,7 @@
           <tfoot class="bg-gray-50 border-t-2 border-gray-200">
             <tr>
               <td colspan="3" class="px-5 py-3 font-bold text-gray-900"><%= t("shared.total") %></td>
-              <td class="px-5 py-3 text-end tabular-nums font-bold <%= total >= 0 ? 'text-emerald-700' : 'text-red-700' %>">
+              <td class="px-5 py-3 text-end tabular-nums font-bold <%= money_tone(total) %>">
                 <%= total >= 0 ? format_amount(total) : "(#{format_amount(total.abs)})" %>
               </td>
             </tr>

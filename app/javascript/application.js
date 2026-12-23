@@ -13,6 +13,33 @@ document.addEventListener("wheel", (event) => {
   }
 }, { capture: true, passive: true })
 
+// Signed amounts on Arabic pages carry invisible direction marks (ltr_number in
+// ApplicationHelper). A spreadsheet would read them as text, so a copy leaves
+// them out. The rows go along as a table too, or a spreadsheet would lose the
+// columns.
+document.addEventListener("copy", (event) => {
+  const selection = document.getSelection()
+  const text = selection?.toString() ?? ""
+  if (!/[\u2066\u2069]/.test(text)) return
+
+  const unmarked = (string) => string.replace(/[\u2066\u2069]/g, "")
+  let copy = document.createElement("div")
+  copy.append(selection.getRangeAt(0).cloneContents())
+  copy.querySelectorAll("button, svg").forEach((element) => element.remove())
+  // Part of a table comes without the elements around it.
+  for (const [child, parent] of [["td, th", "tr"], ["tr, tbody, thead, tfoot", "table"]]) {
+    if (![...copy.children].some((element) => element.matches(child))) continue
+    const wrapper = document.createElement(parent)
+    wrapper.append(...copy.childNodes)
+    copy = document.createElement("div")
+    copy.append(wrapper)
+  }
+
+  event.clipboardData.setData("text/plain", unmarked(text))
+  event.clipboardData.setData("text/html", unmarked(copy.innerHTML))
+  event.preventDefault()
+})
+
 // A form submission that ends on one of our error pages (ErrorsController sets
 // the header) must show that page. Turbo would silently reload the current page
 // on a 404 or 422, and print "Content missing" inside a frame.

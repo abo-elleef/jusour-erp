@@ -117,7 +117,7 @@
                   <span class="text-xs text-gray-500">/ <%= unit %></span>
                 </p>
                 <% if fixable.any? %>
-                  <p class="text-xs text-gray-600 mt-0.5"><%= t("#{scope}.value_change", amount: "#{'+' if value_change.positive?}#{format_amount(value_change.round)}") %></p>
+                  <p class="text-xs text-gray-600 mt-0.5"><%= t("#{scope}.value_change", amount: with_sign(("+" if value_change.positive?), plain_amount(value_change.round))) %></p>
                 <% end %>
               </div>
             </div>
@@ -185,7 +185,7 @@
                 <%= button_to t("#{scope}.fix_all", count: fixable.size), fix_admin_inventory_batch_price_checks_path(request.query_parameters.slice("location_id", "kind")),
                       params: { ingredient_id: ing.id, batch_ids: fixable.map { |p| p.batch.id } },
                       class: "text-sm font-semibold text-white bg-amber-600 hover:bg-amber-700 px-4 py-2 rounded-xl",
-                      form: { data: { turbo_confirm: t("#{scope}.confirm_all", count: fixable.size, ingredient: ing.name, change: "#{'+' if value_change.positive?}#{format_amount(value_change.round)}") } } %>
+                      form: { data: { turbo_confirm: t("#{scope}.confirm_all", count: fixable.size, ingredient: ing.name, change: with_sign(("+" if value_change.positive?), plain_amount(value_change.round))) } } %>
               </div>
             <% end %>
           </section>

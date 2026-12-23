@@ -27,7 +27,7 @@
                 data: { turbo_frame: "_top" },
                 class: "font-semibold text-amber-700 hover:text-amber-800" %>
           <span class="text-sm tabular-nums text-red-700 font-semibold">
-            <%= number_with_precision(balance[:quantity], precision: 2, strip_insignificant_zeros: true) %>
+            <%= ltr_number(number_with_precision(balance[:quantity], precision: 2, strip_insignificant_zeros: true)) %>
             <span class="text-xs font-normal text-gray-500"><%= ingredient_unit_label(ing.unit) %></span>
             <span class="text-xs font-normal text-gray-500">
               / <%= number_with_precision(balance[:reorder_at], precision: 2, strip_insignificant_zeros: true) %>

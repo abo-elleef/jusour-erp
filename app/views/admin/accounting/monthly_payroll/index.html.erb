@@ -277,13 +277,13 @@
                 <% end %>
               </td>
               <td class="p-3 text-end tabular-nums text-red-700 <%= payroll_review_cell_class(flags, :large_penalties, :penalties_waived) %>">
-                −<%= format_money(row.penalties_cents) %>
+                <%= with_sign("−", format_money(row.penalties_cents)) %>
                 <% if row.penalties_waived_cents.to_i.positive? %>
                   <div class="text-[11px] font-normal text-emerald-700 whitespace-nowrap"><%= t("staff.payroll.waiver.waived", amount: format_amount(row.penalties_waived_cents)) %></div>
                 <% end %>
               </td>
-              <td class="p-3 text-end tabular-nums text-emerald-700 <%= payroll_review_cell_class(flags, :large_bonus, :bonus_without_note) %>">+<%= format_money(row.bonuses_cents) %></td>
-              <td class="p-3 text-end tabular-nums text-blue-700 <%= payroll_review_cell_class(flags, :paid_more_than_earned) %>">−<%= format_money(row.paid_cents) %></td>
+              <td class="p-3 text-end tabular-nums text-emerald-700 <%= payroll_review_cell_class(flags, :large_bonus, :bonus_without_note) %>"><%= with_sign("+", format_money(row.bonuses_cents)) %></td>
+              <td class="p-3 text-end tabular-nums text-blue-700 <%= payroll_review_cell_class(flags, :paid_more_than_earned) %>"><%= with_sign("−", format_money(row.paid_cents)) %></td>
               <td class="p-3 text-end font-semibold tabular-nums text-gray-900 <%= payroll_review_cell_class(flags, :zero_pay) %>">
                 <%= format_money(row.payout_cents) %>
               </td>
@@ -353,9 +353,9 @@
             <td class="p-3 start-12 !z-20 <%= sticky_edge %>"><%= t("accounting.monthly_payroll.totals") %></td>
             <td class="p-3 text-end tabular-nums"><%= format_money(@table_rows.sum(&:base_salary_cents)) %></td>
             <td class="p-3 text-end tabular-nums"><%= format_money(@table_rows.sum(&:attendance_pay_cents)) %></td>
-            <td class="p-3 text-end tabular-nums text-red-700">−<%= format_money(@table_rows.sum(&:penalties_cents)) %></td>
-            <td class="p-3 text-end tabular-nums text-emerald-700">+<%= format_money(@table_rows.sum(&:bonuses_cents)) %></td>
-            <td class="p-3 text-end tabular-nums text-blue-700">−<%= format_money(@table_rows.sum(&:paid_cents)) %></td>
+            <td class="p-3 text-end tabular-nums text-red-700"><%= with_sign("−", format_money(@table_rows.sum(&:penalties_cents))) %></td>
+            <td class="p-3 text-end tabular-nums text-emerald-700"><%= with_sign("+", format_money(@table_rows.sum(&:bonuses_cents))) %></td>
+            <td class="p-3 text-end tabular-nums text-blue-700"><%= with_sign("−", format_money(@table_rows.sum(&:paid_cents))) %></td>
             <td class="p-3 text-end tabular-nums text-gray-900"><%= format_money(@table_rows.sum(&:payout_cents)) %></td>
             <td class="p-3 text-center text-xs text-gray-500"><%= t("accounting.monthly_payroll.recorded_summary", recorded: @table_rows.count(&:finalized), total: @table_rows.size) %></td>
             <td class="p-3"></td>

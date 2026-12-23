@@ -139,7 +139,7 @@ RSpec.describe "The admin drawer day view", type: :request do
       get admin_accounting_cash_drawer_index_path(date: Date.current)
 
       expect(totals_row.text).to include(I18n.t("accounting.cash_drawer.table_total"))
-      expect(totals_row.text).to include(ApplicationController.helpers.format_money(8_000))
+      expect(totals_row.text).to include(ApplicationController.helpers.format_amount(8_000))
     end
 
     it "sums only the chosen branch's shifts" do
@@ -148,8 +148,8 @@ RSpec.describe "The admin drawer day view", type: :request do
 
       get admin_accounting_cash_drawer_index_path(date: Date.current, location_id: branch.id)
 
-      expect(totals_row.text).to include(ApplicationController.helpers.format_money(5_000))
-      expect(totals_row.text).not_to include(ApplicationController.helpers.format_money(8_000))
+      expect(totals_row.text).to include(ApplicationController.helpers.format_amount(5_000))
+      expect(totals_row.text).not_to include(ApplicationController.helpers.format_amount(8_000))
     end
 
     it "is left out when there are no shifts" do

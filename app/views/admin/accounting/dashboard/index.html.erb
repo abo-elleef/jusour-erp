@@ -5,12 +5,12 @@
   <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
     <div class="rounded-2xl border border-amber-200 bg-amber-50/40 p-4">
       <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide"><%= t("accounting.dashboard.net_sales_today") %></p>
-      <p class="text-2xl font-bold mt-1 tabular-nums"><%= format_money(@today_report[:summary][:net_sales_cents]) %></p>
+      <p class="text-2xl font-bold mt-1 tabular-nums"><%= format_amount(@today_report[:summary][:net_sales_cents]) %></p>
       <p class="text-xs text-gray-500 mt-1.5"><%= t("accounting.shared.orders_count", count: @today_report[:summary][:order_count]) %></p>
     </div>
     <div class="rounded-2xl border border-gray-200 bg-white p-4">
       <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide"><%= t("accounting.dashboard.net_sales_mtd") %></p>
-      <p class="text-2xl font-bold mt-1 tabular-nums"><%= format_money(@month_report[:summary][:net_sales_cents]) %></p>
+      <p class="text-2xl font-bold mt-1 tabular-nums"><%= format_amount(@month_report[:summary][:net_sales_cents]) %></p>
     </div>
     <div class="rounded-2xl border border-gray-200 bg-white p-4">
       <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide"><%= t("accounting.dashboard.food_cost_mtd") %></p>
@@ -21,8 +21,8 @@
     <div class="rounded-2xl border border-gray-200 bg-white p-4">
       <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide"><%= t("accounting.dashboard.net_profit_mtd") %></p>
       <% net = @pnl_month[:net_profit_cents] %>
-      <p class="text-2xl font-bold mt-1 tabular-nums <%= net >= 0 ? 'text-green-700' : 'text-red-700' %>">
-        <%= format_money(net) %>
+      <p class="text-2xl font-bold mt-1 tabular-nums <%= money_tone(net) %>">
+        <%= format_amount(net) %>
       </p>
     </div>
   </div>

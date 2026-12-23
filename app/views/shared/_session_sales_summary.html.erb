@@ -32,14 +32,14 @@
   <% if summary.driver_payout_cents.to_i.positive? %>
     <div class="flex justify-between gap-3 text-sky-800">
       <span><%= t("pos.shift.driver_payouts") %></span>
-      <span class="tabular-nums font-medium">-<%= format_money(summary.driver_payout_cents) %></span>
+      <span class="tabular-nums font-medium"><%= with_sign("-", format_money(summary.driver_payout_cents)) %></span>
     </div>
   <% end %>
 
   <% if summary.paid_out_cents.to_i.positive? %>
     <div class="flex justify-between gap-3 text-red-800">
       <span><%= t("pos.shift.paid_outs") %></span>
-      <span class="tabular-nums font-medium">-<%= format_money(summary.paid_out_cents) %></span>
+      <span class="tabular-nums font-medium"><%= with_sign("-", format_money(summary.paid_out_cents)) %></span>
     </div>
   <% end %>
 

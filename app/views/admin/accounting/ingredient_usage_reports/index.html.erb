@@ -65,10 +65,10 @@
         <% if u[:actual_quantity] %>
           <% variance = u[:actual_quantity] - u[:total_quantity] %>
           <p class="text-2xl font-bold tabular-nums mt-1 <%= variance.negative? ? 'text-red-700' : (variance.positive? ? 'text-amber-700' : '') %>" data-testid="variance">
-            <%= qty.call(variance) %> <span class="text-sm font-normal text-gray-500"><%= unit %></span>
+            <%= ltr_number(qty.call(variance)) %> <span class="text-sm font-normal text-gray-500"><%= unit %></span>
           </p>
           <% if u[:total_quantity].positive? %>
-            <p class="text-xs text-gray-500 mt-1"><%= number_with_precision(variance * 100 / u[:total_quantity], precision: 1) %>%</p>
+            <p class="text-xs text-gray-500 mt-1"><%= ltr_number("#{number_with_precision(variance * 100 / u[:total_quantity], precision: 1)}%") %></p>
           <% end %>
         <% else %>
           <p class="text-2xl font-bold text-gray-300 mt-1">—</p>

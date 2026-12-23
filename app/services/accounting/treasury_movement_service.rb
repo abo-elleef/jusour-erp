@@ -13,15 +13,18 @@ module Accounting
     TRANSFER = "transfer"
 
     Row = Struct.new(:treasury, :opening_cents, :in_cents, :out_cents, :transfer_cents, keyword_init: true) do
-      def closing_cents = opening_cents + in_cents - out_cents + transfer_cents
+      def net_cents = in_cents - out_cents
+      def closing_cents = opening_cents + net_cents + transfer_cents
     end
 
     # Money in and out by kind of movement, every treasury together.
-    Kind = Struct.new(:kind, :in_cents, :out_cents, :count, keyword_init: true)
+    Kind = Struct.new(:kind, :in_cents, :out_cents, :count, keyword_init: true) do
+      def net_cents = in_cents - out_cents
+    end
 
     Result = Struct.new(:rows, :kinds, keyword_init: true) do
       def groups = rows.group_by { |row| row.treasury.treasury_type }
-      %i[opening_cents in_cents out_cents transfer_cents closing_cents].each do |attr|
+      %i[opening_cents in_cents out_cents net_cents transfer_cents closing_cents].each do |attr|
         define_method(attr) { rows.sum(&attr) }
       end
     end

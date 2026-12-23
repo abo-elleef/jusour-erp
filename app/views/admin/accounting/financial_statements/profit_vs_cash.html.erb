@@ -51,7 +51,7 @@
   end
 
   # Equations read better with a signed number than with accounting parentheses.
-  signed = ->(cents) { "#{cents.negative? ? "−" : ""}#{format_amount(cents.abs)}" }
+  signed = ->(cents) { with_sign(cents.negative? ? "−" : "", format_amount(cents.abs)) }
 %>
 
 <div class="max-w-3xl print:max-w-none">
@@ -93,17 +93,17 @@
           title: profit_formula,
           class: "rounded-2xl border border-gray-200 bg-white p-4 hover:border-gray-300 transition-colors" do %>
       <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1"><%= t("accounting.profit_vs_cash.net_profit") %></p>
-      <p class="text-xl font-black tabular-nums <%= net_profit >= 0 ? 'text-emerald-700' : 'text-red-700' %>">
+      <p class="text-xl font-black tabular-nums <%= money_tone(net_profit) %>">
         <%= net_profit >= 0 ? format_amount(net_profit) : "(#{format_amount(net_profit.abs)})" %>
       </p>
     <% end %>
 
-    <div class="rounded-2xl border-2 <%= gap.zero? ? 'border-gray-200' : 'border-amber-300 bg-amber-50' %> p-4"
+    <div class="rounded-2xl border border-gray-200 bg-white p-4"
          title="<%= gap_formula %>">
-      <p class="text-xs font-semibold <%= gap.zero? ? 'text-gray-500' : 'text-amber-700' %> uppercase tracking-wide mb-1">
+      <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">
         <%= t("accounting.profit_vs_cash.gap") %>
       </p>
-      <p class="text-xl font-black tabular-nums <%= gap.zero? ? 'text-gray-700' : 'text-amber-900' %>">
+      <p class="text-xl font-black tabular-nums <%= money_tone(gap) %>">
         <%= gap >= 0 ? format_amount(gap) : "(#{format_amount(gap.abs)})" %>
       </p>
     </div>
@@ -112,7 +112,7 @@
           title: cash_formula,
           class: "rounded-2xl border border-gray-200 bg-white p-4 hover:border-gray-300 transition-colors" do %>
       <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1"><%= t("accounting.profit_vs_cash.cash_change") %></p>
-      <p class="text-xl font-black tabular-nums <%= cash_change >= 0 ? 'text-emerald-700' : 'text-red-700' %>">
+      <p class="text-xl font-black tabular-nums <%= money_tone(cash_change) %>">
         <%= cash_change >= 0 ? format_amount(cash_change) : "(#{format_amount(cash_change.abs)})" %>
       </p>
     <% end %>
@@ -129,7 +129,7 @@
       <tbody class="divide-y divide-gray-100">
         <tr class="bg-gray-50/60" title="<%= profit_formula %>">
           <td class="px-5 py-3 font-bold text-gray-900"><%= t("accounting.profit_vs_cash.net_profit") %></td>
-          <td class="px-5 py-3 text-end tabular-nums font-bold text-gray-900">
+          <td class="px-5 py-3 text-end tabular-nums font-bold <%= money_tone(net_profit) %>">
             <span class="group/copy inline-flex items-center whitespace-nowrap"><%= link_to net_profit >= 0 ? format_amount(net_profit) : "(#{format_amount(net_profit.abs)})",
                   profit_loss_admin_accounting_financial_statements_path(**range),
                   class: "hover:underline hover:text-blue-700",
@@ -149,7 +149,7 @@
           <% formula = t("accounting.profit_vs_cash.lines.#{line.key}_formula",
                          **values, result: signed.call(line.amount_cents), default: "") %>
           <% href = detail_path_for.call(line.key) %>
-          <% amount_text = line.amount_cents.negative? ? "(#{format_amount(line.amount_cents.abs)})" : "+ #{format_amount(line.amount_cents)}" %>
+          <% amount_text = line.amount_cents.negative? ? "(#{format_amount(line.amount_cents.abs)})" : with_sign("+ ", format_amount(line.amount_cents)) %>
           <tr class="hover:bg-gray-50/60" title="<%= formula %>">
             <td class="px-5 py-2.5">
               <span class="text-gray-800 <%= "border-b border-dotted border-gray-300 cursor-help" if formula.present? %>">
@@ -159,7 +159,7 @@
                 <p class="text-xs text-gray-400 mt-0.5"><%= hint %></p>
               <% end %>
             </td>
-            <td class="px-5 py-2.5 text-end tabular-nums font-medium whitespace-nowrap <%= line.amount_cents.negative? ? 'text-red-700' : 'text-emerald-700' %>">
+            <td class="px-5 py-2.5 text-end tabular-nums font-medium whitespace-nowrap <%= money_tone(line.amount_cents) %>">
               <span class="group/copy inline-flex items-center whitespace-nowrap">
                 <% if href %>
                   <%= link_to amount_text, href, class: "hover:underline hover:text-blue-700",
@@ -181,7 +181,7 @@
             </td>
             <td class="px-5 py-2.5 text-end tabular-nums font-semibold text-amber-800 whitespace-nowrap">
               <% r = @bridge.residual_cents %>
-              <span class="group/copy inline-flex items-center whitespace-nowrap"><%= link_to r.negative? ? "(#{format_amount(r.abs)})" : "+ #{format_amount(r)}",
+              <span class="group/copy inline-flex items-center whitespace-nowrap"><%= link_to r.negative? ? "(#{format_amount(r.abs)})" : with_sign("+ ", format_amount(r)),
                     admin_accounting_journal_entries_path(**range),
                     class: "hover:underline",
                     title: t("accounting.profit_vs_cash.drill_down_hint") %><%= copy_amount_button(r) %></span>
@@ -191,12 +191,12 @@
       </tbody>
 
       <tfoot>
-        <tr class="border-t-2 border-gray-900 <%= cash_change >= 0 ? 'bg-emerald-50' : 'bg-orange-50' %>"
+        <tr class="border-t-2 border-gray-900 <%= money_fill(cash_change) %>"
             title="<%= cash_formula %>">
-          <td class="px-5 py-4 text-base font-black <%= cash_change >= 0 ? 'text-emerald-900' : 'text-orange-900' %>">
+          <td class="px-5 py-4 text-base font-black <%= money_tone(cash_change) %>">
             <%= t("accounting.profit_vs_cash.cash_change") %>
           </td>
-          <td class="px-5 py-4 text-end tabular-nums text-lg font-black <%= cash_change >= 0 ? 'text-emerald-700' : 'text-orange-700' %>">
+          <td class="px-5 py-4 text-end tabular-nums text-lg font-black <%= money_tone(cash_change) %>">
             <span class="group/copy inline-flex items-center whitespace-nowrap"><%= link_to cash_change >= 0 ? format_amount(cash_change) : "(#{format_amount(cash_change.abs)})",
                   cash_flow_admin_accounting_financial_statements_path(**range),
                   class: "hover:underline hover:text-blue-700",

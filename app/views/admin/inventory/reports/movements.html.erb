@@ -122,7 +122,7 @@
                   <%= number_with_precision(row[:removals], precision: 3, strip_insignificant_zeros: true) %>
                 </td>
                 <td class="p-3 pe-5 text-end tabular-nums font-semibold <%= row[:net].negative? ? "text-red-700" : "text-green-700" %>">
-                  <%= row[:net].negative? ? "" : "+" %><%= number_with_precision(row[:net], precision: 3, strip_insignificant_zeros: true) %>
+                  <%= with_sign(("+" unless row[:net].negative?), number_with_precision(row[:net], precision: 3, strip_insignificant_zeros: true)) %>
                   <span class="text-xs font-normal text-gray-400 ms-0.5"><%= unit %></span>
                 </td>
               </tr>

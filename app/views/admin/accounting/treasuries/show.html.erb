@@ -15,9 +15,9 @@
   </div>
 
   <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-    <div class="rounded-2xl border border-amber-200 bg-amber-50/60 p-5">
-      <p class="text-xs font-semibold text-amber-800 uppercase"><%= t("accounting.treasuries.balance") %></p>
-      <p class="text-3xl font-bold text-amber-950 tabular-nums mt-1"><%= treasury_balance(@treasury.treasury_type, @treasury.balance_cents) { |cents| format_money(cents) } %></p>
+    <div class="rounded-2xl border border-gray-200 bg-white p-5">
+      <p class="text-xs font-semibold text-gray-500 uppercase"><%= t("accounting.treasuries.balance") %></p>
+      <p class="text-3xl font-bold <%= treasury_balance_tone(@treasury.treasury_type, @treasury.balance_cents) %> tabular-nums mt-1"><%= treasury_balance(@treasury.treasury_type, @treasury.balance_cents) %></p>
     </div>
     <div class="rounded-2xl border border-gray-200 bg-white p-5 sm:col-span-2">
       <% if @treasury.notes.present? %>

@@ -59,8 +59,8 @@ module Admin
             order = d.order
             csv << [order.business_date, order.ticket_time&.strftime("%H:%M"), order.display_reference, order.location&.name,
                     d.applied_by&.name, t("pos.discount.types.#{d.discount_type}"),
-                    d.percentage? ? "#{format('%g', d.percent)}%" : helpers.format_amount(d.requested_amount_cents.to_i),
-                    d.effective_percent.to_f.round(1), helpers.format_amount(d.amount_cents),
+                    d.percentage? ? "#{format('%g', d.percent)}%" : helpers.plain_amount(d.requested_amount_cents.to_i),
+                    d.effective_percent.to_f.round(1), helpers.plain_amount(d.amount_cents),
                     d.pin_approved? ? t("#{scope}.above_limit") : "", d.reason]
           end
         end

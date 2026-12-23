@@ -40,7 +40,9 @@ RSpec.describe "Menu item Recipe tab: versions side by side", type: :request do
     Nokogiri::HTML(response.body)
   end
 
-  def cells(row) = row.css("td").map { |td| td.text.squish }
+  # Without the marks that keep a sign on the left of its number in Arabic.
+  def shown(node) = node.text.squish.delete("\u2066\u2069")
+  def cells(row) = row.css("td").map { |td| shown(td) }
 
   it "compares every version with the one saved as standard, shown first" do
     patch admin_menu_item_standard_version_path(sandwich), params: { modifier_ids: [mild.id, single.id] }
@@ -67,7 +69,7 @@ RSpec.describe "Menu item Recipe tab: versions side by side", type: :request do
     expect(shared.at_css("thead").text).to include("9.00")
     spicy_single = doc.css("[data-versions-list] li")[1]
     # Each strip has its own category, whose order varies between runs.
-    changes = spicy_single.css("p").drop(1).map { |p| [p.text.squish[/\A[+\-−\d.]+/], p.at_css("[data-version-line-cost]").text.squish] }
+    changes = spicy_single.css("p").drop(1).map { |p| [p.text.squish[/\A[+\-−\d.]+/], shown(p.at_css("[data-version-line-cost]"))] }
     expect(changes).to contain_exactly(["-2", "-20.00"], ["+2", "+22.00"])
     expect(doc.css("[data-versions-list] li").first.css("[data-version-line-cost]").map { |c| c.text.squish }).to eq(["20.00"])
 

@@ -40,19 +40,19 @@
             <tr>
               <td class="p-3 ps-5 font-medium text-gray-900"><%= row.user.name %></td>
               <td class="p-3"><%= accounting_drawer_status(row.status) %></td>
-              <td class="p-3 text-end tabular-nums"><%= format_money(row.instapay_cents) %></td>
-              <td class="p-3 text-end tabular-nums"><%= format_money(row.vodafone_cash_cents) %></td>
-              <td class="p-3 pe-5 text-end tabular-nums font-semibold"><%= format_money(row.total_digital_cents) %></td>
+              <td class="p-3 text-end tabular-nums"><%= format_amount(row.instapay_cents) %></td>
+              <td class="p-3 text-end tabular-nums"><%= format_amount(row.vodafone_cash_cents) %></td>
+              <td class="p-3 pe-5 text-end tabular-nums font-semibold"><%= format_amount(row.total_digital_cents) %></td>
             </tr>
           <% end %>
         </tbody>
         <tfoot class="border-t-2 border-gray-200 bg-gray-50/80">
           <tr>
             <td colspan="2" class="p-3 ps-5 text-xs font-bold text-gray-600"><%= t("accounting.digital_wallet_day_closes.expected_from_pos") %></td>
-            <td class="p-3 text-end font-bold tabular-nums"><%= format_money(@report.expected_instapay_cents) %></td>
-            <td class="p-3 text-end font-bold tabular-nums"><%= format_money(@report.expected_vodafone_cash_cents) %></td>
+            <td class="p-3 text-end font-bold tabular-nums"><%= format_amount(@report.expected_instapay_cents) %></td>
+            <td class="p-3 text-end font-bold tabular-nums"><%= format_amount(@report.expected_vodafone_cash_cents) %></td>
             <td class="p-3 pe-5 text-end font-bold tabular-nums">
-              <%= format_money(@report.expected_instapay_cents + @report.expected_vodafone_cash_cents) %>
+              <%= format_amount(@report.expected_instapay_cents + @report.expected_vodafone_cash_cents) %>
             </td>
           </tr>
         </tfoot>
@@ -104,14 +104,14 @@
       <dl class="p-5 space-y-3 text-sm">
         <div class="flex justify-between gap-3">
           <dt class="text-gray-600"><%= payment_method_label("instapay") %> <%= t("accounting.cash_drawer.variance").downcase %></dt>
-          <dd class="font-semibold tabular-nums <%= @report.instapay_variance_cents.zero? ? "text-green-700" : "text-amber-800" %>">
-            <%= format_money(@report.instapay_variance_cents) %>
+          <dd class="font-semibold tabular-nums <%= money_tone(@report.instapay_variance_cents) %>">
+            <%= format_amount(@report.instapay_variance_cents) %>
           </dd>
         </div>
         <div class="flex justify-between gap-3">
           <dt class="text-gray-600"><%= payment_method_label("vodafone_cash") %> <%= t("accounting.cash_drawer.variance").downcase %></dt>
-          <dd class="font-semibold tabular-nums <%= @report.vodafone_cash_variance_cents.zero? ? "text-green-700" : "text-amber-800" %>">
-            <%= format_money(@report.vodafone_cash_variance_cents) %>
+          <dd class="font-semibold tabular-nums <%= money_tone(@report.vodafone_cash_variance_cents) %>">
+            <%= format_amount(@report.vodafone_cash_variance_cents) %>
           </dd>
         </div>
         <p class="text-xs text-gray-500 pt-1"><%= t("accounting.digital_wallet_day_closes.variance_hint") %></p>

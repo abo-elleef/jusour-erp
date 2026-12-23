@@ -151,7 +151,7 @@
                 <td class="<%= cell %> text-end tabular-nums text-gray-600"><%= format_money(row.prior_price_cents) %></td>
                 <td class="<%= cell %> text-end tabular-nums text-gray-900"><%= format_money(row.price_cents) %></td>
                 <td class="<%= cell %> text-end tabular-nums <%= row.price_change_pct.to_f.positive? ? "text-rose-600" : "text-emerald-600" %>">
-                  <%= row.price_change_pct.nil? ? "—" : "#{number_with_precision(row.price_change_pct, precision: 1)}%" %>
+                  <%= row.price_change_pct.nil? ? "—" : ltr_number("#{number_with_precision(row.price_change_pct, precision: 1)}%") %>
                 </td>
                 <td class="<%= cell %> text-end tabular-nums font-bold <%= row.price_impact_cents.positive? ? "text-rose-700" : "text-gray-700" %>">
                   <%= row.price_impact_cents.zero? ? "—" : format_money(row.price_impact_cents) %>

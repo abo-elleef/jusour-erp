@@ -19,7 +19,7 @@
           <% if rule.modifier %>
             <span class="<%= chip %> border-gray-200 bg-gray-50 text-gray-700"><%= rule.modifier.name %><%= inactive_modifier_chip(rule.modifier) %></span>
           <% end %>
-          <span class="text-sm font-semibold tabular-nums text-emerald-700" dir="ltr">+<%= format_amount(price_cents) %></span>
+          <span class="text-sm font-semibold tabular-nums text-emerald-700" dir="ltr"><%= with_sign("+", format_amount(price_cents)) %></span>
         </div>
 
         <div class="flex flex-wrap items-center gap-1.5">

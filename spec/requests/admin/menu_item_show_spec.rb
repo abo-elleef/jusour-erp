@@ -190,7 +190,7 @@ RSpec.describe "Admin menu item show page", type: :request do
     expect(doc.css("form")).to be_empty
 
     get admin_menu_item_path(sandwich, tab: "options"), headers: frame
-    expect(Nokogiri::HTML(response.body).text.squish).to include("Size", "Double (+30.00)")
+    expect(Nokogiri::HTML(response.body).text.squish).to include("Size", "Double (\u2066+30.00\u2069)")
     # The item's own form is gone; branch switches follow the branch's permission.
     get admin_menu_item_path(sandwich), headers: frame
     expect(Nokogiri::HTML(response.body).css(%(form[action="#{admin_menu_item_path(sandwich)}"]))).to be_empty

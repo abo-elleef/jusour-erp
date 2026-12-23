@@ -4,7 +4,7 @@
 <% rs = "inventory.reports.count_history" %>
 <% period = t("accounting.shared.date_range_value", start: l(@start_date, format: :long), end: l(@end_date, format: :long)) %>
 <% sort_opts = { sort: @sort, direction: @direction } %>
-<% signed = ->(v) { v.to_d.positive? ? "+#{report_qty(v)}" : report_qty(v) } %>
+<% signed = ->(v) { with_sign(("+" if v.to_d.positive?), report_qty(v)) } %>
 <div class="max-w-7xl print:max-w-none" <%= tag.attributes(data: { controller: "auto-print" }) if print_mode? %>>
   <%= render "admin/inventory/reports/valued/header", description: t("#{rs}.description"), period: period %>
 

@@ -87,15 +87,15 @@
               <td class="p-3 text-right text-gray-600 tabular-nums"><%= row[:theoretical] %></td>
               <td class="p-3 text-right text-gray-600 tabular-nums"><%= row[:actual] %></td>
               <td class="p-3 text-right font-semibold tabular-nums <%= row[:variance].to_d.positive? ? 'text-amber-700' : (row[:variance].to_d.negative? ? 'text-red-700' : 'text-gray-700') %>">
-                <%= row[:variance] %>
+                <%= ltr_number(row[:variance].to_s) %>
               </td>
               <td class="p-3 pr-5 text-right">
                 <% if high_variance %>
                   <span class="text-xs font-semibold uppercase tracking-wide px-2.5 py-1 rounded-full bg-red-100 text-red-800 border border-red-200 tabular-nums">
-                    <%= row[:variance_pct] %>%
+                    <%= ltr_number("#{row[:variance_pct]}%") %>
                   </span>
                 <% else %>
-                  <span class="text-gray-600 tabular-nums"><%= row[:variance_pct] %>%</span>
+                  <span class="text-gray-600 tabular-nums"><%= ltr_number("#{row[:variance_pct]}%") %></span>
                 <% end %>
               </td>
             </tr>

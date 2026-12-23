@@ -50,7 +50,7 @@
       </div>
       <div class="rounded-2xl border border-gray-200 bg-white p-4">
         <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide"><%= t("accounting.late_penalties.total") %></p>
-        <p class="text-2xl font-bold text-red-700 tabular-nums mt-1">−<%= format_money(total_cents) %></p>
+        <p class="text-2xl font-bold text-red-700 tabular-nums mt-1"><%= with_sign("−", format_money(total_cents)) %></p>
       </div>
     </div>
 
@@ -70,7 +70,7 @@
                       days: number_with_precision(days, precision: 2, strip_insignificant_zeros: true)) %>
               </p>
             </div>
-            <p class="text-sm font-bold text-red-700 tabular-nums">−<%= format_money(amount) %></p>
+            <p class="text-sm font-bold text-red-700 tabular-nums"><%= with_sign("−", format_money(amount)) %></p>
           </div>
 
           <% if finalized %>
@@ -93,7 +93,7 @@
                   <tr>
                     <td class="p-3 ps-5 text-gray-700 whitespace-nowrap tabular-nums"><%= l(adj.happened_at, format: :long) %></td>
                     <td class="p-3 text-gray-700"><%= adj.unit_label %></td>
-                    <td class="p-3 text-end font-semibold tabular-nums text-red-700">−<%= format_money(adj.amount_cents) %></td>
+                    <td class="p-3 text-end font-semibold tabular-nums text-red-700"><%= with_sign("−", format_money(adj.amount_cents)) %></td>
                     <td class="p-3 text-gray-500 text-xs"><%= adj.recorded_by.name %></td>
                     <td class="p-3 pe-5 text-end">
                       <% if policy(adj).destroy? && !finalized %>

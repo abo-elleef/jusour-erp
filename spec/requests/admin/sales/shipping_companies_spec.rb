@@ -49,6 +49,15 @@ RSpec.describe "Admin::Sales::ShippingCompanies", type: :request do
     expect(response.body).to include(invoice.invoice_number)
   end
 
+  it "lists what a company owes us in green" do
+    dispatch_a_cod_invoice
+
+    get admin_sales_shipping_companies_path
+
+    expect(response).to have_http_status(:ok)
+    expect(Nokogiri::HTML(response.body).css("tbody td.text-green-700").map { |td| td.text.squish }).to eq(["1,000.00"])
+  end
+
   it "exports the statement as a CSV, oldest first, carrying each running balance" do
     dispatch_a_cod_invoice
 

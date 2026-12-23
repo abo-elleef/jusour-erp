@@ -66,7 +66,7 @@ module Admin
       private
 
       def usage_csv
-        money = ->(cents) { helpers.format_money(cents) }
+        money = ->(cents) { helpers.plain_money(cents) }
         body = CSV.generate do |csv|
           csv << ["Menu items sold", "#{@start_date} to #{@end_date}", @category&.name].compact
           csv << ["Item", "Units sold", "Revenue", "Ingredient cost", "Food cost %"]

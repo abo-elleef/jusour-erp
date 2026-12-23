@@ -96,7 +96,7 @@
                 <% unless cost_delta.zero? %>
                   <span class="block text-xs text-gray-500">
                     <%= t("menu.recipe_matrix.vs_base_html",
-                          amount: tag.span("#{cost_delta.negative? ? "−" : "+"}#{format_amount(cost_delta.abs)}", dir: "ltr")) %>
+                          amount: tag.span(with_sign(cost_delta.negative? ? "−" : "+", format_amount(cost_delta.abs)), dir: "ltr")) %>
                   </span>
                 <% end %>
               </td>

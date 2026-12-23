@@ -48,7 +48,7 @@ module CategoryPagesHelper
     sign = change_cents.positive? ? "+" : ""
     # Next to almost nothing before, a percentage says nothing.
     pct = change_pct && change_pct.abs < 1000 && tag.span("(#{sign}#{number_with_precision(change_pct, precision: 0)}%)", class: "text-xs")
-    tag.span(safe_join([tag.bdi("#{sign}#{format_amount(change_cents)}", dir: "ltr"), (tag.bdi(pct, dir: "ltr") if pct)].compact, " "),
+    tag.span(safe_join([tag.bdi("#{sign}#{plain_amount(change_cents)}", dir: "ltr"), (tag.bdi(pct, dir: "ltr") if pct)].compact, " "),
              class: "whitespace-nowrap #{good ? 'text-green-700' : 'text-red-700'}")
   end
 

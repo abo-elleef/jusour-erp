@@ -45,12 +45,12 @@ module Admin
             csv << [
               row[:rate].name,
               row[:rate].tax_category,
-              format_money(row[:taxable_revenue_cents]),
-              format_money(row[:tax_collected_cents])
+              helpers.plain_money(row[:taxable_revenue_cents]),
+              helpers.plain_money(row[:tax_collected_cents])
             ]
           end
           csv << []
-          csv << ["Total", "", "", format_money(@total_tax_cents)]
+          csv << ["Total", "", "", helpers.plain_money(@total_tax_cents)]
         end
       end
     end

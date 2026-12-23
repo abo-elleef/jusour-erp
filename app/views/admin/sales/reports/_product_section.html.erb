@@ -32,7 +32,7 @@
               </td>
               <td class="p-3 text-end tabular-nums <%= row.returns_cents.positive? ? 'text-red-600' : 'text-gray-300' %>"
                   data-sort-key="returns" data-sort-value="<%= row.returns_cents %>">
-                <%= row.returns_cents.positive? ? "-#{format_money(row.returns_cents)}" : "—" %>
+                <%= row.returns_cents.positive? ? with_sign("-", format_money(row.returns_cents)) : "—" %>
               </td>
               <td class="p-3 text-end pe-5 tabular-nums font-semibold text-gray-900"
                   data-sort-key="net" data-sort-value="<%= row.net_cents %>">
