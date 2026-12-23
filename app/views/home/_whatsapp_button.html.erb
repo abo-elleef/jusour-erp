@@ -1,0 +1,7 @@
+<%# Hidden when no support number is configured. css: colours for the surface.
+    Never prefetched: opening the link is what counts the tap. %>
+<% if support_whatsapp_url %>
+  <%= link_to t("landing.whatsapp"), landing_whatsapp_path(page: @page, **@ad_params.symbolize_keys),
+        target: "_blank", rel: "noopener nofollow", data: { turbo: false, turbo_prefetch: false },
+        class: "inline-flex items-center justify-center min-h-12 px-6 rounded-lg font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 #{css}" %>
+<% end %>

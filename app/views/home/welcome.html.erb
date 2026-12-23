@@ -1,0 +1,76 @@
+<% wrap = "max-w-6xl mx-auto px-5 sm:px-8" %>
+
+<%= render "home/header", wrap: wrap %>
+
+<main>
+  <%# -mt-px: no hairline between the header and the first section. %>
+  <section class="-mt-px bg-[#0b2a4a] text-white">
+    <div class="<%= wrap %> grid lg:grid-cols-2 items-center gap-12 pt-10 pb-16 lg:pt-16 lg:pb-24">
+      <div>
+        <h1 class="text-3xl sm:text-4xl lg:text-5xl font-bold leading-snug lg:leading-snug"><%= t("landing.hero_title") %></h1>
+        <p class="mt-5 max-w-xl text-lg leading-relaxed text-slate-200"><%= t("landing.hero_text") %></p>
+        <div class="mt-8">
+          <%= render "home/whatsapp_button", css: "bg-teal-300 text-slate-950 hover:bg-teal-200 focus-visible:outline-white" %>
+        </div>
+      </div>
+      <%= render "home/example" %>
+    </div>
+  </section>
+
+  <section class="border-b border-slate-200">
+    <div class="<%= wrap %> py-10 flex flex-col md:flex-row md:items-center gap-x-16 gap-y-8">
+      <h2 class="text-lg font-bold text-slate-900 shrink-0"><%= t("landing.clients.title") %></h2>
+      <ul class="flex flex-wrap items-end gap-x-16 gap-y-8">
+        <% HomeController::CLIENTS.each do |client| %>
+          <li>
+            <div class="h-24 flex items-center">
+              <%= image_tag "/clients/#{client.logo}", alt: client.name, class: "#{client.height} w-auto" %>
+            </div>
+            <p class="mt-2 text-sm text-slate-600"><%= t("landing.clients.#{client.key}") %></p>
+          </li>
+        <% end %>
+      </ul>
+    </div>
+  </section>
+
+  <section class="<%= wrap %> py-16 lg:py-24">
+    <h2 class="text-2xl sm:text-3xl font-bold text-slate-900"><%= t("landing.fits_title") %></h2>
+    <div class="mt-10 grid md:grid-cols-2 gap-x-16 gap-y-12">
+      <% %w[distribution restaurants].each do |key| %>
+        <div>
+          <h3 class="text-xl font-semibold text-teal-800"><%= t("landing.#{key}.title") %></h3>
+          <ul class="mt-4 divide-y divide-slate-200 border-y border-slate-200">
+            <% t("landing.#{key}.items").each do |item| %>
+              <li class="py-3.5 leading-relaxed"><%= item %></li>
+            <% end %>
+          </ul>
+          <%= link_to t("landing.see_#{key}"), public_send("#{key}_path", @ad_params), class: "mt-4 inline-flex items-center min-h-11 font-semibold text-teal-800 underline underline-offset-4 hover:text-teal-950" %>
+        </div>
+      <% end %>
+    </div>
+    <p class="mt-10 max-w-3xl leading-relaxed">
+      <strong class="font-semibold text-slate-900"><%= t("landing.both_title") %>:</strong>
+      <%= t("landing.both") %>
+    </p>
+  </section>
+
+  <section class="bg-slate-50 border-y border-slate-200">
+    <div class="<%= wrap %> py-16 lg:py-24">
+      <h2 class="text-2xl sm:text-3xl font-bold text-slate-900"><%= t("landing.start_title") %></h2>
+      <ol class="mt-10 grid md:grid-cols-3 gap-10">
+        <% t("landing.steps").each.with_index(1) do |step, number| %>
+          <li>
+            <p class="text-lg font-semibold text-slate-900"><span class="text-teal-700 tabular-nums"><%= number %>.</span> <%= step[:title] %></p>
+            <p class="mt-2 leading-relaxed"><%= step[:text] %></p>
+          </li>
+        <% end %>
+      </ol>
+    </div>
+  </section>
+
+  <%= render "home/questions", wrap: wrap, questions: t("landing.questions") %>
+
+  <%= render "home/close", wrap: wrap, title: t("landing.close_title"), text: t("landing.close_text") %>
+</main>
+
+<%= render "home/footer", wrap: wrap %>

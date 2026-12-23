@@ -38,6 +38,7 @@ Rails.application.routes.draw do
 
   namespace :super_admin do
     root to: "dashboard#index"
+    resources :landing_counts, path: "landing-pages", only: %i[index]
     resources :companies do
       member do
         get :impersonate
@@ -50,6 +51,12 @@ Rails.application.routes.draw do
   end
 
   root "home#index"
+  # The landing page itself, for any visitor and any device (see HomeController).
+  get "welcome", to: "home#welcome", as: :welcome
+  # Landing pages for ads, one per business type, and their counted WhatsApp link.
+  get "distribution", to: "home#distribution", as: :distribution
+  get "restaurants", to: "home#restaurants", as: :restaurants
+  get "ask/:page", to: "home#whatsapp", as: :landing_whatsapp, constraints: { page: /welcome|distribution|restaurants/ }
 
   patch "locale", to: "locales#update", as: :locale
 
