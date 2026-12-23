@@ -16,15 +16,24 @@
     <%= hidden_field_tag key, value, id: nil if value.is_a?(String) %>
   <% end %>
 
-  <%= search_field_tag :search, @search, placeholder: placeholder, "aria-label": t("actions.search"),
-        class: "#{input_class} flex-1 min-w-[14rem]" %>
+  <%# The ledger match covers the whole company, so only its date can change. %>
+  <% unless @match_tab %>
+    <%= search_field_tag :search, @search, placeholder: placeholder, "aria-label": t("actions.search"),
+          class: "#{input_class} flex-1 min-w-[14rem]" %>
+  <% end %>
 
   <div class="flex items-center gap-1.5">
-    <%= date_field_tag :start_date, @start_date, "aria-label": t("accounting.shared.start"), class: input_class %>
-    <span class="text-gray-400" aria-hidden="true">–</span>
+    <%# The unpaid tab lists everything still open up to the end date. %>
+    <% if @unpaid_tab || @match_tab %>
+      <span class="text-sm text-gray-600 whitespace-nowrap"><%= t("accounting.shared.up_to") %></span>
+    <% else %>
+      <%= date_field_tag :start_date, @start_date, "aria-label": t("accounting.shared.start"), class: input_class %>
+      <span class="text-gray-400" aria-hidden="true">–</span>
+    <% end %>
     <%= date_field_tag :end_date, @end_date, "aria-label": t("accounting.shared.end"), class: input_class %>
   </div>
 
+  <% unless @match_tab %>
   <div class="w-40" data-searchable-select-options="<%= treasury_options.to_json %>"
        data-action="change->auto-submit#submitOnChange">
     <%= render "shared/searchable_select",
@@ -39,10 +48,11 @@
           "aria-label": t("accounting.shared.branch"), class: input_class,
           data: { action: "change->auto-submit#submit" } %>
   </div>
+  <% end %>
 
   <%= submit_tag t("actions.search"), name: nil,
         class: "h-10 bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold px-4 rounded-xl cursor-pointer" %>
-  <% if [@search, params[:treasury_id], params[:location_id]].any?(&:present?) %>
+  <% if !@match_tab && [@search, params[:treasury_id], params[:location_id]].any?(&:present?) %>
     <%= link_to t("actions.clear"),
           url_for(request.query_parameters.except("search", "treasury_id", "location_id", "page", "commit").merge(only_path: true)),
           class: "text-sm font-semibold text-gray-500 hover:text-gray-800 px-1" %>
@@ -50,7 +60,7 @@
 
   <%# Reports and category pages open the list narrowed to one category: say so,
       with a way out. %>
-  <% if @category %>
+  <% if @category && !@match_tab %>
     <span class="inline-flex items-center gap-1.5 h-10 rounded-xl border border-amber-200 bg-amber-50 px-3 text-sm text-gray-700" data-testid="category-chip">
       <%= t("accounting.shared.category") %>: <span class="font-semibold"><%= category_name_link(@category) %></span>
       <%= link_to "✕", url_for(request.query_parameters.except("category_id", "page", "commit").merge(only_path: true)),

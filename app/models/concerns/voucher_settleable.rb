@@ -38,6 +38,24 @@ module VoucherSettleable
     before_destroy :destroy_settling_vouchers, prepend: true
   end
 
+  class_methods do
+    # Those of `ids` that were paid once, by a voucher since voided, and by
+    # nothing after it. They may be mistakes or duplicates nobody deleted, so
+    # they are checked before being paid again. Voiding clears the treasury,
+    # which the audit trail keeps; older voids left it in place.
+    def with_voided_voucher(ids)
+      cleared = Audited::Audit.where(auditable_type: name, action: "update")
+                              .where("jsonb_typeof(audited_changes->'treasury_id') = 'array'")
+                              .where("audited_changes->'treasury_id'->>1 IS NULL")
+      rows = where(id: ids, is_auto_generated: false)
+             .where("#{table_name}.source_record_type IS DISTINCT FROM 'VendorInvoicePayment'")
+             .where.missing(:payment_allocations)
+      rows.where.not(treasury_id: nil).or(rows.where(id: cleared.where(auditable_id: ids).select(:auditable_id)))
+    end
+  end
+
+  def voided_voucher? = self.class.with_voided_voucher(id).exists?
+
   def settled_on_issue?
     treasury.present?
   end
@@ -48,6 +66,14 @@ module VoucherSettleable
 
   def outstanding_cents
     amount_cents - settled_cents
+  end
+
+  # Names a treasury, yet nothing paid it: its voucher was voided before voiding
+  # cleared the treasury. It is owed like any record on account, and has to go
+  # back on account before a voucher pays it, or a later edit would issue a
+  # second voucher from the treasury it still names.
+  def stranded?
+    treasury_id.present? && !is_auto_generated? && !ledger_owned_elsewhere? && payment_allocations.none?
   end
 
   # The voucher that paid this was voided by hand, so no money moved from the

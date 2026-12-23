@@ -7,26 +7,50 @@
             class: "border border-gray-200 text-gray-700 text-sm font-semibold px-5 py-2.5 rounded-xl hover:bg-gray-50" %>
       <%# Carries whatever narrowed the page — the date range, a category from a
           report drill-down, the search — so the file matches what is on screen. %>
-      <%= link_to t("actions.export_csv"),
-            admin_accounting_incomes_path(**request.query_parameters.symbolize_keys, format: :csv),
-            class: "border border-gray-200 text-gray-700 text-sm font-semibold px-5 py-2.5 rounded-xl hover:bg-gray-50" %>
+      <% unless @match_tab %>
+        <%= link_to t("actions.export_csv"),
+              admin_accounting_incomes_path(**request.query_parameters.symbolize_keys, format: :csv),
+              class: "border border-gray-200 text-gray-700 text-sm font-semibold px-5 py-2.5 rounded-xl hover:bg-gray-50" %>
+      <% end %>
       <%= link_to t("accounting.incomes.new_button"), new_admin_accounting_income_path,
             class: "bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl" %>
     </div>
   </div>
   <%= render "admin/accounting/filter_bar", placeholder: t("accounting.shared.search_placeholder") %>
 
+  <% base_params = { start_date: @start_date, end_date: @end_date, category_id: params[:category_id], treasury_id: params[:treasury_id], location_id: params[:location_id], search: @search }.compact_blank %>
+  <div class="flex gap-1 mb-4 border-b border-gray-200">
+    <%= link_to t("accounting.incomes.tabs.all"), admin_accounting_incomes_path(base_params), class: admin_section_tab_class(!@unpaid_tab && !@match_tab) %>
+    <%= link_to admin_accounting_incomes_path(base_params.merge(status: "unpaid")), data: { testid: "unpaid-tab" },
+          class: admin_section_tab_class(@unpaid_tab) do %>
+      <%= t("accounting.incomes.tabs.unpaid") %><%= admin_tab_count(@unpaid_count, active: @unpaid_tab) %>
+    <% end %>
+    <%= link_to t("accounting.unpaid_reconciliation.title"),
+          admin_accounting_incomes_path(start_date: @start_date, end_date: @end_date, tab: "match"),
+          class: admin_section_tab_class(@match_tab), data: { testid: "match-tab" } %>
+  </div>
+
+  <% if @match_tab %>
+    <%= render "admin/accounting/unpaid_reconciliation", reconciliation: @reconciliation, total_label: t("accounting.incomes.unpaid_total") %>
+  <% else %>
   <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
+    <div class="overflow-x-auto">
     <table class="w-full text-sm">
       <thead class="border-b border-gray-100 bg-gray-50/80 text-xs font-semibold text-gray-500 uppercase">
         <tr>
           <th class="p-3 ps-5 text-start w-12 text-gray-400"><%= t("shared.row_index") %></th>
-          <th class="p-3 text-start"><%= t("accounting.shared.day") %></th>
+          <th class="p-3 text-start"><%= sort_header_link(t("accounting.shared.day"), "date", sort: @sort, direction: @direction) %></th>
           <th class="p-3 text-start"><%= t("accounting.shared.category") %></th>
           <th class="p-3 text-start"><%= t("accounting.shared.treasury") %></th>
           <th class="p-3 text-start"><%= t("accounting.shared.branch") %></th>
           <th class="p-3 text-start"><%= t("accounting.shared.description") %></th>
-          <th class="p-3 text-end"><%= t("order.labels.total") %></th>
+          <% if @unpaid_tab %>
+            <th class="p-3 text-start"><%= t("accounting.incomes.party") %></th>
+            <th class="p-3 text-end"><%= t("accounting.shared.days_open") %></th>
+          <% end %>
+          <th class="p-3 text-end"><%= sort_header_link(t("order.labels.total"), "amount", sort: @sort, direction: @direction) %></th>
+          <% if @unpaid_tab %><th class="p-3 text-end"><%= sort_header_link(t("accounting.shared.outstanding"), "outstanding", sort: @sort, direction: @direction) %></th><% end %>
+          <th class="p-3 text-start"><%= t("accounting.shared.status") %></th>
           <th class="p-3 pe-5 text-end"></th>
         </tr>
       </thead>
@@ -36,26 +60,30 @@
               data-href="<%= category_movement_path(income) %>"
               onclick="if(!event.target.closest('a,button,form'))Turbo.visit(this.dataset.href)">
             <td class="p-3 ps-5 text-gray-400 tabular-nums"><%= table_row_number(index, pagy: @pagy) %></td>
-            <td class="p-3"><%= l(income.income_date, format: :long) %></td>
+            <td class="p-3"><%= date_with_day(income.income_date, format: :long) %></td>
             <td class="p-3"><%= category_name_link(income.income_category) %></td>
-            <td class="p-3 text-gray-600"><%= income.treasury&.name || t("accounting.shared.em_dash") %></td>
+            <td class="p-3 text-gray-600"><%= income.paying_treasury&.name || t("accounting.shared.em_dash") %></td>
             <td class="p-3 text-gray-600"><%= income.location&.name || t("accounting.shared.whole_company") %></td>
             <td class="p-3">
               <%= income.description %>
               <% if income.is_auto_generated? %><span class="text-xs text-gray-400"><%= t("accounting.shared.auto") %></span><% end %>
               <% if income.voucher? %><div class="mt-0.5 text-xs"><%= voucher_number_link(income.voucher) %></div><% end %>
             </td>
+            <% if @unpaid_tab %>
+              <td class="p-3 text-gray-700"><%= party_link(income.party, class: "text-amber-700 hover:text-amber-800") || t("accounting.shared.em_dash") %></td>
+              <td class="p-3 text-end tabular-nums text-gray-700"><%= movement_days_open(income, @end_date) %></td>
+            <% end %>
             <td class="p-3 text-end font-semibold tabular-nums text-emerald-700"><%= format_amount(income.amount_cents) %></td>
-            <td class="p-3 pe-5 text-end" onclick="event.stopPropagation()">
-              <% unless income.is_auto_generated? || income.voucher? %>
-                <%= link_to t("actions.edit"), edit_admin_accounting_income_path(income), class: "text-amber-700 text-xs font-semibold" %>
-                <%= button_to t("actions.delete"),
-                      admin_accounting_income_path(income),
-                      method: :delete,
-                      class: "text-red-700 text-xs font-semibold ms-2 cursor-pointer",
-                      form: { style: "display:inline" },
-                      data: { turbo_confirm: t("accounting.records.confirm_delete") } %>
-              <% end %>
+            <% if @unpaid_tab %><td class="p-3 text-end font-semibold tabular-nums text-gray-900"><%= format_amount(income.outstanding_cents) %></td><% end %>
+            <td class="p-3">
+              <%= movement_status_badge(income) %>
+              <% if @voided_voucher_ids.include?(income.id) %><div class="mt-0.5 text-xs text-gray-600 whitespace-nowrap"><%= t("accounting.shared.voucher_voided") %></div><% end %>
+              <% if @unpaid_tab && income.paid_later_cents.positive? %><div class="mt-0.5 text-xs text-gray-600 whitespace-nowrap"><%= t("accounting.incomes.paid_later", amount: format_amount(income.paid_later_cents)) %></div><% end %>
+              <% if !@unpaid_tab && income.payment_status == :partly_paid %><div class="mt-0.5 text-xs text-gray-600 whitespace-nowrap"><%= t("accounting.vouchers.outstanding_of", amount: format_amount(income.outstanding_cents)) %></div><% end %>
+            </td>
+            <td class="p-3 pe-5 text-end whitespace-nowrap" onclick="event.stopPropagation()">
+              <%= render "admin/accounting/movement_actions", movement: income, settle_label: t("accounting.incomes.settle"),
+                    edit_path: edit_admin_accounting_income_path(income), delete_path: admin_accounting_income_path(income) %>
             </td>
           </tr>
         <% end %>
@@ -63,12 +91,15 @@
       <%# Total of every income the filters match, all pages. %>
       <tfoot class="border-t-2 border-gray-200 bg-gray-50/80 text-sm font-semibold">
         <tr>
-          <td colspan="6" class="p-3 ps-5 text-gray-600"><%= t("accounting.incomes.stats_earned") %></td>
+          <td colspan="<%= @unpaid_tab ? 8 : 6 %>" class="p-3 ps-5 text-gray-600"><%= t("accounting.incomes.stats_earned") %></td>
           <td class="p-3 text-end tabular-nums text-emerald-700"><%= format_amount(@total_cents) %></td>
-          <td></td>
+          <% if @unpaid_tab %><td class="p-3 text-end tabular-nums font-black text-gray-900" data-testid="outstanding-total"><%= format_amount(@outstanding_cents) %></td><% end %>
+          <td></td><td></td>
         </tr>
       </tfoot>
     </table>
+    </div>
     <%= render "admin/accounting/pagination", pagy: @pagy %>
   </section>
+  <% end %>
 </div>

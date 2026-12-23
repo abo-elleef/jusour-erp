@@ -83,7 +83,8 @@ RSpec.describe "Admin::Accounting profit vs cash", type: :request do
     get page_path
 
     expect(response.body).to include(I18n.t("accounting.profit_vs_cash.lines.ledger_only_expenses"))
-    expect(response.body).to match(%r{/admin/accounting/expenses\?[^"]*tab=ledger})
+    line = Nokogiri::HTML(response.body).css("tr").find { |tr| tr.text.include?(I18n.t("accounting.profit_vs_cash.lines.ledger_only_expenses")) }
+    expect(line.at("a")["href"]).to start_with(profit_loss_admin_accounting_financial_statements_path)
   end
 
   it "appears in the accounting reports nav" do

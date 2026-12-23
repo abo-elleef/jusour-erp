@@ -5,6 +5,8 @@ require "csv"
 module Admin
   module Accounting
     class ExpensesController < BaseController
+      include PaymentStatusList
+
       before_action :set_expense, only: %i[show edit update destroy]
 
       def show
@@ -17,22 +19,19 @@ module Admin
         parse_date_range(default_start: Date.current.beginning_of_month)
         # The records and the vouchers paid straight to a category, in one list.
         scope = ExpenseMovement.includes(:expense_category, :user, :treasury, :location, :voucher)
-        scope = scope.on_date_range(@start_date, @end_date)
         scope = scope.where(is_auto_generated: false) if params[:manual_only] == "1"
         scope = scope.where(expense_category_id: params[:category_id]) if params[:category_id].present?
         scope = scope.where(treasury_id: params[:treasury_id]) if params[:treasury_id].present?
         scope = scope.for_location(params[:location_id]) if params[:location_id].present?
         @search = params[:search].to_s.strip
         scope = scope.search_text(@search) if @search.present?
+        scope = narrow_to_payment_tab(scope)
         totals_scope = scope.unscope(:includes)
         @total_active_cents  = totals_scope.sum(:amount_cents)
         @system_cents        = totals_scope.where(is_auto_generated: true).sum(:amount_cents)
         @custom_cents        = totals_scope.where(is_auto_generated: false).sum(:amount_cents)
 
-        # Ledger summary — from journal entry lines so it matches the P&L exactly
-        @ledger_tab = params[:tab] == "ledger"
-        @ledger_summary = build_ledger_summary(@start_date, @end_date)
-        ordered = scope.order(expense_date: :desc, created_at: :desc)
+        ordered = sort_movements(scope)
 
         # CSV exports the whole filtered set, not the page on screen — an export
         # that silently stopped at 50 rows would be worse than none.
@@ -43,6 +42,8 @@ module Admin
         end
 
         @pagy, @expenses = pagy(:offset, ordered, limit: 50)
+        flag_voided_vouchers(@expenses)
+        reconcile_with_ledger(ExpenseMovement)
         @category = ExpenseCategory.find_by(id: params[:category_id]) if params[:category_id].present?
         # Filter list: AR/AP ledgers never hold an expense or income.
         @treasuries = Treasury.active.payable.visible_to(current_user).ordered
@@ -127,7 +128,9 @@ module Admin
             t("accounting.shared.start"), t("accounting.shared.category"),
             t("accounting.shared.description"), t("accounting.shared.amount"),
             t("accounting.shared.treasury"), t("accounting.shared.branch"), t("accounting.shared.reference_number"),
-            t("accounting.shared.recorded_by"), t("accounting.export.source")
+            t("accounting.shared.recorded_by"), t("accounting.export.source"),
+            t("accounting.shared.status"), t("accounting.shared.outstanding"),
+            t("accounting.expenses.party"), t("accounting.shared.days_open")
           ]
           scope.find_each do |record|
             csv << [
@@ -135,61 +138,18 @@ module Admin
               record.expense_category&.name,
               record.description,
               helpers.plain_money(record.amount_cents),
-              record.treasury&.name,
+              record.paying_treasury&.name,
               record.location&.name || t("accounting.shared.whole_company"),
               record.reference_number,
               record.user&.name,
-              record.is_auto_generated? ? t("accounting.shared.auto") : t("accounting.export.manual")
+              record.is_auto_generated? ? t("accounting.shared.auto") : t("accounting.export.manual"),
+              payment_status_label(record),
+              helpers.plain_money(record.outstanding_cents),
+              helpers.party_label(record.party),
+              days_open(record)
             ]
           end
         end
-      end
-
-      PURCHASES_CODES = [5100].freeze
-      PAYROLL_CODES   = [
-        ::Accounting::JournalEntryService::ADVANCE_CODE,
-        ::Accounting::JournalEntryService::SALARY_CODE,
-        ::Accounting::JournalEntryService::STAFF_MEAL_CODE
-      ].freeze
-
-      def build_ledger_summary(start_date, end_date)
-        base = JournalEntryLine.joins(:journal_entry)
-          .where(journal_entries: { company_id: Current.company.id })
-          .where("account_code >= 5000 AND account_code < 6000")
-        base = base.where(journal_entries: { date: start_date.. })  if start_date
-        base = base.where(journal_entries: { date: ..end_date })    if end_date
-        # Same branch as the list above, read from the entry the way every
-        # branch report reads it.
-        base = base.merge(JournalEntry.for_location(params[:location_id])) if params[:location_id].present?
-
-        # Net debit per account code (debit - credit = expense amount). Grouped
-        # on the code alone: `account_name` is a snapshot taken when each line
-        # was written, so grouping on it too would split one account into two
-        # rows the moment the same code was posted under two locales — or after
-        # a treasury was renamed.
-        totals = base.group(:account_code)
-                     .sum("debit_cents - credit_cents")
-                     .reject { |_, v| v <= 0 }
-        names = base.pluck(:account_code, :account_name).to_h
-
-        purchases_cents = totals.select { |code, _| PURCHASES_CODES.include?(code) }.values.sum
-        payroll_cents   = totals.select { |code, _| PAYROLL_CODES.include?(code) }.values.sum
-        operations_lines = totals.reject { |code, _| (PURCHASES_CODES + PAYROLL_CODES).include?(code) }
-                                 .map { |code, cents|
-                                   { code: code,
-                                     name: helpers.ledger_account_name(code, names[code]),
-                                     cents: cents }
-                                 }
-                                 .sort_by { |l| l[:code] }
-        operations_cents = operations_lines.sum { |l| l[:cents] }
-
-        {
-          purchases_cents: purchases_cents,
-          payroll_cents:   payroll_cents,
-          operations_lines: operations_lines,
-          operations_cents: operations_cents,
-          total_cents: purchases_cents + payroll_cents + operations_cents
-        }
       end
 
       def set_expense

@@ -8089,6 +8089,11 @@ ar:
       reversed_yes: "نعم"
       reversed_no: "لا"
     shared:
+      days_open: "أيام مفتوحة"
+      voucher_voided: "السند ملغى"
+      status: "الحالة"
+      outstanding: "المتبقي"
+      up_to: "حتى"
       branch: "الفرع"
       whole_company: "الشركة كلها"
       whole_company_only: "الشركة كلها فقط (بدون فرع)"
@@ -9274,7 +9279,24 @@ ar:
       weekly: "أسبوعي"
       monthly: "شهري"
       annually: "سنوي"
+    unpaid_reconciliation:
+      title: "المطابقة مع دفتر الأستاذ"
+      lines:
+        party_accounts: "على حساب مورد أو عميل أو موظف"
+        on_account: "سندات غير مرتبطة بأي سجل"
+        paid_early: "مدفوع قبل تاريخ السجل"
+        old_payments: "مدفوع قبل نظام السندات ثم عُدِّل"
+        manual_entries: "قيود يدوية"
+        other: "فرق غير مفسَّر"
     expenses:
+      party: "مستحق لـ"
+      paid_later: "سُدد لاحقًا %{amount}"
+      unpaid_total: "مصروفات غير مسددة"
+      settle: "سداد"
+      payment_status:
+        paid: "مسدد"
+        partly_paid: "مسدد جزئيًا"
+        unpaid: "غير مسدد"
       on_account_option: "على الحساب — غير مسدد بعد"
       treasury_hint: "اتركه فارغًا إذا لم يُسدَّد بعد. اختيار خزينة يسجل السداد الآن ويصدر سند صرف."
       auto:
@@ -9287,19 +9309,7 @@ ar:
       recurrence: "التكرار"
       tabs:
         transactions: "المعاملات"
-        ledger: "ملخص دفتر الأستاذ"
-      ledger_note: "هذه الأرقام مستخرجة من قيود اليومية — نفس المصدر الذي تستخدمه قائمة الأرباح والخسائر، وستتطابق معها تمامًا."
-      ledger:
-        purchases: "المشتريات"
-        purchases_hint: "فواتير الموردين المرحّلة للحساب 5100"
-        payroll: "الرواتب"
-        payroll_hint: "المرتبات والسلف ووجبات الموظفين (5500–5502)"
-        operations: "المصروفات التشغيلية"
-        operations_hint: "جميع حسابات المصروفات الأخرى"
-        operations_breakdown: "تفصيل المصروفات التشغيلية"
-        operations_total: "إجمالي التشغيل"
-        total: "إجمالي المصروفات (يطابق قائمة الأرباح والخسائر)"
-        view_in_pl: "عرض في قائمة الأرباح والخسائر ←"
+        unpaid: "غير مسدد"
       totals:
         system_controlled: "مصروفات النظام (مُدخَلة تلقائيًا)"
         custom_controlled: "مصروفات مخصصة (مُدخَلة يدويًا)"
@@ -9403,10 +9413,15 @@ ar:
         already_paid_by_voucher: "تم السداد بسند من قبل، فلا يمكن اختيار خزينة. سدد المتبقي بسند آخر."
         below_paid: "لا يمكن أن يقل المبلغ عن %{amount} المسددة بسند من قبل."
         invoice_not_payable: "لا يمكن تسوية هذه الفاتورة بهذا السند."
+        exceeds_record_balance: "المبلغ أكبر من المتبقي على هذا السجل (%{amount})."
         exceeds_invoice_balance: "المبلغ المسدد يتجاوز المتبقي على الفاتورة (%{amount})."
         oldest_first_needs_party: "لتوزيع السند على الفواتير المفتوحة، اختر عميلًا لسند القبض."
         invoice_party_mismatch: "يجب أن يكون طرف السند هو مورد الفاتورة أو عميلها."
         invalid_allocation: "يجب أن يكون كل بند في السند بمبلغ موجب."
+      voided_record:
+        unconfirmed: "لم يصدر السند: أكّد أدناه أنك راجعت هذا السجل."
+        title: "سند هذا السجل أُلغي، فقد يكون خطأً أو مكررًا. إذا كان كذلك فاحذفه بدلًا من ذلك."
+        confirm: "راجعته: المبلغ يتحرك فعلًا"
       supplier_over_owed:
         title: "هذا السند يدفع لـ %{name} %{excess} زيادة عن المستحق له وهو %{owed}."
         confirm: "أعلم ذلك — أصدر السند على أي حال"
@@ -9416,6 +9431,17 @@ ar:
         confirm: "أعلم ذلك — أصدر السند على أي حال"
         detail_in_debt: "عليه للشركة بالفعل %{debt}. الراتب الشهري: %{salary}."
     incomes:
+      party: "مستحق على"
+      paid_later: "حُصِّل لاحقًا %{amount}"
+      unpaid_total: "إيرادات غير محصَّلة"
+      settle: "تحصيل"
+      payment_status:
+        paid: "محصَّل"
+        partly_paid: "محصَّل جزئيًا"
+        unpaid: "غير محصَّل"
+      tabs:
+        all: "الكل"
+        unpaid: "غير محصَّل"
       on_account_option: "على الحساب — غير محصَّل بعد"
       treasury_hint: "اتركه فارغًا إذا لم يُحصَّل بعد. اختيار خزينة يسجل التحصيل الآن ويصدر سند قبض."
       title: "الإيرادات"
@@ -9424,7 +9450,7 @@ ar:
       new_button: "إيراد جديد"
       delete_confirm: "حذف هذا الإيراد؟"
       recurrence: "التكرار"
-      stats_earned: "المحصّل"
+      stats_earned: "الإجمالي"
     income_categories:
       title: "فئات الإيرادات"
       description: "جمّع الإيرادات حسب الفئة. فئات النظام تُدار تلقائيًا."

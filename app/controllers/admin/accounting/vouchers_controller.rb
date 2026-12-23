@@ -90,6 +90,7 @@ module Admin
         authorize @voucher
         @kind = requested_kind
         prefill_from_invoice
+        prefill_from_record
         prefill_from_party
         load_form_collections
       end
@@ -105,6 +106,19 @@ module Admin
           return render :new, status: :unprocessable_entity
         end
 
+        allocations = requested_allocations
+        validate_invoice_allocations!(allocations)
+        validate_record_allocations!(allocations)
+        if unconfirmed_voided_record?(allocations)
+          @voucher.errors.add(:base, t("accounting.vouchers.voided_record.unconfirmed"))
+          load_form_collections
+          return render :new, status: :unprocessable_entity
+        end
+        # Saved on its own, before the voucher exists: the record's after-commit
+        # sync would otherwise take the new voucher for the one that paid it from
+        # the old treasury, and void it.
+        allocations.each { |a| a[:settles].put_back_on_account! if a[:settles].try(:stranded?) }
+
         result = ::Accounting::RecordVoucherService.new(
           direction:    voucher_params[:direction],
           treasury:     Treasury.find_by(id: voucher_params[:treasury_id]),
@@ -113,7 +127,7 @@ module Admin
           voucher_date: voucher_params[:voucher_date].presence || Date.current,
           counterparty: voucher_params[:counterparty],
           notes:        voucher_params[:notes],
-          allocations:  requested_allocations.tap { |list| validate_invoice_allocations!(list) },
+          allocations:  allocations,
           party_type:   @voucher.party_type,
           party_id:     @voucher.party_id,
           category:     @voucher.category,
@@ -357,6 +371,43 @@ module Admin
         @voucher.counterparty = invoice.customer.display_name
       end
 
+      # The Pay link on the expenses and incomes lists: what is left on the record.
+      def prefill_from_record
+        record = find_settles_target
+        return unless record.is_a?(::VoucherSettleable) && record.outstanding_cents.positive?
+
+        @selected_settles = params[:settles]
+        @voucher.amount_cents = record.outstanding_cents
+        @voucher.notes = record.description
+      end
+
+      # Its last voucher was voided, so it may be a mistake or a duplicate that
+      # was never deleted. The confirmation names the record: changing what the
+      # voucher pays asks again.
+      def unconfirmed_voided_record?(allocations)
+        allocations.any? do |allocation|
+          record = allocation[:settles]
+          record.is_a?(::VoucherSettleable) && params[:confirm_voided] != record.id && record.voided_voucher?
+        end
+      end
+
+      # A page left open must not pay the same expense twice, nor a payment
+      # collect an income.
+      def validate_record_allocations!(allocations)
+        allocations.each do |allocation|
+          record = allocation[:settles]
+          next unless record.is_a?(::VoucherSettleable)
+
+          expected = record.is_a?(::Expense) ? Voucher::PAYMENT : Voucher::RECEIPT
+          kind_error!("pick_document") if voucher_params[:direction] != expected
+          next if allocation[:amount_cents] <= record.outstanding_cents
+
+          raise ::Accounting::RecordVoucherService::Error,
+                t("accounting.vouchers.errors.exceeds_record_balance",
+                  amount: helpers.format_amount([record.outstanding_cents, 0].max))
+        end
+      end
+
       # RecordVoucherService trusts what it settles; an invoice has a balance and a
       # direction of its own, so check them here before any money moves.
       def validate_invoice_allocations!(allocations)
@@ -389,20 +440,19 @@ module Admin
         @outstanding = outstanding_targets
         @outstanding_invoices = outstanding_invoices
         @selected_settles ||= params[:settles]
+        target = find_settles_target
+        @voided_record = target if target.is_a?(::VoucherSettleable) && target.voided_voucher?
         @party_options = ::Accounting::PartyOptions.for_select
         load_categories
       end
 
       # Everything still owed, or still owed to us, with what is left on each.
-      # An expense that named a treasury was paid as it was recorded and has
-      # nothing outstanding, so it never appears here.
+      # The same records the Unpaid tab of the expenses and incomes lists offers
+      # to pay.
       def outstanding_targets
-        records = requested_direction == Voucher::RECEIPT ? Income.all : Expense.all
-        records
-          .where(treasury_id: nil, is_auto_generated: false)
-          .includes(:payment_allocations)
-          .reject { |record| record.outstanding_cents <= 0 }
-          .sort_by { |record| record.public_send(requested_direction == Voucher::RECEIPT ? :income_date : :expense_date) }
+        movements = requested_direction == Voucher::RECEIPT ? IncomeMovement : ExpenseMovement
+        ids = movements.unpaid.select(&:settleable_by_voucher?).map(&:id)
+        movements.record_class.where(id: ids).includes(:payment_allocations).order(movements.date_column, :created_at)
       end
 
       # Open customer invoices a receipt can collect. Supplier invoices are never
