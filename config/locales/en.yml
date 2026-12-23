@@ -160,13 +160,28 @@ en:
         pending: "Waiting for the restaurant to confirm…"
         pending_hint: "This page updates by itself. Keep it open."
         accepted: "Confirmed! Your order number is #%{number}."
-        accepted_hint_delivery: "It's being prepared and will be delivered to you."
-        accepted_hint_pickup: "It's being prepared. Show this number when you pick it up."
         rejected: "Sorry, the restaurant couldn't take this order."
         expired: "The restaurant didn't confirm in time."
         expired_hint: "Please call or WhatsApp the branch to place your order."
         cancelled: "This order was cancelled."
         cancelled_hint: "If you have a question, please call or WhatsApp the branch."
+      steps:
+        confirming: "Confirming"
+        preparing: "Preparing"
+        on_the_way: "On the way"
+        delivered: "Delivered"
+        ready: "Ready"
+      step_hints:
+        delivery:
+          preparing: "The kitchen is preparing your order."
+          on_the_way: "Your order is on its way to you."
+          delivered: "Your order has arrived. Enjoy!"
+        pickup:
+          preparing: "The kitchen is preparing your order. Show this number when you pick it up."
+          ready: "Your order is ready. Show this number when you pick it up."
+      late:
+        delivery: "Your order is taking longer than expected. Sorry for the wait."
+        pickup: "Your order should be ready by now. Contact the branch to check."
       reject_reasons:
         closed: "We're closed or too busy right now."
         out_of_area: "We don't deliver to this address."

@@ -108,7 +108,7 @@ RSpec.describe "Public self-ordering", type: :request do
 
     get response.parsed_body["url"]
     expect(response.body).to include(I18n.t("public.online_order.status.pending", locale: :en))
-    expect(response.body).to include("data-controller=\"auto-refresh\"")
+    expect(response.body).to include("data-controller=\"order-tracking\"")
 
     # The status page saves the order in the browser so the menu can link back to it.
     saved = Nokogiri::HTML(response.body).at("[data-recent-orders-mode-value='remember']")

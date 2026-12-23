@@ -1,7 +1,11 @@
 <% content_for :title, "#{t("public.online_order.status_title")} — #{@company.name}" %>
-<%# The customer keeps this page open; it reloads itself until the branch decides. %>
+<%# The customer keeps this page open; it follows the order until it is delivered
+    or ready (OnlineOrderTracking). %>
 <div class="min-h-screen bg-stone-50"
-     <% if @request.pending? && !@request.overdue? %>data-controller="auto-refresh" data-auto-refresh-interval-value="8000"<% end %>>
+     <% if @request.tracking_live? %>data-controller="order-tracking"
+     data-order-tracking-url-value="<%= public_online_order_path(company_slug: @company.slug, token: @request.token, format: :json) %>"
+     data-order-tracking-version-value="<%= @request.tracking_version %>"
+     data-order-tracking-interval-value="<%= @request.pending? ? 8000 : 20_000 %>"<% end %>>
   <div class="max-w-lg mx-auto px-4 py-8 space-y-5">
     <div>
       <p class="text-xs font-medium uppercase tracking-[0.08em] text-amber-800/90"><%= @company.name %></p>
@@ -9,6 +13,8 @@
     </div>
 
     <% status = @request.customer_status %>
+    <% step = @request.tracking_step %>
+    <% late = @request.running_late? %>
     <%# Saves this order in the browser so the branch menu can link back to it. %>
     <div hidden data-controller="recent-orders"
          data-recent-orders-mode-value="remember"
@@ -19,7 +25,8 @@
                                                 total: format_money(@request.total_cents),
                                                 status: status }.to_json %>"></div>
     <section class="rounded-2xl border p-5 <%= { "pending" => "border-amber-200 bg-amber-50", "accepted" => "border-emerald-200 bg-emerald-50", "rejected" => "border-rose-200 bg-rose-50", "cancelled" => "border-rose-200 bg-rose-50", "expired" => "border-stone-300 bg-white" }[status] %>"
-             id="online-order-status" data-status="<%= status %>">
+             id="online-order-status" data-status="<%= status %>" data-step="<%= step %>">
+      <%= render "scene", step: step if step %>
       <% case status %>
       <% when "pending" %>
         <p class="flex items-center gap-2 text-base font-semibold text-amber-900">
@@ -32,11 +39,15 @@
         <% end %>
       <% when "accepted" %>
         <p class="text-lg font-semibold text-emerald-900"><%= t("public.online_order.status.accepted", number: @request.order&.order_number) %></p>
-        <p class="mt-1 text-sm text-emerald-900/80">
-          <%= t(@request.delivery? ? "public.online_order.status.accepted_hint_delivery" : "public.online_order.status.accepted_hint_pickup") %>
-        </p>
+        <% if step %>
+          <p class="mt-1 text-sm text-emerald-900/80" data-testid="step-hint">
+            <%= t("public.online_order.step_hints.#{@request.fulfillment}.#{step}") %>
+          </p>
+        <% end %>
         <% from, to = @request.expected_between %>
-        <% if from && !@request.order&.delivered_at %>
+        <% if late %>
+          <p class="mt-3 text-sm font-semibold text-amber-800" data-testid="running-late"><%= t("public.online_order.late.#{@request.fulfillment}") %></p>
+        <% elsif from && %w[preparing on_the_way].include?(step) && !@request.order.completed? %>
           <p class="mt-3 text-sm font-semibold text-emerald-900" data-testid="expected-time">
             <%= t("public.online_order.expected.#{@request.fulfillment}_#{from == to ? "at" : "between"}", from: l(from, format: "%-I:%M %p"), to: l(to, format: "%-I:%M %p")) %>
           </p>
@@ -54,7 +65,9 @@
         <p class="mt-1 text-sm text-stone-600"><%= t("public.online_order.status.expired_hint") %></p>
       <% end %>
 
-      <% if %w[rejected expired cancelled].include?(status) && (@location.phone.present? || @location.whatsapp_url) %>
+      <%= render "progress", request_record: @request, step: step if step %>
+
+      <% if (late || %w[rejected expired cancelled].include?(status)) && (@location.phone.present? || @location.whatsapp_url) %>
         <div class="mt-4 flex gap-2">
           <% if @location.phone.present? %>
             <%= link_to @location.phone, @location.phone_url, dir: "ltr", class: "flex-1 rounded-full border border-stone-300 bg-white px-4 py-2.5 text-center text-sm font-medium" %>
