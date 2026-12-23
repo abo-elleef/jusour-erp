@@ -196,7 +196,7 @@ RSpec.describe "Vouchers for a category", type: :request do
       expect(response.body).to include(voucher.number)
       expect(response.body).not_to include("Old way")
 
-      get admin_accounting_expenses_path(range.merge(q: { description_or_expense_category_name_cont: "October" }))
+      get admin_accounting_expenses_path(range.merge(search: "October"))
       expect(response.body).to include(voucher.number)
 
       get admin_accounting_expenses_path(range.merge(format: :csv))

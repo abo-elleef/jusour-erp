@@ -17,46 +17,18 @@
     </div>
   </div>
 
-  <%= render "admin/accounting/date_range_form" %>
-
-  <%# Search: number, notes, counterparty, party or invoice %>
-  <%= form_with url: admin_accounting_vouchers_path, method: :get, class: "mb-4" do %>
-    <% request.query_parameters.except("search", "page", "format").each do |k, v| %>
-      <% next unless v.is_a?(String) %>
-      <%= hidden_field_tag k, v, id: nil %>
-    <% end %>
-    <div class="flex gap-2">
-      <div class="relative flex-1">
-        <span class="absolute inset-y-0 start-3 flex items-center pointer-events-none text-gray-400">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z"/></svg>
-        </span>
-        <%= search_field_tag :search, @search, placeholder: t("accounting.vouchers.search_placeholder"),
-              class: "w-full border border-gray-200 rounded-xl ps-9 pe-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" %>
-      </div>
-      <%= submit_tag t("actions.search"), name: nil, class: "bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl cursor-pointer" %>
-      <% if @search.present? %>
-        <%= link_to t("actions.clear"), admin_accounting_vouchers_path(request.query_parameters.except("search", "page")),
-              class: "border border-gray-200 text-gray-600 text-sm font-semibold px-4 py-2.5 rounded-xl hover:bg-gray-50" %>
-      <% end %>
-    </div>
-  <% end %>
+  <%= render "admin/accounting/filter_bar", placeholder: t("accounting.vouchers.search_placeholder") %>
 
   <%# Direction filter %>
   <% base = { start_date: @start_date, end_date: @end_date, treasury_id: params[:treasury_id], location_id: params[:location_id], search: @search }.compact_blank %>
-  <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
-    <div class="flex gap-1 border-b border-gray-200">
-      <% [[nil, t("accounting.vouchers.filters.all")],
-          [Voucher::RECEIPT, t("accounting.vouchers.directions.receipt")],
-          [Voucher::PAYMENT, t("accounting.vouchers.directions.payment")]].each do |value, label| %>
-        <% active = params[:direction].presence == value %>
-        <%= link_to label, admin_accounting_vouchers_path(base.merge(direction: value).compact_blank),
-              class: "px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors #{active ? 'border-gray-900 text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-700'}" %>
-      <% end %>
-    </div>
-    <div class="flex flex-wrap gap-3">
-      <%= render "admin/accounting/treasury_filter" %>
-      <%= render "admin/accounting/branch_filter" %>
-    </div>
+  <div class="flex gap-1 mb-4 border-b border-gray-200">
+    <% [[nil, t("accounting.vouchers.filters.all")],
+        [Voucher::RECEIPT, t("accounting.vouchers.directions.receipt")],
+        [Voucher::PAYMENT, t("accounting.vouchers.directions.payment")]].each do |value, label| %>
+      <% active = params[:direction].presence == value %>
+      <%= link_to label, admin_accounting_vouchers_path(base.merge(direction: value).compact_blank),
+            class: "px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors #{active ? 'border-gray-900 text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-700'}" %>
+    <% end %>
   </div>
 
   <% if @vouchers.any? %>

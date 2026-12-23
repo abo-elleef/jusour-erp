@@ -8092,7 +8092,7 @@ ar:
       auto: "(تلقائي)"
       system: "(نظام)"
       em_dash: "—"
-      search_placeholder: "بحث بالوصف أو الفئة…"
+      search_placeholder: "الوصف أو الفئة أو المبلغ…"
       view_entry: "عرض القيد ←"
       journal_entries_heading: "القيود المحاسبية"
       invoice_je_label: "فاتورة مورد"
@@ -9243,8 +9243,6 @@ ar:
       new_button: "مصروف جديد"
       delete_confirm: "حذف هذا المصروف؟"
       recurrence: "التكرار"
-      stats_spent: "المصروف"
-      categories_summary: "التصنيفات"
       tabs:
         transactions: "المعاملات"
         ledger: "ملخص دفتر الأستاذ"
@@ -9280,7 +9278,7 @@ ar:
       save_correction: "حفظ"
       title: "السندات"
       order_refund_for: "رد مبلغ — طلب %{number}"
-      search_placeholder: "الرقم أو الطرف أو الفاتورة أو الملاحظات…"
+      search_placeholder: "الرقم أو الطرف أو الفاتورة أو الملاحظات أو المبلغ…"
       number: "رقم السند"
       direction: "النوع"
       directions:

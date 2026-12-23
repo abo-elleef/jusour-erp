@@ -7855,7 +7855,7 @@ en:
       auto: "(auto)"
       system: "(system)"
       em_dash: "—"
-      search_placeholder: "Search by description or category…"
+      search_placeholder: "Description, category or amount…"
       view_entry: "View entry →"
       journal_entries_heading: "Journal Entries"
       invoice_je_label: "Vendor Invoice"
@@ -8869,8 +8869,6 @@ en:
       new_button: "New expense"
       delete_confirm: "Delete this expense?"
       recurrence: "Recurrence"
-      stats_spent: "Spent"
-      categories_summary: "Categories"
       tabs:
         transactions: "Transactions"
         ledger: "Ledger Summary"
@@ -8906,7 +8904,7 @@ en:
       save_correction: "Save"
       title: "Vouchers"
       order_refund_for: "Refund — order %{number}"
-      search_placeholder: "Number, party, invoice or notes…"
+      search_placeholder: "Number, party, invoice, notes or amount…"
       number: "Voucher no."
       direction: "Type"
       directions:

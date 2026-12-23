@@ -10,6 +10,7 @@ class Voucher < ApplicationRecord
   include MoneyInputs
   include Partyable
   include VoucherCategory
+  include AmountSearchable
 
   audited associated_with: :company
 
@@ -246,7 +247,7 @@ class Voucher < ApplicationRecord
   # counterparty, and the party's name — the voucher's own party, or the one
   # behind an invoice it settled (that is what the list shows for most
   # settlement vouchers, so searching by it has to work). Also matches the
-  # number of an invoice it settled.
+  # number of an invoice it settled, and the amount.
   def self.search_text(term)
     term = term.to_s.strip
     return all if term.blank?
@@ -269,7 +270,7 @@ class Voucher < ApplicationRecord
                     where(income_category_id: named.call(IncomeCategory))]
 
     text = where("vouchers.number ILIKE :q OR vouchers.notes ILIKE :q OR vouchers.counterparty ILIKE :q", q: like)
-    [*own_party, *own_category, via_vendor_invoice, via_customer_invoice].inject(text) { |scope, other| scope.or(other) }
+    [*own_party, *own_category, via_vendor_invoice, via_customer_invoice, with_amount(term)].inject(text) { |scope, other| scope.or(other) }
   end
 
   def self.ransackable_attributes(_auth_object = nil)
