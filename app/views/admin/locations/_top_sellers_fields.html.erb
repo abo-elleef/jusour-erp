@@ -7,23 +7,13 @@
      .values_at(*location.top_seller_pinned_item_ids).compact %>
 <% pickable_ids = pin_options.map(&:id) %>
 <% pin_label = ->(item) { item.category ? "#{item.name} — #{item.category.name}" : item.name } %>
-<fieldset class="rounded-xl border border-stone-200 p-4 space-y-3" id="top-sellers-settings">
-  <legend class="px-1 text-sm font-bold text-gray-900"><%= t("admin.locations.top_sellers.heading") %></legend>
-  <p class="text-xs text-gray-500"><%= t("admin.locations.top_sellers.hint", count: Location::TOP_SELLERS_ROW_SIZE) %></p>
+<section class="<%= AdminFormHelper::FORM_CARD_CLASS %>" id="top-sellers-settings">
+  <h2 class="text-sm font-bold text-gray-900 mb-2"><%= t("admin.locations.top_sellers.heading") %><%= info_tooltip_icon(t("admin.locations.top_sellers.hint", count: Location::TOP_SELLERS_ROW_SIZE)) %></h2>
 
-  <div>
-    <p class="text-sm font-semibold text-gray-700"><%= t("admin.locations.top_sellers.show_on") %></p>
-    <div class="mt-2 flex flex-wrap gap-x-6 gap-y-2">
-      <label class="inline-flex items-center gap-2 text-sm text-gray-700">
-        <%= f.check_box :pos_top_sellers_enabled, class: "w-4 h-4 text-amber-600 border-gray-300 rounded" %>
-        <%= t("admin.locations.top_sellers.on_pos") %>
-      </label>
-      <label class="inline-flex items-center gap-2 text-sm text-gray-700">
-        <%= f.check_box :online_top_sellers_enabled, class: "w-4 h-4 text-amber-600 border-gray-300 rounded" %>
-        <%= t("admin.locations.top_sellers.on_online") %>
-      </label>
-    </div>
-    <p class="text-xs text-gray-500 mt-1"><%= t("admin.locations.top_sellers.on_online_hint") %></p>
+  <div class="divide-y divide-gray-100 mb-3">
+    <%= location_switch_row f, :pos_top_sellers_enabled, t("admin.locations.top_sellers.on_pos") %>
+    <%= location_switch_row f, :online_top_sellers_enabled, t("admin.locations.top_sellers.on_online"),
+          hint: t("admin.locations.top_sellers.on_online_hint") %>
   </div>
 
   <div data-controller="top-seller-pins"
@@ -31,8 +21,7 @@
        data-top-seller-pins-field-name-value="location[top_seller_pinned_item_ids][]"
        data-top-seller-pins-button-labels-value="<%= { up: t("admin.locations.top_sellers.move_up"), down: t("admin.locations.top_sellers.move_down"), remove: t("actions.remove") }.to_json %>"
        data-top-seller-pins-labels-value="<%= pin_options.to_h { |item| [item.id, pin_label.call(item)] }.to_json %>">
-    <p class="text-sm font-semibold text-gray-700"><%= t("admin.locations.top_sellers.pinned") %></p>
-    <p class="text-xs text-gray-500 mt-0.5"><%= t("admin.locations.top_sellers.pinned_hint") %></p>
+    <p class="text-xs font-semibold text-gray-600"><%= t("admin.locations.top_sellers.pinned") %><%= info_tooltip_icon(t("admin.locations.top_sellers.pinned_hint")) %></p>
     <%# Always sent, so removing every pin still saves an empty list. %>
     <%= hidden_field_tag "location[top_seller_pinned_item_ids][]", "", id: nil %>
 
@@ -64,7 +53,7 @@
           <input type="text" autocomplete="off" spellcheck="false" role="combobox"
                  aria-expanded="false" aria-autocomplete="list"
                  placeholder="<%= t("admin.locations.top_sellers.add_placeholder") %>"
-                 class="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none"
+                 class="<%= form_input_class %>"
                  data-searchable-select-target="input"
                  data-action="input->searchable-select#filter focus->searchable-select#open keydown->searchable-select#keydown" />
           <ul data-searchable-select-target="menu" role="listbox"
@@ -76,4 +65,4 @@
       <p class="mt-2 text-xs text-gray-500"><%= t("admin.locations.top_sellers.save_first") %></p>
     <% end %>
   </div>
-</fieldset>
+</section>

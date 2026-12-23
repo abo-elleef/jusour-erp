@@ -1,0 +1,48 @@
+<section class="<%= AdminFormHelper::FORM_CARD_CLASS %>">
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-4">
+    <div>
+      <%= location_field_label "location_name", t("admin.locations.fields.name") %>
+      <%= f.text_field :name, class: form_input_class, required: true %>
+    </div>
+    <div>
+      <%= location_field_label "location_location_type", t("admin.locations.fields.location_type") %>
+      <div class="relative">
+        <%= f.select :location_type,
+              Location::TYPES.map { |type| [t("admin.locations.type_#{type}"), type] },
+              {}, class: form_input_class(:select) %>
+        <%= form_select_arrow %>
+      </div>
+    </div>
+    <div>
+      <%= location_field_label "location_phone", t("admin.locations.fields.phone") %>
+      <%= f.telephone_field :phone, class: "#{form_input_class} rtl:text-right", dir: "ltr" %>
+    </div>
+    <div>
+      <%= location_field_label "location_whatsapp_number", t("admin.locations.fields.whatsapp_number"), hint: t("admin.locations.fields.whatsapp_number_hint") %>
+      <%= f.telephone_field :whatsapp_number, class: "#{form_input_class} rtl:text-right", placeholder: t("admin.locations.fields.whatsapp_number_placeholder"), dir: "ltr" %>
+    </div>
+    <div class="sm:col-span-2">
+      <%= location_field_label "location_address", t("admin.locations.fields.address") %>
+      <%= f.text_area :address, rows: 2, class: "#{form_input_class} resize-none" %>
+    </div>
+    <div class="sm:col-span-2">
+      <%= location_field_label "location_slug", t("admin.locations.fields.slug"), hint: t("admin.locations.fields.slug_hint") %>
+      <%= f.text_field :slug, class: "#{form_input_class} font-mono", placeholder: t("admin.locations.fields.slug_placeholder") %>
+    </div>
+  </div>
+</section>
+
+<section class="<%= AdminFormHelper::FORM_CARD_CLASS %>">
+  <%= location_field_label "location_receipt_logo", t("admin.locations.fields.receipt_logo"), hint: t("admin.locations.fields.receipt_logo_hint") %>
+  <%= render "shared/receipt_logo_field", attachment: location.receipt_logo,
+        file_name: "location[receipt_logo]", remove_name: "location[remove_receipt_logo]" %>
+</section>
+
+<section class="rounded-2xl border border-gray-200 bg-white shadow-sm px-5 sm:px-6 py-2 divide-y divide-gray-100">
+  <%= location_switch_row f, :active, t("admin.locations.fields.active") %>
+  <%= location_switch_row f, :default_sales_location, t("admin.locations.fields.default_sales_location") %>
+  <% if location.central_kitchen? %>
+    <%= location_switch_row f, :default_production_location, t("admin.locations.fields.default_production_location"),
+          hint: t("admin.locations.fields.default_production_location_hint") %>
+  <% end %>
+</section>

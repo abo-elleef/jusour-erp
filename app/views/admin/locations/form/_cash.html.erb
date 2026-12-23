@@ -1,0 +1,69 @@
+<% treasuries = Treasury.active.payable.where.not(treasury_type: "cash_drawer").ordered.to_a %>
+<section class="<%= AdminFormHelper::FORM_CARD_CLASS %>">
+  <h2 class="<%= AdminFormHelper::FORM_HEADING_CLASS %>"><%= t("admin.locations.form_sections.drawers") %></h2>
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-4">
+    <%# Where this branch's drawers are banked at close. Cashiers do not choose this;
+        leaving it blank falls back to the company default and warns them at count-down. %>
+    <div>
+      <%= location_field_label "location_deposit_treasury_id", t("admin.locations.fields.deposit_treasury"), hint: t("admin.locations.fields.deposit_treasury_hint") %>
+      <div class="relative">
+        <%= f.collection_select :deposit_treasury_id, treasuries, :id, :name,
+              { include_blank: t("admin.locations.fields.deposit_treasury_blank") }, class: form_input_class(:select) %>
+        <%= form_select_arrow %>
+      </div>
+    </div>
+    <%# A drawer's over/short at close: the overage is booked as income here, a waived
+        shortage as an expense. Blank picks a safe default, so closing never waits on these. %>
+    <div>
+      <%= location_field_label "location_cash_over_treasury_id", t("admin.locations.fields.cash_over_treasury"), hint: t("admin.locations.fields.cash_over_treasury_hint") %>
+      <div class="relative">
+        <%= f.collection_select :cash_over_treasury_id, treasuries, :id, :name,
+              { include_blank: t("admin.locations.fields.cash_over_treasury_blank") }, class: form_input_class(:select) %>
+        <%= form_select_arrow %>
+      </div>
+    </div>
+    <div>
+      <%= location_field_label "location_cash_over_income_category_id", t("admin.locations.fields.cash_over_income_category") %>
+      <div class="relative">
+        <%= f.collection_select :cash_over_income_category_id, IncomeCategory.manual.ordered, :id, :name,
+              { include_blank: t("admin.locations.fields.cash_over_income_category_blank") }, class: form_input_class(:select) %>
+        <%= form_select_arrow %>
+      </div>
+    </div>
+    <div>
+      <%= location_field_label "location_cash_short_expense_category_id", t("admin.locations.fields.cash_short_expense_category"), hint: t("admin.locations.fields.cash_variance_hint") %>
+      <div class="relative">
+        <%= f.collection_select :cash_short_expense_category_id, ExpenseCategory.manual.ordered, :id, :name,
+              { include_blank: t("admin.locations.fields.cash_short_expense_category_blank") }, class: form_input_class(:select) %>
+        <%= form_select_arrow %>
+      </div>
+    </div>
+  </div>
+</section>
+
+<% if location.branch? %>
+  <section class="<%= AdminFormHelper::FORM_CARD_CLASS %>">
+    <h2 class="<%= AdminFormHelper::FORM_HEADING_CLASS %>"><%= t("admin.locations.form_sections.targets") %></h2>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-4">
+      <%# Alerts only: a drawer closes whatever its over/short. %>
+      <div>
+        <%= location_field_label "location_cash_variance_alert_pounds", t("admin.locations.fields.cash_variance_alert"), hint: t("admin.locations.fields.cash_variance_alert_hint") %>
+        <%# type="text", not "number": a native number input rejects Arabic-Indic digits. %>
+        <%= f.text_field :cash_variance_alert_pounds, inputmode: "decimal", autocomplete: "off",
+              data: { controller: "arabic-numerals", action: "input->arabic-numerals#normalize" },
+              class: form_input_class %>
+      </div>
+      <%# Every menu item in the Food cost report is measured against this. %>
+      <div>
+        <%= location_field_label "location_food_cost_target_pct", t("admin.locations.fields.food_cost_target_pct"), hint: t("admin.locations.fields.food_cost_target_pct_hint") %>
+        <div class="flex items-center gap-2">
+          <%= f.text_field :food_cost_target_pct, inputmode: "decimal", autocomplete: "off",
+                value: f.object.food_cost_target_pct&.to_s&.sub(/\.0+\z/, ""),
+                data: { controller: "arabic-numerals", action: "input->arabic-numerals#normalize" },
+                class: form_input_class %>
+          <span class="text-sm text-gray-500">%</span>
+        </div>
+      </div>
+    </div>
+  </section>
+<% end %>

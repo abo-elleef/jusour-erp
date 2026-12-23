@@ -1,0 +1,51 @@
+<section class="<%= AdminFormHelper::FORM_CARD_CLASS %>">
+  <h2 class="<%= AdminFormHelper::FORM_HEADING_CLASS %>"><%= t("admin.locations.form_sections.pins") %></h2>
+  <%# edit: unlocks a placed order for changes at the register. void: voids one.
+      discount: a discount above the company's limit (Settings). Write-only: the
+      field is always empty, and leaving it empty keeps the PIN already set. %>
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-x-5 gap-y-4">
+    <% %w[edit_orders_pin void_orders_pin discount_pin].each do |pin| %>
+      <% configured = location.public_send(:"#{pin}_configured?") %>
+      <% field_id = pin_field_id %>
+      <div>
+        <%= location_field_label field_id, t("admin.locations.fields.#{pin}"),
+              hint: safe_join([t("admin.locations.fields.#{pin}_hint"), (t("admin.locations.fields.edit_orders_pin_set_hint") if configured)].compact, " ") %>
+        <%= pin_field_tag "#{f.object_name}[#{pin}]", id: field_id, maxlength: 6, pattern: "[0-9]{6}", inputmode: "numeric",
+              placeholder: configured ? "••••••" : nil, class: "#{form_input_class} tracking-widest" %>
+      </div>
+    <% end %>
+  </div>
+  <%# Off: every change to a placed order needs the edit PIN. On: reopening is
+      free, and the PIN is asked at "Update order" only when something placed
+      was removed, lowered or made cheaper. %>
+  <div class="mt-4 border-t border-gray-100 -mb-3">
+    <%= location_switch_row f, :add_only_edits_without_pin, t("admin.locations.fields.add_only_edits_without_pin"),
+          hint: t("admin.locations.fields.add_only_edits_without_pin_hint") %>
+  </div>
+</section>
+
+<%# How the register asks for the customer (Location::CUSTOMER_MODES). Delivery always needs one. %>
+<section class="<%= AdminFormHelper::FORM_CARD_CLASS %>">
+  <h2 class="<%= AdminFormHelper::FORM_HEADING_CLASS %>"><%= t("admin.locations.form_sections.customers") %></h2>
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-4">
+    <% %w[pickup table].each do |type| %>
+      <div>
+        <%= location_field_label "location_#{type}_customer_mode", t("admin.locations.fields.#{type}_customer_mode") %>
+        <div class="relative">
+          <%= f.select :"#{type}_customer_mode",
+                Location::CUSTOMER_MODES.map { |mode| [t("admin.locations.customer_modes.#{mode}"), mode] },
+                {}, class: form_input_class(:select) %>
+          <%= form_select_arrow %>
+        </div>
+      </div>
+    <% end %>
+  </div>
+  <div class="mt-4 border-t border-gray-100 divide-y divide-gray-100 -mb-3">
+    <%# The guest links the order themselves from a QR on the receipt (ReceiptsController#claim). %>
+    <%= location_switch_row f, :receipt_claim_qr, t("admin.locations.fields.receipt_claim_qr") %>
+    <%# Staff away from the branch send phone / WhatsApp orders here as requests a
+        cashier accepts (CallCenter::OrdersController). %>
+    <%= location_switch_row f, :call_center_enabled, t("admin.locations.call_center.enabled"),
+          hint: t("admin.locations.call_center.hint") %>
+  </div>
+</section>

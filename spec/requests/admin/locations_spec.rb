@@ -261,4 +261,71 @@ RSpec.describe "Admin::Locations", type: :request do
       expect(flash[:alert]).to eq(I18n.t("admin.locations.delete_blocked", name: location.name))
     end
   end
+
+  describe "the tabbed form" do
+    before { sign_in owner }
+
+    let(:branch) { create(:location, company: company) }
+
+    def open_tabs
+      Nokogiri::HTML(response.body).css("[data-tab-panel]").reject { |panel| panel.has_attribute?("hidden") }
+              .map { |panel| panel["data-tab-panel"] }
+    end
+
+    it "opens on the details and keeps every tab's fields in the one form" do
+      get edit_admin_location_path(branch)
+
+      expect(open_tabs).to eq(%w[details])
+      names = Nokogiri::HTML(response.body).css("form [name^='location[']").map { |field| field["name"] }
+      expect(names).to include("location[name]", "location[deposit_treasury_id]", "location[edit_orders_pin]",
+        "location[void_orders_pin]", "location[discount_pin]", "location[table_count]",
+        "location[online_ordering_enabled]", "location[top_seller_pinned_item_ids][]")
+    end
+
+    it "opens the tab the link asks for, and ignores one that does not exist" do
+      get edit_admin_location_path(branch, tab: "cash")
+      expect(open_tabs).to eq(%w[cash])
+
+      get edit_admin_location_path(branch, tab: "nope")
+      expect(open_tabs).to eq(%w[details])
+    end
+
+    {
+      "details" => { name: "" },
+      "cash" => { food_cost_target_pct: "150" },
+      "register" => { void_orders_pin: "12" },
+      "tables" => { table_service: "1", table_count: "" },
+      "online" => { online_open_time: "18:00", online_close_time: "" }
+    }.each do |tab, attributes|
+      it "opens the #{tab} tab when the save is refused there" do
+        patch admin_location_path(branch), params: { location: attributes }
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(open_tabs).to eq([tab])
+      end
+    end
+
+    it "gives a central kitchen only the tabs that apply to it" do
+      get edit_admin_location_path(create(:location, company: company, location_type: "central_kitchen"))
+
+      tabs = Nokogiri::HTML(response.body).css("[data-tab-panel]").map { |panel| panel["data-tab-panel"] }
+      expect(tabs).to eq(%w[details cash])
+      expect(response.body).to include("location[default_production_location]")
+    end
+  end
+
+  it "links the location page to the location's own pages in both languages" do
+    sign_in owner
+    branch = create(:location, company: company)
+
+    %w[en ar].each do |locale|
+      get admin_location_path(branch, locale: locale)
+
+      links = Nokogiri::HTML(response.body).css("[data-testid='location-pages'] a").map { |link| link["href"].split("?").first }
+      expect(links).to eq([admin_location_menu_items_path(branch), admin_location_ingredients_path(branch),
+                           admin_inventory_stock_transfers_path, admin_location_delivery_areas_path(branch)])
+      expect(response.body).to include(edit_admin_location_path(branch, tab: "cash"))
+      expect(response.body).not_to include("translation missing", "translation_missing")
+    end
+  end
 end
