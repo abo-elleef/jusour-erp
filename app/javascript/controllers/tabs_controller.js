@@ -21,6 +21,16 @@ export default class extends Controller {
     this.select(event.params.name)
   }
 
+  // For tabs inside one form (action "invalid->tabs#revealInvalid:capture"): the
+  // browser can't focus a refused field in a hidden panel and would block the
+  // save without a word, so open the panel of the first refused field.
+  revealInvalid(event) {
+    if (event.target !== this.element.querySelector("input:invalid, select:invalid, textarea:invalid")) return
+
+    const panel = this.panelTargets.find((candidate) => candidate.contains(event.target))
+    if (panel?.hidden) this.select(panel.dataset.tabPanel)
+  }
+
   select(name) {
     this.tabTargets.forEach((tab) => {
       const active = tab.dataset.tabsNameParam === name
@@ -28,6 +38,7 @@ export default class extends Controller {
       tab.classList.toggle("text-amber-700", active)
       tab.classList.toggle("border-transparent", !active)
       tab.classList.toggle("text-gray-500", !active)
+      if (active) this.keepInRow(tab)
     })
 
     this.panelTargets.forEach((panel) => {
@@ -36,6 +47,18 @@ export default class extends Controller {
 
     this.writeStoredTab(name)
     this.resizeCharts()
+  }
+
+  // On a phone the row of tabs may scroll sideways: bring the open tab into it.
+  // Moves only the row, never the page; works the same in RTL.
+  keepInRow(tab) {
+    const row = tab.parentElement
+    if (row.scrollWidth <= row.clientWidth) return
+
+    const rowBox = row.getBoundingClientRect()
+    const tabBox = tab.getBoundingClientRect()
+    if (tabBox.left < rowBox.left) row.scrollLeft -= rowBox.left - tabBox.left
+    else if (tabBox.right > rowBox.right) row.scrollLeft += tabBox.right - rowBox.right
   }
 
   // A chart drawn while its panel was hidden has no width and stays blank when

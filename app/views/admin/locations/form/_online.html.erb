@@ -1,0 +1,78 @@
+<section class="rounded-2xl border border-gray-200 bg-white shadow-sm px-5 sm:px-6 py-2 divide-y divide-gray-100">
+  <%= location_switch_row f, :public_menu_enabled, t("admin.locations.fields.public_menu_enabled"), hint: t("admin.locations.fields.public_menu_enabled_hint") %>
+  <%# Storefront checkout (distribution): visitors may pick this branch. %>
+  <% if Current.company&.feature_enabled?(:storefront) %>
+    <%= location_switch_row f, :storefront_orders_enabled, t("admin.locations.fields.storefront_orders_enabled"), hint: t("admin.locations.fields.storefront_orders_enabled_hint") %>
+  <% end %>
+</section>
+
+<%# Customer self-ordering from the public menu. Orders arrive as requests a
+    cashier accepts or rejects at the register; these settings gate them. %>
+<section class="<%= AdminFormHelper::FORM_CARD_CLASS %>">
+  <h2 class="text-sm font-bold text-gray-900 mb-2"><%= t("admin.locations.online_ordering.heading") %><%= info_tooltip_icon(t("admin.locations.online_ordering.description")) %></h2>
+  <%= location_switch_row f, :online_ordering_enabled, t("admin.locations.online_ordering.enabled"), hint: t("admin.locations.online_ordering.enabled_hint") %>
+
+  <div class="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-4">
+    <div>
+      <%= location_field_label "location_online_open_time", t("admin.locations.online_ordering.open_time"), hint: t("admin.locations.online_ordering.hours_hint") %>
+      <%= f.time_field :online_open_time, value: location.online_open_time&.strftime("%H:%M"), class: form_input_class %>
+    </div>
+    <div>
+      <%= location_field_label "location_online_close_time", t("admin.locations.online_ordering.close_time") %>
+      <%= f.time_field :online_close_time, value: location.online_close_time&.strftime("%H:%M"), class: form_input_class %>
+    </div>
+    <div>
+      <%= location_field_label "location_online_accept_timeout_minutes", t("admin.locations.online_ordering.accept_timeout"), hint: t("admin.locations.online_ordering.accept_timeout_hint") %>
+      <%= f.text_field :online_accept_timeout_minutes, inputmode: "numeric", autocomplete: "off",
+            data: { controller: "arabic-numerals", action: "input->arabic-numerals#normalize" },
+            class: form_input_class %>
+    </div>
+    <div>
+      <%= location_field_label "location_online_max_order_pounds", t("admin.locations.online_ordering.max_order"), hint: t("admin.locations.online_ordering.max_order_hint") %>
+      <%# type="text", not "number": a native number input rejects Arabic-Indic digits. %>
+      <%= f.text_field :online_max_order_pounds, inputmode: "decimal", autocomplete: "off",
+            data: { controller: "arabic-numerals", action: "input->arabic-numerals#normalize" },
+            class: form_input_class %>
+    </div>
+  </div>
+</section>
+
+<%# One row per method the checkout can offer (OnlinePaymentMethod::METHODS).
+    A branch that never saved these offers cash only. %>
+<section class="<%= AdminFormHelper::FORM_CARD_CLASS %>">
+  <h2 class="text-sm font-bold text-gray-900 mb-2"><%= t("admin.locations.online_ordering.payment_methods") %><%= info_tooltip_icon(t("admin.locations.online_ordering.payment_methods_hint")) %></h2>
+  <div class="divide-y divide-gray-100 -mb-3">
+    <%= f.fields_for :online_payment_methods, location.online_payment_options, include_id: false do |pf| %>
+      <% method = pf.object %>
+      <div class="py-3" data-testid="online-payment-method">
+        <%= pf.hidden_field :id if method.persisted? %>
+        <%= pf.hidden_field :payment_method %>
+        <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+          <p class="text-sm font-medium text-gray-900"><%= t("payment.methods.#{method.payment_method}") %></p>
+          <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <% unless method.cash? %>
+              <label class="inline-flex items-center gap-2 text-sm text-gray-600 cursor-pointer">
+                <%= pf.check_box :requires_proof, class: "w-4 h-4 text-amber-600 border-gray-300 rounded",
+                      aria: { label: "#{t("payment.methods.#{method.payment_method}")} — #{t("admin.locations.online_ordering.payment_requires_proof")}" } %>
+                <%= t("admin.locations.online_ordering.payment_requires_proof") %>
+              </label>
+            <% end %>
+            <label class="relative shrink-0 cursor-pointer">
+              <%= pf.check_box :enabled, class: "sr-only peer",
+                    aria: { label: "#{t("payment.methods.#{method.payment_method}")} — #{t("admin.locations.online_ordering.payment_offered")}" } %>
+              <span class="<%= LocationFormHelper::LOCATION_SWITCH_TRACK_CLASS %>"></span>
+            </label>
+          </div>
+        </div>
+        <% unless method.cash? %>
+          <%= pf.text_area :pay_to, rows: 2, maxlength: 300, dir: "auto",
+                placeholder: t("admin.locations.online_ordering.payment_pay_to_placeholder"),
+                aria: { label: "#{t("payment.methods.#{method.payment_method}")} — #{t("admin.locations.online_ordering.payment_pay_to")}" },
+                class: "#{form_input_class} mt-2" %>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+</section>
+
+<%= render "admin/locations/top_sellers_fields", f: f, location: location %>

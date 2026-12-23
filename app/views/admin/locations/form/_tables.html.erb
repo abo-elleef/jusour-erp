@@ -1,0 +1,24 @@
+<section class="<%= AdminFormHelper::FORM_CARD_CLASS %>">
+  <h2 class="<%= AdminFormHelper::FORM_HEADING_CLASS %>"><%= t("admin.locations.form_sections.tables") %></h2>
+  <div class="max-w-40">
+    <%= location_field_label "location_table_count", t("admin.locations.fields.table_count"), hint: t("admin.locations.fields.table_count_hint") %>
+    <%= f.number_field :table_count, min: 1, max: 200, class: form_input_class %>
+  </div>
+  <div class="mt-4 border-t border-gray-100 divide-y divide-gray-100 -mb-3">
+    <%= location_switch_row f, :table_service, t("admin.locations.fields.table_service"), hint: t("admin.locations.fields.table_service_hint") %>
+    <%= location_switch_row f, :free_table_on_payment, t("admin.locations.fields.free_table_on_payment"), hint: t("admin.locations.fields.free_table_on_payment_hint") %>
+  </div>
+</section>
+
+<section class="<%= AdminFormHelper::FORM_CARD_CLASS %>">
+  <div class="flex items-center justify-between gap-4 mb-2">
+    <h2 class="text-sm font-bold text-gray-900"><%= t("admin.locations.form_sections.delivery") %></h2>
+    <% if location.persisted? %>
+      <%= link_to t("admin.locations.online_ordering.manage_delivery_areas"), admin_location_delivery_areas_path(location),
+            class: "text-sm font-semibold text-amber-700 hover:text-amber-800 hover:underline" %>
+    <% end %>
+  </div>
+  <div class="-mb-3">
+    <%= location_switch_row f, :require_delivery_area, t("admin.locations.fields.require_delivery_area"), hint: t("admin.locations.fields.require_delivery_area_hint") %>
+  </div>
+</section>

@@ -13,16 +13,10 @@ module Admin
 
     def show
       authorize @location
-      @ingredient_locations = @location.ingredient_locations
-        .includes(ingredient: [:ingredient_category, :unit_ref, :count_unit_ref, { ingredient_units: :unit_ref }])
-        .joins(ingredient: :ingredient_category)
-        .order("ingredient_categories.position ASC, ingredients.name ASC")
-      @location_menu_items = @location.location_menu_items
-        .includes(menu_item: :category)
-        .joins(menu_item: :category)
-        .order("categories.position ASC, menu_items.position ASC, menu_items.name ASC")
-      @menu_items_count = @location_menu_items.count
-      @available_count = @location_menu_items.available.count
+      @ingredients_count = @location.ingredient_locations.joins(ingredient: :ingredient_category).count
+      menu_items = @location.location_menu_items.joins(menu_item: :category)
+      @menu_items_count = menu_items.count
+      @available_count = menu_items.available.count
     end
 
     # The public menu's QR code, to print and hang in the branch.
