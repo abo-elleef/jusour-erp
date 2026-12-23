@@ -49,7 +49,7 @@ RSpec.describe "Admin::Inventory count history report", type: :request do
     expect(newest[0]).to include(I18n.l(Date.new(2026, 11, 21), locale: :ar))
     expect(newest.values_at(2, 4, 5)).to eq(["30", "0", "0.00"])
     expect(newest[3]).to start_with("30")
-    expect(oldest.values_at(2, 4, 5)).to eq(["50", "-2", "-2.00"])
+    expect(oldest.values_at(2, 4, 5)).to eq(["50", "\u2066-2\u2069", "\u2066-2.00\u2069"])
     expect(oldest[3]).to start_with("48")
     expect(oldest[6]).to include(I18n.t("inventory.stock_takes.reasons.waste_not_logged", locale: :ar), "2 dropped")
     expect(oldest[7]).to eq("Mona")

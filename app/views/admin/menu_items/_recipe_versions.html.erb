@@ -9,7 +9,7 @@
    end %>
 <% delta = lambda do |version|
      cents = version.cost_cents - standard.cost_cents
-     tag.span(tag.span("#{cents.negative? ? "−" : "+"}#{format_amount(cents.abs)}", dir: "ltr"),
+     tag.span(tag.span(with_sign(cents.negative? ? "−" : "+", format_amount(cents.abs)), dir: "ltr"),
        class: "block text-xs font-normal text-gray-500")
    end %>
 <% badge = tag.span(t("menu.recipe_versions.standard"),
@@ -21,7 +21,7 @@
    end %>
 <%# Split choices: the cost of one piece, highlighted, and times the pieces. %>
 <% pieces = lambda do |version|
-     signed = ->(cents) { "#{cents.negative? ? "−" : ""}#{format_amount(cents.abs)}" }
+     signed = ->(cents) { with_sign(cents.negative? ? "−" : "", format_amount(cents.abs)) }
      safe_join(version.pieces.map do |piece|
        tag.div(class: "mb-2 last:mb-0", data: { version_piece: piece.modifier.id }) do
          safe_join([
@@ -162,7 +162,7 @@
                   class: "text-amber-700 hover:text-amber-800", data: { turbo_frame: "_top" } %>
             <% line_cost = version == standard ? version.costs[ingredient].to_i : version.costs.fetch(ingredient, 0) - standard.costs.fetch(ingredient, 0) %>
             <span class="ms-auto tabular-nums text-gray-600" data-version-line-cost>
-              <bdi dir="ltr"><%= version != standard && line_cost.positive? ? "+" : "" %><%= format_amount(line_cost) %></bdi>
+              <bdi dir="ltr"><%= with_sign(version != standard && line_cost.positive? ? "+" : "", format_amount(line_cost)) %></bdi>
             </span>
           </p>
         <% end %>

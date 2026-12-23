@@ -29,7 +29,7 @@
             <div class="mt-1.5 flex items-center justify-between gap-3 text-xs text-gray-500">
               <span class="tabular-nums"><%= l(at.to_date, format: :long) %> · <%= l(at, format: :short_time) %></span>
               <span class="tabular-nums">
-                <% if o.discount_cents.to_i.positive? %><span class="text-green-700">-<%= format_amount(o.discount_cents) %></span> · <% end %>
+                <% if o.discount_cents.to_i.positive? %><span class="text-green-700"><%= with_sign("-", format_amount(o.discount_cents)) %></span> · <% end %>
                 <span class="font-semibold text-gray-900"><%= format_amount(o.total_cents.to_i) %></span>
               </span>
             </div>
@@ -104,7 +104,7 @@
                 <td class="p-3 text-end text-gray-600 tabular-nums"><%= o.order_items.size %></td>
                 <td class="p-3 text-end tabular-nums">
                   <% if o.discount_cents.to_i.positive? %>
-                    <span class="font-semibold text-green-700 whitespace-nowrap">-<%= format_amount(o.discount_cents) %></span>
+                    <span class="font-semibold text-green-700 whitespace-nowrap"><%= with_sign("-", format_amount(o.discount_cents)) %></span>
                     <% names = o.order_discounts.map(&:description).compact_blank.uniq %>
                     <% if names.any? %>
                       <span class="block text-xs text-gray-500"><%= names.join(", ") %></span>

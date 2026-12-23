@@ -435,7 +435,7 @@ module Admin
               voucher.number,
               voucher.voucher_date,
               t("accounting.vouchers.directions.#{voucher.direction}"),
-              helpers.format_amount(voucher.amount_cents),
+              helpers.plain_amount(voucher.amount_cents),
               voucher.treasury&.name,
               helpers.voucher_party_label(voucher),
               voucher.payment_allocations.map { |a| helpers.settled_label(a.settles) }.compact.join(" · "),

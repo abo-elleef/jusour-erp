@@ -41,7 +41,7 @@ RSpec.describe "Admin::Accounting::DigitalWalletDayCloses", type: :request do
     get admin_accounting_digital_wallet_day_close_path(date: BusinessDay.today)
     expect(response).to have_http_status(:ok)
     expect(response.body).to include(cashier.name)
-    expect(response.body).to include(ApplicationController.helpers.format_money(2500))
+    expect(response.body).to include(ApplicationController.helpers.format_amount(2500))
 
     patch admin_accounting_digital_wallet_day_close_path(date: BusinessDay.today), params: {
       instapay_statement: "30",

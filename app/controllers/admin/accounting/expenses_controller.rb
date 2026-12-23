@@ -134,7 +134,7 @@ module Admin
               record.expense_date,
               record.expense_category&.name,
               record.description,
-              helpers.format_money(record.amount_cents),
+              helpers.plain_money(record.amount_cents),
               record.treasury&.name,
               record.location&.name || t("accounting.shared.whole_company"),
               record.reference_number,

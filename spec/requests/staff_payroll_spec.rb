@@ -104,7 +104,7 @@ RSpec.describe StaffPayrollController, type: :request do
         expect(html.css("[data-payment-kind]").map { |e| e["data-payment-kind"] }).to match_array(%w[salary])
         # Signed for the employee reading it: what they were paid is positive.
         expect(html.css("[data-payment-amount]").map { |e| e.text.strip }).to match_array(
-          ["+#{format_amount(300_000)}"]
+          ["\u2066+#{format_amount(300_000)}\u2069"]
         )
       end
     end

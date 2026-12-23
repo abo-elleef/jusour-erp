@@ -31,7 +31,7 @@
           <td class="p-3"><span class="rounded-md px-2 py-0.5 text-xs font-semibold <%= outcome_cls[row.outcome] %>"><%= t("#{scope}.outcomes.#{row.outcome}") %></span></td>
           <td class="p-3 text-end tabular-nums text-gray-600"><%= row.open? || session.expected_cash_cents.nil? ? "—" : format_amount(session.expected_cash_cents) %></td>
           <td class="p-3 text-end tabular-nums text-gray-600"><%= session.counted_cash_cents.nil? ? "—" : format_amount(session.counted_cash_cents) %></td>
-          <td class="p-3 pe-5 text-end tabular-nums font-semibold <%= row.variance_cents.to_i.negative? ? 'text-red-700' : (row.variance_cents.to_i.positive? ? 'text-sky-700' : 'text-gray-900') %>">
+          <td class="p-3 pe-5 text-end tabular-nums font-semibold <%= money_tone(row.variance_cents) %>">
             <%= row.variance_cents.nil? ? "—" : format_amount(row.variance_cents) %>
           </td>
         </tr>

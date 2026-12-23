@@ -45,18 +45,18 @@ module Admin
               row.kind.to_s,
               row.category.name,
               row.entry_count,
-              helpers.format_money(row.total_cents),
-              helpers.format_money(row.previous_cents),
-              helpers.format_money(row.change_cents),
+              helpers.plain_money(row.total_cents),
+              helpers.plain_money(row.previous_cents),
+              helpers.plain_money(row.change_cents),
               row.change_pct&.round(1),
               row.share_pct,
-              helpers.format_money(row.average_cents)
-            ] + @analysis.periods.map { |period| helpers.format_money(row.amounts[period] || 0) }
+              helpers.plain_money(row.average_cents)
+            ] + @analysis.periods.map { |period| helpers.plain_money(row.amounts[period] || 0) }
           end
           csv << []
-          csv << ["Total expense", helpers.format_money(@analysis.expense_cents)]
-          csv << ["Total income", helpers.format_money(@analysis.income_cents)]
-          csv << ["Net", helpers.format_money(@analysis.net_cents)]
+          csv << ["Total expense", helpers.plain_money(@analysis.expense_cents)]
+          csv << ["Total income", helpers.plain_money(@analysis.income_cents)]
+          csv << ["Net", helpers.plain_money(@analysis.net_cents)]
         end
       end
     end

@@ -26,7 +26,7 @@
               </td>
               <td class="p-3 text-end tabular-nums <%= day[:returns_cents].positive? ? 'text-red-600' : 'text-gray-300' %>"
                   data-sort-key="returns" data-sort-value="<%= day[:returns_cents] %>">
-                <%= day[:returns_cents].positive? ? "-#{format_money(day[:returns_cents])}" : "—" %>
+                <%= day[:returns_cents].positive? ? with_sign("-", format_money(day[:returns_cents])) : "—" %>
               </td>
               <td class="p-3 text-end tabular-nums font-semibold text-gray-900" data-sort-key="net" data-sort-value="<%= day[:net_cents] %>">
                 <%= format_money(day[:net_cents]) %>

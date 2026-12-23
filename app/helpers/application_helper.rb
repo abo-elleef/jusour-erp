@@ -461,8 +461,28 @@ module ApplicationHelper
   # App-wide rule: views show bare numbers. The currency is a constant for the
   # whole system, so repeating "ج.م." on every cell is noise that costs column
   # width and makes tables harder to scan. Use this everywhere.
-  def format_amount(cents)
+  def format_amount(cents) = ltr_number(plain_amount(cents))
+
+  # The amount as bare characters, for CSV files and anything else that is not
+  # read on a page: no direction marks, so a spreadsheet sees a number.
+  def plain_amount(cents)
     Money.new(cents || 0).format(locale: I18n.locale, symbol: false)
+  end
+
+  # An amount with the sign the page gives it: "+" money in, "−" money out.
+  def with_sign(sign, text) = ltr_number("#{sign}#{text}")
+
+  # Keeps a sign on the left of its number on Arabic pages. A sign has no
+  # direction of its own, so there the browser would move it to the right.
+  # Invisible marks rather than a tag: amounts also go into sentences, tooltips
+  # and confirm messages. application.js drops them again when text is copied.
+  LTR_ISOLATE = "\u2066"
+  POP_ISOLATE = "\u2069"
+
+  def ltr_number(text)
+    return text unless rtl? && text.start_with?("-", "−", "+")
+
+    "#{LTR_ISOLATE}#{text}#{POP_ISOLATE}"
   end
 
   # Copy-to-clipboard icon for a figure on a financial report. Copies the plain
@@ -502,6 +522,16 @@ module ApplicationHelper
   # documents, a lone figure with no column header to name it, and anywhere the
   # reader might not be looking at a page that already establishes the currency.
   def format_money(cents)
+    cents = cents || 0
+    return plain_money(cents) unless cents.negative?
+
+    # Sign first, then the symbol: beside the Arabic symbol it would be drawn on
+    # the wrong side of the number, on English pages too.
+    with_sign("-", plain_money(cents.abs))
+  end
+
+  # format_money as bare characters; see plain_amount.
+  def plain_money(cents)
     Money.new(cents || 0).format(locale: I18n.locale, symbol: MONEY_SYMBOL)
   end
 
@@ -1325,7 +1355,7 @@ module ApplicationHelper
       choices = item.modifier_groups.flat_map do |group|
         group.modifiers.map do |modifier|
           label = "#{group.name} – #{modifier.name}"
-          label += " (+#{format_amount(modifier.price_adjustment_cents)})" if modifier.price_adjustment_cents.positive?
+          label += " (#{with_sign("+", format_amount(modifier.price_adjustment_cents))})" if modifier.price_adjustment_cents.positive?
           label += " — #{t('menu.modifiers.inactive_badge')}" unless modifier.active?
           { id: modifier.id, label: label }
         end
@@ -2471,10 +2501,10 @@ module ApplicationHelper
     label = +"#{number_with_precision(summary.payable_days, precision: 2, strip_insignificant_zeros: true)}"
     label << t("accounting.monthly_payroll.days_short")
     if summary.bonus_days.to_d.positive?
-      label << " +#{number_with_precision(summary.bonus_days, precision: 2, strip_insignificant_zeros: true)}"
+      label << " #{with_sign("+", number_with_precision(summary.bonus_days, precision: 2, strip_insignificant_zeros: true))}"
     end
     if summary.penalty_days.to_d.positive?
-      label << " −#{number_with_precision(summary.penalty_days, precision: 2, strip_insignificant_zeros: true)}"
+      label << " #{with_sign("−", number_with_precision(summary.penalty_days, precision: 2, strip_insignificant_zeros: true))}"
     end
     label
   end
@@ -2623,6 +2653,7 @@ module ApplicationHelper
         raw[:new_price] = "#{raw[:new_price]} / #{ERB::Util.html_escape(ingredient_unit_label(raw[:price_unit]))}"
       end
     end
+    raw[:on_hand] = ltr_number(raw[:on_hand].to_s) if raw[:on_hand].present?
     if raw[:direction].present?
       raw[:arrow] = raw[:direction] == "up" ? "▲" : "▼"
     end

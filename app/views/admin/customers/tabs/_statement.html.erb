@@ -1,6 +1,6 @@
 <p class="text-sm text-gray-600 mb-4">
   <%= t("sales.statements.balance_owed") %>:
-  <span class="font-semibold text-amber-700 tabular-nums"><%= format_money(@customer.ar_balance_cents) %></span>
+  <span class="font-semibold <%= money_tone(@customer.ar_balance_cents) %> tabular-nums"><%= format_amount(@customer.ar_balance_cents) %></span>
   <% if @customer.price_tier %> · <%= @customer.price_tier.name %> (<%= @customer.effective_discount_percent %>%)<% end %>
 </p>
 <%= render "admin/customers/statement",

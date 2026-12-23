@@ -60,8 +60,8 @@ module Admin
           @rows.each do |r|
             csv << [
               r[:user].name, r[:shifts], r[:total_hours], r[:regular_hours], r[:ot_hours],
-              format_money(r[:regular_pay_cents]), format_money(r[:ot_pay_cents]),
-              format_money(r[:gross_pay_cents]), format_money(r[:tips_cents])
+              helpers.plain_money(r[:regular_pay_cents]), helpers.plain_money(r[:ot_pay_cents]),
+              helpers.plain_money(r[:gross_pay_cents]), helpers.plain_money(r[:tips_cents])
             ]
           end
         end

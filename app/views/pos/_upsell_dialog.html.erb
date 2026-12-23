@@ -5,7 +5,7 @@
     back on the cart (pos_upsell_controller.js). Enter never adds by itself.
     locals: rules (UpsellRule.pos_payload rows; empty when the POS is off in the
     upsell settings), settings (UpsellSettings: the limit, Place/Charge/both) %>
-<% rules = rules.map { |rule| rule.merge(price_text: "+#{format_amount(rule[:price_cents])}") } %>
+<% rules = rules.map { |rule| rule.merge(price_text: with_sign("+", format_amount(rule[:price_cents]))) } %>
 <dialog id="pos-upsell-dialog" data-testid="pos-upsell-dialog"
         class="m-auto rounded-[28px] shadow-2xl border-0 p-0 w-[26rem] max-w-[92vw] backdrop:bg-black/50 backdrop:backdrop-blur-sm"
         data-controller="pos-upsell"

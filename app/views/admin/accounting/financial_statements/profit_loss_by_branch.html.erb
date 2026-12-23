@@ -78,12 +78,12 @@
         <% end %>
       <% end %>
 
-      <% subtotal_row = lambda do |label, tone, &cents_for| %>
+      <% subtotal_row = lambda do |label, tone, profit: false, &cents_for| %>
         <tr class="border-b border-gray-200 <%= tone %>">
           <td class="sticky start-0 z-10 px-5 py-2.5 font-bold text-gray-800 <%= tone %>"><%= label %></td>
           <% columns.each do |col| %>
             <% cents = cents_for.(col) %>
-            <td class="<%= cell_class %> font-bold <%= cents.negative? ? 'text-orange-700' : 'text-gray-900' %>"><%= amount.(cents) %></td>
+            <td class="<%= cell_class %> font-bold <%= profit ? money_tone(cents) : 'text-gray-900' %>"><%= amount.(cents) %></td>
           <% end %>
         </tr>
       <% end %>
@@ -121,7 +121,7 @@
           <% end %>
         </tr>
         <% subtotal_row.(t("accounting.financial_statements.trading.cost_of_goods_sold"), "bg-white") { |c| c.cogs_cents } %>
-        <% subtotal_row.(t("accounting.financial_statements.trading.gross_profit"), "bg-emerald-50") { |c| c.gross_profit_cents } %>
+        <% subtotal_row.(t("accounting.financial_statements.trading.gross_profit"), "bg-gray-50", profit: true) { |c| c.gross_profit_cents } %>
 
         <tr><td colspan="<%= columns.size + 1 %>" class="px-5 py-2 bg-red-50 text-xs font-bold text-red-700 uppercase tracking-wide"><%= t("accounting.financial_statements.trading.operating_expenses") %></td></tr>
         <% if @report.payroll_rows.any? %>
@@ -135,12 +135,12 @@
       <%# Net profit stays pinned to the bottom of the scroll box, like the header
           at the top. Every cell carries its own background so rows scrolling
           underneath don't show through. %>
-      <tfoot class="[&_td]:sticky [&_td]:bottom-0 [&_td]:z-10 [&_td]:bg-emerald-50 [&_td]:shadow-[inset_0_2px_0_#111827]">
+      <tfoot class="[&_td]:sticky [&_td]:bottom-0 [&_td]:z-10 [&_td]:bg-gray-50 [&_td]:shadow-[inset_0_2px_0_#111827]">
         <tr>
           <td class="start-0 !z-20 px-5 py-2.5 font-bold text-gray-800"><%= t("accounting.financial_statements.trading.net_profit") %></td>
           <% columns.each do |col| %>
             <% cents = col.net_profit_cents %>
-            <td class="<%= cell_class %> font-bold <%= cents.negative? ? 'text-orange-700' : 'text-gray-900' %>"><%= amount.(cents) %></td>
+            <td class="<%= cell_class %> font-bold <%= money_tone(cents) %>"><%= amount.(cents) %></td>
           <% end %>
         </tr>
       </tfoot>

@@ -5,7 +5,7 @@ module InventoryReportsHelper
   def report_qty(quantity)
     return "—" if quantity.nil?
 
-    number_with_precision(quantity, precision: 3, strip_insignificant_zeros: true, delimiter: ",")
+    ltr_number(number_with_precision(quantity, precision: 3, strip_insignificant_zeros: true, delimiter: ","))
   end
 
   # A main-unit quantity as one decimal in the count unit, for tables that are

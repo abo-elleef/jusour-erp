@@ -21,7 +21,7 @@
 <hr class="my-4">
 <div class="flex justify-between"><span><%= t("order.labels.subtotal") %></span><span><%= format_money(@order.subtotal_cents) %></span></div>
 <% if @order.discount_cents.positive? %>
-  <div class="flex justify-between"><span><%= @order.discount_label %></span><span>-<%= format_money(@order.discount_cents) %></span></div>
+  <div class="flex justify-between"><span><%= @order.discount_label %></span><span><%= with_sign("-", format_money(@order.discount_cents)) %></span></div>
 <% end %>
 <div class="flex justify-between"><span><%= t("order.labels.tax") %></span><span><%= format_money(@order.tax_cents) %></span></div>
 <% if @order.delivery_fee_cents.positive? %>

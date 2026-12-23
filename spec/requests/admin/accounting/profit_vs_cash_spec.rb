@@ -68,7 +68,7 @@ RSpec.describe "Admin::Accounting profit vs cash", type: :request do
     # the ones the reader can check against the P&L.
     expect(response.body).to include(
       I18n.t("accounting.profit_vs_cash.lines.inventory_build_formula",
-             opening: "100.00", closing: "250.00", result: "−150.00")
+             opening: "100.00", closing: "250.00", result: "\u2066−150.00\u2069")
     )
     expect(response.body).to include(I18n.t("accounting.profit_vs_cash.drill_down_hint"))
     expect(response.body).to include("/admin/accounting/financial_statements/profit_loss")

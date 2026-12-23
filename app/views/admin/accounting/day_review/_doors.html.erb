@@ -47,7 +47,7 @@
             <% label = ->(fig) { t("accounting.day_review.doors.#{door.key}.figures.#{fig.key}") } %>
             <span class="font-semibold text-gray-900"><%= t("accounting.day_review.doors.#{door.key}.title") %></span>
             <span class="col-start-1 md:col-start-auto">
-              <span class="block text-xl font-bold tabular-nums leading-tight <%= headline.kind == :signed_money && headline.value.negative? ? 'text-red-700' : 'text-gray-900' %>"><%= day_review_figure(headline) %></span>
+              <span class="block text-xl font-bold tabular-nums leading-tight <%= headline.kind == :signed_money ? money_tone(headline.value) : 'text-gray-900' %>"><%= day_review_figure(headline) %></span>
               <span class="block text-xs text-gray-500"><%= label.call(headline) %></span>
             </span>
             <span class="col-start-1 md:col-start-auto flex flex-wrap gap-x-6 gap-y-1 text-sm text-gray-500">

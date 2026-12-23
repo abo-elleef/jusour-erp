@@ -121,7 +121,7 @@
                 <span class="tabular-nums">
                   <span class="text-gray-700"><%= format_amount(inv.total_cents) %></span>
                   <% if !inv.historical? && inv.balance_due_cents.positive? %>
-                    · <span class="font-semibold text-amber-700" title="<%= t("sales.customer_invoices.table.balance") %>"><%= t("sales.customer_invoices.table.balance") %> <%= format_amount(inv.balance_due_cents) %></span>
+                    · <span class="font-semibold text-gray-900" title="<%= t("sales.customer_invoices.table.balance") %>"><%= t("sales.customer_invoices.table.balance") %> <%= format_amount(inv.balance_due_cents) %></span>
                   <% end %>
                 </span>
               </div>
@@ -168,7 +168,7 @@
                   <% end %>
                 </td>
                 <td class="p-3 text-end tabular-nums text-gray-700"><%= format_money(inv.total_cents) %></td>
-                <td class="p-3 text-end pe-5 tabular-nums font-semibold <%= inv.balance_due_cents.positive? && !inv.historical? ? 'text-amber-700' : 'text-gray-400' %>">
+                <td class="p-3 text-end pe-5 tabular-nums font-semibold <%= inv.balance_due_cents.positive? && !inv.historical? ? 'text-gray-900' : 'text-gray-400' %>">
                   <%= inv.historical? ? "—" : format_money(inv.balance_due_cents) %>
                 </td>
               </tr>

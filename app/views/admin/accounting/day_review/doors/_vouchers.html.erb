@@ -37,7 +37,7 @@
           <td class="p-3 text-gray-600"><%= voucher.treasury&.name %></td>
           <td class="p-3 text-gray-600"><%= voucher.user ? link_to(voucher.user.name, admin_user_path(voucher.user), class: "hover:text-gray-900 hover:underline", data: { turbo_frame: "_top" }) : "—" %></td>
           <td class="p-3 pe-5 text-end tabular-nums font-semibold <%= voucher.receipt? ? 'text-emerald-700' : 'text-rose-700' %>">
-            <%= voucher.receipt? ? "+" : "−" %><%= format_amount(voucher.amount_cents) %>
+            <%= with_sign(voucher.receipt? ? "+" : "−", format_amount(voucher.amount_cents)) %>
           </td>
         </tr>
       <% end %>
@@ -47,11 +47,11 @@
       <tfoot class="border-t border-gray-200 font-semibold">
         <tr>
           <td class="p-3 ps-5 text-gray-600" colspan="<%= span %>"><%= t("#{scope}.received") %></td>
-          <td class="p-3 pe-5 text-end tabular-nums text-emerald-700">+<%= format_amount(totals[:received_cents]) %></td>
+          <td class="p-3 pe-5 text-end tabular-nums text-emerald-700"><%= with_sign("+", format_amount(totals[:received_cents])) %></td>
         </tr>
         <tr>
           <td class="p-3 ps-5 text-gray-600" colspan="<%= span %>"><%= t("#{scope}.paid") %></td>
-          <td class="p-3 pe-5 text-end tabular-nums text-rose-700">−<%= format_amount(totals[:paid_cents]) %></td>
+          <td class="p-3 pe-5 text-end tabular-nums text-red-700"><%= with_sign("−", format_amount(totals[:paid_cents])) %></td>
         </tr>
       </tfoot>
     <% end %>

@@ -75,7 +75,7 @@ module Accounting
     private
 
     def money(cents)
-      ApplicationController.helpers.format_money(cents)
+      ApplicationController.helpers.plain_money(cents)
     end
   end
 end

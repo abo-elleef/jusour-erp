@@ -108,7 +108,7 @@
                     <% if pieces.to_i > 1 && !modifier.price_adjustment_cents.zero? %>
                       <span class="<%= piece_chip %>" data-option-piece-price>
                         <%= t("admin.menu_items.show.option_effects.piece_cost_html",
-                              amount: tag.span("#{modifier.price_adjustment_cents.negative? ? "−" : "+"}#{format_amount(modifier.price_adjustment_cents.abs)}", dir: "ltr")) %>
+                              amount: tag.span(with_sign(modifier.price_adjustment_cents.negative? ? "−" : "+", format_amount(modifier.price_adjustment_cents.abs)), dir: "ltr")) %>
                       </span>
                     <% end %>
                     <span class="block" data-option-price><%= branch_price_lines(costs) %></span>

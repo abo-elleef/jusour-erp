@@ -48,13 +48,13 @@
               <td class="p-3 ps-5 font-semibold text-gray-900"><%= partner.name %></td>
               <td class="p-3 font-mono text-xs text-blue-700"><%= partner.account_code %></td>
               <td class="p-3 text-end tabular-nums text-gray-700"><%= partner.ownership_percentage %>%</td>
-              <td class="p-3 text-end tabular-nums font-semibold <%= balance >= 0 ? 'text-green-700' : 'text-red-600' %>">
-                <%= format_money(balance.abs) %>
+              <td class="p-3 text-end tabular-nums font-semibold <%= money_tone(balance) %>">
+                <%= format_amount(balance.abs) %>
                 <span class="text-xs font-normal text-gray-400 ms-1"><%= balance >= 0 ? t("accounting.partners.cr") : t("accounting.partners.dr") %></span>
               </td>
               <% period_bal = @period_balances[partner.id] %>
-              <td class="p-3 text-end tabular-nums font-semibold <%= period_bal >= 0 ? 'text-green-700' : 'text-red-600' %>">
-                <%= format_money(period_bal.abs) %>
+              <td class="p-3 text-end tabular-nums font-semibold <%= money_tone(period_bal) %>">
+                <%= format_amount(period_bal.abs) %>
                 <span class="text-xs font-normal text-gray-400 ms-1"><%= period_bal >= 0 ? t("accounting.partners.cr") : t("accounting.partners.dr") %></span>
               </td>
               <td class="p-3 pe-5">
@@ -74,8 +74,8 @@
               <%= @total_ownership %>%
             </td>
             <td class="p-3 text-end text-xs text-gray-400 font-normal"><%= t("accounting.partners.all_time") %></td>
-            <td class="p-3 pe-5 text-end text-xs font-semibold tabular-nums <%= @period_credit_totals >= @period_debit_totals ? 'text-green-700' : 'text-red-600' %>">
-              <%= format_money((@period_credit_totals - @period_debit_totals).abs) %>
+            <td class="p-3 pe-5 text-end text-xs font-semibold tabular-nums <%= money_tone(@period_credit_totals - @period_debit_totals) %>">
+              <%= format_amount((@period_credit_totals - @period_debit_totals).abs) %>
             </td>
           </tr>
         </tfoot>

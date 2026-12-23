@@ -144,7 +144,7 @@
                   <% if balance.nil? %>
                     <span class="text-gray-200"><%= t("accounting.shared.em_dash") %></span>
                   <% else %>
-                    <%= number_with_precision(balance, precision: 3, strip_insignificant_zeros: true) %>
+                    <%= ltr_number(number_with_precision(balance, precision: 3, strip_insignificant_zeros: true)) %>
                     <bdi><%= ingredient_unit_label(ingredient.unit) %></bdi>
                   <% end %>
                 </div>

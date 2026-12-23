@@ -10,7 +10,7 @@
       <p class="text-xs text-gray-500 mt-0.5"><%= t("accounting.cash_drawer.paid_outs.hint") %></p>
     </div>
     <% if paid_outs.any? %>
-      <p class="text-sm font-semibold text-red-700 tabular-nums">-<%= format_amount(paid_outs.sum(&:amount_cents)) %></p>
+      <p class="text-sm font-semibold text-red-700 tabular-nums"><%= with_sign("-", format_amount(paid_outs.sum(&:amount_cents))) %></p>
     <% end %>
   </div>
 

@@ -56,7 +56,7 @@
         <tr class="bg-gray-50 font-semibold">
           <td class="<%= cell %> ps-5 text-gray-600 tabular-nums"><%= l(statement.start_date) %></td>
           <td class="<%= wrap_cell %> text-gray-900" colspan="5"><%= t("sales.statements.account.opening_balance") %></td>
-          <td class="<%= cell %> pe-5 text-end tabular-nums text-gray-900"><%= format_amount(statement.opening_balance_cents) %></td>
+          <td class="<%= cell %> pe-5 text-end tabular-nums <%= money_tone(statement.opening_balance_cents) %>"><%= format_amount(statement.opening_balance_cents) %></td>
         </tr>
         <% statement.rows.each do |row| %>
           <% reference = customer_statement_reference(row.source) %>
@@ -73,9 +73,9 @@
             </td>
             <%# A voucher's description already carries its number and notes. %>
             <td class="<%= wrap_cell %> text-gray-900"><%= row.description %></td>
-            <td class="<%= cell %> text-end tabular-nums text-blue-700"><%= format_amount(row.increase_cents) if row.increase_cents.positive? %></td>
-            <td class="<%= cell %> text-end tabular-nums text-green-700"><%= format_amount(row.decrease_cents) if row.decrease_cents.positive? %></td>
-            <td class="<%= cell %> pe-5 text-end tabular-nums font-semibold <%= row.balance_cents.negative? ? 'text-green-700' : 'text-gray-900' %>"><%= format_amount(row.balance_cents) %></td>
+            <td class="<%= cell %> text-end tabular-nums text-gray-900"><%= format_amount(row.increase_cents) if row.increase_cents.positive? %></td>
+            <td class="<%= cell %> text-end tabular-nums text-gray-900"><%= format_amount(row.decrease_cents) if row.decrease_cents.positive? %></td>
+            <td class="<%= cell %> pe-5 text-end tabular-nums font-semibold <%= money_tone(row.balance_cents) %>"><%= format_amount(row.balance_cents) %></td>
           </tr>
         <% end %>
         <% if statement.rows.empty? %>
@@ -94,9 +94,9 @@
             <%= t("sales.statements.account.closing_balance") %>
             <% if closing.positive? %>· <%= t("sales.statements.account.owes_us") %><% elsif closing.negative? %>· <%= t("sales.statements.account.credit_balance") %><% end %>
           </td>
-          <td class="<%= cell %> text-end tabular-nums text-blue-700"><%= format_amount(statement.total_increase_cents) %></td>
-          <td class="<%= cell %> text-end tabular-nums text-green-700"><%= format_amount(statement.total_decrease_cents) %></td>
-          <td class="<%= cell %> pe-5 text-end tabular-nums <%= closing.negative? ? 'text-green-700' : 'text-gray-900' %>"><%= format_amount(closing) %></td>
+          <td class="<%= cell %> text-end tabular-nums text-gray-900"><%= format_amount(statement.total_increase_cents) %></td>
+          <td class="<%= cell %> text-end tabular-nums text-gray-900"><%= format_amount(statement.total_decrease_cents) %></td>
+          <td class="<%= cell %> pe-5 text-end tabular-nums <%= money_tone(closing) %>"><%= format_amount(closing) %></td>
         </tr>
       </tfoot>
     </table>

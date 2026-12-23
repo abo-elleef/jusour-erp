@@ -4,7 +4,7 @@
 <%# Unit costs can be fractions of a piaster, so up to four decimals. %>
 <% price = ->(cents) { number_with_precision(cents.to_d / 100, precision: 4, strip_insignificant_zeros: true, delimiter: ",") } %>
 <% qty = ->(value) { number_with_precision(value.to_d, precision: 3, strip_insignificant_zeros: true, delimiter: ",") } %>
-<% signed = ->(cents) { "#{'+' if cents.positive?}#{format_amount(cents)}" } %>
+<% signed = ->(cents) { with_sign(("+" if cents.positive?), plain_amount(cents)) } %>
 <% filter_path = ->(filter) { admin_inventory_running_average_switch_path(filter ? { filter: filter } : {}) } %>
 <% can_switch = inventory_permissions.edit_costs? %>
 
@@ -102,7 +102,7 @@
                   <td class="p-3 text-end tabular-nums whitespace-nowrap"><%= price.call(row.typed_cents) %> <span class="text-xs text-gray-500">/ <%= unit %></span></td>
                   <td class="p-3 text-end tabular-nums whitespace-nowrap font-semibold"><%= price.call(row.average_cents) %> <span class="text-xs text-gray-500 font-normal">/ <%= unit %></span></td>
                   <td class="p-3 text-end tabular-nums font-semibold <%= row.far? ? 'text-red-700' : 'text-gray-700' %>">
-                    <%= row.change_pct ? "#{'+' if row.change_pct.positive?}#{row.change_pct}%" : t("#{scope}.ingredients.from_zero") %>
+                    <%= row.change_pct ? with_sign(("+" if row.change_pct.positive?), "#{row.change_pct}%") : t("#{scope}.ingredients.from_zero") %>
                   </td>
                   <td class="p-3 text-end tabular-nums text-gray-600"><%= qty.call(row.on_hand) %></td>
                   <td class="p-3 pe-5 text-end tabular-nums"><%= signed.call(row.value_change_cents) %></td>

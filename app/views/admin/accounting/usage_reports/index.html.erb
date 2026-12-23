@@ -85,8 +85,8 @@
                     <% unless @category %>
                       <td class="p-3 text-end tabular-nums"><%= number_with_precision(row[:actual], precision: 2, strip_insignificant_zeros: true) %></td>
                       <td class="p-3 pe-5 text-end tabular-nums font-semibold <%= row[:variance].negative? ? 'text-red-700' : (row[:variance].positive? ? 'text-amber-700' : 'text-gray-500') %>">
-                        <%= number_with_precision(row[:variance], precision: 2, strip_insignificant_zeros: true) %>
-                        <span class="text-xs font-normal text-gray-400">(<%= row[:variance_pct] %>%)</span>
+                        <%= ltr_number(number_with_precision(row[:variance], precision: 2, strip_insignificant_zeros: true)) %>
+                        <span class="text-xs font-normal text-gray-400">(<%= ltr_number("#{row[:variance_pct]}%") %>)</span>
                       </td>
                     <% end %>
                   </tr>

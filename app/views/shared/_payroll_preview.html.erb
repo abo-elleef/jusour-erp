@@ -69,14 +69,14 @@
     <% end %>
     <div class="rounded-xl bg-red-50 px-4 py-3">
       <p class="text-xs font-semibold text-red-600 uppercase"><%= t("staff.payroll.penalties") %></p>
-      <p class="text-lg font-bold text-red-700 tabular-nums mt-1">−<%= format_money(payroll_summary.penalties_cents) %></p>
+      <p class="text-lg font-bold text-red-700 tabular-nums mt-1"><%= with_sign("−", format_money(payroll_summary.penalties_cents)) %></p>
       <% if payroll_summary.penalties_waived_cents.to_i.positive? %>
         <p class="text-[11px] text-emerald-700 mt-0.5"><%= t("staff.payroll.waiver.waived", amount: format_money(payroll_summary.penalties_waived_cents)) %></p>
       <% end %>
     </div>
     <div class="rounded-xl bg-emerald-50 px-4 py-3">
       <p class="text-xs font-semibold text-emerald-600 uppercase"><%= t("staff.payroll.bonuses") %></p>
-      <p class="text-lg font-bold text-emerald-700 tabular-nums mt-1">+<%= format_money(payroll_summary.bonuses_cents) %></p>
+      <p class="text-lg font-bold text-emerald-700 tabular-nums mt-1"><%= with_sign("+", format_money(payroll_summary.bonuses_cents)) %></p>
     </div>
     <div class="rounded-xl bg-blue-50 px-4 py-3">
       <p class="text-xs font-semibold text-blue-600 uppercase"><%= t("staff.payroll.paid_this_month") %></p>
@@ -84,7 +84,7 @@
     </div>
     <div class="rounded-xl bg-orange-50 px-4 py-3">
       <p class="text-xs font-semibold text-orange-600 uppercase"><%= t("staff.payroll.staff_meals") %></p>
-      <p class="text-lg font-bold text-orange-700 tabular-nums mt-1">−<%= format_money(payroll_summary.staff_meals_cents) %></p>
+      <p class="text-lg font-bold text-orange-700 tabular-nums mt-1"><%= with_sign("−", format_money(payroll_summary.staff_meals_cents)) %></p>
     </div>
     <div class="rounded-xl bg-amber-50 px-4 py-3">
       <p class="text-xs font-semibold text-amber-700 uppercase"><%= t("staff.payroll.still_owed") %></p>
@@ -221,7 +221,7 @@
               <td class="p-3 text-gray-600 whitespace-nowrap tabular-nums"><%= l(adj.happened_at, format: :long) %></td>
               <td class="p-3 text-gray-600"><%= adj.unit_label %></td>
               <td class="p-3 text-end font-semibold tabular-nums <%= adj.penalty? ? 'text-red-700' : 'text-emerald-700' %>">
-                <%= adj.penalty? ? "−" : "+" %><%= format_money(adj.amount_cents) %>
+                <%= with_sign(adj.penalty? ? "−" : "+", format_money(adj.amount_cents)) %>
               </td>
               <td class="p-3 text-gray-600"><%= adj.notes.presence || t("accounting.shared.em_dash") %></td>
               <% unless readonly %>

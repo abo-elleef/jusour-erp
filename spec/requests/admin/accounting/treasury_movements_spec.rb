@@ -25,6 +25,22 @@ RSpec.describe "Admin::Accounting treasury movement summary", type: :request do
     expect(response.body).to include(CGI.escapeHTML(admin_accounting_treasury_path(safe, **range)))
   end
 
+  it "totals a type on its heading and shows money in less money out" do
+    other = Treasury.create!(name: "Second safe", treasury_type: "safe", balance_cents: 0, opening_balance_cents: 0, company: company)
+    TreasuryTransaction.create!(treasury: other, user: owner, amount_cents: -400_00, kind: "expense",
+                                description: "Rent", occurred_on: Date.current, balance_after_cents: -400_00)
+
+    get admin_accounting_treasury_movements_path(range)
+
+    page = Nokogiri::HTML(response.body)
+    figures = ->(row) { row.css("td").to_a.last(6).map { |td| td.text.squish.delete("\u2066\u2069") } }
+    totals = ["–", "2,500.00", "400.00", "2,100.00", "–", "2,100.00"]
+    expect(figures.(page.at_css("[data-treasury-type=safe]"))).to eq(totals)
+    expect(figures.(page.at_css("[data-testid=treasury-movements] tfoot tr"))).to eq(totals)
+    expect(page.css("[data-testid=movement-kinds] tbody tr").size).to eq(2)
+    expect(page.at_css("[data-testid=treasury-movements] tfoot td:last-child span")["class"]).to include("text-green-700")
+  end
+
   it "exports CSV with plain amounts" do
     get admin_accounting_treasury_movements_path(format: :csv, **range)
 

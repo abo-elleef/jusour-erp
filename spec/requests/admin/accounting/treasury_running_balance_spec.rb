@@ -78,7 +78,7 @@ RSpec.describe "Treasury running balance", type: :request do
     before { sign_in owner }
 
     let(:range) { { start_date: "2026-12-01", end_date: "2026-12-31" } }
-    def money(cents) = ApplicationController.helpers.format_money(cents)
+    def money(cents) = ApplicationController.helpers.format_amount(cents)
 
     it "shows the date-order balance on each row" do
       get admin_accounting_treasury_path(treasury, **range)

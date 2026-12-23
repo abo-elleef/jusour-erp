@@ -128,7 +128,7 @@
                   <td class="p-3 ps-5 text-gray-800"><%= row.ingredient.name %></td>
                   <td class="p-3 text-end tabular-nums text-gray-600"><%= row.quantity %></td>
                   <td class="p-3 text-end tabular-nums text-gray-600"><%= format_money(row.provisional_cost_cents) %></td>
-                  <td class="p-3 text-end tabular-nums text-gray-600">+<%= format_money(row.allocated_cents) %></td>
+                  <td class="p-3 text-end tabular-nums text-gray-600"><%= with_sign("+", format_money(row.allocated_cents)) %></td>
                   <td class="p-3 text-end">
                     <%= number_field_tag "overrides[#{row.batch.id}]", nil, step: 0.01, min: 0,
                           class: "#{input_class} text-end w-28", placeholder: t("inventory.import_shipments.alloc.auto") %>

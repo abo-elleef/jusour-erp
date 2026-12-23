@@ -11,6 +11,6 @@ module StaffStatementHelper
 
   # Balances keep their sign on the statement so a debt reads as one.
   def staff_signed_amount(cents)
-    "#{cents.negative? ? '−' : ''}#{format_amount(cents.abs)}"
+    with_sign(("−" if cents.negative?), format_amount(cents.abs))
   end
 end

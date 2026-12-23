@@ -423,16 +423,16 @@ module Admin
           row = [
             customer.legacy_code, customer.name, customer.email, customer.phone, customer.phone_secondary,
             default_address&.address, customer.loyalty_points, customer.orders_count,
-            helpers.format_amount(customer.total_spent_cents), customer.created_at.to_date
+            helpers.plain_amount(customer.total_spent_cents), customer.created_at.to_date
           ]
           row << customer.last_invoice_date if @show_last_invoice
           row << customer.next_follow_up_at if @show_follow_up
           if @orders_filtered
-            row += [customer.period_orders_count, helpers.format_amount(customer.period_spent_cents)]
+            row += [customer.period_orders_count, helpers.plain_amount(customer.period_spent_cents)]
           end
           if credit
             row += [t("customers.form.types.#{customer.customer_type}"),
-                    helpers.format_amount(customer.ar_balance_cents)]
+                    helpers.plain_amount(customer.ar_balance_cents)]
           end
           csv << row
         end
