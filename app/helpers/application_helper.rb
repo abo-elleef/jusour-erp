@@ -633,6 +633,7 @@ module ApplicationHelper
   AUDIT_HISTORY_HIDDEN_FIELDS = %w[
     company_id source_record_id source_record_type ingredient_id
     combination_recipe_id modifier_ids bundle_id
+    merged_records given_branch
   ].freeze
 
   # Recipe-style lines: the history names the line by its ingredient (see

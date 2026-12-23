@@ -1,0 +1,130 @@
+<% now = @insights.current %>
+<% before = @insights.previous %>
+<% cell = "px-5 py-3 text-end tabular-nums whitespace-nowrap" %>
+<% head = "border-b border-gray-100 bg-gray-50/80 text-xs font-semibold text-gray-500" %>
+<% dash = tag.span("—", class: "text-gray-300") %>
+<% opens = ->(cents, range, location_id = @location_id) {
+     cents.zero? ? dash : link_to(format_amount(cents), category_entries_path(side, @category, range, location_id: location_id), class: "hover:text-amber-700 hover:underline")
+   } %>
+<% pct = ->(change, base) { base.zero? ? nil : change * 100.0 / base } %>
+
+<div class="grid gap-6 2xl:grid-cols-2 mb-6">
+  <section class="rounded-2xl border border-gray-200 bg-white overflow-x-auto" data-testid="category-comparison">
+    <table class="w-full text-sm">
+      <thead class="<%= head %>">
+        <tr>
+          <th class="px-5 py-3"></th>
+          <th class="px-5 py-3 text-end"><%= t("accounting.category_pages.this_period") %><span class="block font-normal text-gray-400"><%= category_range_label(@start_date..@end_date) %></span></th>
+          <th class="px-5 py-3 text-end"><%= t("accounting.category_pages.compared_period") %><span class="block font-normal text-gray-400" data-testid="compare-range"><%= category_range_label(@compare.range) %></span></th>
+          <th class="px-5 py-3 text-end"><%= t("accounting.category_pages.change") %></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        <tr class="font-bold text-gray-900">
+          <th class="px-5 py-3 text-start"><%= t("order.labels.total") %></th>
+          <td class="<%= cell %>"><%= opens.(now.cents, @start_date..@end_date) %></td>
+          <td class="<%= cell %>"><%= opens.(before.cents, @compare.range) %></td>
+          <td class="<%= cell %>"><%= category_change(side, now.cents - before.cents, pct.(now.cents - before.cents, before.cents)) %></td>
+        </tr>
+        <tr>
+          <th class="px-5 py-3 text-start font-medium text-gray-500"><%= t("accounting.category_pages.entries") %></th>
+          <td class="<%= cell %>"><%= now.count %></td>
+          <td class="<%= cell %>"><%= before.count %></td>
+          <td class="<%= cell %> text-gray-600"><% diff = now.count - before.count %><%= diff.zero? ? dash : tag.bdi(format("%+d", diff), dir: "ltr") %></td>
+        </tr>
+        <% { average_entry: :average_cents, largest_entry: :largest_cents }.each do |key, figure| %>
+          <% a, b = now.public_send(figure), before.public_send(figure) %>
+          <tr>
+            <th class="px-5 py-3 text-start font-medium text-gray-500"><%= t("accounting.category_pages.#{key}") %></th>
+            <td class="<%= cell %>"><%= a.zero? ? dash : format_amount(a) %></td>
+            <td class="<%= cell %>"><%= b.zero? ? dash : format_amount(b) %></td>
+            <td class="<%= cell %>"><%= category_change(side, a - b, pct.(a - b, b)) %></td>
+          </tr>
+        <% end %>
+        <tr>
+          <th class="px-5 py-3 text-start font-medium text-gray-500"><%= t("accounting.category_pages.share_of.#{side.kind}") %></th>
+          <td class="<%= cell %>"><%= number_with_precision(now.share_pct, precision: 1) %>%</td>
+          <td class="<%= cell %>"><%= number_with_precision(before.share_pct, precision: 1) %>%</td>
+          <td class="<%= cell %>"></td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="rounded-2xl border border-gray-200 bg-white overflow-x-auto" data-testid="category-branches">
+    <table class="w-full text-sm">
+      <thead class="<%= head %>">
+        <tr>
+          <th class="px-5 py-3 text-start"><%= t("accounting.shared.branch") %></th>
+          <th class="px-5 py-3 text-end"><%= t("accounting.category_pages.this_period") %></th>
+          <th class="px-5 py-3 text-end"><%= t("accounting.category_pages.compared_period") %></th>
+          <th class="px-5 py-3 text-end"><%= t("accounting.category_pages.change") %></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        <% @insights.branches.each do |row| %>
+          <% location_id = row.location&.id || JournalEntry::COMPANY_WIDE %>
+          <tr>
+            <th class="px-5 py-3 text-start font-medium">
+              <% if row.location && policy(row.location).show? %><%= link_to row.location.name, admin_location_path(row.location), class: "text-amber-700 hover:text-amber-800" %>
+              <% else %><%= row.location&.name || t("accounting.shared.whole_company") %><% end %>
+            </th>
+            <td class="<%= cell %> font-semibold"><%= opens.(row.cents, @start_date..@end_date, location_id) %></td>
+            <td class="<%= cell %>"><%= opens.(row.previous_cents, @compare.range, location_id) %></td>
+            <td class="<%= cell %>"><%= category_change(side, row.change_cents, row.change_pct) %></td>
+          </tr>
+        <% end %>
+        <% if @insights.branches.empty? %>
+          <tr><td colspan="4" class="p-8 text-center text-gray-500"><%= t("accounting.category_pages.no_entries") %></td></tr>
+        <% end %>
+      </tbody>
+    </table>
+  </section>
+</div>
+
+<% months = @insights.months %>
+<% series = @insights.branch_series %>
+<section class="rounded-2xl border border-gray-200 bg-white overflow-hidden" data-testid="category-months">
+  <div class="px-5 py-4 border-b border-gray-100 flex flex-wrap items-baseline justify-between gap-3">
+    <h2 class="text-sm font-semibold text-gray-900"><%= t("accounting.category_pages.last_months", count: months.size) %></h2>
+    <% if (average = @insights.monthly_average_cents) %>
+      <span class="text-sm text-gray-500"><%= t("accounting.category_pages.monthly_average") %> <span class="font-bold text-gray-900 tabular-nums"><%= format_amount(average) %></span></span>
+    <% end %>
+  </div>
+  <% if series.any? %>
+    <div class="p-5">
+      <%= column_chart series.map { |location, data| { name: location&.name || t("accounting.shared.whole_company"), data: data.map { |date, value| [l(date, format: "%b %Y"), value] } } },
+            id: "category-months-chart", stacked: true, discrete: true, height: "260px", thousands: ",", round: 2, zeros: true,
+            legend: (series.size > 1 ? "bottom" : false), colors: (series.size > 1 ? chart_series_colors(series.size) : ["#d97706"]),
+            dataset: { borderWidth: 0, maxBarThickness: 40 },
+            library: { interaction: { mode: "index", intersect: false } } %>
+    </div>
+  <% end %>
+  <% budgeted = months.any?(&:budget_cents) %>
+  <div class="overflow-x-auto border-t border-gray-100">
+    <table class="w-full text-sm">
+      <thead class="<%= head %>">
+        <tr>
+          <th class="px-5 py-3 text-start"><%= t("accounting.category_pages.month") %></th>
+          <th class="px-5 py-3 text-end"><%= t("accounting.category_pages.entries") %></th>
+          <th class="px-5 py-3 text-end"><%= t("order.labels.total") %></th>
+          <th class="px-5 py-3 text-end"><%= t("accounting.category_pages.change_from_month_before") %></th>
+          <% if budgeted %><th class="px-5 py-3 text-end"><%= t("accounting.category_pages.budget") %></th><% end %>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100 table-zebra">
+        <% months.reverse_each do |month| %>
+          <tr>
+            <th class="px-5 py-3 text-start font-medium"><%= l(month.date, format: "%B %Y") %></th>
+            <td class="<%= cell %> text-gray-600"><%= month.count.zero? ? dash : month.count %></td>
+            <td class="<%= cell %> font-semibold"><%= opens.(month.cents, month.date..month.date.end_of_month) %></td>
+            <td class="<%= cell %>"><%= category_change(side, month.change_cents, month.change_pct) %></td>
+            <% if budgeted %>
+              <td class="<%= cell %> <%= "text-red-700 font-semibold" if month.budget_cents && month.cents > month.budget_cents %>"><%= month.budget_cents ? format_amount(month.budget_cents) : dash %></td>
+            <% end %>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</section>

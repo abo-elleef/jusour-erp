@@ -15,7 +15,7 @@
       <p class="text-3xl font-bold tabular-nums text-green-700 mt-1"><%= format_money(@income.amount_cents) %></p>
       <p class="text-sm text-gray-500 mt-1">
         <%= l(@income.income_date, format: :long) %>
-        &middot; <%= @income.income_category.name %>
+        &middot; <%= category_name_link(@income.income_category) %>
       </p>
     </div>
     <div class="flex flex-wrap gap-2 shrink-0">

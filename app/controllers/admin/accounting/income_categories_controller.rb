@@ -3,15 +3,10 @@
 module Admin
   module Accounting
     class IncomeCategoriesController < BaseController
-      before_action :set_category, only: %i[edit update destroy]
+      # index, show and merge, the same for expense and income categories.
+      include CategoryPages
 
-      def index
-        @q = IncomeCategory.ransack(params[:q])
-        @filtered = params[:q].present? && params[:q].to_unsafe_h.values.any?(&:present?)
-        @categories = @q.result.ordered
-        @category_types = IncomeCategory::CATEGORY_TYPES
-        @sortable = !@filtered
-      end
+      before_action :set_category, only: %i[show edit update destroy]
 
       def reorder
         authorize IncomeCategory, :update?, policy_class: AccountingPolicy
@@ -64,6 +59,10 @@ module Admin
       end
 
       private
+
+      def category_side
+        @category_side ||= ::Accounting::CategorySide.new(:income)
+      end
 
       def set_category
         @category = IncomeCategory.find(params[:id])

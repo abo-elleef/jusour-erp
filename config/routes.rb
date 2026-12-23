@@ -478,11 +478,19 @@ Rails.application.routes.draw do
       resources :ingredient_usage_reports, only: [:index]
       resources :category_analysis, only: [:index]
       resources :expense_categories do
-        collection { patch :reorder }
+        collection do
+          patch :reorder
+          get :merge
+          post :merge, action: :perform_merge
+        end
       end
       resources :expenses
       resources :income_categories do
-        collection { patch :reorder }
+        collection do
+          patch :reorder
+          get :merge
+          post :merge, action: :perform_merge
+        end
       end
       resources :incomes
       # A voucher is issued or voided, never edited — an amended one is a new

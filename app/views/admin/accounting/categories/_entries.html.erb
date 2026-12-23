@@ -1,0 +1,55 @@
+<% sort_opts = { sort: @sort, direction: @direction, base_params: request.query_parameters.except("page", "sort", "dir"), data: { turbo_action: "advance" } } %>
+<%# Sorting and paging swap the table alone, so the page stays where it was. %>
+<%= turbo_frame_tag "category-entries", target: "_top" do %>
+  <% sort_opts[:data][:turbo_frame] = "category-entries" %>
+  <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden" data-testid="category-entries">
+    <div class="flex justify-end gap-4 px-5 py-3 border-b border-gray-100 text-sm font-semibold">
+      <%= link_to t("actions.export_csv"), category_entries_path(side, @category, @start_date..@end_date, location_id: @location_id, format: :csv),
+            class: "text-amber-700 hover:text-amber-800", data: { turbo: false } %>
+      <%= link_to t("accounting.category_pages.open_list.#{side.kind}"), category_entries_path(side, @category, @start_date..@end_date, location_id: @location_id),
+            class: "text-amber-700 hover:text-amber-800" %>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead class="border-b border-gray-100 bg-gray-50/80 text-xs font-semibold text-gray-500">
+          <tr>
+            <th class="p-3 ps-5 text-start w-12 text-gray-400"><%= t("shared.row_index") %></th>
+            <th class="p-3 text-start"><%= sort_header_link(t("accounting.shared.day"), :date, **sort_opts) %></th>
+            <th class="p-3 text-start"><%= t("accounting.shared.description") %></th>
+            <th class="p-3 text-start"><%= t("accounting.shared.branch") %></th>
+            <th class="p-3 text-start"><%= t("accounting.shared.treasury") %></th>
+            <th class="p-3 text-start"><%= t("accounting.shared.recorded_by") %></th>
+            <th class="p-3 pe-5 text-end"><%= sort_header_link(t("accounting.shared.amount"), :amount, **sort_opts) %></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100 table-zebra">
+          <% @entries.each_with_index do |entry, index| %>
+            <tr>
+              <td class="p-3 ps-5 text-gray-400 tabular-nums"><%= table_row_number(index, pagy: @pagy) %></td>
+              <td class="p-3"><%= date_with_day(entry.public_send(side.date_column)) %></td>
+              <td class="p-3">
+                <%= link_to entry.description.presence || t("accounting.shared.em_dash"), category_movement_path(entry), class: "text-amber-700 hover:text-amber-800" %>
+                <% if entry.is_auto_generated? %><span class="text-xs text-gray-400"><%= t("accounting.shared.auto") %></span><% end %>
+                <% if entry.voucher? %><div class="mt-0.5 text-xs"><%= voucher_number_link(entry.voucher) %></div><% end %>
+              </td>
+              <td class="p-3 text-gray-600"><%= entry.location&.name || t("accounting.shared.whole_company") %></td>
+              <td class="p-3 text-gray-600"><%= entry.treasury&.name || t("accounting.shared.em_dash") %></td>
+              <td class="p-3 text-gray-600"><%= entry.user&.name || t("accounting.shared.em_dash") %></td>
+              <td class="p-3 pe-5 text-end font-semibold tabular-nums"><%= format_amount(entry.amount_cents) %></td>
+            </tr>
+          <% end %>
+          <% if @entries.empty? %>
+            <tr><td colspan="7" class="p-8 text-center text-gray-500"><%= t("accounting.category_pages.no_entries") %></td></tr>
+          <% end %>
+        </tbody>
+        <tfoot class="border-t-2 border-gray-200 bg-gray-50/80 font-semibold">
+          <tr>
+            <td colspan="6" class="p-3 ps-5"><%= t("order.labels.total") %></td>
+            <td class="p-3 pe-5 text-end tabular-nums font-black"><%= format_amount(@insights.current.cents) %></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+    <%= render "admin/accounting/pagination", pagy: @pagy, link_data: { turbo_frame: "category-entries", turbo_action: "advance" } %>
+  </section>
+<% end %>
