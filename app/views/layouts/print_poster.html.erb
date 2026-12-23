@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<%# A poster that fills an A4 sheet: one A4, or two A5 side by side on a landscape
+    sheet. The design is drawn in --u units, so the A5 is the same poster scaled
+    by 1/√2. Margin 0 leaves Chrome no room for its date/URL headers. %>
+<% a5 = @poster_size == "a5" %>
+<html lang="<%= html_lang %>" dir="<%= html_dir %>">
+  <head>
+    <title><%= content_for?(:title) ? yield(:title) : t("app.name") %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <%= csp_meta_tag %>
+    <%= stylesheet_link_tag "tailwind", "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+    <style>
+      @page { size: A4 <%= a5 ? "landscape" : "portrait" %>; margin: 0; }
+      :root { --u: <%= a5 ? "0.7071mm" : "1mm" %>; }
+      body { margin: 0; color: #000; background: #fff; }
+      /* A hair under the sheet's height, so rounding never adds a blank page. */
+      .sheet { display: flex; width: <%= a5 ? 297 : 210 %>mm; height: <%= a5 ? 209 : 296 %>mm; overflow: hidden; }
+      .poster {
+        flex: 0 0 <%= a5 ? "50%" : "100%" %>; box-sizing: border-box; min-width: 0; text-align: center;
+        display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+        padding: calc(var(--u) * 20) calc(var(--u) * 18);
+      }
+      .poster + .poster { border-inline-start: 1px dashed #999; }
+      .poster-logo { max-height: calc(var(--u) * 34); max-width: calc(var(--u) * 100); object-fit: contain; margin: 0 auto calc(var(--u) * 5); }
+      .poster-name { font-size: calc(var(--u) * 13); line-height: 1.25; font-weight: 800; }
+      .poster-subtitle { font-size: calc(var(--u) * 7.5); line-height: 1.4; }
+      .poster-code { width: calc(var(--u) * 128); border: calc(var(--u) * 1.2) solid #000; border-radius: calc(var(--u) * 7); overflow: hidden; }
+      .poster-code svg { display: block; width: 100%; height: auto; }
+      .poster-scan { font-size: calc(var(--u) * 10.5); line-height: 1.45; font-weight: 700; }
+      .poster-url { font-size: calc(var(--u) * 4.2); line-height: 1.4; margin-top: calc(var(--u) * 4); overflow-wrap: anywhere; }
+      @media screen { body { background: #e5e7eb; } .sheet { margin: 24px auto; background: #fff; } }
+    </style>
+  </head>
+  <body>
+    <%= yield %>
+  </body>
+</html>

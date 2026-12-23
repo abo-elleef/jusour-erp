@@ -224,7 +224,6 @@ ar:
       call: "اتصال %{number}"
       whatsapp: "واتساب %{number}"
       whatsapp_short: "واتساب"
-      hero_ordering: "اطلب مباشرة من المطعم وتابع طلبك لحد ما يوصل."
       hero_browse: "تصفح المنيو واتصل بينا أو كلمنا واتساب للطلب."
       open_now: "مفتوح الآن"
       delivery_and_pickup: "توصيل أو استلام من الفرع"
@@ -597,6 +596,14 @@ ar:
         phone: "اكتب رقم الموبايل كاملًا."
         unavailable: "انتهت مدة إضافة هذا الإيصال."
   printing:
+    qr:
+      title: "رمز QR"
+      sizes:
+        a4: "A4"
+        a5: "2 × A5"
+      scan:
+        menu: "امسح الكود لمشاهدة المنيو"
+        website: "امسح الكود لزيارة موقعنا"
     document:
       print: "طباعة"
       size_80mm: "80 مم"

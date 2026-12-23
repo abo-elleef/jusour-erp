@@ -2,7 +2,9 @@
 
 module Admin
   class LocationsController < BaseController
-    before_action :set_location, only: %i[show edit update destroy]
+    include PrintableQrPoster
+
+    before_action :set_location, only: %i[show edit update destroy qr_code]
 
     def index
       @locations = policy_scope(Location).includes(:ingredient_locations, :location_menu_items).ordered
@@ -21,6 +23,19 @@ module Admin
         .order("categories.position ASC, menu_items.position ASC, menu_items.name ASC")
       @menu_items_count = @location_menu_items.count
       @available_count = @location_menu_items.available.count
+    end
+
+    # The public menu's QR code, to print and hang in the branch.
+    def qr_code
+      authorize @location, :show?
+      raise ActiveRecord::RecordNotFound unless @location.publicly_accessible?
+
+      render_qr_poster(
+        url: public_menu_url(company_slug: Current.company.slug, location_slug: @location.slug, **public_host_options),
+        kind: :menu,
+        logo: ::Printing::ReceiptLogo.attachment_for(location: @location, company: Current.company),
+        subtitle: (@location.name if Location.publicly_accessible.many?)
+      )
     end
 
     def new

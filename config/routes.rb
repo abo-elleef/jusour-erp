@@ -303,7 +303,9 @@ Rails.application.routes.draw do
         resources :ticket_comments, only: %i[create]
       end
       # The public catalog website — gated on the `storefront` feature.
-      resource :storefront, only: %i[show update]
+      resource :storefront, only: %i[show update] do
+        get :qr_code, on: :member
+      end
       # Baskets sent from the storefront, waiting for sales to convert or reject.
       resources :storefront_order_requests, path: "web-orders", param: :token, only: %i[index show] do
         member do
@@ -425,6 +427,7 @@ Rails.application.routes.draw do
     end
 
     resources :locations do
+      get :qr_code, on: :member
       resources :menu_items, only: %i[index update], module: :locations do
         collection do
           post :bulk_update

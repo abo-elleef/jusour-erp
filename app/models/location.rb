@@ -327,6 +327,11 @@ class Location < ApplicationRecord
     call_center_enabled? && active? && branch?
   end
 
+  # The public menu is open to visitors; the same rule as the scope above.
+  def publicly_accessible?
+    public_menu_enabled? && active? && branch?
+  end
+
   def accepting_online_orders?(now = Time.current)
     return false unless online_ordering_enabled? && active? && branch? && public_menu_enabled?
     return true if online_open_time.nil? || online_close_time.nil?

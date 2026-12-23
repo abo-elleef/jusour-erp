@@ -1,0 +1,21 @@
+<% content_for :title, "#{t("printing.qr.title")} · #{[Current.company.name, @poster[:subtitle]].compact.join(" · ")}" %>
+<% code = Printing::QrSvg.render(@poster[:scan_url]) %>
+<main class="sheet" data-controller="auto-print" data-testid="qr-sheet-<%= @poster_size %>">
+  <% (@poster_size == "a5" ? 2 : 1).times do %>
+    <section class="poster" data-testid="qr-poster">
+      <header>
+        <% if @poster[:logo] %><%= image_tag url_for(@poster[:logo]), alt: "", class: "poster-logo" %><% end %>
+        <p class="poster-name line-clamp-2" dir="auto"><%= Current.company.name %></p>
+        <% if @poster[:subtitle] %><p class="poster-subtitle line-clamp-2" dir="auto"><%= @poster[:subtitle] %></p><% end %>
+      </header>
+      <div class="poster-code" data-scan-url="<%= @poster[:scan_url] %>"><%= code %></div>
+      <footer>
+        <%# Both languages whatever the admin's own: the poster is for customers. %>
+        <% %i[ar en].each do |locale| %>
+          <p class="poster-scan" lang="<%= locale %>" dir="<%= locale == :ar ? "rtl" : "ltr" %>"><%= t("printing.qr.scan.#{@poster[:kind]}", locale: locale) %></p>
+        <% end %>
+        <p class="poster-url" dir="ltr"><%= @poster[:url].sub(%r{\Ahttps?://}, "").delete_suffix("/") %></p>
+      </footer>
+    </section>
+  <% end %>
+</main>

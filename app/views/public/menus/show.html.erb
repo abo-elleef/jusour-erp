@@ -97,9 +97,9 @@
     <% end %>
     <div class="flex flex-col gap-4 lg:flex-1">
       <h1 class="text-[2rem] font-extrabold leading-tight sm:text-5xl"><%= @company.name %></h1>
-      <p class="text-[15px] leading-relaxed text-[#CDBFB4] sm:text-lg">
-        <%= @accepting_orders ? t("public.menu.hero_ordering") : t("public.menu.hero_browse") %>
-      </p>
+      <% unless @accepting_orders %>
+        <p class="text-[15px] leading-relaxed text-[#CDBFB4] sm:text-lg"><%= t("public.menu.hero_browse") %></p>
+      <% end %>
       <% if @location.address.present? %>
         <p class="flex items-start gap-1.5 text-sm text-[#B9ADA3]">
           <%= public_menu_icon(:pin, size: 16, class: "mt-0.5 shrink-0") %>
