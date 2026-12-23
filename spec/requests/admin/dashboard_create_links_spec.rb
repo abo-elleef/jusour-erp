@@ -7,8 +7,8 @@ RSpec.describe "Admin dashboard Create new links", type: :request do
 
   let(:company) { create(:company, feature_overrides: { "ar_credit_sales" => true }) }
   let(:sale) { new_admin_sales_customer_invoice_path }
-  let(:expense) { new_admin_accounting_expense_path }
-  let(:income) { new_admin_accounting_income_path }
+  let(:payment) { new_admin_accounting_voucher_path(direction: "payment") }
+  let(:receipt) { new_admin_accounting_voucher_path(direction: "receipt") }
 
   before { Current.company = company }
 
@@ -29,17 +29,17 @@ RSpec.describe "Admin dashboard Create new links", type: :request do
     allow_any_instance_of(User).to receive(:can?) { |_, permission| permissions.include?(permission.to_s) }
   end
 
-  it "offers a sale, an expense and an income to the owner" do
-    expect(links_for(create(:user, :owner, company: company))).to eq([sale, expense, income])
+  it "offers a sale, a payment voucher and a receipt voucher to the owner" do
+    expect(links_for(create(:user, :owner, company: company))).to eq([sale, payment, receipt])
   end
 
   it "has no sale when the company does not sell on invoices" do
     company.update!(feature_overrides: { "ar_credit_sales" => false })
 
-    expect(links_for(create(:user, :owner, company: company))).to eq([expense, income])
+    expect(links_for(create(:user, :owner, company: company))).to eq([payment, receipt])
   end
 
-  it "has no expense or income without accounting:transactions" do
+  it "has no vouchers without accounting:transactions" do
     user = create(:user, :owner, company: company)
     allow_only("customers:manage")
 

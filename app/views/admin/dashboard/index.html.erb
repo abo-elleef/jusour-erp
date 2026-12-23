@@ -208,9 +208,9 @@
   <% if current_user.can?("customers:manage") && tab_feature_enabled?(feature: :ar_credit_sales) %>
     <% create_links << [t("sales.customer_invoices.new_button"), new_admin_sales_customer_invoice_path] %>
   <% end %>
-  <% if current_user.can?("accounting:transactions") %>
-    <% create_links << [t("accounting.expenses.new_button"), new_admin_accounting_expense_path] if policy(Expense).new? %>
-    <% create_links << [t("accounting.incomes.new_button"), new_admin_accounting_income_path] if policy(Income).new? %>
+  <% if current_user.can?("accounting:transactions") && policy(Voucher).new? %>
+    <% create_links << [t("accounting.vouchers.new_payment"), new_admin_accounting_voucher_path(direction: Voucher::PAYMENT)] %>
+    <% create_links << [t("accounting.vouchers.new_receipt"), new_admin_accounting_voucher_path(direction: Voucher::RECEIPT)] %>
   <% end %>
   <% if create_links.any? %>
     <section class="mt-8" data-testid="dashboard-create-links">
