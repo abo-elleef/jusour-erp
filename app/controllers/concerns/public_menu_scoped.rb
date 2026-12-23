@@ -4,6 +4,8 @@
 module PublicMenuScoped
   extend ActiveSupport::Concern
 
+  include CurrentMenuCustomer
+
   included do
     skip_before_action :authenticate_user!
     before_action :set_company

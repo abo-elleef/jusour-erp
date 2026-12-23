@@ -1,0 +1,29 @@
+<% content_for :title, "#{t("public.customer_sign_in.title")} — #{@company.name}" %>
+<div class="min-h-screen bg-stone-50">
+  <div class="mx-auto max-w-md space-y-5 px-4 py-10">
+    <div>
+      <p class="text-xs font-medium uppercase tracking-[0.08em] text-amber-800/90"><%= @company.name %></p>
+      <h1 class="text-2xl font-semibold text-stone-900"><%= t("public.customer_sign_in.title") %></h1>
+      <p class="mt-1 text-sm text-stone-600"><%= t("public.customer_sign_in.why") %></p>
+    </div>
+
+    <%= form_with url: public_customer_sign_in_code_path(company_slug: @company.slug), method: :post,
+          class: "space-y-4 rounded-2xl border border-stone-200 bg-white p-5", data: { testid: "sign-in-phone-form" } do %>
+      <%= hidden_field_tag :return_to, @return_to %>
+      <div>
+        <%= label_tag :phone, t("public.customer_sign_in.phone"), class: "mb-1.5 block text-sm font-medium text-stone-800" %>
+        <%= text_field_tag :phone, @phone, inputmode: "tel", autocomplete: "tel", dir: "ltr", required: true, autofocus: true,
+              placeholder: "01XXXXXXXXX", data: { controller: "arabic-numerals", action: "input->arabic-numerals#normalize" },
+              class: "w-full rounded-lg border border-stone-300 px-3 py-2.5 text-start text-base tabular-nums" %>
+      </div>
+      <% if @error %>
+        <p class="text-sm text-rose-700" role="alert"><%= @error %></p>
+      <% end %>
+      <%= submit_tag t("public.customer_sign_in.send_code"),
+            class: "w-full cursor-pointer rounded-full bg-[#146B3A] px-4 py-3 text-sm font-semibold text-white hover:bg-[#0F5A30]" %>
+    <% end %>
+
+    <%= link_to t("public.customer_sign_in.as_guest"), @return_to,
+          class: "block text-center text-sm font-medium text-stone-600 hover:underline" %>
+  </div>
+</div>

@@ -52,6 +52,15 @@ module PublicOrderingHelper
 
   # localStorage key for the orders this browser sent to one branch
   # (see recent_orders_controller.js). Shared by the menu and the status page.
+  # "01060383589" -> "010•••3589": enough for the customer to recognise their
+  # number on the sign-in screens, not enough for a passer-by to read it.
+  def masked_phone(phone)
+    phone = phone.to_s
+    return phone if phone.length < 8
+
+    "#{phone.first(3)}•••#{phone.last(4)}"
+  end
+
   def recent_orders_storage_key(company, location)
     "online-orders:#{company.slug}:#{location.slug}"
   end

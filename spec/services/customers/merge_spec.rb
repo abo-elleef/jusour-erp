@@ -104,4 +104,12 @@ RSpec.describe Customers::Merge do
     expect { described_class.new(survivor: other, duplicates: [Customer.including_merged.find(dup.id)], by: owner).call }
       .to raise_error(described_class::Error)
   end
+
+  it "keeps the duplicate's remembered phones signed in, as the survivor" do
+    device, = CustomerDevice.start!(customer: dup, phone: "01222371415", user_agent: "iPhone")
+
+    described_class.new(survivor: old, duplicates: [dup], by: owner).call
+
+    expect(device.reload.customer).to eq(old)
+  end
 end

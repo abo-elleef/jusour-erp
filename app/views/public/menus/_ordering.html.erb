@@ -150,15 +150,30 @@
         </p>
       <% end %>
 
+      <%# A signed-in customer (CustomerSignIn, journey step 7): name filled in, the
+          proved phone shown and locked; the server uses the proved one anyway. %>
+      <% menu_customer = (current_menu_customer if !local_assigns[:staff] && controller.respond_to?(:current_menu_customer, true)) %>
       <div class="space-y-3">
         <input type="text" name="customer_name" maxlength="80" autocomplete="name" required
-               placeholder="<%= t("#{copy}.name") %>"
+               placeholder="<%= t("#{copy}.name") %>" value="<%= menu_customer&.name %>"
                class="w-full rounded-lg border border-stone-300 px-3 py-2.5 text-sm">
         <div>
-          <input type="tel" name="phone" inputmode="tel" autocomplete="tel" dir="ltr" required
-                 placeholder="<%= t("#{copy}.phone") %>"
-                 class="w-full rounded-lg border border-stone-300 px-3 py-2.5 text-sm text-start">
-          <p class="mt-1 text-xs text-stone-500"><%= t("#{copy}.phone_hint") %></p>
+          <% if menu_customer %>
+            <input type="tel" name="phone" dir="ltr" readonly value="<%= current_menu_device.phone %>"
+                   aria-describedby="checkout-verified-phone" data-testid="checkout-verified-phone"
+                   class="w-full rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2.5 text-sm text-start tabular-nums text-emerald-900">
+            <p id="checkout-verified-phone" class="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-emerald-800">
+              <span><%= t("public.customer_sign_in.verified_number") %></span>
+              <%# A link, not button_to: this sits inside the checkout form. %>
+              <%= link_to t("public.customer_sign_in.not_you"), public_customer_sign_in_path(company_slug: @company.slug, return_to: request.path),
+                    data: { turbo_method: :delete }, class: "font-medium text-stone-600 underline" %>
+            </p>
+          <% else %>
+            <input type="tel" name="phone" inputmode="tel" autocomplete="tel" dir="ltr" required
+                   placeholder="<%= t("#{copy}.phone") %>"
+                   class="w-full rounded-lg border border-stone-300 px-3 py-2.5 text-sm text-start">
+            <p class="mt-1 text-xs text-stone-500"><%= t("#{copy}.phone_hint") %></p>
+          <% end %>
         </div>
         <div class="hidden space-y-3" data-online-order-target="deliveryFields">
           <%# Searchable (shared searchable-select): a branch can deliver to dozens of

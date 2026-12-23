@@ -45,6 +45,12 @@
     <%= javascript_importmap_tags %>
   </head>
   <body class="bg-stone-50 min-h-screen text-gray-900 antialiased">
+    <% if notice.present? %>
+      <%# e.g. "Number confirmed" after sign-in (Public::CustomerSignInsController). %>
+      <div class="sticky top-0 z-50 bg-[#146B3A] px-4 py-2.5 text-center text-sm font-medium text-white" role="status" data-testid="public-notice">
+        <%= notice %>
+      </div>
+    <% end %>
     <%= yield %>
   </body>
 </html>

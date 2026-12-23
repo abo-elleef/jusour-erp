@@ -21,7 +21,8 @@ module Public
         location: @location,
         params: order_params,
         ip: request.remote_ip,
-        user_agent: request.user_agent
+        user_agent: request.user_agent,
+        verified_device: current_menu_device
       )
       if result.ok?
         visit = record_menu_visit(@location, step: "sent")

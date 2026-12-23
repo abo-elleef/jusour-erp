@@ -11,7 +11,10 @@
       <h2 class="text-sm font-semibold text-gray-900"><%= local_assigns[:title] || t("pos.online_orders.check.title") %></h2>
       <% if local_assigns[:note] %><p class="text-xs text-gray-500"><%= note %></p><% end %>
     </div>
-    <%= render "pos/online_order_requests/trust_badge", check: check, size: :lg %>
+    <div class="flex flex-wrap items-center gap-1.5">
+      <%= render "pos/online_order_requests/verified_badge", online_request: request %>
+      <%= render "pos/online_order_requests/trust_badge", check: check, size: :lg %>
+    </div>
   </div>
 
   <div class="space-y-3 px-5 py-4 text-sm">

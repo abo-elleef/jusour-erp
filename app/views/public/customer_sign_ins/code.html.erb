@@ -1,0 +1,42 @@
+<% content_for :title, "#{t("public.customer_sign_in.code_title")} — #{@company.name}" %>
+<div class="min-h-screen bg-stone-50">
+  <div class="mx-auto max-w-md space-y-5 px-4 py-10">
+    <div>
+      <p class="text-xs font-medium uppercase tracking-[0.08em] text-amber-800/90"><%= @company.name %></p>
+      <h1 class="text-2xl font-semibold text-stone-900"><%= t("public.customer_sign_in.code_title") %></h1>
+      <p class="mt-1 text-sm text-stone-600" data-testid="sign-in-sent-from">
+        <%= t("public.customer_sign_in.code_sent_html", sender: @sender_name, phone: tag.bdi(masked_phone(@pending["phone"]), dir: "ltr", class: "tabular-nums")) %>
+      </p>
+    </div>
+
+    <%= form_with url: public_customer_sign_in_verify_path(company_slug: @company.slug), method: :post,
+          class: "space-y-4 rounded-2xl border border-stone-200 bg-white p-5", data: { testid: "sign-in-code-form" } do %>
+      <div>
+        <%= label_tag :code, t("public.customer_sign_in.code"), class: "mb-1.5 block text-sm font-medium text-stone-800" %>
+        <%= text_field_tag :code, nil, inputmode: "numeric", autocomplete: "one-time-code", dir: "ltr", required: true,
+              autofocus: true, maxlength: 6, pattern: "[0-9٠-٩]{6}",
+              data: { controller: "arabic-numerals", action: "input->arabic-numerals#normalize" },
+              class: "w-full rounded-lg border border-stone-300 px-3 py-3 text-center text-2xl tracking-[0.4em] tabular-nums" %>
+      </div>
+      <% if @error %>
+        <p class="text-sm text-rose-700" role="alert"><%= @error %></p>
+      <% end %>
+      <%= submit_tag t("public.customer_sign_in.confirm"),
+            class: "w-full cursor-pointer rounded-full bg-[#146B3A] px-4 py-3 text-sm font-semibold text-white hover:bg-[#0F5A30]" %>
+    <% end %>
+
+    <%= form_with url: public_customer_sign_in_code_path(company_slug: @company.slug), method: :post, class: "text-center" do %>
+      <%= hidden_field_tag :resend, 1 %>
+      <button type="submit" class="text-sm font-medium text-[#146B3A] hover:underline disabled:cursor-default disabled:text-stone-400 disabled:no-underline"
+              data-controller="resend-countdown"
+              data-resend-countdown-seconds-value="<%= @retry_in %>"
+              data-resend-countdown-label-value="<%= t("public.customer_sign_in.resend") %>"
+              data-resend-countdown-waiting-value="<%= t("public.customer_sign_in.resend_in", seconds: "%{seconds}") %>">
+        <%= @retry_in.positive? ? t("public.customer_sign_in.resend_in", seconds: @retry_in) : t("public.customer_sign_in.resend") %>
+      </button>
+    <% end %>
+
+    <%= link_to t("public.customer_sign_in.as_guest"), @pending["return_to"],
+          class: "block text-center text-sm font-medium text-stone-600 hover:underline" %>
+  </div>
+</div>
