@@ -26,6 +26,43 @@ RSpec.describe "Admin::Locations", type: :request do
         expect(response.body).to include("Branch 1")
         expect(response.body).to include("Central Kitchen")
       end
+
+      it "shows each location on one row with its own figures and links" do
+        busy = create(:location, company: company, name: "Busy Branch", address: "5 Nile St", phone: "010 1234")
+        quiet = create(:location, company: company, name: "Quiet Branch", active: false)
+        2.times { create(:ingredient_location, location: busy, ingredient: create(:ingredient, company: company)) }
+        create(:location_menu_item, location: busy, menu_item: create(:menu_item, company: company))
+
+        get admin_locations_path
+
+        rows = Nokogiri::HTML(response.body).css("[data-testid=locations] tbody tr").index_by { |tr| tr.at_css("a").text.strip }
+        busy_row = rows.fetch("Busy Branch")
+        expect(busy_row.at_css("a")["href"]).to eq(admin_location_path(busy))
+        expect(busy_row.at_css("a[href='#{admin_location_ingredients_path(busy)}']").text).to eq("2")
+        expect(busy_row.at_css("a[href='#{admin_location_menu_items_path(busy)}']").text).to eq("1")
+        expect(busy_row.text).to include("5 Nile St", "010 1234")
+        expect(busy_row.text).not_to include(I18n.t("admin.locations.inactive"))
+
+        quiet_row = rows.fetch("Quiet Branch")
+        expect(quiet_row.text).to include(I18n.t("admin.locations.inactive"))
+        expect(quiet_row.at_css("a[href='#{admin_location_ingredients_path(quiet)}']").text).to eq("0")
+        expect(quiet_row.at_css("form[action='#{admin_location_path(quiet)}']")).to be_present
+      end
+    end
+
+    context "as manager" do
+      before { sign_in manager }
+
+      it "offers editing but not deleting or adding" do
+        location = create(:location, company: company)
+
+        get admin_locations_path
+
+        page = Nokogiri::HTML(response.body)
+        expect(page.at_css("a[href='#{edit_admin_location_path(location)}']")).to be_present
+        expect(page.at_css("form[action='#{admin_location_path(location)}']")).to be_nil
+        expect(page.at_css("a[href='#{new_admin_location_path}']")).to be_nil
+      end
     end
 
     context "as cashier" do
