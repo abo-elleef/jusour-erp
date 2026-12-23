@@ -55,7 +55,8 @@
                 <th class="p-3 ps-5 text-start"><%= t("accounting.shared.day") %></th>
                 <th class="p-3 text-start"><%= t("accounting.treasuries.transaction_kind") %></th>
                 <th class="p-3 text-start"><%= t("accounting.shared.description") %></th>
-                <th class="p-3 text-end"><%= t("accounting.treasuries.amount") %></th>
+                <th class="p-3 text-end"><%= t("accounting.ledger.debit") %></th>
+                <th class="p-3 text-end"><%= t("accounting.ledger.credit") %></th>
                 <th class="p-3 pe-5 text-end"><%= t("accounting.treasuries.balance_after") %></th>
               </tr>
             </thead>
@@ -73,9 +74,9 @@
                       <%= treasury_transaction_description(tx, current_user) %>
                     <% end %>
                   </td>
-                  <td class="p-3 text-end font-semibold tabular-nums <%= tx.inflow? ? 'text-emerald-700' : 'text-red-700' %>">
-                    <%= tx.inflow? ? "+" : "" %><%= format_money(tx.amount_cents) %>
-                  </td>
+                  <%# A receivable: what adds to their balance is debit. %>
+                  <td class="p-3 text-end tabular-nums text-blue-700"><%= format_money(tx.amount_cents) if tx.amount_cents.positive? %></td>
+                  <td class="p-3 text-end tabular-nums text-green-700"><%= format_money(-tx.amount_cents) if tx.amount_cents.negative? %></td>
                   <td class="p-3 pe-5 text-end tabular-nums"><%= format_money(tx.running_balance_cents) %></td>
                 </tr>
               <% end %>

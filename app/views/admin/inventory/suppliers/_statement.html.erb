@@ -1,6 +1,10 @@
 <%# Statement of account body, shared by the Statement tab (inside the tab
     frame) and the printable statement page.
-    Locals: statement, form_url, hidden_params (extra query to keep on apply). %>
+    Locals: statement, form_url, hidden_params (extra query to keep on apply).
+
+    A supplier is a payable: what adds to it (increase) is credit, what settles
+    it (decrease) is debit. Debit is written first, as on every statement; the
+    page direction then puts it on the left in English, the right in Arabic. %>
 <% input_class = pos_input_class %>
 <% label_class = "block text-xs font-semibold text-gray-600 mb-1.5" %>
 <% cell = "p-3 print:px-2 print:py-1.5 whitespace-nowrap" %>
@@ -31,14 +35,14 @@
     <p class="text-xs text-gray-500 mt-1"><%= t("inventory.suppliers.statement.as_of", date: l(statement.start_date, format: :long)) %></p>
   </div>
   <div class="rounded-2xl border border-gray-200 bg-white p-4 print:p-3">
-    <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide"><%= t("inventory.suppliers.statement.increases") %></p>
-    <p class="text-xl font-bold mt-1 text-amber-700 tabular-nums"><%= format_amount(statement.total_increase_cents) %></p>
-    <p class="text-xs text-gray-500 mt-1"><%= t("inventory.suppliers.statement.increases_hint") %></p>
+    <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide"><%= t("accounting.ledger.debit") %></p>
+    <p class="text-xl font-bold mt-1 text-green-700 tabular-nums"><%= format_amount(statement.total_decrease_cents) %></p>
+    <p class="text-xs text-gray-500 mt-1"><%= t("inventory.suppliers.statement.debit_hint") %></p>
   </div>
   <div class="rounded-2xl border border-gray-200 bg-white p-4 print:p-3">
-    <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide"><%= t("inventory.suppliers.statement.decreases") %></p>
-    <p class="text-xl font-bold mt-1 text-green-700 tabular-nums"><%= format_amount(statement.total_decrease_cents) %></p>
-    <p class="text-xs text-gray-500 mt-1"><%= t("inventory.suppliers.statement.decreases_hint") %></p>
+    <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide"><%= t("accounting.ledger.credit") %></p>
+    <p class="text-xl font-bold mt-1 text-amber-700 tabular-nums"><%= format_amount(statement.total_increase_cents) %></p>
+    <p class="text-xs text-gray-500 mt-1"><%= t("inventory.suppliers.statement.credit_hint") %></p>
   </div>
   <div class="rounded-2xl border border-gray-200 bg-white p-4 print:p-3">
     <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide"><%= t("inventory.suppliers.statement.closing_balance") %></p>
@@ -63,8 +67,8 @@
           <th class="<%= cell %>"><%= t("inventory.suppliers.statement.type") %></th>
           <th class="<%= cell %>"><%= t("inventory.suppliers.statement.reference") %></th>
           <th class="<%= wrap_cell %>"><%= t("inventory.suppliers.statement.description") %></th>
-          <th class="<%= cell %> text-right"><%= t("inventory.suppliers.statement.increase") %></th>
-          <th class="<%= cell %> text-right"><%= t("inventory.suppliers.statement.decrease") %></th>
+          <th class="<%= cell %> text-right"><%= t("accounting.ledger.debit") %></th>
+          <th class="<%= cell %> text-right"><%= t("accounting.ledger.credit") %></th>
           <th class="<%= cell %> pr-5 text-right"><%= t("inventory.suppliers.statement.balance") %></th>
         </tr>
       </thead>
@@ -88,8 +92,8 @@
               <% end %>
             </td>
             <td class="<%= wrap_cell %> text-gray-900"><%= row.description %></td>
-            <td class="<%= cell %> text-right tabular-nums text-amber-700"><%= format_amount(row.increase_cents) if row.increase_cents.positive? %></td>
             <td class="<%= cell %> text-right tabular-nums text-green-700"><%= format_amount(row.decrease_cents) if row.decrease_cents.positive? %></td>
+            <td class="<%= cell %> text-right tabular-nums text-amber-700"><%= format_amount(row.increase_cents) if row.increase_cents.positive? %></td>
             <td class="<%= cell %> pr-5 text-right tabular-nums text-gray-900"><%= supplier_balance(row.balance_cents) %></td>
           </tr>
         <% end %>
@@ -105,8 +109,8 @@
         <tr>
           <td class="<%= cell %> pl-5 text-gray-600 tabular-nums"><%= l(statement.end_date) %></td>
           <td class="<%= wrap_cell %> text-gray-900" colspan="3"><%= t("inventory.suppliers.statement.closing_balance") %></td>
-          <td class="<%= cell %> text-right tabular-nums text-amber-700"><%= format_amount(statement.total_increase_cents) %></td>
           <td class="<%= cell %> text-right tabular-nums text-green-700"><%= format_amount(statement.total_decrease_cents) %></td>
+          <td class="<%= cell %> text-right tabular-nums text-amber-700"><%= format_amount(statement.total_increase_cents) %></td>
           <td class="<%= cell %> pr-5 text-right tabular-nums text-gray-900"><%= supplier_balance(statement.closing_balance_cents) %></td>
         </tr>
       </tfoot>

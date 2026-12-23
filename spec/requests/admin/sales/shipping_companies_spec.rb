@@ -60,6 +60,8 @@ RSpec.describe "Admin::Sales::ShippingCompanies", type: :request do
     expect(rows.size).to eq(2)
     # The fee-payable entry posts first in the same transaction, so it's the
     # earliest by created_at — oldest-first csv order surfaces it first.
-    expect(rows.map { |r| r[4].to_f }).to eq([-100.0, 1000.0])
+    expect(rows.headers[3..4]).to eq([I18n.t("accounting.ledger.debit"), I18n.t("accounting.ledger.credit")])
+    expect(rows.map { |r| [r[3], r[4]] }).to eq([[nil, "100.0"], ["1100.0", nil]])
+    expect(rows.map { |r| r[5].to_f }).to eq([-100.0, 1000.0])
   end
 end
