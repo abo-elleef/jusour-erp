@@ -1,0 +1,48 @@
+<% content_for :title, t("admin.delivery_areas.times_title") %>
+<div class="max-w-2xl">
+  <div class="mb-6">
+    <p class="text-sm text-gray-500 mb-1">
+      <%= link_to t("admin.locations.title"), admin_locations_path, class: "hover:underline" %> /
+      <%= link_to @location.name, admin_location_path(@location), class: "hover:underline" %> /
+      <%= link_to t("admin.delivery_areas.title"), admin_location_delivery_areas_path(@location), class: "hover:underline" %> /
+    </p>
+    <h1 class="text-2xl font-bold tracking-tight text-gray-900"><%= t("admin.delivery_areas.times_title") %></h1>
+  </div>
+
+  <%= form_with url: times_admin_location_delivery_areas_path(@location), method: :patch do %>
+    <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
+      <table class="w-full text-sm">
+        <thead class="border-b border-gray-100 bg-gray-50/80 text-xs font-semibold text-gray-500 uppercase tracking-wide">
+          <tr>
+            <th class="p-3 ps-5 text-start"><%= t("admin.delivery_areas.fields.name") %></th>
+            <th class="p-3 pe-5 text-start w-44"><%= t("admin.delivery_areas.fields.minutes") %></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100 table-zebra">
+          <% @delivery_areas.each do |area| %>
+            <% field_id = "minutes_#{area.id}" %>
+            <tr>
+              <td class="p-3 ps-5">
+                <%= label_tag field_id, area.display_name, class: "font-semibold #{area.active? ? "text-gray-900" : "text-gray-400"}" %>
+                <% if area.errors.any? %>
+                  <p class="text-xs text-red-700 mt-0.5"><%= area.errors.full_messages.to_sentence %></p>
+                <% end %>
+              </td>
+              <td class="p-3 pe-5">
+                <%= text_field_tag "minutes[#{area.id}]", area.delivery_minutes_before_type_cast, id: field_id,
+                      inputmode: "numeric", autocomplete: "off", dir: "ltr",
+                      data: { controller: "arabic-numerals", action: "input->arabic-numerals#normalize" },
+                      class: "w-24 rounded-xl border #{area.errors.any? ? "border-red-400" : "border-gray-300"} px-3 py-2 text-sm tabular-nums focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none" %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </section>
+    <div class="sticky bottom-0 flex gap-3 bg-gray-50 py-4">
+      <%= submit_tag t("actions.save"), name: nil, class: "bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm cursor-pointer" %>
+      <%= link_to t("actions.cancel"), admin_location_delivery_areas_path(@location),
+            class: "inline-flex items-center text-sm font-medium text-gray-700 hover:bg-gray-100 px-4 py-2.5 rounded-xl" %>
+    </div>
+  <% end %>
+</div>

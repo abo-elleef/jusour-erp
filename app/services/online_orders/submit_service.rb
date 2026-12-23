@@ -105,6 +105,10 @@ module OnlineOrders
         return fail(:bad_proof) unless OnlineOrderRequest.acceptable_proof?(proof)
       end
 
+      # Kept on the request, so changing the settings later doesn't move a promise.
+      times = ExpectedTime.new(@location)
+      expected = area ? times.for_area(area) : times.for_pickup
+
       request = OnlineOrderRequest.create!(
         location: @location,
         customer: customer,
@@ -118,6 +122,8 @@ module OnlineOrders
         quote: quote.snapshot,
         total_cents: quote.total_cents,
         delivery_fee_cents: quote.delivery_fee_cents,
+        eta_min_minutes: expected&.min,
+        eta_max_minutes: expected&.max,
         payment_method: payment.payment_method,
         prepaid: payment.requires_proof?,
         payment_proof_image: proof,

@@ -14,7 +14,7 @@ export default class extends Controller {
     "itemForm", "itemImage", "itemImageBlur", "itemDescription",
     "cartBar", "cartCount",
     "checkoutDialog", "checkoutForm", "lines", "deliveryFields", "feeRow",
-    "subtotal", "fee", "total", "checkoutError", "sendButton", "limitWarning", "prepayNote",
+    "subtotal", "fee", "total", "expectedRow", "expected", "checkoutError", "sendButton", "limitWarning", "prepayNote",
     "proofFields", "payToLabel", "payTo", "proofInput", "proofPreview",
     "upsellData", "upsellDialog", "upsellList", "upsellContinue"
   ]
@@ -484,6 +484,7 @@ export default class extends Controller {
     this.feeRowTarget.classList.toggle("hidden", !delivery)
     this.feeRowTarget.classList.toggle("flex", delivery)
     this.showAreaFee()
+    this.showExpected()
     this.refreshQuote()
   }
 
@@ -491,15 +492,29 @@ export default class extends Controller {
   // the total waits for the server's quote instead of showing a stale sum.
   areaChanged() {
     this.showAreaFee()
+    this.showExpected()
     this.refreshQuote()
   }
 
   showAreaFee() {
     if (this.fulfillment() !== "delivery") return
-    const area = this.checkoutFormTarget.elements.delivery_area_id
-    const option = area?.value ? this.areaOptions().find((o) => String(o.value) === String(area.value)) : null
+    const option = this.pickedArea()
     this.feeTarget.textContent = option ? option.fee : this.feeTarget.dataset.chooseText
     this.totalTarget.textContent = "…"
+  }
+
+  pickedArea() {
+    const area = this.checkoutFormTarget.elements.delivery_area_id
+    return area?.value ? this.areaOptions().find((o) => String(o.value) === String(area.value)) : null
+  }
+
+  // How long the order should take: the branch's preparation time for a pickup,
+  // plus the road for the picked area. Hidden when the branch hasn't set it.
+  showExpected() {
+    const text = this.fulfillment() === "delivery" ? this.pickedArea()?.expected : this.expectedRowTarget.dataset.pickupText
+    this.expectedTarget.textContent = text || ""
+    this.expectedRowTarget.classList.toggle("hidden", !text)
+    this.expectedRowTarget.classList.toggle("flex", Boolean(text))
   }
 
   // The areas offered in the searchable picker, each with its fee for display.

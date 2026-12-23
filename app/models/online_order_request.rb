@@ -80,6 +80,22 @@ class OnlineOrderRequest < ApplicationRecord
 
   def lines = quote.fetch("lines", [])
 
+  # The status the customer sees: an accepted order the branch later voided is
+  # cancelled for them, and one nobody answered in time has expired.
+  def customer_status
+    return "expired" if overdue?
+
+    accepted? && order&.cancelled? ? "cancelled" : status
+  end
+
+  # When the customer should have the order, [from, to], counted from the
+  # branch accepting it. nil without a promised time or before that.
+  def expected_between
+    return unless accepted? && decided_at && eta_min_minutes && eta_max_minutes
+
+    [decided_at + eta_min_minutes.minutes, decided_at + eta_max_minutes.minutes]
+  end
+
   # Past due and still waiting. ExpireJob flips these; the POS also hides them.
   def overdue?(now = Time.current) = pending? && expires_at.present? && expires_at <= now
 

@@ -11,7 +11,7 @@ import { Controller } from "@hotwired/stimulus"
 // status link itself doesn't already show.
 const KEEP_MS = 24 * 60 * 60 * 1000
 const MAX_ENTRIES = 5
-const FINAL_STATUSES = ["rejected", "expired"]
+const FINAL_STATUSES = ["rejected", "expired", "cancelled"]
 
 export default class extends Controller {
   static targets = ["list"]
@@ -30,7 +30,7 @@ export default class extends Controller {
   remember() {
     const order = this.orderValue
     let entries = this.load().filter((entry) => entry.token !== order.token)
-    // A rejected or expired order has nothing left to follow, so drop it.
+    // A rejected, expired or cancelled order has nothing left to follow, so drop it.
     if (!FINAL_STATUSES.includes(order.status)) entries.unshift(order)
     this.save(entries.slice(0, MAX_ENTRIES))
   }

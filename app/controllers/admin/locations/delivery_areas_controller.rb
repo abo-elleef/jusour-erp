@@ -63,6 +63,26 @@ module Admin
         redirect_to admin_location_delivery_areas_path(@location), notice: t("flash.delivery_area.removed")
       end
 
+      # Every area of the branch with its minutes on the road, saved together.
+      def times
+        authorize DeliveryArea, :update?
+        @delivery_areas = @location.delivery_areas.ordered.to_a
+      end
+
+      def update_times
+        authorize DeliveryArea, :update?
+        minutes = params.fetch(:minutes, {}).permit!.to_h
+        @delivery_areas = @location.delivery_areas.ordered.to_a
+        @delivery_areas.each { |area| area.delivery_minutes = minutes[area.id].presence if minutes.key?(area.id) }
+
+        if @delivery_areas.map(&:valid?).all?
+          DeliveryArea.transaction { @delivery_areas.select(&:changed?).each(&:save!) }
+          redirect_to admin_location_delivery_areas_path(@location), notice: t("flash.delivery_area.times_updated")
+        else
+          render :times, status: :unprocessable_entity
+        end
+      end
+
       private
 
       def set_location
@@ -78,7 +98,7 @@ module Admin
       end
 
       def delivery_area_params
-        params.require(:delivery_area).permit(:name, :name_ar, :fee_pounds, :active, :position, :shipping_company_id)
+        params.require(:delivery_area).permit(:name, :name_ar, :fee_pounds, :delivery_minutes, :active, :position, :shipping_company_id)
       end
     end
   end

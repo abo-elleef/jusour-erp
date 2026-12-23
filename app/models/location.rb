@@ -2,6 +2,7 @@
 
 class Location < ApplicationRecord
   include Tenantable
+  include HasOnlinePrepTime
   include HasReceiptLogo
   include MoneyInputs
 

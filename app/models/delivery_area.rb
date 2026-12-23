@@ -7,7 +7,7 @@ class DeliveryArea < ApplicationRecord
   include Tenantable
   include MoneyInputs
 
-  INDEX_SORTABLE_COLUMNS = %w[position name fee_cents active created_at].freeze
+  INDEX_SORTABLE_COLUMNS = %w[position name fee_cents delivery_minutes active created_at].freeze
   INDEX_DEFAULT_SORT = "position"
 
   belongs_to :location
@@ -22,6 +22,8 @@ class DeliveryArea < ApplicationRecord
 
   validates :name, presence: true, uniqueness: { scope: :location_id, case_sensitive: false }
   validates :fee_cents, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
+  # Minutes on the road from the branch; blank = customers see no expected time.
+  validates :delivery_minutes, numericality: { only_integer: true, in: 0..600, allow_nil: true, message: ->(*) { I18n.t("admin.prep_time.errors.minutes", min: 0, max: 600) } }
   validates :position, numericality: { only_integer: true }
   validate :location_is_a_branch
 
