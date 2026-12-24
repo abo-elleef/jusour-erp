@@ -12,7 +12,7 @@ const SOURCE_KEY = "menu-visit-source"
 const REPEAT_MS = 5 * 60 * 1000
 
 export default class extends Controller {
-  static values = { url: String }
+  static values = { url: String, checkoutUrl: String }
 
   connect() {
     this.sentAt = {}
@@ -41,18 +41,29 @@ export default class extends Controller {
     this.send(event.detail.step)
   }
 
+  // Pickup or delivery, the last field touched and refusals, for the report on why
+  // checkouts stop. Field names and codes only, never what was typed. Sent as they
+  // happen, not saved up: a request started while the page closes can be lost.
+  checkout(event) {
+    if (!this.hasCheckoutUrlValue) return
+    const body = JSON.stringify(event.detail)
+    // Focus and change both report a field; a refusal shown again counts again.
+    if (!event.detail.refusal && body === this.lastNote) return
+    this.lastNote = body
+    this.queue = (this.queue || Promise.resolve()).then(() => this.post(this.checkoutUrlValue, body)).catch(() => {})
+  }
+
+  post(url, body) {
+    return fetch(url, { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body })
+  }
+
   send(step) {
     const now = Date.now()
     if (!this.hasUrlValue || now - (this.sentAt[step] || 0) < REPEAT_MS) return
     this.sentAt[step] = now
     // One at a time: the first answer sets the visitor cookie the next ones need.
     this.queue = (this.queue || Promise.resolve()).then(() =>
-      fetch(this.urlValue, {
-        method: "POST",
-        keepalive: true,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ step, ...this.source })
-      })
+      this.post(this.urlValue, JSON.stringify({ step, ...this.source }))
     ).catch(() => { this.sentAt[step] = 0 })
   }
 

@@ -30,6 +30,7 @@ module Public
         render json: { url: public_online_order_path(company_slug: @company.slug, token: result.request.token) },
                status: :created
       else
+        record_menu_checkout(@location, refusal: result.error)
         render json: { error: result.error, message: online_order_error_message(result) }, status: :unprocessable_content
       end
     end

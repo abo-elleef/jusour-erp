@@ -116,7 +116,7 @@
 <%# Checkout sheet %>
 <dialog data-online-order-target="checkoutDialog"
         class="open:flex flex-col w-full max-w-lg rounded-t-2xl sm:rounded-2xl p-0 m-0 mt-auto sm:m-auto backdrop:bg-black/40">
-  <form class="flex min-h-0 max-h-[92vh] flex-col" data-action="submit->online-order#send" data-online-order-target="checkoutForm" novalidate>
+  <form class="flex min-h-0 max-h-[92vh] flex-col" data-action="submit->online-order#send focusin->online-order#fieldTouched change->online-order#fieldTouched" data-online-order-target="checkoutForm" novalidate>
     <div class="flex items-center justify-between border-b border-stone-200 px-5 py-4">
       <h2 class="text-lg font-semibold text-stone-900"><%= t("#{copy}.your_order") %></h2>
       <button type="button" class="text-2xl leading-none text-stone-400 hover:text-stone-700" data-action="online-order#closeCheckout" aria-label="<%= t("actions.close", default: "Close") %>">&times;</button>

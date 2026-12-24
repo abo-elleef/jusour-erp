@@ -62,14 +62,17 @@
     </section>
 
     <%= turbo_frame_tag "menu-funnel-breakdown", data: { turbo_action: "advance" } do %>
-      <nav class="inline-flex gap-1 p-1 rounded-xl bg-gray-100 mb-4">
-        <% ::Accounting::MenuFunnelReportService::GROUPS.each_key do |group| %>
+      <nav class="inline-flex max-w-full flex-wrap gap-1 p-1 rounded-xl bg-gray-100 mb-4">
+        <% (::Accounting::MenuFunnelReportService::GROUPS.keys + Admin::Accounting::MenuFunnelsController::CHECKOUT_TABS).each do |group| %>
           <% next if group == "location" && @locations.size < 2 %>
           <%= link_to t("#{scope}.by_#{group}"), admin_accounting_menu_funnels_path(request.query_parameters.except("sort", "dir").merge("group" => group)),
-                class: "px-4 py-1.5 rounded-lg text-sm font-semibold transition-colors #{group == @group ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900'}" %>
+                class: "px-4 py-1.5 rounded-lg text-sm font-semibold transition-colors #{group == (@tab || @group) ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900'}" %>
         <% end %>
       </nav>
 
+      <% if @tab %>
+        <%= render "checkout_table" %>
+      <% else %>
       <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
         <div class="overflow-x-auto">
           <table class="w-full text-sm">
@@ -116,6 +119,7 @@
           </table>
         </div>
       </section>
+      <% end %>
     <% end %>
   <% end %>
 </div>

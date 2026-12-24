@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_24_011431) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_24_024306) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pgcrypto"
   enable_extension "plpgsql"
@@ -1329,6 +1329,10 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_24_011431) do
     t.datetime "last_seen_at", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "fulfillment"
+    t.string "last_field"
+    t.string "last_refusal"
+    t.jsonb "refusals", default: {}, null: false
     t.index ["company_id", "business_date"], name: "index_menu_visits_on_company_id_and_business_date"
     t.index ["company_id", "visitor_id", "started_at"], name: "index_menu_visits_on_company_id_and_visitor_id_and_started_at"
     t.index ["location_id", "visitor_id", "last_seen_at"], name: "idx_on_location_id_visitor_id_last_seen_at_59502a385e"

@@ -314,6 +314,7 @@ export default class extends Controller {
           this.showError(this.itemErrorTarget, this.splitIncompleteValue.replace("%{group}", group.name).replace("%{count}", group.split))
           inputs[0]?.closest("fieldset")?.setAttribute("data-split-invalid", "true")
           inputs[0]?.focus()
+          this.checkoutNote({ refusal: "missing_choice" })
           return
         }
         counts.filter(([, n]) => n > 0).forEach(([input, n]) => picked.push({ id: input.dataset.modifier, name: input.dataset.name, quantity: n }))
@@ -322,6 +323,7 @@ export default class extends Controller {
       const chosen = [...this.itemGroupsTarget.querySelectorAll(`input[name="group-${group.id}"]:checked`)]
       if (group.required && chosen.length === 0) {
         this.showError(this.itemErrorTarget, this.pickRequiredValue.replace("%{group}", group.name))
+        this.checkoutNote({ refusal: "missing_choice" })
         return
       }
       chosen.forEach((input) => picked.push({ id: input.value, name: input.dataset.name }))
@@ -355,6 +357,19 @@ export default class extends Controller {
   // call-center screen has no listener, so nothing is counted there.
   reached(step) {
     this.dispatch("step", { detail: { step } })
+  }
+
+  // Why a checkout may stop, for the same report: { fulfillment, field, refusal }.
+  checkoutNote(detail) {
+    this.dispatch("checkout", { detail })
+  }
+
+  // Focus covers a field left empty; change covers iPhone radios, which take no
+  // focus. The area picker's visible box has no name; its hidden input does.
+  fieldTouched(event) {
+    const field = event.target.name ||
+      event.target.closest("[data-controller~='searchable-select']")?.querySelector("input[type=hidden]")?.name
+    if (field) this.checkoutNote({ field, fulfillment: this.fulfillment() })
   }
 
   // ---- cart -------------------------------------------------------------
@@ -470,6 +485,7 @@ export default class extends Controller {
     this.renderLines()
     this.checkoutDialogTarget.showModal()
     this.reached("checkout")
+    this.checkoutNote({ fulfillment: this.fulfillment() })
     this.paymentChanged()
     this.refreshQuote()
   }
@@ -670,6 +686,7 @@ export default class extends Controller {
     if (file && !this.acceptableProof(file)) {
       input.value = ""
       this.showError(this.checkoutErrorTarget, input.dataset.badText)
+      this.checkoutNote({ refusal: "bad_proof" })
     }
     this.showProofPreview(input.files[0])
   }
@@ -694,6 +711,7 @@ export default class extends Controller {
     const proof = this.prepaid() ? this.proofInputTarget.files[0] : null
     if (this.prepaid() && !proof) {
       this.showError(this.checkoutErrorTarget, this.proofInputTarget.dataset.missingText)
+      this.checkoutNote({ refusal: "missing_proof" })
       return
     }
     button.disabled = true
@@ -734,6 +752,7 @@ export default class extends Controller {
       this.showError(this.checkoutErrorTarget, document.documentElement.lang === "ar"
         ? "تعذر الاتصال. حاول مرة أخرى."
         : "Couldn't connect. Please try again.")
+      this.checkoutNote({ refusal: "no_connection" })
     }
     button.disabled = Boolean(this.overLimit)
     button.textContent = label
@@ -899,6 +918,8 @@ export default class extends Controller {
   // up front and hold the Send button. The server refuses it anyway; this only
   // saves the customer typing their details.
   showLimit(message) {
+    // The quote is asked again on every change; the refusal is one.
+    if (message && !this.overLimit) this.checkoutNote({ refusal: "too_large" })
     this.overLimit = Boolean(message)
     if (message) this.showError(this.limitWarningTarget, message)
     else this.hideError(this.limitWarningTarget)
