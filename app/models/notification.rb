@@ -7,6 +7,14 @@ class Notification < ApplicationRecord
 
   belongs_to :recipient, polymorphic: true
 
+  # Who gets the stock, supplier, drawer and overtime alerts: all these
+  # roles get the same ones (Accounting::NotifyService, Inventory::NotifyService).
+  MANAGER_ALERT_ROLES = %w[owner super_manager manager sub_manager accountant].freeze
+
+  def self.manager_recipients
+    User.where(role: MANAGER_ALERT_ROLES)
+  end
+
   scope :unread, -> { where(read_at: nil) }
   scope :recent, -> { order(created_at: :desc) }
 

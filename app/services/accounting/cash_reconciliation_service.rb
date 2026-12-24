@@ -69,7 +69,7 @@ module Accounting
       @session
     end
 
-    # The branch's alert size. Closing never waits on it; owners and managers are
+    # The branch's alert size. Closing never waits on it; owners, managers and accountants are
     # told afterwards and can review the drawer.
     def variance_alert_cents
       @session.location&.cash_variance_alert_cents || Location::DEFAULT_CASH_VARIANCE_ALERT_CENTS

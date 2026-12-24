@@ -10,7 +10,7 @@ class Location < ApplicationRecord
   # How many cards the "Most sold" row holds: pinned items first, the rest filled
   # in from sales (Menus::TopSellerRow).
   TOP_SELLERS_ROW_SIZE = 10
-  # A drawer over/short larger than this alerts owners and managers at close (1,000 EGP).
+  # A drawer over/short larger than this alerts owners, managers and accountants at close (1,000 EGP).
   DEFAULT_CASH_VARIANCE_ALERT_CENTS = 100_000
   DEFAULT_FOOD_COST_TARGET_PCT = 30
   # How the register asks for the customer on pickup and dine-in orders (delivery
