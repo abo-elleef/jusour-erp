@@ -216,6 +216,7 @@ Rails.application.routes.draw do
     # Customer self-ordering (see Public::OnlineOrdersController).
     # Visit counting. Not named after visits or tracking: ad blockers drop those.
     post ":company_slug/:location_slug/seen", to: "menu_visits#create", as: :public_menu_seen
+    post ":company_slug/:location_slug/seen/checkout", to: "menu_visits#checkout", as: :public_menu_checkout_seen
     post ":company_slug/:location_slug/quote", to: "online_orders#quote", as: :public_online_order_quote
     post ":company_slug/:location_slug/orders", to: "online_orders#create", as: :public_online_orders
     get ":company_slug/order/:token", to: "online_orders#show", as: :public_online_order

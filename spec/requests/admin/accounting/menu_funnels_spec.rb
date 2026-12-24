@@ -77,6 +77,34 @@ RSpec.describe "Admin::Accounting menu visits report", type: :request do
     expect(CSV.parse(response.body)[1].first(3)).to eq([day.to_s, "1", "1"])
   end
 
+  it "says why checkouts stopped and which refusals were shown" do
+    label = ->(key, **args) { I18n.t("accounting.menu_funnels.#{key}", locale: :ar, **args) }
+    visit("a", "checkout").update!(fulfillment: "delivery", last_field: "address", last_refusal: "missing_area", refusals: { "missing_area" => 2 })
+    visit("b", "checkout").update!(fulfillment: "delivery", last_field: "phone")
+    visit("c", "checkout").update!(fulfillment: "pickup", last_field: "phone")
+    visit("d", "checkout").update!(fulfillment: "pickup")
+    visit("e", "checkout")
+    visit("f", "sent").update!(fulfillment: "pickup", last_field: "phone", last_refusal: "missing_area", refusals: { "missing_area" => 1 })
+    visit("g", "checkout", open: false).update!(fulfillment: "pickup")
+
+    get admin_accounting_menu_funnels_path(range.merge(group: "stops"))
+    expect(cells("menu-checkout-row")).to eq([
+      [label.call("stops.at_field", field: label.call("fields.phone")), "2", "40.0%", "1", "1"],
+      [label.call("refusal_codes.missing_area"), "1", "20.0%", "0", "1"],
+      [label.call("stops.unrecorded"), "1", "20.0%", "0", "0"],
+      [label.call("stops.untouched"), "1", "20.0%", "1", "0"]
+    ])
+
+    get admin_accounting_menu_funnels_path(range.merge(group: "refusals"))
+    expect(cells("menu-checkout-row")).to eq([[label.call("refusal_codes.missing_area"), "2", "1", "3"]])
+
+    get admin_accounting_menu_funnels_path(range.merge(group: "refusals", source: "qr"))
+    expect(cells("menu-checkout-row")).to be_empty
+
+    get admin_accounting_menu_funnels_path(range.merge(group: "refusals", format: :csv))
+    expect(CSV.parse(response.body)[1]).to eq([label.call("refusal_codes.missing_area"), "2", "1", "3"])
+  end
+
   it "never shows another company's visits" do
     other = create(:company)
     Current.set(company: other) { visit("x", "menu", location: online_branch(other)) }

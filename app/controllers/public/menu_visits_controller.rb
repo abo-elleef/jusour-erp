@@ -24,5 +24,13 @@ module Public
       ))
       head :no_content
     end
+
+    # The checkout's last field, pickup or delivery, and refusals the page showed
+    # itself. The server's own refusals are recorded where the order is sent.
+    def checkout
+      refusal = params[:refusal].to_s.presence_in(MenuVisit::BROWSER_REFUSALS)
+      record_menu_checkout(@location, fulfillment: params[:fulfillment].to_s, field: params[:field].to_s, refusal: refusal)
+      head :no_content
+    end
   end
 end

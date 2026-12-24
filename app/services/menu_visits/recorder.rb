@@ -44,9 +44,7 @@ module MenuVisits
     end
 
     def current_visit
-      MenuVisit.where(location: @location, visitor_id: @visitor_id)
-               .where(last_seen_at: (@now - MenuVisit::IDLE_LIMIT)..)
-               .order(last_seen_at: :desc).first
+      MenuVisit.current_for(location: @location, visitor_id: @visitor_id, now: @now).first
     end
 
     # business_date is the day the visit started on, like an order's. current_date
