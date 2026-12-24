@@ -178,13 +178,14 @@ RSpec.describe "POS order completion", type: :request do
       expect(response.body).to match(/data-testid="pos-nudge-unpaid"[^>]*>\s*2\s*</)
     end
 
-    it "turns a badge red with a ripple once the backlog is large" do
+    it "turns a badge red, without moving, once the backlog is large" do
       10.times { open_order }
 
       get pos_shift_path(tab: "orders")
 
       expect(response.body).to match(/data-testid="pos-nudge-unpaid"[^>]*class="[^"]*bg-rose-600/)
-      expect(response.body).to match(/class="[^"]*motion-safe:animate-ping[^"]*"[^>]*data-testid="pos-nudge-ripple"/)
+      nav = Nokogiri::HTML(response.body).at("nav:has([data-testid=pos-nudge-unpaid])")
+      expect(nav.to_html).not_to match(/animate-(ping|pulse)/)
       expect(response.body).not_to match(/data-testid="pos-nudge-paid-to-complete"/)
     end
 

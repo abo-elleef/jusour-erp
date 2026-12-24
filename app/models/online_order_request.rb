@@ -60,6 +60,13 @@ class OnlineOrderRequest < ApplicationRecord
   scope :waiting, ->(now = Time.current) { pending.where("online_order_requests.expires_at IS NULL OR online_order_requests.expires_at > ?", now) }
   scope :call_center, -> { where(channel: "call_center") }
 
+  # What the alert on the branch's registers shows, the ones nobody has opened first.
+  # Not tenant-scoped: it is also rendered from broadcasts, outside a signed-in request.
+  def self.for_alert(location)
+    unscoped_by_company.where(location_id: location.id).waiting
+                       .order(Arel.sql("online_order_requests.opened_at IS NOT NULL"), :created_at)
+  end
+
   STATUSES.each do |name|
     define_method(:"#{name}?") { status == name }
   end
@@ -75,6 +82,16 @@ class OnlineOrderRequest < ApplicationRecord
   def self.acceptable_proof?(file)
     file.respond_to?(:content_type) && PROOF_CONTENT_TYPES.include?(file.content_type) &&
       file.size.to_i.between?(1, PROOF_MAX_SIZE)
+  end
+
+  # A cashier is looking at it. True only for the first open, so the registers are
+  # told once.
+  def mark_opened!(now = Time.current)
+    return false unless pending? && opened_at.nil?
+
+    first = self.class.where(id: id, opened_at: nil).update_all(opened_at: now) == 1
+    self.opened_at = now if first
+    first
   end
 
   def to_param = token

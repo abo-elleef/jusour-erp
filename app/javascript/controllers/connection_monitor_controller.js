@@ -56,6 +56,8 @@ export default class extends Controller {
     } else if (isOpen && this._wasDisconnected) {
       this._wasDisconnected = false
       showToast(this.reconnectedMessageValue, { type: "notice", dismissAfter: 4000 })
+      // Anything pushed while the socket was down is lost; listeners refetch.
+      window.dispatchEvent(new CustomEvent("live-connection:restored"))
     }
   }
 }

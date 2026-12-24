@@ -996,3 +996,13 @@ td [data-tip]::after {
     box-shadow: inset 1px 0 0 #d1d5db, inset -1px 0 0 #d1d5db, inset 0 -1px 0 #e5e7eb;
   }
 }
+
+/* The online-order bar on the POS until a cashier opens the order: the brand
+   mark's teal and navy. */
+@keyframes online-alert-flash {
+  from { background-color: #0f766e; }
+  to { background-color: #0b2a4a; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .online-alert-flash { animation: online-alert-flash 0.7s ease-in-out infinite alternate; }
+}

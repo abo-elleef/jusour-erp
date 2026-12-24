@@ -1,4 +1,5 @@
-<div class="<%= pos_viewport_h_class %> bg-gray-100 flex flex-col overflow-hidden">
+<%# data-pos-busy: another order's panel must not block a cashier answering this one. %>
+<div class="<%= pos_viewport_h_class %> bg-gray-100 flex flex-col overflow-hidden" <%= "data-pos-busy" if @request.pending? %>>
   <header class="flex items-center justify-between gap-3 px-5 py-3 border-b border-gray-200 bg-white shrink-0">
     <%= link_to pos_online_order_requests_path, class: "inline-flex items-center gap-1 text-sm font-semibold text-gray-700 hover:text-gray-900" do %><span aria-hidden="true" class="rtl:rotate-180">←</span><span class="truncate"><%= t("pos.online_orders.title") %></span><% end %>
     <%= render "pos/pos_nav" %>
