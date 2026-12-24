@@ -11,14 +11,19 @@ RSpec.describe Accounting::NotifyVendorBalanceNegativeJob, type: :job do
 
   let!(:owner) { create(:user, :owner) }
   let!(:manager) { create(:user, role: "manager") }
+  let!(:super_manager) { create(:user, role: "super_manager") }
+  let!(:sub_manager) { create(:user, role: "sub_manager") }
+  let!(:accountant) { create(:user, role: "accountant") }
   let!(:cashier) { create(:user, role: "cashier") }
 
-  it "notifies owners and managers (not cashiers) with the invoice and balance" do
+  it "notifies owners, managers and accountants (not cashiers) with the invoice and balance" do
     expect {
       described_class.perform_now(supplier.id, invoice.id, -25_000)
-    }.to change(Notification, :count).by(2)
+    }.to change(Notification, :count).by(5)
 
-    expect(Notification.where(recipient: cashier)).to be_empty
+    expect(Notification.pluck(:recipient_id)).to contain_exactly(
+      owner.id, super_manager.id, manager.id, sub_manager.id, accountant.id
+    )
 
     note = Notification.find_by(recipient: owner)
     expect(note.notification_type).to eq("accounting")

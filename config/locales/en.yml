@@ -1760,7 +1760,7 @@ en:
       allow_fractions_hint: "Off: invoices and returns take whole numbers only (sold by the piece). Turn on if you sell by weight or length, e.g. 2.5 kg."
     notifications:
       title: "Notifications"
-      hint: "How each kind of alert reaches owners and managers while they are in the system. Every alert is kept in the notifications list, except kinds set to Off."
+      hint: "How each kind of alert reaches owners, all managers (super and sub-managers included) and accountants while they are in the system. Every alert is kept in the notifications list, except kinds set to Off."
       default: "default"
     drawer_close:
       title: "Drawer close"
@@ -5270,7 +5270,7 @@ en:
       customer_invoice_stage_entered: "Invoice stage changed"
       unknown: "Alert"
     index:
-      description: "Inventory and accounting alerts for owners and managers."
+      description: "Inventory and accounting alerts for owners, all managers and accountants."
       mark_all_read: "Mark all done"
       mark_read: "Mark done"
       mark_unread: "Mark not done"
@@ -6434,7 +6434,7 @@ en:
         cash_short_expense_category: "Waived shortage expense category"
         cash_short_expense_category_blank: "Cash short (drawers) — created automatically"
         cash_variance_alert: "Drawer over/short alert limit"
-        cash_variance_alert_hint: "When a drawer closes over or short by more than this, owners and managers get a notification with the details. Closing is never blocked. Blank resets to 1,000."
+        cash_variance_alert_hint: "When a drawer closes over or short by more than this, owners, all managers and accountants get a notification with the details. Closing is never blocked. Blank resets to 1,000."
         food_cost_target_pct: "Food cost target"
         food_cost_target_pct_hint: "The food cost (recipe cost ÷ sales after promos) this branch aims for. The Food cost report flags every item above it. Blank resets to 30."
         cash_variance_hint: "A shortage is charged to the cashier as a voucher; a manager can waive it, which books it to this expense category instead."

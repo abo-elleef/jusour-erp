@@ -2,7 +2,7 @@
 
 module Sales
   # Unlike Accounting::NotifyService/Inventory::NotifyService (which notify a
-  # hardcoded role list — `User.where(role: %w[owner manager])`), this resolves
+  # hardcoded role list — `Notification.manager_recipients`), this resolves
   # recipients by the actual permission grant. sales:confirm_payments is a
   # configurable permission (an owner can grant or revoke it per role), so a
   # hardcoded role list would silently drift from "whoever can actually

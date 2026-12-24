@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Inventory
-  # One notification a day per owner/manager: how many items are at or below
+  # One notification a day per owner, manager and accountant: how many items are at or below
   # their reorder level, linking to the Low stock page. It stands in for the
   # per-sale alerts that used to repeat while an item stayed low; the alert now
   # fires only on the drop below the level (Inventory::LowStockAlert).
