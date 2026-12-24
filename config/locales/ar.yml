@@ -5550,6 +5550,11 @@ ar:
         pin_locked: "محاولات خاطئة كثيرة. حاول مرة أخرى بعد دقائق."
         wrong_pin: "رمز غير صحيح."
     online_orders:
+      alert:
+        title: "طلب أونلاين جديد"
+        waiting: "طلب أونلاين ينتظر"
+        open: "افتح الطلب"
+        later: "بعد دقيقة"
       payment:
         title: "الدفع"
         prepaid: "مدفوع قبل الطلب"

@@ -136,6 +136,8 @@
     <%= render "shared/toasts" %>
     <% if @pos_location&.id %>
       <%= turbo_stream_from OnlineOrders::Broadcast.stream_name(@pos_location) %>
+      <%= turbo_stream_from OnlineOrders::Broadcast.alert_stream_name(@pos_location) %>
+      <%= render "pos/online_order_requests/alert", requests: OnlineOrderRequest.for_alert(@pos_location).to_a %>
     <% end %>
     <span class="sr-only" data-connectivity-target="syncStatus"></span>
     <% if current_user&.company_id && Printing::Config.client_routing? %>

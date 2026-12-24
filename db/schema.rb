@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_24_024306) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_24_075349) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pgcrypto"
   enable_extension "plpgsql"
@@ -1431,6 +1431,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_24_024306) do
     t.boolean "verified_phone", default: false, null: false
     t.integer "eta_min_minutes"
     t.integer "eta_max_minutes"
+    t.datetime "opened_at"
     t.index ["company_id", "created_by_id", "created_at"], name: "idx_on_company_id_created_by_id_created_at_f5142bc2c2"
     t.index ["company_id", "ip", "created_at"], name: "idx_on_company_id_ip_created_at_5cc7233531"
     t.index ["company_id", "phone", "created_at"], name: "idx_on_company_id_phone_created_at_09f9c425ff"

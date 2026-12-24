@@ -176,7 +176,7 @@
     </div>
 
     <% if @order.amount_due_cents.positive? && !@from_shift %>
-      <div class="lg:sticky lg:top-5 lg:self-start">
+      <div class="lg:sticky lg:top-5 lg:self-start" data-pos-busy>
         <%= render "pos/payment_modal", order: @order, checkout: true %>
       </div>
     <% end %>

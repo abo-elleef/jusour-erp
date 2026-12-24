@@ -23,9 +23,26 @@ module Pos
       @recent = scope.where.not(status: "pending").where(decided_at: 12.hours.ago..).order(decided_at: :desc).limit(20)
     end
 
+    # The current alert and badge, fetched after the live connection was down: an
+    # order that arrived meanwhile was never pushed to this register.
+    def live_alert
+      render turbo_stream: [
+        turbo_stream.replace("online-order-alert", partial: "pos/online_order_requests/alert",
+                                                   locals: { requests: OnlineOrderRequest.for_alert(@pos_location).to_a }),
+        turbo_stream.replace("online-orders-badge", partial: "pos/online_order_requests/badge",
+                                                    locals: { count: helpers.pos_online_pending_count(@pos_location).to_i,
+                                                              late: helpers.pos_online_late_count(@pos_location),
+                                                              location: @pos_location, ring: true })
+      ]
+    end
+
     # Waiting: the live check. Decided: the check as the cashier saw it then
     # (live for requests from before checks were saved).
     def show
+      # A hover prefetch is not a cashier reading the order.
+      if request.headers["X-Sec-Purpose"] != "prefetch" && @request.mark_opened!
+        OnlineOrders::Broadcast.alert(@pos_location)
+      end
       @live_check = OnlineOrders::CustomerCheck.new(@request)
       @check = (@request.check_snapshot(:decided) unless @request.pending?) || @live_check
       @customer = @live_check.customer

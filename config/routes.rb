@@ -155,7 +155,10 @@ Rails.application.routes.draw do
         patch :accept
         patch :reject
       end
-      collection { patch :toggle }
+      collection do
+        patch :toggle
+        get :live_alert
+      end
     end
     resources :print_logs, only: [] do
       collection do

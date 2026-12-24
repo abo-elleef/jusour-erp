@@ -1,0 +1,68 @@
+<%# The online-order alert on every POS page: a teal bar (the brand colour, used for nothing else on the POS) while an order waits,
+    and a panel that blocks the register once nobody has opened it for a minute.
+    Replaced over the pos_online_*_alert_* stream; online_alert_controller picks
+    which order to show, runs the timer and opens the panel.
+    locals: requests (OnlineOrderRequest.for_alert) %>
+<div id="online-order-alert" class="relative z-[55] shrink-0"
+     data-controller="online-alert"
+     data-online-alert-inbox-path-value="<%= pos_online_order_requests_path %>"
+     data-online-alert-refresh-url-value="<%= live_alert_pos_online_order_requests_path %>">
+  <% requests.each do |req| %>
+    <% summary = "#{order_type_label(req.fulfillment)} · #{t("pos.online_orders.items", count: req.lines.sum { |l| l["quantity"].to_i })}" %>
+    <% open_path = pos_online_order_request_path(req) %>
+    <div data-online-alert-target="order"
+         data-token="<%= req.token %>"
+         data-path="<%= open_path %>"
+         data-age="<%= (Time.current - req.created_at).to_i %>"
+         data-expires-in="<%= (req.expires_at - Time.current).to_i if req.expires_at %>"
+         data-opened="<%= req.opened_at.present? %>">
+      <div data-bar hidden data-testid="online-order-bar">
+        <div class="<%= "online-alert-flash" unless req.opened_at %> flex items-center gap-3 bg-teal-700 px-4 py-2.5 text-white">
+          <svg class="h-7 w-7 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 21a9 9 0 100-18 9 9 0 000 18zm0 0c2.5-2.5 3.5-5.5 3.5-9S14.5 5.5 12 3m0 18c-2.5-2.5-3.5-5.5-3.5-9S9.5 5.5 12 3M3.6 9h16.8M3.6 15h16.8"/>
+          </svg>
+          <div class="min-w-0 flex-1">
+            <p class="text-lg font-bold leading-tight"><%= t(req.opened_at ? "pos.online_orders.alert.waiting" : "pos.online_orders.alert.title") %></p>
+            <p class="truncate text-sm"><%= req.customer_name %> · <%= summary %> · <span class="font-bold tabular-nums"><%= format_amount(req.total_cents) %></span></p>
+          </div>
+          <%= link_to pos_online_order_requests_path, data: { more: true }, hidden: true, "aria-label": t("pos.online_orders.title"),
+                class: "shrink-0 rounded-full bg-white/20 px-2.5 py-1 text-sm font-bold tabular-nums hover:bg-white/30" do %><span dir="ltr"></span><% end %>
+          <span data-timer dir="ltr" class="shrink-0 text-2xl font-bold tabular-nums"></span>
+          <%= link_to t("pos.online_orders.alert.open"), open_path, data: { turbo_prefetch: false },
+                class: "shrink-0 rounded-xl bg-white px-5 py-2.5 text-base font-bold text-teal-900 hover:bg-teal-100" %>
+        </div>
+      </div>
+
+      <% unless req.opened_at %>
+        <%# The controller focuses the dialog, not a button, so an Enter meant for the
+            register can't answer it. Escape is the same as "in a minute". %>
+        <dialog tabindex="-1" data-testid="online-order-panel"
+                data-action="cancel->online-alert#later"
+                aria-label="<%= t("pos.online_orders.alert.waiting") %>"
+                class="m-auto w-[min(34rem,calc(100vw-2rem))] rounded-3xl border-8 border-teal-700 bg-white p-6 text-gray-900 shadow-2xl outline-none backdrop:bg-[#0b2a4a]/80">
+          <div class="flex items-center justify-between gap-4 text-teal-800">
+            <p class="flex items-center gap-3 text-3xl font-bold">
+              <%= t("pos.online_orders.alert.waiting") %>
+              <%= link_to pos_online_order_requests_path, data: { more: true }, hidden: true, "aria-label": t("pos.online_orders.title"),
+                    class: "rounded-full bg-teal-100 px-3 py-1 text-xl tabular-nums hover:bg-teal-200" do %><span dir="ltr"></span><% end %>
+            </p>
+            <span data-timer dir="ltr" class="text-4xl font-bold tabular-nums"></span>
+          </div>
+          <div class="my-6 flex items-end justify-between gap-4">
+            <div class="min-w-0">
+              <p class="truncate text-xl font-bold"><%= req.customer_name %></p>
+              <p class="text-base text-gray-700"><%= summary %></p>
+            </div>
+            <p class="shrink-0 text-2xl font-bold tabular-nums"><%= format_amount(req.total_cents) %></p>
+          </div>
+          <div class="flex gap-3">
+            <%= link_to t("pos.online_orders.alert.open"), open_path, data: { turbo_prefetch: false },
+                  class: "flex h-16 flex-1 items-center justify-center rounded-2xl bg-teal-700 text-xl font-bold text-white hover:bg-teal-800" %>
+            <button type="button" data-action="online-alert#later"
+                    class="h-16 shrink-0 rounded-2xl bg-gray-200 px-6 text-base font-semibold text-gray-800 hover:bg-gray-300"><%= t("pos.online_orders.alert.later") %></button>
+          </div>
+        </dialog>
+      <% end %>
+    </div>
+  <% end %>
+</div>
