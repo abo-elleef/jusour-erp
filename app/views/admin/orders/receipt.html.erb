@@ -73,15 +73,22 @@
   <% if @order.tip_cents.positive? %>
     <div class="<%= line %>"><span><%= t("printing.receipt.tip") %></span><span class="tabular-nums"><%= format_amount(@order.tip_cents) %></span></div>
   <% end %>
-  <% if @order.delivery_fee_cents.positive? %>
-    <% if @order.delivery? %>
-      <div class="<%= line %> font-bold"><span><%= t("printing.receipt.total_without_delivery") %></span><span class="tabular-nums"><%= format_amount(@order.total_cents - @order.delivery_fee_cents) %></span></div>
+  <% if @order.standard_delivery_fee_cents.positive? %>
+    <% if @order.delivery? && !@order.delivery_fee_discount_cents.positive? %>
+      <div class="<%= line %> font-bold"><span><%= t("printing.receipt.total_without_delivery") %></span><span class="tabular-nums"><%= format_amount(@order.total_cents - @order.standard_delivery_fee_cents) %></span></div>
     <% end %>
-    <div class="<%= line %>"><span><%= t("printing.receipt.delivery_fee") %></span><span class="tabular-nums"><%= format_amount(@order.delivery_fee_cents) %></span></div>
+    <div class="<%= line %>"><span><%= t("printing.receipt.delivery_fee") %></span><span class="tabular-nums"><%= format_amount(@order.standard_delivery_fee_cents) %></span></div>
+    <% if @order.delivery_fee_discount_cents.positive? %>
+    <div class="<%= line %>"><span><%= t("delivery_offer.discount") %></span><span class="tabular-nums"><%= format_amount(-@order.delivery_fee_discount_cents) %></span></div>
+    <% end %>
   <% end %>
   <div class="<%= rule %>"></div>
   <div class="<%= line %> text-sm font-bold"><span><%= t("printing.receipt.total") %></span><span class="tabular-nums"><%= format_amount(@order.total_cents) %></span></div>
   <div class="<%= rule %>"></div>
+  <% if @order.delivery? && @order.delivery_fee_discount_cents.positive? %>
+    <div class="<%= line %> font-bold"><span><%= t("printing.receipt.due_from_driver") %></span><span class="tabular-nums"><%= format_amount(@order.total_cents - @order.standard_delivery_fee_cents) %></span></div>
+    <div class="<%= rule %>"></div>
+  <% end %>
 
   <% if @payments.any? %>
     <p><%= t("printing.receipt.payments") %></p>

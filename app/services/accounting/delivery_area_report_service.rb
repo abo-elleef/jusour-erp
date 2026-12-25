@@ -11,9 +11,9 @@ module Accounting
   # price. Delivery orders with no area get one "No area" row. Active areas with
   # no orders are listed with zeros, so quiet areas show up too.
   class DeliveryAreaReportService
-    SORTS = %w[name branch orders share fees avg_fee food avg_food].freeze
+    SORTS = %w[name branch orders share fees avg_fee discount food avg_food].freeze
 
-    Row = Struct.new(:area, :location, :orders, :fee_cents, :food_cents, keyword_init: true) do
+    Row = Struct.new(:area, :location, :orders, :fee_cents, :food_cents, :discount_cents, keyword_init: true) do
       def no_area? = area.nil?
       def avg_fee_cents = orders.zero? ? 0 : (fee_cents.to_f / orders).round
       def avg_food_cents = orders.zero? ? 0 : (food_cents.to_f / orders).round
@@ -35,21 +35,25 @@ module Accounting
     def rows(sort: "orders", direction: "desc")
       stats = delivery_orders.group(:delivery_area_id).pluck(
         :delivery_area_id, Arel.sql("COUNT(*)"), Arel.sql("COALESCE(SUM(delivery_fee_cents), 0)"),
-        Arel.sql("COALESCE(SUM(COALESCE(subtotal_cents, 0) - COALESCE(discount_cents, 0)), 0)")
+        Arel.sql("COALESCE(SUM(COALESCE(subtotal_cents, 0) - COALESCE(discount_cents, 0)), 0)"),
+        Arel.sql("COALESCE(SUM(delivery_fee_discount_cents), 0)")
       ).index_by(&:first)
 
       areas = DeliveryArea.where(id: stats.keys.compact).or(zero_order_areas).includes(:location).to_a
       rows = areas.map do |area|
-        _, count, fees, food = stats[area.id] || [nil, 0, 0, 0]
-        Row.new(area: area, location: area.location, orders: count.to_i, fee_cents: fees.to_i, food_cents: food.to_i)
+        _, count, fees, food, discount = stats[area.id] || [nil, 0, 0, 0, 0]
+        Row.new(area: area, location: area.location, orders: count.to_i, fee_cents: fees.to_i, food_cents: food.to_i,
+                discount_cents: discount.to_i)
       end
       if (no_area = stats[nil])
-        _, count, fees, food = no_area
-        rows << Row.new(area: nil, location: nil, orders: count.to_i, fee_cents: fees.to_i, food_cents: food.to_i)
+        _, count, fees, food, discount = no_area
+        rows << Row.new(area: nil, location: nil, orders: count.to_i, fee_cents: fees.to_i, food_cents: food.to_i,
+                        discount_cents: discount.to_i)
       end
 
       totals = Row.new(area: nil, location: nil, orders: rows.sum(&:orders),
-                       fee_cents: rows.sum(&:fee_cents), food_cents: rows.sum(&:food_cents))
+                       fee_cents: rows.sum(&:fee_cents), food_cents: rows.sum(&:food_cents),
+                       discount_cents: rows.sum(&:discount_cents))
       [sorted(rows, sort, direction), totals]
     end
 
@@ -100,6 +104,7 @@ module Accounting
         when "orders", "share" then r.orders
         when "fees" then r.fee_cents
         when "avg_fee" then r.avg_fee_cents
+        when "discount" then r.discount_cents
         when "food" then r.food_cents
         when "avg_food" then r.avg_food_cents
         end

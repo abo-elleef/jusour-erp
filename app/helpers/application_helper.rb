@@ -1594,13 +1594,27 @@ module ApplicationHelper
     order.customer_id.nil? && !order.delivery? && order.customer_mode != "off"
   end
 
+  # "50% off" / "20 off" / "Free delivery" while the area's offer runs, else nil.
+  def delivery_offer_badge(area)
+    return unless area.fee_discount_cents.positive?
+    return t("delivery_offer.free") if area.charged_fee_cents.zero?
+
+    value = area.discount_type == "percentage" ? "#{number_with_precision(area.discount_value, strip_insignificant_zeros: true)}%" : number_with_precision(area.discount_value, precision: 2, strip_insignificant_zeros: true)
+    t("delivery_offer.amount_off", value: value)
+  end
+
+  # Areas with a running offer first, each group in its usual order.
+  def delivery_areas_offers_first(areas)
+    areas.partition { |area| area.fee_discount_cents.positive? }.flatten
+  end
+
   def pos_delivery_area_options(order)
     areas = (order.location || @pos_location)&.delivery_areas&.active&.ordered.to_a || []
     areas |= [order.delivery_area] if order.delivery_area
     areas.map do |a|
-      { value: a.id, label: "#{a.display_name} — #{format_amount(a.fee_cents)}",
+      { value: a.id, label: "#{a.display_name} — #{format_amount(a.charged_fee_cents)}", badge: delivery_offer_badge(a),
         keywords: [a.name, a.name_ar].compact.join(" "),
-        fee: format("%.2f", a.fee_cents / 100.0) }
+        fee: format("%.2f", a.charged_fee_cents / 100.0) }
     end
   end
 

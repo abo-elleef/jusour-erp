@@ -54,7 +54,10 @@
     </ul>
     <dl class="mt-2 space-y-1 border-t border-stone-200 pt-3 text-sm">
       <% if req.delivery? %>
-        <div class="flex justify-between"><dt class="text-stone-600"><%= t("public.storefront.checkout.delivery_fee") %></dt><dd class="tabular-nums"><%= format_money(req.delivery_fee_cents) %></dd></div>
+        <div class="flex justify-between"><dt class="text-stone-600"><%= t("public.storefront.checkout.delivery_fee") %></dt><dd class="tabular-nums"><%= format_money(req.standard_delivery_fee_cents) %></dd></div>
+        <% if req.delivery_fee_discount_cents.positive? %>
+        <div class="flex justify-between"><dt class="text-stone-600"><%= t("delivery_offer.discount") %></dt><dd class="tabular-nums"><%= with_sign("-", format_money(req.delivery_fee_discount_cents)) %></dd></div>
+        <% end %>
       <% end %>
       <div class="flex justify-between text-base font-semibold"><dt><%= t("public.storefront.checkout.total") %></dt><dd class="tabular-nums"><%= format_money(req.total_cents) %></dd></div>
     </dl>

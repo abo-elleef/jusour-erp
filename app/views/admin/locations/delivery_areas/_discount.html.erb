@@ -1,0 +1,13 @@
+<%# locals: area — its offer in one cell: what comes off, whether it runs, and until when. %>
+<% if area.discount? %>
+  <% tone = { running: "bg-green-50 text-green-800 border-green-200", scheduled: "bg-sky-50 text-sky-800 border-sky-200", ended: "bg-gray-100 text-gray-600 border-gray-200" }[area.discount_status] %>
+  <span class="font-semibold tabular-nums"><%= area.discount_type == "percentage" ? "#{number_with_precision(area.discount_value, strip_insignificant_zeros: true)}%" : format_amount((area.discount_value * 100).round) %></span>
+  <span class="ms-1 text-xs font-semibold px-2 py-0.5 rounded-full border <%= tone %>"><%= t("admin.delivery_areas.discount_status.#{area.discount_status}") %></span>
+  <% if area.discount_starts_at || area.discount_ends_at %>
+    <div class="text-xs text-gray-500 mt-0.5">
+      <%= safe_join([area.discount_starts_at, area.discount_ends_at].map { |at| at ? safe_join([date_with_day(at.to_date), " ", at.strftime("%H:%M")]) : "…" }, " – ") %>
+    </div>
+  <% end %>
+<% else %>
+  —
+<% end %>

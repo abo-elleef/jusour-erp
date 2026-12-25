@@ -50,6 +50,17 @@ RSpec.describe StorefrontOrders::ConvertService do
     expect(invoice.customer.addresses.pluck(:address)).to eq(["12 Merghany St"])
   end
 
+  it "keeps the standard fee beside the offer's, so the courier is paid in full" do
+    area.update!(discount_type: "fixed_amount", discount_value: 20)
+    request = submitted(fulfillment: "delivery", delivery_area_id: area.id, address: "12 Merghany St",
+                        payment_choice: "cash_on_delivery")
+    expect(request).to have_attributes(delivery_fee_cents: 3_000, delivery_fee_discount_cents: 2_000, total_cents: 21_900)
+
+    invoice = described_class.call(request: request, user: reviewer).invoice
+    expect(invoice).to have_attributes(standard_delivery_fee_cents: 5_000, delivery_fee_cents: 3_000,
+                                       waived_delivery_fee_cents: 2_000, total_cents: 21_900)
+  end
+
   it "ships to the address typed on the website, not the customer's saved default" do
     customer = create(:customer, company: company, name: "Dr. Mona", phone: "01012345678")
     customer.addresses.create!(address: "Old clinic, Heliopolis", is_default: true)

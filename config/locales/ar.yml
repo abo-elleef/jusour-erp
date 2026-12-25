@@ -1,4 +1,8 @@
 ar:
+  delivery_offer:
+    free: "توصيل مجاني"
+    amount_off: "خصم %{value}"
+    discount: "خصم التوصيل"
   time:
     formats:
       short_time: "%H:%M"
@@ -894,6 +898,7 @@ ar:
       delivery_fee: "رسوم الدليفري"
       total: "الإجمالي"
       total_without_delivery: "صافي الدفع"
+      due_from_driver: "المطلوب من الطيار"
       payments: "المدفوعات:"
       change: "الباقي"
       loyalty: "الولاء: %{points} نقطة"
@@ -6418,6 +6423,18 @@ ar:
       edit_title: "تعديل منطقة التوصيل"
       times_button: "أوقات التوصيل"
       times_title: "أوقات التوصيل"
+      discounts_title: "خصومات التوصيل"
+      discounts_apply: "تطبيق على المحدد"
+      discounts_remove: "إزالة الخصم"
+      select_all: "تحديد كل المناطق"
+      discount_types:
+        none: "بدون خصم"
+        percentage: "نسبة مئوية"
+        fixed_amount: "مبلغ مخصوم"
+      discount_status:
+        running: "سارٍ"
+        scheduled: "مجدول"
+        ended: "منتهٍ"
       empty: "لا توجد مناطق توصيل بعد. بدونها يمكن للعملاء أونلاين اختيار الاستلام فقط."
       empty_filtered: "لا توجد مناطق توصيل مطابقة لهذه الفلاتر."
       delete_confirm: "حذف منطقة التوصيل %{name}؟ الطلبات السابقة تحتفظ برسومها. لإخفائها مؤقتًا ألغِ تفعيلها بدلًا من ذلك."
@@ -6430,6 +6447,12 @@ ar:
         fee: "رسوم التوصيل"
         fee_hint: "تُضاف إلى طلب العميل. اتركها فارغة أو 0 للتوصيل المجاني."
         minutes: "دقائق الطريق"
+        discount: "الخصم"
+        discount_type: "نوع الخصم"
+        discount_value: "القيمة"
+        discount_starts_at: "يبدأ"
+        discount_ends_at: "ينتهي"
+        discounted_fee: "الرسوم بعد الخصم"
         position: "الترتيب"
         active: "مفعّلة"
       filters:
@@ -6441,6 +6464,11 @@ ar:
         inactive: "غير مفعّلة"
       errors:
         must_be_branch: "يجب أن يكون فرعًا"
+        discount_percentage: "يجب أن تكون نسبة الخصم أكبر من 0 ولا تتجاوز 100"
+        discount_amount: "يجب أن يكون مبلغ الخصم أكبر من 0"
+        discount_period: "يجب أن ينتهي الخصم بعد بدايته"
+        no_areas_picked: "اختر منطقة واحدة على الأقل"
+        no_discount_type: "اختر نوع الخصم"
     inventory:
       ingredient: "المكون"
       quantity: "الكمية"
@@ -8430,6 +8458,7 @@ ar:
       share: "% من الطلبات"
       fees: "رسوم التوصيل"
       avg_fee: "متوسط الرسوم"
+      discount: "الخصم الممنوح"
       food: "المبيعات"
       avg_food: "متوسط الطلب"
       no_area: "بدون منطقة"
@@ -10559,6 +10588,8 @@ ar:
       created: "تمت إضافة منطقة التوصيل."
       updated: "تم تحديث منطقة التوصيل."
       times_updated: "تم حفظ أوقات التوصيل."
+      discounts_updated: "تم حفظ خصومات التوصيل."
+      discounts_removed: "تمت إزالة خصومات التوصيل."
       removed: "تم حذف منطقة التوصيل."
     unauthorized: "غير مصرح لك بتنفيذ هذا الإجراء."
     access_denied: "تم رفض الوصول."

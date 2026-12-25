@@ -121,7 +121,10 @@
       </ul>
       <dl class="mt-3 space-y-1 border-t border-stone-200 pt-3 text-sm">
         <% if @request.delivery? %>
-          <div class="flex justify-between"><dt class="text-stone-600"><%= t("public.online_order.delivery_fee") %> (<%= @request.delivery_area&.display_name %>)</dt><dd class="tabular-nums"><%= format_money(@request.delivery_fee_cents) %></dd></div>
+          <div class="flex justify-between"><dt class="text-stone-600"><%= t("public.online_order.delivery_fee") %> (<%= @request.delivery_area&.display_name %>)</dt><dd class="tabular-nums"><%= format_money(@request.standard_delivery_fee_cents) %></dd></div>
+          <% if @request.delivery_fee_discount_cents.positive? %>
+          <div class="flex justify-between"><dt class="text-stone-600"><%= t("delivery_offer.discount") %></dt><dd class="tabular-nums"><%= with_sign("-", format_money(@request.delivery_fee_discount_cents)) %></dd></div>
+          <% end %>
         <% end %>
         <div class="flex justify-between text-base font-semibold"><dt><%= t("public.online_order.total") %></dt><dd class="tabular-nums"><%= format_money(@request.total_cents) %></dd></div>
         <% unless @request.payment_method == "cash" %>

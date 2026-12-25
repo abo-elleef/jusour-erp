@@ -41,6 +41,18 @@ RSpec.describe "Admin order receipt print", type: :request do
     expect(CGI.unescape(back["href"])).to include("q[status_eq]=completed")
   end
 
+  it "puts what the driver owes below the total when the area had an offer" do
+    order = paid_order
+    order.update_columns(order_type: "delivery", delivery_fee_cents: 1_800, delivery_fee_discount_cents: 1_700, total_cents: 10_800)
+    get receipt_admin_order_path(order)
+
+    text = Nokogiri::HTML(response.body).text
+    labels = [I18n.t("printing.receipt.delivery_fee"), I18n.t("delivery_offer.discount"),
+              I18n.t("printing.receipt.total"), I18n.t("printing.receipt.due_from_driver")]
+    expect(text).to match(/#{labels.map { |label| Regexp.escape(label) }.join(".*")}\s*73\.00/m)
+    expect(text).not_to include(I18n.t("printing.receipt.total_without_delivery"))
+  end
+
   it "links to the receipt from the order page, in a new tab" do
     order = paid_order
     get admin_order_path(order)

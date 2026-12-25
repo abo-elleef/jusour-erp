@@ -351,17 +351,27 @@ module Accounting
         # that carried them still credit 1160, and the drawer that paid them out
         # counts short by the same amount (SessionSalesSummary#expected_cash_cents),
         # so the clearing account nets to zero without them.
+        # An area's offer is the exception: the driver was paid the whole fee and
+        # the customer brought in less, so the drawer is short by the discount too.
+        # That part is the restaurant's cost, and clears 1160 as an expense.
+        delivery_discount_cents = orders.sum(:delivery_fee_discount_cents).to_i
         total_cents     = net_sales_cents + tax_cents + tip_cents
-        return if total_cents.zero?
+        return if total_cents.zero? && delivery_discount_cents.zero?
 
         create! source: location, date: business_date, user: user,
                 description: I18n.t("accounting.journal_entries.auto.daily_sales",
                                     location: location.name, date: business_date,
                                     default: "Sales — #{location.name} #{business_date}"),
                 source_tag: :daily_sales do |lines|
-          lines << debit(SystemAccount::SALES_CLEARING, total_cents)
-          lines << credit(SystemAccount::SALES_REVENUE, net_sales_cents + tip_cents)
-          lines << credit(SystemAccount::TAX_PAYABLE, tax_cents) if tax_cents.positive?
+          unless total_cents.zero?
+            lines << debit(SystemAccount::SALES_CLEARING, total_cents)
+            lines << credit(SystemAccount::SALES_REVENUE, net_sales_cents + tip_cents)
+            lines << credit(SystemAccount::TAX_PAYABLE, tax_cents) if tax_cents.positive?
+          end
+          if delivery_discount_cents.positive?
+            lines << debit(SystemAccount::DELIVERY_FEE_EXPENSE, delivery_discount_cents)
+            lines << credit(SystemAccount::SALES_CLEARING, delivery_discount_cents)
+          end
         end
       end
 

@@ -1,4 +1,8 @@
 en:
+  delivery_offer:
+    free: "Free delivery"
+    amount_off: "%{value} off"
+    discount: "Delivery discount"
   time:
     formats:
       short_time: "%I:%M %p"
@@ -866,6 +870,7 @@ en:
       delivery_fee: "Delivery fee"
       total: "TOTAL"
       total_without_delivery: "Total without delivery"
+      due_from_driver: "Due from driver"
       payments: "Payments:"
       change: "Change"
       loyalty: "Loyalty: %{points} pts"
@@ -6195,6 +6200,18 @@ en:
       edit_title: "Edit delivery area"
       times_button: "Delivery times"
       times_title: "Delivery times"
+      discounts_title: "Delivery discounts"
+      discounts_apply: "Apply to selected"
+      discounts_remove: "Remove discount"
+      select_all: "Select all areas"
+      discount_types:
+        none: "No discount"
+        percentage: "Percentage"
+        fixed_amount: "Amount off"
+      discount_status:
+        running: "Running"
+        scheduled: "Scheduled"
+        ended: "Ended"
       empty: "No delivery areas yet. Without one, online customers can only choose pickup."
       empty_filtered: "No delivery areas match these filters."
       delete_confirm: "Delete the delivery area %{name}? Past orders keep their fee. To hide it for now, untick Active instead."
@@ -6207,6 +6224,12 @@ en:
         fee: "Delivery fee"
         fee_hint: "Added to the customer's order. Leave blank or 0 for free delivery."
         minutes: "Minutes on the road"
+        discount: "Discount"
+        discount_type: "Discount type"
+        discount_value: "Value"
+        discount_starts_at: "Starts"
+        discount_ends_at: "Ends"
+        discounted_fee: "Fee after discount"
         position: "Order"
         active: "Active"
       filters:
@@ -6218,6 +6241,11 @@ en:
         inactive: "Inactive"
       errors:
         must_be_branch: "must be a branch"
+        discount_percentage: "Discount percentage must be more than 0 and at most 100"
+        discount_amount: "Discount amount must be more than 0"
+        discount_period: "Discount must end after it starts"
+        no_areas_picked: "Select at least one area"
+        no_discount_type: "Choose a discount type"
     inventory:
       ingredient: "Ingredient"
       quantity: "Quantity"
@@ -8193,6 +8221,7 @@ en:
       share: "% of orders"
       fees: "Delivery fees"
       avg_fee: "Avg fee"
+      discount: "Discount given"
       food: "Food sales"
       avg_food: "Avg food per order"
       no_area: "No area picked"
@@ -10171,6 +10200,8 @@ en:
       created: "Delivery area added."
       updated: "Delivery area updated."
       times_updated: "Delivery times saved."
+      discounts_updated: "Delivery discounts saved."
+      discounts_removed: "Delivery discounts removed."
       removed: "Delivery area deleted."
     unauthorized: "You are not authorized to perform this action."
     access_denied: "Access denied."

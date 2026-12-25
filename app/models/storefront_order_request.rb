@@ -25,6 +25,7 @@
 # the order ends as `refunded`.
 class StorefrontOrderRequest < ApplicationRecord
   include Tenantable
+  include DeliveryFeeDiscount
 
   STATUSES = %w[pending_review awaiting_payment payment_failed needs_attention converted refunded rejected expired].freeze
   # Open card orders: still waiting for Paymob, or refused and retryable.

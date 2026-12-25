@@ -455,6 +455,8 @@ Rails.application.routes.draw do
         collection do
           get :times
           patch :times, action: :update_times
+          get :discounts
+          patch :discounts, action: :update_discounts
         end
       end
       resource :merge, only: %i[new create], module: :locations

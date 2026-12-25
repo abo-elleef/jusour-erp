@@ -86,7 +86,7 @@ module OnlineOrders
         return fail(:missing_address) if @params[:address].to_s.strip.blank?
       end
 
-      quote = Orders::QuoteService.call(location: @location, items: items, delivery_fee_cents: area&.fee_cents.to_i)
+      quote = Orders::QuoteService.call(location: @location, items: items, **DeliveryArea.fee_quote(area, at: @now))
       return fail(:empty_cart) if quote.lines.empty? && quote.errors.empty?
       return fail(:bad_items, quote.errors) unless quote.ok?
       payment = @location.offered_online_payment_methods.find { |m| m.payment_method == payment_method_param }
@@ -122,6 +122,7 @@ module OnlineOrders
         quote: quote.snapshot,
         total_cents: quote.total_cents,
         delivery_fee_cents: quote.delivery_fee_cents,
+        delivery_fee_discount_cents: quote.delivery_fee_discount_cents,
         eta_min_minutes: expected&.min,
         eta_max_minutes: expected&.max,
         payment_method: payment.payment_method,

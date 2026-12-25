@@ -14,7 +14,7 @@ export default class extends Controller {
     "itemForm", "itemImage", "itemImageBlur", "itemDescription",
     "cartBar", "cartCount",
     "checkoutDialog", "checkoutForm", "lines", "deliveryFields", "feeRow",
-    "subtotal", "fee", "total", "expectedRow", "expected", "checkoutError", "sendButton", "limitWarning", "prepayNote",
+    "subtotal", "fee", "feeBefore", "total", "expectedRow", "expected", "checkoutError", "sendButton", "limitWarning", "prepayNote",
     "proofFields", "payToLabel", "payTo", "proofInput", "proofPreview",
     "upsellData", "upsellDialog", "upsellList", "upsellContinue"
   ]
@@ -516,7 +516,15 @@ export default class extends Controller {
     if (this.fulfillment() !== "delivery") return
     const option = this.pickedArea()
     this.feeTarget.textContent = option ? option.fee : this.feeTarget.dataset.chooseText
+    this.showFeeBefore(option?.fee_before)
     this.totalTarget.textContent = "…"
+  }
+
+  // The area's standard fee, struck through beside the offer's.
+  showFeeBefore(text) {
+    if (!this.hasFeeBeforeTarget) return
+    this.feeBeforeTarget.textContent = text || ""
+    this.feeBeforeTarget.classList.toggle("hidden", !text)
   }
 
   pickedArea() {
@@ -581,6 +589,7 @@ export default class extends Controller {
       this.feeTarget.textContent = body.fulfillment === "delivery" && !areaPicked
         ? this.feeTarget.dataset.chooseText
         : quote.delivery_fee
+      this.showFeeBefore(quote.delivery_fee_before)
     } catch (_e) {
       // Offline for a moment: keep what is shown; sending will report the problem.
     }

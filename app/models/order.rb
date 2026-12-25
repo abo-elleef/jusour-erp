@@ -43,6 +43,7 @@ class Order < ApplicationRecord
 
   belongs_to :customer, optional: true
   include RestoresCustomer
+  include DeliveryFeeDiscount
   include OrderStages
   belongs_to :user
   belongs_to :location, optional: true
@@ -84,6 +85,7 @@ class Order < ApplicationRecord
 
   before_validation :assign_business_date, on: :create
   before_validation :assign_order_number, unless: :unnumbered?
+  before_save :drop_delivery_discount_with_area
   before_save :clear_fulfillment_fields_for_type
   before_save :default_placed_at
   validate :table_must_be_free, if: :table_slot_changed?, unless: :allow_table_clash
@@ -466,11 +468,25 @@ class Order < ApplicationRecord
   # Accounting::SessionSalesSummary#driver_payout_cents). The fee can be saved
   # ahead of any payment, so an order out for delivery shows its full amount due.
   #
+  # Under an area's offer the customer pays less but the driver is still paid the
+  # whole fee (#standard_delivery_fee_cents); the restaurant covers the rest.
+  # discount_cents: what the offer took off, when already promised (an online
+  # order). Otherwise it is read from the order's area: only the area's own offer
+  # price counts, any other typed fee is simply the fee. Saving the same fee again
+  # keeps the offer, even if it has ended since.
+  #
   # Returns false when the fee can no longer be changed (see above).
-  def apply_delivery_fee!(cents)
+  def apply_delivery_fee!(cents, discount_cents: nil)
     return false unless delivery_fee_editable?
-    return true if cents == delivery_fee_cents
 
+    discount_cents ||= if cents == delivery_fee_cents && delivery_fee_discount_cents.positive?
+      delivery_fee_discount_cents
+    else
+      delivery_area&.discount_behind(cents).to_i
+    end
+    return true if cents == delivery_fee_cents && discount_cents == delivery_fee_discount_cents
+
+    self.delivery_fee_discount_cents = discount_cents
     self.delivery_fee_cents = cents
     recalculate_totals!
     true
@@ -764,6 +780,14 @@ class Order < ApplicationRecord
     errors.add(:delivery_area, :invalid)
   end
 
+  # The offer belongs to the area it came from; #apply_delivery_fee! reads the new
+  # area's. Once money is taken the area is only a record, and the fee stands.
+  def drop_delivery_discount_with_area
+    return unless persisted? && delivery_area_id_changed? && !delivery_fee_discount_cents_changed?
+
+    self.delivery_fee_discount_cents = 0 if delivery_fee_editable?
+  end
+
   def clear_fulfillment_fields_for_type
     self.table_number = nil unless table?
     # A skip reason only means something on a customer-less pickup or dine-in order.
@@ -773,6 +797,7 @@ class Order < ApplicationRecord
     self.delivery_address = nil
     self.delivery_area_id = nil
     self.picked_up_at = self.picked_up_by_id = self.delivered_at = self.delivered_by_id = nil
+    self.delivery_fee_discount_cents = 0
     # An order switched away from delivery stops owing its fee. The total is
     # adjusted here rather than recalculated, since this runs inside a save.
     if delivery_fee_cents.positive?

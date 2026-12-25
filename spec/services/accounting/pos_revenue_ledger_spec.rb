@@ -197,6 +197,52 @@ RSpec.describe "POS revenue reaches the ledger" do
     end
   end
 
+  describe "a delivery on an area's offer, the restaurant covering the discount" do
+    def deliver_on_offer!(fee:, discount:, method: "cash")
+      session = CashDrawerSession.create!(company: company, user: user, treasury: drawer,
+        float_source_treasury: safe, location: location, session_date: business_date,
+        opening_float_cents: 10_000, status: "open")
+      Accounting::TreasuryLedgerService.sync_drawer_open!(session)
+      order = Order.create!(company: company, user: user, location: location, order_type: "delivery",
+        delivery_address: "12 Nile St", status: "completed", subtotal_cents: 40_000, discount_cents: 0,
+        tax_cents: 0, tip_cents: 0, delivery_fee_cents: fee, delivery_fee_discount_cents: discount,
+        total_cents: 40_000 + fee)
+      create(:payment, order: order, payment_method: method, amount_cents: 40_000 + fee, cash_drawer_session: session)
+      post_day!
+      expected = Accounting::CashReconciliationService.new(session).compute_expected!
+      session.update!(counted_cash_cents: expected, status: "reconciled")
+      Accounting::TreasuryLedgerService.sync_drawer_reconcile!(session)
+      expected
+    end
+
+    it "pays the driver in full and books the discount as delivery expense" do
+      expect(deliver_on_offer!(fee: 1_000, discount: 2_000)).to eq(48_000) # float + 410 - 30 to the driver
+
+      expect(ledger(Accounting::JournalEntryService::SALES_CLEARING_CODE)).to eq(0)
+      expect(ledger(Accounting::JournalEntryService::SALES_REVENUE_CODE)).to eq(-40_000)
+      expect(ledger(5700)).to eq(2_000)
+    end
+
+    it "pays the driver when delivery was free for the customer" do
+      expect(deliver_on_offer!(fee: 0, discount: 3_000)).to eq(47_000)
+      expect(ledger(Accounting::JournalEntryService::SALES_CLEARING_CODE)).to eq(0)
+      expect(ledger(5700)).to eq(3_000)
+    end
+
+    it "does not double the expense when the day is posted again" do
+      deliver_on_offer!(fee: 1_000, discount: 2_000)
+      post_day!
+      expect(ledger(5700)).to eq(2_000)
+    end
+
+    it "leaves nothing unexplained between profit and cash" do
+      residual = -> { Accounting::ProfitVsCashService.new(start_date: business_date - 1, end_date: Date.current + 1).residual_cents }
+      before = residual.call
+      deliver_on_offer!(fee: 1_000, discount: 2_000)
+      expect(residual.call).to eq(before)
+    end
+  end
+
   describe "card takings" do
     it "are recognised as revenue even though no drawer session ever sees them" do
       create_order(subtotal: 75_000)

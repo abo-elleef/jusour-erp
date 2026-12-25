@@ -309,11 +309,17 @@
             <span><%= t("order.labels.tax") %></span>
             <span class="tabular-nums"><%= format_money(@order.tax_cents) %></span>
           </div>
-          <% if @order.delivery_fee_cents.positive? %>
+          <% if @order.standard_delivery_fee_cents.positive? %>
             <div class="flex justify-between text-gray-600">
               <span><%= t("order.labels.delivery_fee") %></span>
-              <span class="tabular-nums"><%= format_money(@order.delivery_fee_cents) %></span>
+              <span class="tabular-nums"><%= format_money(@order.standard_delivery_fee_cents) %></span>
             </div>
+            <% if @order.delivery_fee_discount_cents.positive? %>
+            <div class="flex justify-between text-gray-600">
+              <span><%= t("delivery_offer.discount") %></span>
+              <span class="tabular-nums"><%= with_sign("-", format_money(@order.delivery_fee_discount_cents)) %></span>
+            </div>
+            <% end %>
           <% end %>
           <% if @order.tip_cents.positive? %>
             <div class="flex justify-between text-gray-600">

@@ -49,11 +49,20 @@ RSpec.describe "Admin::Accounting delivery area report", type: :request do
     expect(zam[1]).to eq("2")        # orders
     expect(zam[2]).to eq("50.0%")    # 2 of 4 delivery orders
     expect(zam[3]).to include("65")  # fees charged: 30 + 35
-    expect(zam[5]).to include("280") # food after discount: 100 + 180
+    expect(zam[6]).to include("280") # food after discount: 100 + 180
 
     expect(rows[2][1]).to eq("0") # Quiet zone listed with zero
     expect(totals[1]).to eq("4")
     expect(totals[3]).to include("130")
+  end
+
+  it "shows the discount given per area, on screen and in the CSV" do
+    delivery(area: zamalek, fee: 1_000, food: 10_000).update!(delivery_fee_discount_cents: 2_000)
+    get admin_accounting_delivery_area_reports_path(range.merge(sort: "discount"))
+    expect(rows.first[5]).to include("20")
+    expect(totals[5]).to include("20")
+    get admin_accounting_delivery_area_reports_path(range.merge(format: :csv))
+    expect(response.body.lines[1]).to include("10.00,10.00,20.00,100.00")
   end
 
   it "leaves out cancelled (voided), draft and non-delivery orders" do

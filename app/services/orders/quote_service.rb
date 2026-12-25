@@ -16,7 +16,7 @@ module Orders
     MAX_LINES = 50
 
     Result = Struct.new(:lines, :errors, :subtotal_cents, :discount_cents, :delivery_fee_cents,
-                        keyword_init: true) do
+                        :delivery_fee_discount_cents, keyword_init: true) do
       def total_cents = subtotal_cents - discount_cents + delivery_fee_cents
       def ok? = errors.empty? && lines.any?
 
@@ -37,7 +37,8 @@ module Orders
             }
           end,
           "subtotal_cents" => subtotal_cents, "discount_cents" => discount_cents,
-          "delivery_fee_cents" => delivery_fee_cents, "total_cents" => total_cents
+          "delivery_fee_cents" => delivery_fee_cents,
+          "delivery_fee_discount_cents" => delivery_fee_discount_cents, "total_cents" => total_cents
         }
       end
     end
@@ -46,10 +47,11 @@ module Orders
       new(...).call
     end
 
-    def initialize(location:, items:, delivery_fee_cents: 0)
+    def initialize(location:, items:, delivery_fee_cents: 0, delivery_fee_discount_cents: 0)
       @location = location
       @items = Array(items).first(MAX_LINES)
       @delivery_fee_cents = delivery_fee_cents.to_i
+      @delivery_fee_discount_cents = delivery_fee_discount_cents.to_i
     end
 
     def call
@@ -74,7 +76,8 @@ module Orders
         lines: lines, errors: errors,
         subtotal_cents: lines.sum(&:line_total_cents),
         discount_cents: lines.sum(&:discount_cents),
-        delivery_fee_cents: @delivery_fee_cents
+        delivery_fee_cents: @delivery_fee_cents,
+        delivery_fee_discount_cents: @delivery_fee_discount_cents
       )
     end
 

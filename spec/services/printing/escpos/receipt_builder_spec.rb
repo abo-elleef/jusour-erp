@@ -134,6 +134,19 @@ RSpec.describe Printing::Escpos::ReceiptBuilder do
       expect(I18n.with_locale(:en) { rows_for(order) }["Total without delivery"]).to match(/8\.00/)
     end
 
+    it "under an area's offer, is what the driver owes after keeping the whole fee" do
+      order.update_columns(delivery_fee_cents: 100, delivery_fee_discount_cents: 200, total_cents: 1100)
+
+      rows = I18n.with_locale(:en) { rows_for(order) }
+      expect(rows["Due from driver"]).to match(/8\.00/)
+      expect(rows["Delivery fee"]).to match(/3\.00/)
+      expect(rows["Delivery discount"]).to match(/-.*2\.00/)
+      expect(rows["TOTAL"]).to match(/11\.00/)
+      expect(rows).not_to have_key("Total without delivery")
+      # Below the total, so the customer's own sums add up without it.
+      expect(rows.keys.each_cons(4)).to include(["Delivery fee", "Delivery discount", "TOTAL", "Due from driver"])
+    end
+
     it "is left out when the delivery order has no fee" do
       expect(I18n.with_locale(:en) { rows_for(order) }).not_to have_key("Total without delivery")
     end

@@ -1,0 +1,25 @@
+<%# locals: prefix (param namespace, nil for top level), discount (the four values),
+    blank_label, input_class, label_class. Shared by the area form and the bulk page. %>
+<% field = ->(name) { prefix ? "#{prefix}[#{name}]" : name.to_s } %>
+<% stamp = ->(value) { value.respond_to?(:strftime) ? value.strftime("%Y-%m-%dT%H:%M") : value } %>
+<% value = discount[:discount_value] %>
+<% value = value.to_d.to_s("F").delete_suffix(".0") if value.is_a?(Numeric) || value.to_s.match?(/\A\d+(\.\d+)?\z/) %>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+  <div>
+    <%= label_tag field.call(:discount_type), t("admin.delivery_areas.fields.discount_type"), class: label_class %>
+    <%= select_tag field.call(:discount_type),
+          options_for_select([[blank_label, ""]] + DeliveryArea::DISCOUNT_TYPES.map { |type| [t("admin.delivery_areas.discount_types.#{type}"), type] }, discount[:discount_type]),
+          class: input_class %>
+  </div>
+  <div>
+    <%= label_tag field.call(:discount_value), t("admin.delivery_areas.fields.discount_value"), class: label_class %>
+    <%= text_field_tag field.call(:discount_value), value, inputmode: "decimal", autocomplete: "off",
+          data: { controller: "arabic-numerals", action: "input->arabic-numerals#normalize" }, class: input_class %>
+  </div>
+  <% %i[discount_starts_at discount_ends_at].each do |name| %>
+    <div>
+      <%= label_tag field.call(name), t("admin.delivery_areas.fields.#{name}"), class: label_class %>
+      <%= datetime_local_field_tag field.call(name), stamp.call(discount[name]), class: input_class %>
+    </div>
+  <% end %>
+</div>
