@@ -1,8 +1,9 @@
 # frozen_string_literal: true
 
-# "Take 3 sandwiches, the cheapest is free." Counts the pieces on an order from
-# the offer's categories; every full set (set_size, the free piece included)
-# makes one piece free, always the cheapest ones. The arithmetic is in
+# "Take 3 sandwiches, the cheapest is free", or "take 2, half off the cheapest".
+# Counts the pieces on an order from the offer's categories; every full set
+# (set_size, the marked-down piece included) takes discount_percent off one piece,
+# always the cheapest ones; 100 makes them free. The arithmetic is in
 # Promos::CheapestFree, and the discount rows are kept by Promos::SyncCheapestFree.
 class CheapestFreeOffer < ApplicationRecord
   include Tenantable
@@ -20,6 +21,7 @@ class CheapestFreeOffer < ApplicationRecord
 
   validates :name, presence: true
   validates :set_size, numericality: { only_integer: true, greater_than_or_equal_to: 2, less_than_or_equal_to: 99 }
+  validates :discount_percent, numericality: { only_integer: true, greater_than_or_equal_to: 1, less_than_or_equal_to: 100 }
   validates :starts_at, :ends_at, presence: true
   validate :ends_after_starts
   validate :has_categories
@@ -38,6 +40,16 @@ class CheapestFreeOffer < ApplicationRecord
 
   def upcoming?(at = Time.current)
     active? && starts_at > at
+  end
+
+  def free?
+    discount_percent == 100
+  end
+
+  # What comes off one piece of this price, rounded to the piastre. The offline
+  # register rounds the same way in utils/cheapest_free.js.
+  def discount_cents_for(unit_cents)
+    ((unit_cents * discount_percent) + 50) / 100
   end
 
   # Does this menu item count towards a set?

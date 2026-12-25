@@ -7019,7 +7019,7 @@ ar:
       modifier_groups: "مجموعات المعدّلات"
       combos: "الوجبات المركبة"
       menu_promos: "العروض"
-      cheapest_free_offers: "الأرخص مجاناً"
+      cheapest_free_offers: "عروض القطعة الأرخص"
       upsell_rules: "اقتراحات البيع"
     upsell_rules:
       settings:
@@ -7064,9 +7064,11 @@ ar:
       name: "اسم العرض"
       rule: "القاعدة"
       rule_text: "خذ %{take} وادفع ثمن %{pay}"
+      rule_text_percent: "خذ %{take} والأرخص بخصم %{percent}%"
       categories: "التصنيفات المشمولة"
       except: "ما عدا:"
-      set_size: "عدد القطع في العرض شامل المجانية"
+      set_size: "عدد القطع في العرض شامل المخفّضة"
+      discount_percent: "خصم الأرخص % (100 = مجاناً)"
       filter_all: "الكل"
       filter_running: "يعمل الآن"
       filter_off: "لا يعمل"
@@ -7115,7 +7117,7 @@ ar:
         new: "اقتراح جديد"
         edit: "تعديل الاقتراح"
       cheapest_free_offers:
-        title: "الأرخص مجاناً"
+        title: "عروض القطعة الأرخص"
         new: "عرض جديد"
         edit: "تعديل العرض"
       menu_promos:
@@ -11463,6 +11465,7 @@ ar:
         name: "اسم العرض"
         category_ids: "التصنيفات"
         set_size: "عدد القطع في العرض"
+        discount_percent: "نسبة الخصم على القطعة الأرخص"
       lead_activity:
         activity_type: "النوع"
         note: "الملاحظة"

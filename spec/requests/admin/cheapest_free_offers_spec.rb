@@ -41,6 +41,14 @@ RSpec.describe "Admin cheapest free offers", type: :request do
     expect(CheapestFreeOffer.count).to eq(0)
   end
 
+  it "saves the discount on the cheapest piece and shows it in the list" do
+    post admin_cheapest_free_offers_path, params: { cheapest_free_offer: attrs.merge(set_size: "2", discount_percent: "50") }
+    expect(CheapestFreeOffer.sole.discount_percent).to eq(50)
+
+    get admin_cheapest_free_offers_path
+    expect(response.body).to include(I18n.t("admin.cheapest_free_offers.rule_text_percent", take: 2, percent: 50))
+  end
+
   it "refuses an offer with no category" do
     post admin_cheapest_free_offers_path, params: { cheapest_free_offer: attrs.merge(category_ids: [""]) }
     expect(response).to have_http_status(:unprocessable_entity)

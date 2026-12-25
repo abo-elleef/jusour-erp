@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_25_023137) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_25_185406) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pgcrypto"
   enable_extension "plpgsql"
@@ -250,6 +250,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_25_023137) do
     t.boolean "active", default: true, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "discount_percent", default: 100, null: false
     t.index ["company_id", "starts_at", "ends_at"], name: "idx_on_company_id_starts_at_ends_at_f4a1fc0d00"
     t.index ["company_id"], name: "index_cheapest_free_offers_on_company_id"
     t.index ["location_id"], name: "index_cheapest_free_offers_on_location_id"

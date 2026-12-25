@@ -48,6 +48,29 @@ RSpec.describe "Cheapest free offer" do
     expect(free_rows).to eq("Small chicken" => 11_000, "Big beef" => 14_000)
   end
 
+  it "takes the offer's percentage off the cheapest piece, extras included" do
+    offer.update!(set_size: 2, discount_percent: 50)
+    group = ModifierGroup.create!(company: company, name: "Extras")
+    cheese = group.modifiers.create!(name: "Cheese", price_adjustment_cents: 501)
+    small.menu_item_modifier_groups.create!(modifier_group: group, position: 1)
+
+    add(big)
+    expect(free_rows).to eq({})
+
+    add(small, modifier_ids: [cheese.id])
+    expect(free_rows).to eq("Small chicken" => 5_751) # half of 115.01, rounded up
+    expect(order.total_cents).to eq(14_000 + 11_501 - 5_751)
+  end
+
+  it "takes the percentage off one piece per full set" do
+    offer.update!(set_size: 2, discount_percent: 30)
+    add(big, quantity: 3)
+    expect(free_rows).to eq("Big beef" => 4_200)
+
+    add(small)
+    expect(free_rows).to eq("Small chicken" => 3_300, "Big beef" => 4_200)
+  end
+
   it "moves and drops the discount as lines change" do
     lines = [big, mid, small].map { |i| add(i) }
     lines.last.destroy!
@@ -149,6 +172,14 @@ RSpec.describe "Cheapest free offer" do
       .to eq([[nil, 0], [nil, 0], ["3 for 2", 11_000]])
   end
 
+  it "quotes a percentage offer the same as the order it becomes" do
+    offer.update!(set_size: 2, discount_percent: 70)
+    quote = Orders::QuoteService.call(location: branch, items: [big, small].map { |i| { "menu_item_id" => i.id, "quantity" => 1 } })
+    [big, small].each { |i| add(i) }
+
+    expect(quote.total_cents).to eq(order.total_cents).and eq(14_000 + 3_300)
+  end
+
   it "shows the free piece as a discount on its item in the sales report" do
     [big, mid, small].each { |i| add(i) }
     order.update_columns(status: "completed", placed_at: Time.current, business_date: Date.current)
@@ -183,10 +214,10 @@ RSpec.describe "Cheapest free offer" do
     end
 
     it "sends running offers, and ones starting within a day, in the snapshot" do
-      soon = create(:cheapest_free_offer, company: company, category_ids: [drinks.id], starts_at: 5.hours.from_now)
+      soon = create(:cheapest_free_offer, company: company, category_ids: [drinks.id], starts_at: 5.hours.from_now, discount_percent: 50)
       create(:cheapest_free_offer, company: company, category_ids: [drinks.id], starts_at: 4.days.from_now, ends_at: 5.days.from_now)
       data = Orders::OfflineSnapshotService.call(user: cashier, location: branch, workstation: Workstation.create!(company: company, location: branch, name: "Till"), csrf_token: "x")
-      expect(data[:cheapest_free_offers].pluck(:id)).to contain_exactly(offer.id, soon.id)
+      expect(data[:cheapest_free_offers].pluck(:id, :discount_percent)).to contain_exactly([offer.id, 100], [soon.id, 50])
     end
 
     it "works out the same free pieces in the browser as on the server" do
@@ -194,11 +225,11 @@ RSpec.describe "Cheapest free offer" do
 
       random = Random.new(42)
       categories = %w[a b c]
-      offers = [{ id: "x", name: "X", set_size: 3, category_ids: %w[a b], excluded_menu_item_ids: [2] }, { id: "y", name: "Y", set_size: 2, category_ids: %w[c], excluded_menu_item_ids: [] }]
+      offers = [{ id: "x", name: "X", set_size: 3, category_ids: %w[a b], excluded_menu_item_ids: [2] }, { id: "y", name: "Y", set_size: 2, category_ids: %w[c], excluded_menu_item_ids: [], discount_percent: 35 }]
       carts = Array.new(300) do
         Array.new(random.rand(1..7)) do |i|
           { uid: i, menu_item_id: i, category: categories.sample(random: random), quantity: random.rand(1..4),
-            unit_price_cents: random.rand(0..6) * 1_000, promo_discount_cents: random.rand(5).zero? ? 100 : 0,
+            unit_price_cents: (random.rand(0..6) * 1_000) + random.rand(0..3), promo_discount_cents: random.rand(5).zero? ? 100 : 0,
             modifiers: [{ price_adjustment_cents: random.rand(0..2) * 500 }] }
         end
       end
@@ -207,7 +238,7 @@ RSpec.describe "Cheapest free offer" do
           Promos::CheapestFree::Line.new(key: l[:uid], menu_item_id: l[:menu_item_id], category_id: l[:category], quantity: l[:quantity], on_promo: l[:promo_discount_cents].positive?,
                                          unit_cents: l[:unit_price_cents] + l[:modifiers].sum { |m| m[:price_adjustment_cents] })
         end
-        free = Promos::CheapestFree.call(lines, offers.map { |o| CheapestFreeOffer.new(o.slice(:name, :set_size)).tap { |r| allow(r).to receive_messages(o.slice(:category_ids, :excluded_menu_item_ids)) } })
+        free = Promos::CheapestFree.call(lines, offers.map { |o| CheapestFreeOffer.new(o.slice(:name, :set_size, :discount_percent)).tap { |r| allow(r).to receive_messages(o.slice(:category_ids, :excluded_menu_item_ids)) } })
         cart.map { |l| free[l[:uid]]&.amount_cents.to_i }
       end
 
@@ -231,6 +262,12 @@ RSpec.describe "Cheapest free offer" do
       expect(clash).to be_valid
       clash.assign_attributes(category_ids: [chicken.id], starts_at: 3.days.from_now, ends_at: 4.days.from_now)
       expect(clash).to be_valid
+    end
+
+    it "takes a whole percentage from 1 to 100, and is free unless told otherwise" do
+      expect(described_class.new).to be_free
+      [0, 101, 12.5, nil].each { |percent| expect(offer.tap { |o| o.discount_percent = percent }).not_to be_valid }
+      [1, 30, 100].each { |percent| expect(offer.tap { |o| o.discount_percent = percent }).to be_valid }
     end
 
     it "cannot be deleted once used" do

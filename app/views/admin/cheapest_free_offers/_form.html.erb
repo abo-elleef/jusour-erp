@@ -14,10 +14,15 @@
       <%= f.label :name, t("admin.cheapest_free_offers.name"), class: label_class %>
       <%= f.text_field :name, class: input_class, autofocus: true, required: true %>
     </div>
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
       <div>
         <%= f.label :set_size, t("admin.cheapest_free_offers.set_size"), class: label_class %>
         <%= f.text_field :set_size, inputmode: "numeric", autocomplete: "off", required: true, class: input_class,
+              data: { controller: "arabic-numerals", action: "input->arabic-numerals#normalize" } %>
+      </div>
+      <div>
+        <%= f.label :discount_percent, t("admin.cheapest_free_offers.discount_percent"), class: label_class %>
+        <%= f.text_field :discount_percent, inputmode: "numeric", autocomplete: "off", required: true, class: input_class,
               data: { controller: "arabic-numerals", action: "input->arabic-numerals#normalize" } %>
       </div>
       <div>
