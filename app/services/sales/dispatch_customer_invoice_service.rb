@@ -71,6 +71,7 @@ module Sales
       raise Error, I18n.t("sales.customer_invoices.errors.not_delivery", default: "Only a delivery invoice can be dispatched.") unless @invoice.delivery?
       raise Error, I18n.t("sales.customer_invoices.errors.no_shipping_company", default: "A shipping company is required before dispatch.") if @invoice.shipping_company.blank?
       raise Error, I18n.t("sales.customer_invoices.errors.already_dispatched", default: "This invoice was already dispatched.") if @invoice.dispatched?
+      raise Error, I18n.t("sales.customer_invoices.errors.card_refund_started") if @invoice.card_refund_started?
     end
   end
 end

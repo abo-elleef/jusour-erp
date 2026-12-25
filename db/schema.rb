@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_24_075349) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_25_023137) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pgcrypto"
   enable_extension "plpgsql"
@@ -2324,6 +2324,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_24_075349) do
     t.jsonb "payment_events", default: [], null: false
     t.string "attention_reason"
     t.text "attention_detail"
+    t.jsonb "card_refunds", default: {}, null: false
+    t.datetime "refund_started_at"
     t.index ["company_id", "phone"], name: "index_storefront_order_requests_on_company_id_and_phone"
     t.index ["company_id", "status", "created_at"], name: "idx_on_company_id_status_created_at_63272b4f25"
     t.index ["company_id"], name: "index_storefront_order_requests_on_company_id"

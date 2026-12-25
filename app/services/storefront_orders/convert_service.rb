@@ -55,6 +55,7 @@ module StorefrontOrders
       return true if @request.pending_review?
 
       @request.card_payment? && @request.paid? && @request.customer_invoice_id.nil? &&
+        !@request.refund_unsettled? && !@request.money_refunded? &&
         (@request.status.in?(StorefrontOrderRequest::UNPAID_CARD_STATUSES) || @request.expired? ||
           (@request.needs_attention? && @request.attention_reason.in?(StorefrontOrderRequest::RETRYABLE_REASONS)))
     end

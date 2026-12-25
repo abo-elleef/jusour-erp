@@ -85,6 +85,7 @@ ar:
           expired: الطلب انتهى
           paid: تم الدفع والتأكيد
           confirming: بنأكد الدفع…
+          refunded: تم رد المبلغ
         status_hint:
           pending_review: فريقنا هيراجعه ويتواصل معاك للتأكيد.
           converted: طلبك اتقبل وبيتجهز.
@@ -95,6 +96,7 @@ ar:
           expired: الطلب ده متدفعش في الوقت. اعمل طلب جديد.
           paid: شكرًا! الدفع نجح وطلبك بيتجهز.
           confirming: ثواني بس. الصفحة دي بتتحدث لوحدها.
+          refunded: طلبك اتلغى ورجّعنالك المبلغ. ممكن البنك ياخد كام يوم لحد ما يظهر عندك.
         reject_reasons:
           out_of_stock: بعض المنتجات مش متوفرة
           out_of_area: مش بنوصّل للعنوان ده
@@ -144,6 +146,7 @@ ar:
         payment_failed: الكارت اترفض
         needs_attention: محتاج متابعة
         expired: منتهي
+        refunded: تم رد المبلغ
       table:
         sent: اتبعت
         customer: العميل
@@ -174,11 +177,20 @@ ar:
         converted: اتعملت فاتورة مسودة %{number}. راجعها وأكدها.
         rejected: تم رفض الطلب.
         confirmed: الفاتورة %{number} اتعملت واتأكدت ومدفوعة.
+        refunded: المبلغ رجع لكارت العميل.
       errors:
         not_pending: الطلب ده اتاخد فيه قرار قبل كده.
         invalid: مقدرناش نعمل الفاتورة.
         bad_reason: اختار سبب.
         retry_failed: لسه مقدرناش نأكدها. السبب مكتوب في الصفحة دي.
+        refund_no_account: مفاتيح Paymob ناقصة. ضيف الـ Secret key والـ API key في إعدادات Paymob.
+        refund_unknown_payment: العملية دي مش موجودة عند Paymob. مفيش مبلغ رجع.
+        refund_partly_done: جزء من المبلغ رجع قبل كده من Paymob. رجّع الباقي من لوحة Paymob وبعدين حاول هنا تاني.
+        refund_refused: 'Paymob مرجّعش المبلغ، ومفيش حاجة اتغيرت هنا. رد Paymob: %{detail}'
+        refund_unclear: 'Paymob مأكدش رد المبلغ. استنى دقيقتين وحاول تاني: بنسأل Paymob الأول، فالمبلغ مش هيرجع مرتين.'
+        refund_in_progress: رد المبلغ شغال دلوقتي. حاول تاني بعد دقيقتين.
+        refund_not_booked: 'المبلغ رجع للكارت، بس مقدرناش نلغي الفاتورة: %{detail}'
+        nothing_to_refund: مفيش مبلغ بالكارت يرجع في الطلب ده.
       card:
         heading: الدفع بالكارت (Paymob)
         paid: اتدفع %{amount} في %{at}.
@@ -196,9 +208,12 @@ ar:
           duplicate_payment: الطلب اتدفع مرتين.
           invoice_failed: مقدرناش نعمل الفاتورة.
           confirm_failed: مقدرناش نأكد الفاتورة.
+          refund_not_booked: 'المبلغ رجع للكارت، بس الفاتورة متلغتش. افتحها والغيها تاني: المبلغ مش هيرجع مرتين.'
         retry: 'حاول تاني: اعمل الفاتورة وأكدها'
-        refund_in_paymob: راجع العملية في لوحة Paymob، وبعدين رجّع المبلغ من هناك أو كلّم العميل.
         events: سجل الدفع
+        refunded: رجع %{amount} في %{at}.
+        refund: رجّع %{amount} للكارت
+        refund_confirm: ترجّع %{amount} لكارت العميل؟ مينفعش تتراجع بعد كده.
     paymob_account:
       title: الدفع بالكارت (Paymob)
       link: الدفع بالكارت (Paymob)
@@ -235,7 +250,14 @@ ar:
         treasury_hint: مدفوعات الكارت بتنزل هنا. لما Paymob يحوّل لبنكك، سجّل تحويل من الخزينة دي (ورسوم Paymob كمصروف).
     customer_invoices:
       errors:
-        cancel_paid_by_gateway: اتدفعت بالكارت عن طريق Paymob، فإلغاؤها هنا مش هيرجّع فلوس العميل. رجّع المبلغ من لوحة Paymob الأول وبلّغ صاحب الشركة.
+        cancel_paid_by_gateway: مدفوعة بالكارت، بس رقم العملية في Paymob مش عندنا، فمينفعش نرجّع المبلغ من هنا.
+        cancel_refund_first: مدفوعة بالكارت من الموقع. لازم المبلغ يرجع للكارت قبل إلغاء الفاتورة.
+        cancel_needs_refund_permission: إلغاء الفاتورة دي بيرجّع المبلغ لكارت العميل. محتاج صلاحية رد مبالغ الطلبات.
+        card_refund_started: مبلغ الفاتورة رجع للكارت أو بيرجع دلوقتي، فمينفعش تتشحن. الغي الفاتورة.
+      flash:
+        cancelled_and_refunded: الفاتورة اتلغت والمبلغ رجع للكارت. المخزون رجع والبيع اتشال من الحسابات.
+      show:
+        cancel_refunds_card: "%{amount} هيرجع لكارت العميل عن طريق Paymob."
   admin:
     locations:
       fields:

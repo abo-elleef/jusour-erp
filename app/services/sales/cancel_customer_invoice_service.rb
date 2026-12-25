@@ -14,6 +14,9 @@ module Sales
   #               vendor invoice
   #   customer  — total_spent drops back
   #
+  # An invoice paid by card on the website comes here only after the card was
+  # refunded (StorefrontOrders::CancelPaidInvoice).
+  #
   # Cash on delivery posted no money before dispatch, so only stock comes back —
   # plus any part paid from the customer's credit (an ar_invoice row, above).
   # Anything that built on the invoice (dispatch, a voucher, a credit note)
@@ -54,6 +57,7 @@ module Sales
 
       reason = @invoice.cancel_blocked_reason
       raise Error, I18n.t("sales.customer_invoices.errors.#{reason}") if reason
+      raise Error, I18n.t("sales.customer_invoices.errors.cancel_refund_first") if @invoice.card_refund_due?
     end
 
     def return_stock!

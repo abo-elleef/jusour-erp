@@ -82,4 +82,76 @@ RSpec.describe "Admin::Sales storefront order requests", type: :request do
     get new_admin_sales_customer_invoice_path
     expect(response.body).not_to include(method.id)
   end
+
+  describe "refunding a card payment" do
+    let(:client) { instance_double(Paymob::Client, transaction: { "id" => 192_036_465, "refunded_amount_cents" => 0 },
+                                                   refund: { "id" => 9, "success" => true }) }
+    let(:card) do
+      StorefrontOrders::SubmitService.call(storefront: storefront, params: order_params(payment_choice: "card", phone: "01112345678"))
+                                     .request.tap { |r| r.update!(payment_attempts: 1) }
+    end
+
+    before do
+      enable_paymob!
+      allow(Paymob::Client).to receive(:new).and_return(client)
+    end
+
+    def pay(**options)
+      StorefrontOrders::RecordPayment.call(request: card, transaction: paymob_transaction(card, **options), source: "webhook")
+      card.reload
+    end
+
+    it "gives back a wrong amount from the web order page, and the visitor sees it" do
+      pay(amount_cents: 1_000)
+      sign_in owner
+      get admin_sales_storefront_order_request_path(card)
+      expect(response.body).to include(refund_admin_sales_storefront_order_request_path(card))
+
+      post refund_admin_sales_storefront_order_request_path(card)
+      expect(card.reload).to be_refunded
+
+      get admin_sales_storefront_order_request_path(card, locale: "en")
+      expect(response.body).to include("Refunded 10.00")
+      expect(response.body).not_to include(refund_admin_sales_storefront_order_request_path(card))
+      get public_storefront_order_path(company_slug: company.slug, token: card.token)
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("your payment was refunded")
+    end
+
+    it "cancels and refunds from the invoice page, saying what goes back to the card" do
+      invoice = pay.customer_invoice
+      sign_in owner
+      get admin_sales_customer_invoice_path(invoice, locale: "en")
+      expect(response.body).to include("goes back to the customer&#39;s card")
+
+      patch void_admin_sales_customer_invoice_path(invoice), params: { void_reason: "Out of stock" }
+      expect(invoice.reload).to be_void
+      expect(client).to have_received(:refund).once
+      get admin_sales_storefront_order_request_path(card)
+      expect(response.body).to include(admin_sales_customer_invoice_path(invoice))
+    end
+
+    it "shows Paymob's refusal and keeps the invoice" do
+      invoice = pay.customer_invoice
+      allow(client).to receive(:refund).and_raise(Paymob::Error, "insufficient balance")
+      sign_in owner
+      patch void_admin_sales_customer_invoice_path(invoice), params: { void_reason: "Out of stock" }
+      expect(flash[:alert]).to include("insufficient balance")
+      expect(invoice.reload).to be_confirmed
+    end
+
+    it "needs the refund permission" do
+      invoice = pay.customer_invoice
+      sign_in rep_with("customers:manage", "sales:see_all")
+      get admin_sales_customer_invoice_path(invoice, locale: "en")
+      expect(response.body).to include("You need the permission to refund orders")
+      expect(response.body).not_to include("cancel-invoice-dialog")
+      patch void_admin_sales_customer_invoice_path(invoice), params: { void_reason: "x" }
+      expect(invoice.reload).to be_confirmed
+
+      card.update!(status: "needs_attention", attention_reason: "amount_mismatch", customer_invoice: nil)
+      post refund_admin_sales_storefront_order_request_path(card)
+      expect(client).not_to have_received(:refund)
+    end
+  end
 end

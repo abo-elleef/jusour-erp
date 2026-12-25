@@ -323,6 +323,7 @@ Rails.application.routes.draw do
           post :convert
           post :reject
           post :retry_confirm
+          post :refund
         end
       end
       # Keyed by the inventory category's id: the storefront row is created on

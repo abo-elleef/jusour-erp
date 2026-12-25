@@ -102,6 +102,8 @@ class CustomerInvoice < ApplicationRecord
 
   has_many :payment_allocations, as: :settles, dependent: :destroy
   has_many :tickets, dependent: :nullify
+  # The website order it was made from, if any.
+  has_one :storefront_order_request
   has_many :credit_notes, dependent: :nullify
   has_many :payment_vouchers, -> { distinct.active.order(voucher_date: :desc, created_at: :desc) },
            through: :payment_allocations, source: :payment, source_type: "Voucher"
@@ -233,11 +235,20 @@ class CustomerInvoice < ApplicationRecord
     return :cancel_dispatched if dispatched?
     return :cancel_has_vouchers if payment_vouchers.exists?
     return :cancel_has_credit_notes if credit_notes.where.not(status: "void").exists?
-    # Paid by card through Paymob: undoing the books here would not give the
-    # customer their money back. Refunding is Paymob's side (cancel & refund).
-    return :cancel_paid_by_gateway if online? && sales_payment_method&.gateway?
+    # Paid by card but we don't know which Paymob payment to give back.
+    return :cancel_paid_by_gateway if paid_by_gateway? && storefront_order_request&.paymob_transaction_id.blank?
 
     nil
+  end
+
+  # Paid by card on the website (Paymob). Cancelling gives the card money back
+  # first: StorefrontOrders::CancelPaidInvoice.
+  def paid_by_gateway? = online? && sales_payment_method&.gateway? == true
+  def card_refund_due? = paid_by_gateway? && !storefront_order_request&.money_refunded?
+  # Given back, or maybe given back: the goods must not leave.
+  def card_refund_started?
+    paid_by_gateway? && storefront_order_request.present? &&
+      (storefront_order_request.money_refunded? || storefront_order_request.refund_unsettled?)
   end
 
   # Paid on issue — the customer settled (or will settle) outside of AR, so

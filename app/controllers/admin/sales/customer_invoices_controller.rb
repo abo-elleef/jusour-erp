@@ -236,8 +236,16 @@ module Admin
       #
       # A confirmed invoice already posted stock and money, so it is cancelled
       # through Sales::CancelCustomerInvoiceService, which undoes both and
-      # needs a reason.
+      # needs a reason. One paid by card on the website is refunded first.
       def void
+        if @invoice.confirmed? && @invoice.paid_by_gateway?
+          return require_sales_permission("orders:refund") unless current_user.can?("orders:refund")
+
+          ::StorefrontOrders::CancelPaidInvoice.call(invoice: @invoice, user: current_user, reason: params[:void_reason])
+          redirect_to admin_sales_customer_invoice_path(@invoice), notice: t("sales.customer_invoices.flash.cancelled_and_refunded")
+          return
+        end
+
         if @invoice.confirmed?
           ::Sales::CancelCustomerInvoiceService.new(@invoice, current_user, reason: params[:void_reason]).call
           redirect_to admin_sales_customer_invoice_path(@invoice), notice: t("sales.customer_invoices.flash.cancelled")
@@ -251,7 +259,7 @@ module Admin
 
         @invoice.update!(status: "void", voided_at: Time.current, voided_by: current_user)
         redirect_to admin_sales_customer_invoices_path, notice: t("sales.customer_invoices.flash.voided")
-      rescue ::Sales::CancelCustomerInvoiceService::Error => e
+      rescue ::Sales::CancelCustomerInvoiceService::Error, ::StorefrontOrders::CancelPaidInvoice::Error => e
         redirect_to admin_sales_customer_invoice_path(@invoice), alert: e.message
       end
 

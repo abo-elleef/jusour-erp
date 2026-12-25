@@ -85,6 +85,7 @@ en:
           expired: Order expired
           paid: Paid and confirmed
           confirming: Confirming your payment…
+          refunded: Refunded
         status_hint:
           pending_review: Our team will review it and contact you to confirm.
           converted: Your order was accepted and is being prepared.
@@ -95,6 +96,7 @@ en:
           expired: This order wasn't paid in time. Please place a new order.
           paid: Thank you! Your payment went through and your order is being prepared.
           confirming: This takes a few seconds. This page updates by itself.
+          refunded: Your order was cancelled and your payment was refunded. Your bank may take a few days to show it.
         reject_reasons:
           out_of_stock: Some products are out of stock
           out_of_area: We don't deliver to this address
@@ -144,6 +146,7 @@ en:
         payment_failed: Card declined
         needs_attention: Needs attention
         expired: Expired
+        refunded: Refunded
       table:
         sent: Sent
         customer: Customer
@@ -174,11 +177,20 @@ en:
         converted: Draft invoice %{number} created. Check it and confirm.
         rejected: Order rejected.
         confirmed: Invoice %{number} created, confirmed and paid.
+        refunded: Payment refunded to the customer's card.
       errors:
         not_pending: This order was already decided.
         invalid: The invoice couldn't be created.
         bad_reason: Choose a reason.
         retry_failed: It still couldn't be confirmed. See the reason on this page.
+        refund_no_account: The Paymob keys are missing. Add the secret key and API key in the Paymob settings.
+        refund_unknown_payment: Paymob doesn't know this payment. Nothing was refunded.
+        refund_partly_done: Part of this payment was already refunded in Paymob. Refund the rest in the Paymob dashboard, then try again here.
+        refund_refused: 'Paymob didn''t refund the payment, and nothing changed here. Paymob said: %{detail}'
+        refund_unclear: 'Paymob didn''t confirm the refund. Wait two minutes and try again: we check with Paymob first, so the card isn''t refunded twice.'
+        refund_in_progress: A refund for this payment is in progress. Try again in two minutes.
+        refund_not_booked: 'The card was refunded, but the invoice couldn''t be cancelled: %{detail}'
+        nothing_to_refund: There is no card money to refund on this order.
       card:
         heading: Card payment (Paymob)
         paid: Paid %{amount} on %{at}.
@@ -193,9 +205,12 @@ en:
           duplicate_payment: The order was paid twice.
           invoice_failed: The invoice couldn't be created.
           confirm_failed: The invoice couldn't be confirmed.
+          refund_not_booked: 'The card was refunded, but the invoice wasn''t cancelled. Open it and cancel it again: the card won''t be refunded twice.'
         retry: 'Try again: create and confirm the invoice'
-        refund_in_paymob: Check the payment in the Paymob dashboard, then refund it there or contact the customer.
         events: Payment log
+        refunded: Refunded %{amount} on %{at}.
+        refund: Refund %{amount} to the card
+        refund_confirm: Refund %{amount} to the customer's card? This can't be undone.
     paymob_account:
       title: Card payment (Paymob)
       link: Card payment (Paymob)
@@ -232,7 +247,14 @@ en:
         treasury_hint: Card payments land here. When Paymob pays out to your bank, record a transfer from this treasury (and Paymob's fees as an expense).
     customer_invoices:
       errors:
-        cancel_paid_by_gateway: Paid by card through Paymob, so cancelling here wouldn't refund the customer. Refund it in the Paymob dashboard first and tell the owner.
+        cancel_paid_by_gateway: Paid by card, but we don't have its Paymob payment number, so it can't be refunded from here.
+        cancel_refund_first: Paid by card on the website. The card must be refunded before the invoice is cancelled.
+        cancel_needs_refund_permission: Cancelling this invoice refunds the customer's card. You need the permission to refund orders.
+        card_refund_started: The card payment for this invoice was refunded or is being refunded, so it can't be shipped. Cancel the invoice.
+      flash:
+        cancelled_and_refunded: Invoice cancelled and the card refunded. Stock returned and the sale removed from the books.
+      show:
+        cancel_refunds_card: "%{amount} goes back to the customer's card through Paymob."
   admin:
     locations:
       fields:

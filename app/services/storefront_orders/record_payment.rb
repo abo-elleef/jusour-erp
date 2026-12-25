@@ -28,7 +28,7 @@ module StorefrontOrders
           @request.update!(status: "payment_failed") if @request.awaiting_payment?
           next
         end
-        next if @request.paymob_transaction_id == txn_id # already applied
+        next if @request.paymob_transaction_id == txn_id || @request.refunded_transaction?(txn_id) # already applied
 
         if @request.paid?
           attention!(:duplicate_payment, "A second payment (#{txn_id}) arrived for an order already paid by #{@request.paymob_transaction_id}.")
@@ -81,6 +81,7 @@ module StorefrontOrders
         "success" => success?, "pending" => truthy?(@txn[:pending]),
         "amount_cents" => @txn[:amount_cents].to_i, "currency" => @txn[:currency],
         "refunded" => truthy?(@txn[:is_refunded]), "voided" => truthy?(@txn[:is_voided]),
+        "ignored" => (true if ignorable?),
         "message" => @txn.dig(:data, :message).to_s.first(120).presence }.compact
     end
 
