@@ -6162,7 +6162,6 @@ en:
       all: "All"
       empty: "No online orders match."
       show_title: "Online order — %{name}"
-      back: "← Online orders"
       what_they_sent: "What the customer sent"
       name_typed: "Name typed"
       area: "Delivery area"
