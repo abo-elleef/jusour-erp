@@ -130,7 +130,8 @@ module Orders
       now = Time.current
       CheapestFreeOffer.active.for_location(@location).where("ends_at >= ? AND starts_at <= ?", now, now + 1.day)
                        .ordered.map do |offer|
-        { id: offer.id, name: offer.name, set_size: offer.set_size, category_ids: offer.category_ids,
+        { id: offer.id, name: offer.name, set_size: offer.set_size, discount_percent: offer.discount_percent,
+          category_ids: offer.category_ids,
           excluded_menu_item_ids: offer.excluded_menu_item_ids,
           starts_at: offer.starts_at.iso8601, ends_at: offer.ends_at.iso8601 }
       end

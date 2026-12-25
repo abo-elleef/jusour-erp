@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Promos
-  # Which pieces are free under the "cheapest free" offers. Plain arithmetic, no
+  # Which pieces the "cheapest free" offers mark down, and by how much. Plain arithmetic, no
   # database: the POS order and the self-order quote both use it, and the offline
   # register has the same rule in utils/cheapest_free.js.
   #
@@ -9,8 +9,9 @@ module Promos
   #     leaves out); combos never do
   #   - a line already marked down by a promo doesn't count
   #   - a piece is worth its unit price with its size and extras
-  #   - every full set gives one free piece: 6 pieces at set size 3 make the
-  #     cheapest two of the six free
+  #   - every full set marks down one piece: 6 pieces at set size 3 mark down the
+  #     cheapest two of the six
+  #   - the offer's percentage comes off each of those pieces (100 = free)
   class CheapestFree
     Line = Struct.new(:key, :menu_item_id, :category_id, :unit_cents, :quantity, :on_promo, keyword_init: true)
     Free = Struct.new(:offer, :quantity, :amount_cents, keyword_init: true)
@@ -26,7 +27,7 @@ module Promos
           break if left.zero?
 
           free = [line.quantity, left].min
-          result[line.key] = Free.new(offer: offer, quantity: free, amount_cents: free * line.unit_cents)
+          result[line.key] = Free.new(offer: offer, quantity: free, amount_cents: free * offer.discount_cents_for(line.unit_cents))
           left -= free
         end
       end

@@ -6792,7 +6792,7 @@ en:
       modifier_groups: "Modifier groups"
       combos: "Combos"
       menu_promos: "Promos"
-      cheapest_free_offers: "Cheapest free"
+      cheapest_free_offers: "Cheapest item offers"
       upsell_rules: "Upsell"
     upsell_rules:
       settings:
@@ -6837,9 +6837,11 @@ en:
       name: "Offer name"
       rule: "Rule"
       rule_text: "Take %{take}, pay for %{pay}"
+      rule_text_percent: "Take %{take}, %{percent}% off the cheapest"
       categories: "Categories that count"
       except: "Except:"
-      set_size: "Pieces in the offer, the free one included"
+      set_size: "Pieces in the offer, the discounted one included"
+      discount_percent: "Cheapest piece discount % (100 = free)"
       filter_all: "All"
       filter_running: "Running"
       filter_off: "Not running"
@@ -6888,7 +6890,7 @@ en:
         new: "New suggestion"
         edit: "Edit suggestion"
       cheapest_free_offers:
-        title: "Cheapest free"
+        title: "Cheapest item offers"
         new: "New offer"
         edit: "Edit offer"
       menu_promos:
@@ -11062,6 +11064,7 @@ en:
         name: "Offer name"
         category_ids: "Categories"
         set_size: "Pieces in the offer"
+        discount_percent: "Discount on the cheapest piece"
       lead_activity:
         activity_type: "Type"
         note: "Note"

@@ -45,7 +45,7 @@
                 <td class="p-3 ps-5 font-semibold text-gray-900">
                   <%= link_to offer.name, edit_admin_cheapest_free_offer_path(offer), class: "hover:text-amber-700 hover:underline" %>
                 </td>
-                <td class="p-3 text-gray-700"><%= t("admin.cheapest_free_offers.rule_text", take: offer.set_size, pay: offer.set_size - 1) %></td>
+                <td class="p-3 text-gray-700"><%= offer.free? ? t("admin.cheapest_free_offers.rule_text", take: offer.set_size, pay: offer.set_size - 1) : t("admin.cheapest_free_offers.rule_text_percent", take: offer.set_size, percent: offer.discount_percent) %></td>
                 <td class="p-3 text-gray-700"><%= @category_names.values_at(*offer.category_ids).compact.join("، ") %>
                   <% left_out = @excluded_items.values_at(*offer.excluded_menu_item_ids).compact.select { |item| offer.category_ids.include?(item[:category_id]) } %>
                   <% if left_out.any? %><span class="block text-xs text-rose-700"><%= t("admin.cheapest_free_offers.except") %> <%= left_out.pluck(:name).join("، ") %></span><% end %>

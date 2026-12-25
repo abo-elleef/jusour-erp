@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 module Admin
-  # Menu > Cheapest free: "take 3 sandwiches, the cheapest is free" offers.
+  # Menu > Cheapest item offers: "take 3 sandwiches, the cheapest is free" offers,
+  # or a percentage off the cheapest.
   class CheapestFreeOffersController < BaseController
     before_action :set_offer, only: %i[edit update destroy]
 
@@ -80,7 +81,7 @@ module Admin
     end
 
     def offer_params
-      params.require(:cheapest_free_offer).permit(:name, :set_size, :location_id, :starts_at, :ends_at, :active,
+      params.require(:cheapest_free_offer).permit(:name, :set_size, :discount_percent, :location_id, :starts_at, :ends_at, :active,
                                                   category_ids: [], excluded_menu_item_ids: [])
     end
   end
