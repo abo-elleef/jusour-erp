@@ -22,11 +22,12 @@ module Public
         params: order_params,
         ip: request.remote_ip,
         user_agent: request.user_agent,
-        verified_device: current_menu_device
+        verified_device: current_menu_device,
+        visitor_id: cookies.signed[MENU_VISITOR_COOKIE].presence
       )
       if result.ok?
         visit = record_menu_visit(@location, step: "sent")
-        result.request.update_columns(menu_visit_id: visit.id) if visit
+        result.request.update_columns(menu_visit_id: visit.id) if visit && result.request.menu_visit_id.nil?
         render json: { url: public_online_order_path(company_slug: @company.slug, token: result.request.token) },
                status: :created
       else

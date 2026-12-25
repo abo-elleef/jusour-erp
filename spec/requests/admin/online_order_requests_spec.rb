@@ -45,6 +45,7 @@ RSpec.describe "Admin online orders", type: :request do
     doc = Nokogiri::HTML(response.body)
     expect(doc.at("[data-testid=online-order-decision]").text).to include(I18n.t("pos.online_orders.story.rejected_by"), owner.name, "Same caller as yesterday")
     expect(doc.css("[data-testid=online-order-customer-check]").size).to eq(1) # as the cashier saw it when deciding
+    expect(doc.at("h1 a[href='#{admin_online_order_requests_path}']").text).to eq(I18n.t("admin.online_orders.title")) # the way back
     expect(response.body).to include("Koshary")
     expect(response.body).to include(admin_online_order_request_path(accepted)) # same phone list
 

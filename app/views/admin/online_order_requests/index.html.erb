@@ -3,11 +3,9 @@
 <% label_class = "block text-xs font-semibold text-gray-600 mb-1.5" %>
 <% sort_opts = { sort: @sort, direction: @direction } %>
 
+<%# Named by the sidebar and the browser tab; the heading is for screen readers only. %>
+<h1 class="sr-only"><%= t("admin.online_orders.title") %></h1>
 <div class="max-w-full space-y-6">
-  <div>
-    <h1 class="text-2xl font-bold tracking-tight text-gray-900"><%= t("admin.online_orders.title") %></h1>
-  </div>
-
   <%# Status tabs: each counts the requests it would list within the other
       filters (channel, branch, day...), not within the status filter itself. %>
   <% tab_params = { q: @other_q.presence, date: @filter_date, sort: params[:sort], dir: params[:dir] }.compact %>

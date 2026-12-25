@@ -57,6 +57,60 @@ RSpec.describe "Public menu visits", type: :request do
     expect(OnlineOrderRequest.sole.menu_visit.furthest_step).to eq(4)
   end
 
+  describe "the same browser sending the same basket again" do
+    let(:area) { branch.delivery_areas.create!(company: company, name: "Dokki", fee_cents: 1_500) }
+
+    it "opens the waiting order instead of making another" do
+      send_order(area: area)
+      first = response.parsed_body["url"]
+      send_order(area: area)
+
+      expect(response).to have_http_status(:created)
+      expect(response.parsed_body["url"]).to eq(first)
+      expect(OnlineOrderRequest.count).to eq(1)
+    end
+
+    it "takes a different basket, address or note as a new order" do
+      send_order(area: area)
+      send_order(area: area, address: "9 Tahrir St")
+      expect(OnlineOrderRequest.count).to eq(2)
+
+      OnlineOrderRequest.where(address: "9 Tahrir St").delete_all
+      send_order(area: area, note: "No onions")
+      expect(OnlineOrderRequest.count).to eq(2)
+
+      OnlineOrderRequest.where(note: "No onions").delete_all
+      send_order(area: area, items: [{ "menu_item_id" => item.id, "quantity" => 3 }])
+      expect(OnlineOrderRequest.count).to eq(2)
+    end
+
+    it "takes the same basket again once the first is decided" do
+      send_order
+      Current.company = company # the request cleared it
+      OnlineOrders::AcceptService.call(request: OnlineOrderRequest.sole, user: create(:user, company: company, role: "cashier"))
+      send_order
+      expect(OnlineOrderRequest.count).to eq(2)
+    end
+
+    it "does not show one browser's order to another" do
+      send_order
+      first = response.parsed_body["url"]
+      reset!
+      send_order
+      expect(response.parsed_body["url"]).not_to eq(first)
+    end
+
+    it "keeps a second pay-first order, whose screenshot may be the right one" do
+      branch.online_payment_methods.create!(payment_method: "instapay", enabled: true, requires_proof: true, pay_to: "saqr@instapay")
+      2.times do
+        post public_online_orders_path(place), headers: headers,
+             params: { order: online_params(item: item, payment_method: "instapay").to_json,
+                       payment_proof_image: fixture_file_upload("storefront_product.png", "image/png") }
+      end
+      expect(OnlineOrderRequest.count).to eq(2)
+    end
+  end
+
   def checkout(**details)
     post public_menu_checkout_seen_path(place), params: details, headers: headers, as: :json
   end

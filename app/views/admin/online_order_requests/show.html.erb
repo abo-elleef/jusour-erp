@@ -3,13 +3,10 @@
 <% status_class = { "pending" => "bg-amber-100 text-amber-800", "accepted" => "bg-emerald-100 text-emerald-800", "rejected" => "bg-rose-100 text-rose-800" }.fetch(status, "bg-gray-100 text-gray-700") %>
 
 <div class="max-w-6xl space-y-6">
-  <div>
-    <%= link_to t("admin.online_orders.back"), admin_online_order_requests_path, class: "text-sm text-gray-600 hover:text-gray-900" %>
-  </div>
-
   <div class="flex flex-wrap items-start justify-between gap-4">
     <div>
       <h1 class="text-2xl font-bold tracking-tight text-gray-900">
+        <span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[t("admin.online_orders.title"), admin_online_order_requests_path]] %></span>
         <% if @customer %><%= link_to @request.customer_name, admin_customer_path(@customer), class: "hover:underline" %><% else %><%= @request.customer_name %><% end %>
       </h1>
       <p class="mt-1 text-sm text-gray-600">

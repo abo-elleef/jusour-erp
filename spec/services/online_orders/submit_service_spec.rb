@@ -98,4 +98,49 @@ RSpec.describe OnlineOrders::SubmitService do
 
     expect(submit.error).to eq(:bad_items)
   end
+
+  describe "the same checkout sent again after a lost reply" do
+    let(:key) { "a1" * 16 }
+
+    it "gives back the first request, saving and announcing nothing new" do
+      first = submit(submission_key: key).request
+      expect(OnlineOrders::Broadcast).not_to receive(:inbox)
+
+      again = submit(submission_key: key, ip: "9.9.9.9")
+      expect(again).to be_ok
+      expect(again.request).to eq(first)
+      expect(OnlineOrderRequest.count).to eq(1)
+    end
+
+    it "gives it back once accepted, and even if the branch has closed since" do
+      first = submit(submission_key: key).request
+      OnlineOrders::AcceptService.call(request: first, user: create(:user, company: company, role: "cashier"))
+      branch.update!(online_ordering_enabled: false)
+
+      expect(submit(submission_key: key).request).to eq(first)
+    end
+
+    it "takes a new request when the first was rejected or expired" do
+      first = submit(submission_key: key).request
+      first.update!(status: "rejected", reject_reason: "no_answer")
+      second = submit(submission_key: key).request
+      expect(second).not_to eq(first)
+
+      second.update_columns(expires_at: 1.minute.ago)
+      expect(submit(submission_key: key).request).not_to eq(second)
+    end
+
+    it "keeps another checkout, another branch and a malformed code apart" do
+      submit(submission_key: key)
+      expect(submit(submission_key: "b2" * 16).request).to be_present
+      expect(OnlineOrderRequest.count).to eq(2)
+
+      other = online_branch(company)
+      create(:location_menu_item, location: other, menu_item: item, available: true)
+      params = online_params(item: item, phone: "01111111111", submission_key: key)
+      expect(described_class.call(location: other, params: params).request.location).to eq(other)
+
+      expect(submit(phone: "01222222222", submission_key: "x").request.submission_key).to be_nil
+    end
+  end
 end
