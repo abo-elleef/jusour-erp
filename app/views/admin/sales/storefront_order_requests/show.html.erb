@@ -85,7 +85,10 @@
         </tbody>
         <tfoot class="border-t border-gray-200">
           <% if req.delivery? %>
-            <tr><td colspan="3" class="py-1 text-end text-gray-600"><%= t("public.storefront.checkout.delivery_fee") %></td><td class="py-1 text-end tabular-nums"><%= format_amount(req.delivery_fee_cents) %></td></tr>
+            <tr><td colspan="3" class="py-1 text-end text-gray-600"><%= t("public.storefront.checkout.delivery_fee") %></td><td class="py-1 text-end tabular-nums"><%= format_amount(req.standard_delivery_fee_cents) %></td></tr>
+            <% if req.delivery_fee_discount_cents.positive? %>
+            <tr><td colspan="3" class="py-1 text-end text-gray-600"><%= t("delivery_offer.discount") %></td><td class="py-1 text-end tabular-nums"><%= format_amount(-req.delivery_fee_discount_cents) %></td></tr>
+            <% end %>
           <% end %>
           <tr class="font-semibold"><td colspan="3" class="py-1 text-end"><%= t("public.storefront.checkout.total") %></td><td class="py-1 text-end tabular-nums"><%= format_amount(req.total_cents) %></td></tr>
         </tfoot>

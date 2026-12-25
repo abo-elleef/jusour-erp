@@ -67,7 +67,7 @@ module Accounting
                  hint_values: { earned: staff_earned_cents, paid: staff_paid_cents }),
         Line.new(key: :digital_payments, amount_cents: digital_payments_cents),
         Line.new(key: :ledger_only_expenses, amount_cents: ledger_only_expenses_cents,
-                 hint_values: { ledger: coa.total_other_expense_cents, records: non_vendor_expense_records_cents })
+                 hint_values: { ledger: coa.total_other_expense_cents, records: non_vendor_expense_records_cents + drawer_paid_delivery_discounts_cents })
       ].reject(&:zero?)
     end
 
@@ -183,7 +183,18 @@ module Accounting
     # period where no cash left, which is a real divergence.
     #
     def ledger_only_expenses_cents
-      @ledger_only_expenses_cents ||= coa.total_other_expense_cents - non_vendor_expense_records_cents
+      @ledger_only_expenses_cents ||= coa.total_other_expense_cents - non_vendor_expense_records_cents -
+                                      drawer_paid_delivery_discounts_cents
+    end
+
+    # Delivery offers the restaurant covered: posted with the day's sales, with no
+    # expense record, but the drawers did pay it out to the drivers.
+    def drawer_paid_delivery_discounts_cents
+      @drawer_paid_delivery_discounts_cents ||= begin
+        scope = journal_lines.where(account_code: SystemAccount::DELIVERY_FEE_EXPENSE.code,
+                                    journal_entries: { source_record_type: "Location" })
+        scope.sum(:debit_cents) - scope.sum(:credit_cents)
+      end
     end
 
     # Every expense record in the period, and every voucher paid straight to a

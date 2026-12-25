@@ -83,7 +83,45 @@ module Admin
         end
       end
 
+      # One offer for every ticked area, or the offer taken off them.
+      def discounts
+        authorize DeliveryArea, :update?
+        load_discount_page
+      end
+
+      def update_discounts
+        authorize DeliveryArea, :update?
+        load_discount_page
+        @discount = discount_params
+        chosen = @delivery_areas.select { |area| @selected_ids.include?(area.id) }
+        @errors = [t("admin.delivery_areas.errors.no_areas_picked")] if chosen.empty?
+        @errors = [t("admin.delivery_areas.errors.no_discount_type")] if @errors.empty? && !params.key?(:remove) && @discount[:discount_type].blank?
+        return render(:discounts, status: :unprocessable_entity) if @errors.any?
+
+        chosen.each { |area| area.assign_attributes(params.key?(:remove) ? { discount_type: nil } : @discount) }
+        @errors = chosen.reject(&:valid?).flat_map { |area| area.errors.full_messages }.uniq
+        if @errors.any?
+          chosen.each(&:restore_attributes) # list the offers really in force
+          return render(:discounts, status: :unprocessable_entity)
+        end
+
+        DeliveryArea.transaction { chosen.each(&:save!) }
+        redirect_to admin_location_delivery_areas_path(@location),
+                    notice: t(params.key?(:remove) ? "flash.delivery_area.discounts_removed" : "flash.delivery_area.discounts_updated")
+      end
+
       private
+
+      def load_discount_page
+        @delivery_areas = @location.delivery_areas.ordered.to_a
+        @selected_ids = Array(params[:area_ids]).map(&:to_s)
+        @discount = {}
+        @errors = []
+      end
+
+      def discount_params
+        params.permit(:discount_type, :discount_value, :discount_starts_at, :discount_ends_at).to_h.symbolize_keys
+      end
 
       def set_location
         @location = Location.branches.find(params[:location_id])
@@ -98,7 +136,8 @@ module Admin
       end
 
       def delivery_area_params
-        params.require(:delivery_area).permit(:name, :name_ar, :fee_pounds, :delivery_minutes, :active, :position, :shipping_company_id)
+        params.require(:delivery_area).permit(:name, :name_ar, :fee_pounds, :delivery_minutes, :active, :position, :shipping_company_id,
+                                              :discount_type, :discount_value, :discount_starts_at, :discount_ends_at)
       end
     end
   end

@@ -68,7 +68,7 @@ module StorefrontOrders
         return fail(:missing_address) if address.blank?
       end
 
-      quote = QuoteService.call(storefront: @storefront, items: @params[:items], delivery_fee_cents: area&.fee_cents.to_i)
+      quote = QuoteService.call(storefront: @storefront, items: @params[:items], **DeliveryArea.fee_quote(area, at: @now))
       return fail(:empty_cart) if quote.lines.empty? && quote.errors.empty?
       return fail(:bad_items, quote.errors) unless quote.ok?
 
@@ -92,7 +92,8 @@ module StorefrontOrders
         payment_choice: choice, sales_payment_method: method, payment_proof_image: proof,
         cart: quote.lines.map { |l| l.slice("listing_id", "quantity") },
         quote: quote.snapshot, subtotal_cents: quote.subtotal_cents,
-        delivery_fee_cents: quote.delivery_fee_cents, total_cents: quote.total_cents,
+        delivery_fee_cents: quote.delivery_fee_cents,
+        delivery_fee_discount_cents: quote.delivery_fee_discount_cents, total_cents: quote.total_cents,
         ip: @ip, user_agent: @user_agent
       )
       # A card order reaches staff only once it is paid (AutoConfirm).

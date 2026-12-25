@@ -388,6 +388,18 @@ class MoneyPathChecker
                                       tip_cents: 0, user: owner)
     check "POS — delivery, driver keeps the fee"
 
+    # The same under an area's offer: the customer pays 5.00 of a 15.00 fee, the
+    # driver still gets the 15.00, so the drawer keeps 10.00 less than the food.
+    offer = Order.create!(company: @company, location: location, user: owner,
+                          order_type: "delivery", delivery_address: "verify", status: "completed",
+                          order_number: "V#{SecureRandom.hex(3)}")
+    offer.order_items.create!(menu_item: item, quantity: 1, unit_price_cents: 4_000)
+    offer.update!(subtotal_cents: 4_000, total_cents: 4_000)
+    offer.apply_delivery_fee!(500, discount_cents: 1_000)
+    Payments::CashPaymentService.call(order: offer, amount_cents: offer.total_cents,
+                                      tip_cents: 0, user: owner)
+    check "POS — delivery on offer, driver paid in full"
+
     # An order rung up in the browser while the internet was down, delivered later.
     offline = Orders::SyncOfflineOrderService.call(
       user: owner,
@@ -415,9 +427,9 @@ class MoneyPathChecker
 
     reconciler = Accounting::CashReconciliationService.new(session)
     expected = reconciler.compute_expected!
-    # Float + cash sale + discounted sale + delivery food (the fee went to the driver) + offline
-    # order + held order, less the paid-out.
-    counted = 15_000 + 4_000 + 4_000 + offline.order.payments.sum(:amount_cents) + 2_000 - (paid_out ? 700 : 0)
+    # Float + cash sale + discounted sale + delivery food (the fee went to the driver) +
+    # the offer delivery (food less the discount) + offline order + held order, less the paid-out.
+    counted = 15_000 + 4_000 + 4_000 + 3_000 + offline.order.payments.sum(:amount_cents) + 2_000 - (paid_out ? 700 : 0)
     raise "drawer expected #{expected}, but #{counted} is in it" unless expected == counted
 
     # Counted 5.00 short: the safe takes the expected cash and the gap goes to

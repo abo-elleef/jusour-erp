@@ -114,6 +114,7 @@
               <th class="<%= th %>"><%= sort_link.call(t("#{scope}.share"), "share") %></th>
               <th class="<%= th %>"><%= sort_link.call(t("#{scope}.fees"), "fees") %></th>
               <th class="<%= th %>"><%= sort_link.call(t("#{scope}.avg_fee"), "avg_fee") %></th>
+              <th class="<%= th %>"><%= sort_link.call(t("#{scope}.discount"), "discount") %></th>
               <th class="<%= th %>"><%= sort_link.call(t("#{scope}.food"), "food") %></th>
               <th class="<%= th %> pe-5"><%= sort_link.call(t("#{scope}.avg_food"), "avg_food") %></th>
             </tr>
@@ -142,6 +143,7 @@
                 <td class="p-3 text-end tabular-nums"><%= number_with_precision(share.call(row.orders), precision: 1) %>%</td>
                 <td class="p-3 text-end tabular-nums"><%= row.orders.zero? ? format_amount(row.fee_cents) : orders_link.call(format_amount(row.fee_cents), row) %></td>
                 <td class="p-3 text-end tabular-nums"><%= format_amount(row.avg_fee_cents) %></td>
+                <td class="p-3 text-end tabular-nums"><%= format_amount(row.discount_cents) %></td>
                 <td class="p-3 text-end tabular-nums"><%= row.orders.zero? ? format_amount(row.food_cents) : orders_link.call(format_amount(row.food_cents), row) %></td>
                 <td class="p-3 pe-5 text-end tabular-nums"><%= format_amount(row.avg_food_cents) %></td>
               </tr>
@@ -154,6 +156,7 @@
               <td class="p-3 text-end tabular-nums"><%= @totals.orders.zero? ? "—" : "100%" %></td>
               <td class="p-3 text-end tabular-nums"><%= orders_link.call(format_amount(@totals.fee_cents)) %></td>
               <td class="p-3 text-end tabular-nums"><%= format_amount(@totals.avg_fee_cents) %></td>
+              <td class="p-3 text-end tabular-nums"><%= format_amount(@totals.discount_cents) %></td>
               <td class="p-3 text-end tabular-nums"><%= orders_link.call(format_amount(@totals.food_cents)) %></td>
               <td class="p-3 pe-5 text-end tabular-nums"><%= format_amount(@totals.avg_food_cents) %></td>
             </tr>

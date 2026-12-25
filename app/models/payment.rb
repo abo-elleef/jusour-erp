@@ -38,7 +38,7 @@ class Payment < ApplicationRecord
   # payment modal, bulk cash collection, or anything else.
   def charge_delivery_fee_to_drawer
     return if cash_drawer_session_id.blank?
-    return unless order.delivery_fee_cents.positive? && order.delivery_fee_drawer_session_id.nil?
+    return unless order.standard_delivery_fee_cents.positive? && order.delivery_fee_drawer_session_id.nil?
 
     order.update_columns(delivery_fee_drawer_session_id: cash_drawer_session_id, updated_at: Time.current)
   end

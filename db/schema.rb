@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_25_185406) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_25_223340) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pgcrypto"
   enable_extension "plpgsql"
@@ -648,6 +648,10 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_25_185406) do
     t.datetime "updated_at", null: false
     t.uuid "shipping_company_id"
     t.integer "delivery_minutes"
+    t.string "discount_type"
+    t.decimal "discount_value", precision: 10, scale: 2
+    t.datetime "discount_starts_at"
+    t.datetime "discount_ends_at"
     t.index ["company_id"], name: "index_delivery_areas_on_company_id"
     t.index ["location_id", "position"], name: "index_delivery_areas_on_location_id_and_position"
     t.index ["location_id"], name: "index_delivery_areas_on_location_id"
@@ -1433,6 +1437,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_25_185406) do
     t.integer "eta_min_minutes"
     t.integer "eta_max_minutes"
     t.datetime "opened_at"
+    t.integer "delivery_fee_discount_cents", default: 0, null: false
     t.index ["company_id", "created_by_id", "created_at"], name: "idx_on_company_id_created_by_id_created_at_f5142bc2c2"
     t.index ["company_id", "ip", "created_at"], name: "idx_on_company_id_ip_created_at_5cc7233531"
     t.index ["company_id", "phone", "created_at"], name: "idx_on_company_id_phone_created_at_09f9c425ff"
@@ -1581,6 +1586,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_25_185406) do
     t.uuid "delivered_by_id"
     t.datetime "completed_at"
     t.uuid "completed_by_id"
+    t.integer "delivery_fee_discount_cents", default: 0, null: false
     t.index "company_id, COALESCE(location_id, '00000000-0000-0000-0000-000000000000'::uuid), business_date, order_number", name: "index_orders_on_branch_day_order_number", unique: true, where: "(business_date IS NOT NULL)"
     t.index ["company_id", "business_date"], name: "index_orders_on_company_id_and_business_date"
     t.index ["company_id", "client_uuid"], name: "index_orders_on_company_id_and_client_uuid", unique: true, where: "(client_uuid IS NOT NULL)"
@@ -2327,6 +2333,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_25_185406) do
     t.text "attention_detail"
     t.jsonb "card_refunds", default: {}, null: false
     t.datetime "refund_started_at"
+    t.integer "delivery_fee_discount_cents", default: 0, null: false
     t.index ["company_id", "phone"], name: "index_storefront_order_requests_on_company_id_and_phone"
     t.index ["company_id", "status", "created_at"], name: "idx_on_company_id_status_created_at_63272b4f25"
     t.index ["company_id"], name: "index_storefront_order_requests_on_company_id"

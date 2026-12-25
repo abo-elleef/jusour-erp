@@ -21,11 +21,12 @@ module Public
     def quote
       area = selected_area
       result = StorefrontOrders::QuoteService.call(storefront: @storefront, items: items_param,
-                                                   delivery_fee_cents: area&.fee_cents.to_i)
+                                                   **DeliveryArea.fee_quote(area))
       render json: {
         lines: result.lines.map { |line| line.merge("unit_price" => money(line["unit_price_cents"]), "line_total" => money(line["line_total_cents"])) },
         unavailable: result.errors.map { |e| e["listing_id"] },
         subtotal: money(result.subtotal_cents), delivery_fee: money(result.delivery_fee_cents),
+        delivery_fee_before: (money(result.delivery_fee_cents + result.delivery_fee_discount_cents) if result.delivery_fee_discount_cents.positive?),
         total: money(result.total_cents), total_cents: result.total_cents
       }
     end

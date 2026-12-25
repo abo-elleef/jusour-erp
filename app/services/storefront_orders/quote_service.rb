@@ -9,24 +9,26 @@ module StorefrontOrders
     MAX_LINES = 50
     MAX_QUANTITY = 9_999
 
-    Result = Struct.new(:lines, :errors, :subtotal_cents, :delivery_fee_cents, keyword_init: true) do
+    Result = Struct.new(:lines, :errors, :subtotal_cents, :delivery_fee_cents, :delivery_fee_discount_cents, keyword_init: true) do
       def ok? = errors.empty? && lines.any?
       def total_cents = subtotal_cents + delivery_fee_cents
 
       # What the request keeps: the prices in force when the customer sent it.
       def snapshot
         { "lines" => lines, "subtotal_cents" => subtotal_cents,
-          "delivery_fee_cents" => delivery_fee_cents, "total_cents" => total_cents }
+          "delivery_fee_cents" => delivery_fee_cents,
+          "delivery_fee_discount_cents" => delivery_fee_discount_cents, "total_cents" => total_cents }
       end
     end
 
     def self.call(...) = new(...).call
 
     # items: [{ "listing_id" =>, "quantity" => }]
-    def initialize(storefront:, items:, delivery_fee_cents: 0)
+    def initialize(storefront:, items:, delivery_fee_cents: 0, delivery_fee_discount_cents: 0)
       @storefront = storefront
       @items = Array(items).first(MAX_LINES)
       @delivery_fee_cents = delivery_fee_cents.to_i
+      @delivery_fee_discount_cents = delivery_fee_discount_cents.to_i
     end
 
     def call
@@ -59,7 +61,8 @@ module StorefrontOrders
       lines += bundle_lines(wanted_bundles, errors)
 
       Result.new(lines: lines, errors: errors, subtotal_cents: lines.sum { |l| l["line_total_cents"] },
-                 delivery_fee_cents: lines.any? ? @delivery_fee_cents : 0)
+                 delivery_fee_cents: lines.any? ? @delivery_fee_cents : 0,
+                 delivery_fee_discount_cents: lines.any? ? @delivery_fee_discount_cents : 0)
     end
 
     private

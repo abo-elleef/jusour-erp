@@ -9,7 +9,7 @@ import { readBasket, writeBasket, toLatinDigits } from "controllers/storefront_b
 // transfer method asks for one.
 export default class extends Controller {
   static targets = [
-    "lines", "empty", "checkout", "subtotal", "fee", "feeRow", "total",
+    "lines", "empty", "checkout", "subtotal", "fee", "feeBefore", "feeRow", "total",
     "form", "deliveryOption", "deliveryFields", "area", "address",
     "paymentOption", "methodDetails", "proof", "error", "submit", "recent",
     "emailOptional", "emailRequired"
@@ -67,6 +67,8 @@ export default class extends Controller {
       </li>`).join("")
     this.subtotalTarget.textContent = data.subtotal
     this.feeTarget.textContent = data.delivery_fee
+    this.feeBeforeTarget.textContent = data.delivery_fee_before || ""
+    this.feeBeforeTarget.classList.toggle("hidden", !data.delivery_fee_before)
     this.feeRowTarget.classList.toggle("hidden", !this.isDelivery())
     this.totalTarget.textContent = data.total
   }

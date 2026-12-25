@@ -88,19 +88,21 @@ module Printing
         end
         doc.row(I18n.t("printing.receipt.tip"), format_money(@order.tip_cents)) if @order.tip_cents.positive?
 
-        if @order.delivery_fee_cents.positive?
+        if @order.standard_delivery_fee_cents.positive?
           # What the dispatcher takes from the driver on a cash delivery: the driver
           # keeps the delivery fee out of what they collected (see
           # Order#apply_delivery_fee!). It comes before the fee and the total, big and
-          # boxed in, so it is the first number the dispatcher's eye lands on.
-          if @order.delivery?
+          # boxed in, so it is the first number the dispatcher's eye lands on. Under an
+          # area's offer it goes below the total instead (see below).
+          if @order.delivery? && !@order.delivery_fee_discount_cents.positive?
             doc.separator
-            doc.row(I18n.t("printing.receipt.total_without_delivery"),
-                    format_money(@order.total_cents - @order.delivery_fee_cents),
-                    bold_label: true, bold_value: true)
+            compose_driver_amount(doc, "total_without_delivery")
             doc.separator
           end
-          doc.row(I18n.t("printing.receipt.delivery_fee"), format_money(@order.delivery_fee_cents))
+          doc.row(I18n.t("printing.receipt.delivery_fee"), format_money(@order.standard_delivery_fee_cents))
+          if @order.delivery_fee_discount_cents.positive?
+            doc.row(I18n.t("delivery_offer.discount"), "-#{format_money(@order.delivery_fee_discount_cents)}")
+          end
         end
 
         # The total in the same big, boxed style as the net payment above it.
@@ -108,6 +110,14 @@ module Printing
         doc.row(I18n.t("printing.receipt.total"), format_money(@order.total_cents),
                 bold_label: true, bold_value: true)
         doc.separator
+
+        # Under an area's offer the driver still keeps the whole fee, so what they owe
+        # is less than the food. Among the customer's sums it would not add up, so it
+        # comes after the total, under its own name.
+        if @order.delivery? && @order.delivery_fee_discount_cents.positive?
+          compose_driver_amount(doc, "due_from_driver")
+          doc.separator
+        end
 
         compose_payments(doc)
         compose_change(doc)
@@ -168,6 +178,12 @@ module Printing
         doc.align(:center)
         doc.text(I18n.t("printing.receipt.claim_qr"), bold: true)
         doc.qr(Receipts::PublicUrl.for(@order))
+      end
+
+      def compose_driver_amount(doc, label)
+        doc.row(I18n.t("printing.receipt.#{label}"),
+                format_money(@order.total_cents - @order.standard_delivery_fee_cents),
+                bold_label: true, bold_value: true)
       end
 
       def compose_payments(doc)

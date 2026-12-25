@@ -77,7 +77,7 @@ module Accounting
     # Order#apply_delivery_fee!). A voided order never went out, so its fee is not
     # a payout: the whole payment is refunded instead.
     def delivery_orders
-      scope = Order.where.not(status: "cancelled").where("orders.delivery_fee_cents > 0")
+      scope = Order.where.not(status: "cancelled").where("orders.delivery_fee_cents + orders.delivery_fee_discount_cents > 0")
       if @session
         scope.where(delivery_fee_drawer_session_id: @session.id)
       elsif @user_id.present?
@@ -173,8 +173,9 @@ module Accounting
         .sum(Arel.sql("customer_invoices.total_cents - customer_invoices.customer_credit_cents")).to_i
     end
 
+    # The whole fee, whatever an area's offer let the customer off.
     def driver_payout_cents
-      delivery_orders.sum(:delivery_fee_cents).to_i
+      delivery_orders.sum(Arel.sql("orders.delivery_fee_cents + orders.delivery_fee_discount_cents")).to_i
     end
 
     def refunds_for(method)

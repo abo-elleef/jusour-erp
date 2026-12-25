@@ -70,9 +70,9 @@
                     data-storefront-checkout-target="area" data-action="storefront-checkout#requote">
               <option value=""><%= t("public.storefront.checkout.choose_area") %></option>
               <% @areas_by_location.each do |location, areas| %>
-                <% areas.each do |area| %>
+                <% delivery_areas_offers_first(areas).each do |area| %>
                   <option value="<%= area.id %>" data-location-id="<%= location.id %>">
-                    <%= area.display_name %> — <%= format_money(area.fee_cents) %>
+                    <%= [area.display_name, format_money(area.charged_fee_cents), delivery_offer_badge(area)].compact.join(" — ") %>
                   </option>
                 <% end %>
               <% end %>
@@ -181,7 +181,7 @@
         <ul data-storefront-checkout-target="lines" class="divide-y divide-stone-100"></ul>
         <dl class="mt-3 space-y-1 border-t border-stone-200 pt-3 text-sm">
           <div class="flex justify-between"><dt class="text-stone-600"><%= t("public.storefront.checkout.subtotal") %></dt><dd class="tabular-nums" data-storefront-checkout-target="subtotal"></dd></div>
-          <div class="flex justify-between hidden" data-storefront-checkout-target="feeRow"><dt class="text-stone-600"><%= t("public.storefront.checkout.delivery_fee") %></dt><dd class="tabular-nums" data-storefront-checkout-target="fee"></dd></div>
+          <div class="flex justify-between hidden" data-storefront-checkout-target="feeRow"><dt class="text-stone-600"><%= t("public.storefront.checkout.delivery_fee") %></dt><dd class="tabular-nums"><s class="hidden me-1.5 text-stone-500" data-storefront-checkout-target="feeBefore"></s><span data-storefront-checkout-target="fee"></span></dd></div>
           <div class="flex justify-between text-base font-semibold"><dt><%= t("public.storefront.checkout.total") %></dt><dd class="tabular-nums" data-storefront-checkout-target="total"></dd></div>
         </dl>
       </div>

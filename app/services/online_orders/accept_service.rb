@@ -51,7 +51,8 @@ module OnlineOrders
       return Result.new(error: :expired) if @request.overdue?
 
       quote = Orders::QuoteService.call(location: @request.location, items: @request.cart,
-                                        delivery_fee_cents: @request.delivery_fee_cents)
+                                        delivery_fee_cents: @request.delivery_fee_cents,
+                                        delivery_fee_discount_cents: @request.delivery_fee_discount_cents)
       return Result.new(error: :items_changed, details: quote.errors) unless quote.ok?
       if quote.total_cents != quote_total_sent && !@confirm_price_change
         return Result.new(error: :price_changed, new_total_cents: quote.total_cents)
@@ -67,7 +68,9 @@ module OnlineOrders
       )
       order.update!(source: @request.call_center? ? "call_center" : "online", notes: order_notes, delivery_area: (@request.delivery_area if @request.delivery?))
       quote.lines.each { |line| Orders::AddLineService.call(order: order, line: line) }
-      order.apply_delivery_fee!(@request.delivery_fee_cents) if @request.delivery?
+      if @request.delivery?
+        order.apply_delivery_fee!(@request.delivery_fee_cents, discount_cents: @request.delivery_fee_discount_cents)
+      end
       order.recalculate_totals!
 
       @request.update!(status: "accepted", order: order, decided_by: @user, decided_at: Time.current)

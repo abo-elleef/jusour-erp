@@ -86,7 +86,7 @@ module StorefrontOrders
         fulfillment_method: @request.fulfillment,
         shipping_company: (@request.shipping_company if @request.delivery?),
         delivery_address: (@request.address if @request.delivery?),
-        delivery_fee_cents: @request.delivery_fee_cents, standard_delivery_fee_cents: @request.delivery_fee_cents,
+        delivery_fee_cents: @request.delivery_fee_cents, standard_delivery_fee_cents: @request.standard_delivery_fee_cents,
         payment_method: @request.invoice_payment_method,
         sales_payment_method: (@request.sales_payment_method if @request.method_payment? || @request.card_payment?),
         notes: notes

@@ -14,6 +14,7 @@
 class OnlineOrderRequest < ApplicationRecord
   include Tenantable
   include OnlineOrderTracking
+  include DeliveryFeeDiscount
 
   STATUSES = %w[pending accepted rejected expired cancelled].freeze
   CHANNELS = %w[public call_center].freeze

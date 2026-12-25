@@ -31,6 +31,10 @@
     <p class="text-xs text-gray-500 mt-1"><%= t("admin.delivery_areas.fields.fee_hint") %></p>
   </div>
 
+  <%= render "discount_fields", prefix: "delivery_area", input_class: input_class, label_class: label_class, blank_label: t("admin.delivery_areas.discount_types.none"),
+        discount: { discount_type: delivery_area.discount_type, discount_value: delivery_area.discount_value_before_type_cast,
+                    discount_starts_at: delivery_area.discount_starts_at, discount_ends_at: delivery_area.discount_ends_at } %>
+
   <% if Current.company&.feature_enabled?(:menu) %>
     <div>
       <%= f.label :delivery_minutes, t("admin.delivery_areas.fields.minutes"), class: label_class %>
