@@ -3,6 +3,7 @@
     what will happen and asks for the reason; when something blocks it, the
     button is disabled and its tooltip says what to undo first. %>
 <% blocked = invoice.cancel_blocked_reason %>
+<% blocked ||= :cancel_needs_refund_permission if invoice.paid_by_gateway? && !current_user.can?("orders:refund") %>
 <% if blocked %>
   <%= blocked_action_button(t("sales.customer_invoices.errors.#{blocked}"), padding: "px-4 py-2.5") do %>
     <%= t("sales.customer_invoices.show.cancel_title") %>
@@ -36,6 +37,9 @@
         <%= t("sales.customer_invoices.show.cancel_hint", location: invoice.location.name, money: money) %>
         <strong class="font-semibold"><%= t("sales.customer_invoices.show.cancel_final") %></strong>
       </p>
+      <% if invoice.card_refund_due? %>
+        <p class="text-sm font-semibold text-red-700"><%= t("sales.customer_invoices.show.cancel_refunds_card", amount: format_amount(invoice.storefront_order_request.paid_amount_cents)) %></p>
+      <% end %>
       <div>
         <%= label_tag :void_reason, t("sales.customer_invoices.show.cancel_reason"),
               class: "block text-xs font-semibold text-gray-600 mb-1.5" %>

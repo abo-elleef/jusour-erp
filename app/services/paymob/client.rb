@@ -1,7 +1,18 @@
 # frozen_string_literal: true
 
 module Paymob
-  class Error < StandardError; end
+  class Error < StandardError
+    # Paymob's own words, without our address and status code — for staff.
+    attr_reader :reason
+
+    def initialize(message = nil, reason: nil)
+      @reason = reason
+      super(message)
+    end
+  end
+  # Paymob didn't answer, or broke while answering: what we asked for may or may
+  # not have happened.
+  class NoAnswer < Error; end
 
   # Talks to Paymob Egypt (https://accept.paymob.com) with one company's own
   # keys (PaymentGatewayAccount). Test and live use the same URLs; the keys
@@ -48,6 +59,14 @@ module Paymob
            headers: { "Authorization" => "Token #{@account.secret_key}" })
     end
 
+    # One transaction as Paymob has it now, including what was already refunded
+    # (refunded_amount_cents) or voided (is_voided).
+    def transaction(transaction_id)
+      path = "/api/acceptance/transactions/#{transaction_id.to_i}"
+      headers = { "Authorization" => "Bearer #{auth_token}", "Accept" => "application/json" }
+      handle(path) { HTTParty.get("#{BASE_URL}#{path}", timeout: TIMEOUT, headers: headers) }
+    end
+
     # Short-lived token for the older APIs (inquiry), from the API key.
     def auth_token
       token = post("/api/auth/tokens", { api_key: @account.api_key })["token"]
@@ -59,15 +78,24 @@ module Paymob
     private
 
     def post(path, body, headers: {})
-      response = HTTParty.post("#{BASE_URL}#{path}", body: body.to_json, timeout: TIMEOUT,
-                               headers: { "Content-Type" => "application/json", "Accept" => "application/json" }.merge(headers))
+      handle(path) do
+        HTTParty.post("#{BASE_URL}#{path}", body: body.to_json, timeout: TIMEOUT,
+                      headers: { "Content-Type" => "application/json", "Accept" => "application/json" }.merge(headers))
+      end
+    end
+
+    def handle(path)
+      response = yield
       parsed = response.parsed_response
       parsed = {} unless parsed.is_a?(Hash)
       return parsed if response.success?
 
-      raise Error, "Paymob #{path} failed (HTTP #{response.code}): #{error_text(parsed, response)}"
-    rescue Net::OpenTimeout, Net::ReadTimeout, SocketError, Errno::ECONNREFUSED, OpenSSL::SSL::SSLError => e
-      raise Error, "Paymob #{path} unreachable: #{e.class}"
+      error = response.code >= 500 ? NoAnswer : Error
+      reason = error_text(parsed, response)
+      raise error.new("Paymob #{path} failed (HTTP #{response.code}): #{reason}", reason: reason)
+    rescue Net::OpenTimeout, Net::ReadTimeout, SocketError, EOFError, Errno::ECONNREFUSED, Errno::ECONNRESET,
+           OpenSSL::SSL::SSLError => e
+      raise NoAnswer, "Paymob #{path} unreachable: #{e.class}"
     end
 
     def error_text(parsed, response)

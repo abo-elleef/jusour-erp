@@ -9,7 +9,7 @@
       <span dir="auto"><%= req.customer_name %></span>
       <span class="ms-2 align-middle rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-semibold text-gray-700"><%= t("sales.storefront_orders.statuses.#{req.status}") %></span>
     </h1>
-    <% if req.converted? && req.customer_invoice %>
+    <% if (req.converted? || req.refunded?) && req.customer_invoice %>
       <%= link_to t("sales.storefront_orders.show.open_invoice", number: req.customer_invoice.invoice_number),
             admin_sales_customer_invoice_path(req.customer_invoice),
             class: "rounded-xl bg-amber-600 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-700" %>
@@ -56,9 +56,9 @@
         <thead class="border-b border-gray-200 text-xs font-semibold text-gray-500">
           <tr>
             <th class="py-2 text-start"><%= t("sales.storefront_orders.show.product") %></th>
-            <th class="py-2 text-end"><%= t("sales.storefront_orders.show.quantity") %></th>
-            <th class="py-2 text-end"><%= t("sales.storefront_orders.show.price") %></th>
-            <th class="py-2 text-end"><%= t("sales.storefront_orders.table.total") %></th>
+            <th class="py-2 ps-3 text-end"><%= t("sales.storefront_orders.show.quantity") %></th>
+            <th class="py-2 ps-3 text-end"><%= t("sales.storefront_orders.show.price") %></th>
+            <th class="py-2 ps-3 text-end"><%= t("sales.storefront_orders.table.total") %></th>
           </tr>
         </thead>
         <tbody class="divide-y divide-gray-100">
@@ -77,9 +77,9 @@
                   <%= link_to line["name"], admin_inventory_ingredient_path(line["ingredient_id"]), class: "hover:underline", dir: "auto" %>
                 <% end %>
               </td>
-              <td class="py-2 align-top text-end tabular-nums"><%= line["quantity"] %> <%= line["unit_label"] %></td>
-              <td class="py-2 align-top text-end tabular-nums"><%= format_amount(line["unit_price_cents"]) %></td>
-              <td class="py-2 align-top text-end tabular-nums"><%= format_amount(line["line_total_cents"]) %></td>
+              <td class="py-2 ps-3 align-top text-end tabular-nums"><%= line["quantity"] %> <%= line["unit_label"] %></td>
+              <td class="py-2 ps-3 align-top text-end tabular-nums"><%= format_amount(line["unit_price_cents"]) %></td>
+              <td class="py-2 ps-3 align-top text-end tabular-nums"><%= format_amount(line["line_total_cents"]) %></td>
             </tr>
           <% end %>
         </tbody>
@@ -108,9 +108,20 @@
             <% if req.attention_reason.in?(StorefrontOrderRequest::RETRYABLE_REASONS) %>
               <%= button_to t("sales.storefront_orders.card.retry"), retry_confirm_admin_sales_storefront_order_request_path(req),
                     class: "w-full rounded-xl bg-amber-600 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-700" %>
-            <% else %>
-              <p class="text-red-700"><%= t("sales.storefront_orders.card.refund_in_paymob") %></p>
             <% end %>
+          <% end %>
+          <% if req.attention_reason == "refund_not_booked" && req.live_invoice? %>
+            <%= link_to t("sales.storefront_orders.show.open_invoice", number: req.customer_invoice.invoice_number),
+                  admin_sales_customer_invoice_path(req.customer_invoice), class: "font-semibold text-amber-700 hover:underline" %>
+          <% end %>
+          <% req.card_refunds.each do |transaction_id, refund| %>
+            <p><%= t("sales.storefront_orders.card.refunded", amount: format_amount(refund["amount_cents"]), at: l(Time.zone.parse(refund["at"]), format: :short)) %> <span class="tabular-nums text-gray-600" dir="ltr"><%= transaction_id %></span></p>
+          <% end %>
+          <% if req.needs_attention? && (target = req.refund_target) && current_user.can?("orders:refund") %>
+            <% amount = format_amount(target[:amount_cents]) %>
+            <%= button_to t("sales.storefront_orders.card.refund", amount: amount), refund_admin_sales_storefront_order_request_path(req),
+                  class: "w-full rounded-xl border border-red-200 bg-white px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50",
+                  form: { data: { turbo_confirm: t("sales.storefront_orders.card.refund_confirm", amount: amount) } } %>
           <% end %>
           <% if req.payment_events.any? %>
             <details class="pt-1">

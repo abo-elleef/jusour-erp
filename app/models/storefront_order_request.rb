@@ -20,17 +20,21 @@
 # again); money that arrives but cannot be booked — a wrong amount, an order
 # already rejected, an invoice that fails to save — parks the order as
 # `needs_attention` and alerts the web rep. The money is safe at Paymob either
-# way. Unpaid card orders expire after a day.
+# way. Unpaid card orders expire after a day. Card money given back
+# (StorefrontOrders::RefundPayment) is kept per transaction in card_refunds, and
+# the order ends as `refunded`.
 class StorefrontOrderRequest < ApplicationRecord
   include Tenantable
 
-  STATUSES = %w[pending_review awaiting_payment payment_failed needs_attention converted rejected expired].freeze
+  STATUSES = %w[pending_review awaiting_payment payment_failed needs_attention converted refunded rejected expired].freeze
   # Open card orders: still waiting for Paymob, or refused and retryable.
   UNPAID_CARD_STATUSES = %w[awaiting_payment payment_failed].freeze
-  ATTENTION_REASONS = %w[amount_mismatch not_open duplicate_payment invoice_failed confirm_failed].freeze
-  # Reasons staff can fix and retry; the rest need a refund in Paymob or a call.
+  ATTENTION_REASONS = %w[amount_mismatch not_open duplicate_payment invoice_failed confirm_failed refund_not_booked].freeze
+  # Reasons staff can fix and retry; the rest need a refund or a call.
   RETRYABLE_REASONS = %w[invoice_failed confirm_failed].freeze
   CARD_EXPIRY = 24.hours
+  # How long an unanswered refund keeps others from starting one.
+  REFUND_CLAIM = 2.minutes
   FULFILLMENTS = %w[pickup delivery].freeze
   PAYMENT_CHOICES = %w[cash cash_on_delivery method card].freeze
   REJECT_REASONS = %w[out_of_stock out_of_area unreachable suspicious duplicate other].freeze
@@ -89,6 +93,35 @@ class StorefrontOrderRequest < ApplicationRecord
   def record_payment_event!(event)
     update!(payment_events: payment_events + [event.merge("at" => Time.current.iso8601)])
   end
+
+  def refunded_transaction?(transaction_id) = card_refunds.key?(transaction_id.to_s)
+  # The payment the invoice was settled with went back to the customer.
+  def money_refunded? = paymob_transaction_id.present? && refunded_transaction?(paymob_transaction_id)
+  # Started and its outcome not known yet; such an order isn't invoiced or shipped.
+  def refund_unsettled? = refund_started_at.present?
+  def refund_in_progress? = refund_unsettled? && refund_started_at > REFUND_CLAIM.ago
+
+  # Card money we hold that no invoice covers => what to give back next.
+  def refund_target
+    extra = payment_events.find do |event|
+      event["kind"] == "transaction" && event["success"] && !event["pending"] && !event["ignored"] &&
+        event["transaction_id"] != paymob_transaction_id && !refunded_transaction?(event["transaction_id"])
+    end
+    return { transaction_id: extra["transaction_id"], amount_cents: extra["amount_cents"] } if paid? && extra
+    return if !paid? || money_refunded? || live_invoice?
+
+    { transaction_id: paymob_transaction_id, amount_cents: paid_amount_cents }
+  end
+
+  # Where the order stands once a refund went through; it stays as it is while
+  # more money is still to go back.
+  def close_after_refund!
+    return if refund_target
+
+    update!(status: live_invoice? ? "converted" : "refunded", attention_reason: nil, attention_detail: nil)
+  end
+
+  def live_invoice? = customer_invoice.present? && !customer_invoice.void?
 
   def lines = quote.fetch("lines", [])
 

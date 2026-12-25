@@ -8,7 +8,7 @@ module Admin
     class StorefrontOrderRequestsController < BaseController
       before_action { require_feature!(:storefront) }
       before_action :require_reviewer
-      before_action :set_request, only: %i[show convert reject retry_confirm]
+      before_action :set_request, only: %i[show convert reject retry_confirm refund]
 
       INDEX_SORTS = {
         "created" => "storefront_order_requests.created_at",
@@ -80,6 +80,17 @@ module Admin
           redirect_to admin_sales_storefront_order_request_path(@order_request),
                       alert: t("sales.storefront_orders.errors.retry_failed")
         end
+      end
+
+      # Card money that no invoice covers goes back to the customer.
+      def refund
+        unless current_user.can?("orders:refund")
+          return redirect_to admin_sales_storefront_order_request_path(@order_request), alert: t("flash.access_denied")
+        end
+
+        result = ::StorefrontOrders::RefundOrder.call(request: @order_request, user: current_user)
+        redirect_to admin_sales_storefront_order_request_path(@order_request),
+                    result.ok? ? { notice: t("sales.storefront_orders.flash.refunded") } : { alert: result.message }
       end
 
       private

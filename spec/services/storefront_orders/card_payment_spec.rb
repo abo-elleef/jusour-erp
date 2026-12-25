@@ -91,14 +91,6 @@ RSpec.describe "Storefront card payment (Paymob)" do
       expect(Notification.where(recipient: web_rep).last.params["message_key"]).to eq("storefront_order_paid")
     end
 
-    it "can't be cancelled in the app, which would not refund the card" do
-      StorefrontOrders::RecordPayment.call(request: request, transaction: paymob_transaction(request), source: "webhook")
-      invoice = request.reload.customer_invoice
-      expect(invoice.cancel_blocked_reason).to eq(:cancel_paid_by_gateway)
-      expect { Sales::CancelCustomerInvoiceService.new(invoice, owner, reason: "test").call }
-        .to raise_error(Sales::CancelCustomerInvoiceService::Error)
-    end
-
     it "is safe to receive twice" do
       2.times { StorefrontOrders::RecordPayment.call(request: request, transaction: paymob_transaction(request), source: "webhook") }
       expect(CustomerInvoice.count).to eq(1)
