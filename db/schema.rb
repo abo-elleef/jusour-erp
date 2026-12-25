@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_25_223340) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_25_225914) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pgcrypto"
   enable_extension "plpgsql"
@@ -1438,6 +1438,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_25_223340) do
     t.integer "eta_max_minutes"
     t.datetime "opened_at"
     t.integer "delivery_fee_discount_cents", default: 0, null: false
+    t.string "submission_key"
     t.index ["company_id", "created_by_id", "created_at"], name: "idx_on_company_id_created_by_id_created_at_f5142bc2c2"
     t.index ["company_id", "ip", "created_at"], name: "idx_on_company_id_ip_created_at_5cc7233531"
     t.index ["company_id", "phone", "created_at"], name: "idx_on_company_id_phone_created_at_09f9c425ff"
@@ -1446,6 +1447,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_25_223340) do
     t.index ["decided_by_id"], name: "index_online_order_requests_on_decided_by_id"
     t.index ["delivery_area_id"], name: "index_online_order_requests_on_delivery_area_id"
     t.index ["location_id", "status", "created_at"], name: "idx_on_location_id_status_created_at_ce190dd1e3"
+    t.index ["location_id", "submission_key"], name: "index_online_order_requests_on_location_id_and_submission_key", where: "(submission_key IS NOT NULL)"
     t.index ["location_id"], name: "index_online_order_requests_on_location_id"
     t.index ["menu_visit_id"], name: "index_online_order_requests_on_menu_visit_id"
     t.index ["order_id"], name: "index_online_order_requests_on_order_id", unique: true

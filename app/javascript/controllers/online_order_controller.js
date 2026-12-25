@@ -1,6 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 import { applySelectionCaps, groupShowsPrices, priceFor, priceWithOption } from "utils/modifier_pricing"
 import { formatMoney, modifierLabels } from "utils/offline_totals"
+import { clearSubmissionKey, submissionKeyFor } from "utils/submission_key"
 import { upsellSuggestions } from "utils/upsell"
 
 // Customer self-ordering on the public menu.
@@ -735,11 +736,13 @@ export default class extends Controller {
       delivery_area_id: form.elements.delivery_area_id?.value,
       address: form.elements.address?.value,
       note: form.elements.note.value,
-      payment_method: this.selectedPayment()?.value || "cash",
-      upsell: this.upsellState(),
-      website: form.elements.website.value,
-      started_at: this.startedAtValue
+      payment_method: this.selectedPayment()?.value || "cash"
     }
+    body.submission_key = submissionKeyFor(this.submissionStorageKey(),
+      [body, proof && [proof.name, proof.size, proof.lastModified]])
+    body.upsell = this.upsellState()
+    body.website = form.elements.website.value
+    body.started_at = this.startedAtValue
 
     try {
       // Multipart, so a prepaid order can carry its screenshot; the order is one JSON field.
@@ -752,6 +755,7 @@ export default class extends Controller {
         this.cart = []
         this.save()
         this.clearUpsell()
+        clearSubmissionKey(this.submissionStorageKey())
         window.Turbo.visit(data.url)
         return
       }
@@ -766,6 +770,8 @@ export default class extends Controller {
     button.disabled = Boolean(this.overLimit)
     button.textContent = label
   }
+
+  submissionStorageKey() { return `${this.storageKeyValue}:submission` }
 
   // ---- upsell ----------------------------------------------------------
   // The same rules and matching as the POS popup (utils/upsell.js). Offered once
