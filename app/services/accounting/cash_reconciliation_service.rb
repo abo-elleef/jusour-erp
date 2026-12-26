@@ -16,6 +16,14 @@ module Accounting
       @sales_summary ||= SessionSalesSummary.for_session(@session)
     end
 
+    # Someone counting the cash itself, at the till or from the admin. Money already
+    # refunded out of it for orders returned after the close is added back, so the
+    # drawer is compared with what it held at its close and the refund is not read as
+    # a shortage; the refund's voucher has already taken it out of the safe.
+    def recount!(cash_in_hand_cents, by: nil)
+      reconcile!(cash_in_hand_cents + sales_summary.returned_from_drawer_cents.to_i, by: by)
+    end
+
     # `by` is whoever closed the drawer — the cashier at the till, or a manager
     # from the admin — and is recorded on the over/short documents.
     #

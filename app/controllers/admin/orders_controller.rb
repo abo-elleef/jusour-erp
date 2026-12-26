@@ -101,7 +101,8 @@ module Admin
 
       refund_treasury = refund_treasuries.find_by(id: params[:refund_treasury_id]) if params[:refund_treasury_id].present?
       result = ::Orders::VoidService.call(order: @order, user: current_user, reason: params[:reason],
-                                          refund_treasury: refund_treasury)
+                                          refund_treasury: refund_treasury,
+                                          food_wasted: params[:food_wasted] == "1")
       unless result.voided?
         alert = result.error == :treasury_required ? t("flash.order.refund_treasury_required") : t("flash.order.cannot_void")
         return redirect_to admin_order_path(@order), alert: alert, status: :see_other

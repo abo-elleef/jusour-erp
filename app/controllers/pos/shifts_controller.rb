@@ -118,7 +118,8 @@ module Pos
       assign_deposit_treasury!
 
       service = ::Accounting::CashReconciliationService.new(@open_session)
-      expected = service.compute_expected!
+      service.compute_expected!
+      expected = service.sales_summary.cash_in_hand_cents
 
       # An empty count is only believable when the drawer should be empty too (no
       # float, no cash sales). Otherwise it is almost certainly a form left blank.
@@ -128,7 +129,7 @@ module Pos
 
       # A large over/short never blocks the close: the service alerts owners and
       # managers when it passes the branch's limit.
-      service.reconcile!(counted_cents, by: current_user)
+      service.recount!(counted_cents, by: current_user)
       discard_empty_drafts!
 
       # The slip the cashier and the shift manager sign. Never blocks closing.

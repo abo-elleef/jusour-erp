@@ -55,6 +55,7 @@ module Admin
                                           .recent_first.to_a
         @reassign_candidates = reassign_candidates if policy(@session).reassign_shortage?
         @paid_outs = calculator.paid_outs.to_a
+        @returns = calculator.returns
         @paid_out_categories = ::Accounting::DrawerPaidOuts.categories if policy(@session).manage_paid_outs?
       end
 
@@ -67,7 +68,7 @@ module Admin
 
       def reconcile
         counted_cents = (params[:counted_cash].to_f * 100).to_i
-        ::Accounting::CashReconciliationService.new(@session).reconcile!(counted_cents, by: current_user)
+        ::Accounting::CashReconciliationService.new(@session).recount!(counted_cents, by: current_user)
         # No register is known here, so it goes to the branch for whichever is open.
         Printing::PrintDrawerCloseService.call(session: @session.reload)
         redirect_to admin_accounting_cash_drawer_index_path,
@@ -219,6 +220,10 @@ module Admin
           csv << [t("accounting.cash_drawer.paid_outs.title"), csv_amount(-@totals.paid_out_cents)] if @totals.paid_out_cents.positive?
           csv << [t("accounting.cash_drawer.net_takings"), csv_amount(@totals.net_takings_cents)]
           csv << [t("accounting.cash_drawer.actual_takings"), csv_amount(@totals.actual_takings_cents)]
+          if @totals.returned_cents.positive?
+            csv << [t("accounting.cash_drawer.returns.title"), csv_amount(-@totals.returned_cents)]
+            csv << [t("accounting.cash_drawer.returns.after"), csv_amount(@totals.after_returns_cents)]
+          end
         end
       end
 

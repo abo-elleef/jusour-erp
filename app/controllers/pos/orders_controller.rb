@@ -176,7 +176,8 @@ module Pos
       end
 
       reason = params[:reason].to_s.strip.presence || t("pos.orders.void_default_reason")
-      result = ::Orders::VoidService.call(order: @order, user: current_user, reason: reason, open_drawers_only: true)
+      result = ::Orders::VoidService.call(order: @order, user: current_user, reason: reason, open_drawers_only: true,
+                                          food_wasted: params[:food_wasted] == "1")
       unless result.voided?
         alert = result.error == :drawer_closed ? t("flash.pos.void.drawer_closed") : t("flash.order.cannot_void")
         return redirect_to pos_order_path(@order, from: params[:from]), alert: alert, status: :see_other

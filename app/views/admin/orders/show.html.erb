@@ -373,10 +373,17 @@
                         options_from_collection_for_select(@refund_treasuries, :id, :name, @suggested_refund_treasury&.id),
                         include_blank: @suggested_refund_treasury.nil?, required: true, class: input_class %>
                   <p class="text-xs text-gray-500 mt-1.5">
-                    <%= t("admin.orders.refund_treasury_hint", amount: format_amount(@order.closed_drawer_refundable_cents)) %>
+                    <%= t("admin.orders.refund_treasury_hint", amount: format_amount(@order.closed_drawer_refund_cents)) %>
+                    <% if @order.closed_drawer_driver_fee_cents.positive? %>
+                      <%= t("admin.orders.refund_driver_fee_kept", amount: format_amount(@order.closed_drawer_driver_fee_cents)) %>
+                    <% end %>
                   </p>
                 </div>
               <% end %>
+              <label class="flex items-center gap-2 text-sm text-gray-900">
+                <%= check_box_tag :food_wasted, "1", false, class: "rounded border-gray-300" %>
+                <%= t("admin.orders.food_wasted") %>
+              </label>
               <div>
                 <% void_pin_id = pin_field_id %>
                 <%= label_tag void_pin_id, t("admin.orders.void_pin"), class: label_class %>

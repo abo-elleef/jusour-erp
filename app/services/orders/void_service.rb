@@ -12,6 +12,12 @@ module Orders
   # - a drawer already counted: by a payment voucher from `refund_treasury`. Writing
   #   it onto the payment would quietly lower the closed drawer's expected cash
   #   after its count and safe deposit, while the cash really leaves somewhere else.
+  #   The driver's fee on a cash delivery is not part of it: the drawer never held it
+  #   (Order#closed_drawer_refund_cents). The closed drawer shows the refund on a line
+  #   of its own (Accounting::SessionSalesSummary#returns).
+  #
+  # food_wasted: the food was made and can't be sold again, so its ingredients are
+  # booked as waste rather than left in the branch's stock.
   class VoidService
     Result = Struct.new(:voided, :refunded_cents, :error, :voucher, keyword_init: true) do
       def voided? = voided
@@ -21,12 +27,14 @@ module Orders
 
     # open_drawers_only: the register's void, which refuses closed-drawer money
     # altogether (it is the admin side's job).
-    def initialize(order:, user:, reason: nil, open_drawers_only: false, refund_treasury: nil)
+    def initialize(order:, user:, reason: nil, open_drawers_only: false, refund_treasury: nil,
+                   food_wasted: false)
       @order = order
       @user = user
       @reason = reason.presence || "Voided by manager"
       @open_drawers_only = open_drawers_only
       @refund_treasury = refund_treasury
+      @food_wasted = food_wasted
     end
 
     def call
@@ -55,12 +63,15 @@ module Orders
         error = closed_drawer_error(closed_cents)
         next if error
 
+        # Read before the cancel and refunds below change what it is worked out from.
+        closed_refund_cents = @order.closed_drawer_refund_cents
         @order.cancel!(by: @user)
+        RecordWasteService.call(@order, user: @user) if @food_wasted
         refunded_cents = ::Payments::RefundService.call(order: @order, amount_cents: @order.refundable_cents - closed_cents,
                                                       reason: @reason, user: @user, skip_closed_drawers: true)
-        if closed_cents.positive?
-          voucher = refund_voucher!(closed_cents)
-          refunded_cents += closed_cents
+        if closed_refund_cents.positive?
+          voucher = refund_voucher!(closed_refund_cents)
+          refunded_cents += closed_refund_cents
         end
         @order.order_events.create!(event_type: "void", user: @user, description: @reason)
       end

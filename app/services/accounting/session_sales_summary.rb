@@ -17,6 +17,8 @@ module Accounting
       :vodafone_cash_cents,
       :driver_payout_cents,
       :paid_out_cents,
+      :returned_cents,
+      :returned_from_drawer_cents,
       keyword_init: true
     ) do
       # Every method figure is already net of refunds (see #sum_for), so the cash
@@ -43,7 +45,19 @@ module Accounting
       def expected_cash_cents
         opening_float_cents + cash_net_cents - driver_payout_cents.to_i - paid_out_cents.to_i
       end
+
+      # The cash someone counting now should find: the expected cash, less what was
+      # refunded out of it for orders returned after the close. The drawer itself
+      # keeps the figures it was closed on (CashReconciliationService#recount!).
+      def cash_in_hand_cents
+        expected_cash_cents - returned_from_drawer_cents.to_i
+      end
     end
+
+    # An order voided after this drawer was closed, and the voucher that refunded it.
+    # from_drawer: paid from where this drawer's cash went (its safe, or the drawer),
+    # so a recount finds that much less.
+    Return = Struct.new(:order, :voucher, :amount_cents, :from_drawer, keyword_init: true)
 
     def self.for_session(session)
       new(session).call
@@ -69,19 +83,24 @@ module Accounting
         instapay_cents: sum_for("instapay") + invoice_sales_for("instapay"),
         vodafone_cash_cents: sum_for("vodafone_cash") + invoice_sales_for("vodafone_cash"),
         driver_payout_cents: driver_payout_cents,
-        paid_out_cents: @session&.paid_out_cents.to_i
+        paid_out_cents: @session&.paid_out_cents.to_i,
+        returned_cents: returns.sum(&:amount_cents),
+        returned_from_drawer_cents: returns.select(&:from_drawer).sum(&:amount_cents)
       )
     end
 
     # The delivery orders whose fee this drawer paid out to the driver (see
-    # Order#apply_delivery_fee!). A voided order never went out, so its fee is not
-    # a payout: the whole payment is refunded instead.
+    # Order#apply_delivery_fee!). An order voided while the drawer was open is
+    # refunded in full on its payment, so its fee is not a payout. One voided after
+    # the close keeps its payment here (a voucher refunds it), so its fee stays too:
+    # dropping it would raise the expected cash of a drawer already counted.
     def delivery_orders
-      scope = Order.where.not(status: "cancelled").where("orders.delivery_fee_cents + orders.delivery_fee_discount_cents > 0")
+      scope = Order.where("orders.delivery_fee_cents + orders.delivery_fee_discount_cents > 0")
       if @session
         scope.where(delivery_fee_drawer_session_id: @session.id)
+             .where("orders.status <> 'cancelled' OR (#{REFUNDED_BY_VOUCHER_SQL})")
       elsif @user_id.present?
-        scope.where(user_id: @user_id, created_at: range_start..range_end)
+        scope.where.not(status: "cancelled").where(user_id: @user_id, created_at: range_start..range_end)
       else
         Order.none
       end
@@ -94,6 +113,18 @@ module Accounting
     # a manager reading the drawer needs to see it was taken and given back.
     def payments
       window_scope.includes(:processed_by_user, order: :user).order("payments.created_at")
+    end
+
+    # Orders this drawer was paid for, voided after it closed and refunded by voucher.
+    def returns
+      return [] unless @session
+
+      @returns ||= returned_orders.flat_map do |order|
+        order.refund_vouchers.includes(:treasury).map do |voucher|
+          Return.new(order: order, voucher: voucher, amount_cents: share_of(voucher, order),
+                     from_drawer: [@session.deposit_treasury_id, @session.treasury_id].include?(voucher.treasury_id))
+        end
+      end
     end
 
     # The expenses paid in cash out of this drawer (see Accounting::DrawerPaidOuts).
@@ -115,6 +146,33 @@ module Accounting
     end
 
     private
+
+    REFUNDED_BY_VOUCHER_SQL = <<~SQL.squish.freeze
+      EXISTS (SELECT 1 FROM payments kept WHERE kept.order_id = orders.id
+        AND kept.cash_drawer_session_id = orders.delivery_fee_drawer_session_id
+        AND kept.status IN ('completed', 'partially_refunded')
+        AND kept.amount_cents > kept.refunded_amount_cents)
+      AND EXISTS (SELECT 1 FROM payment_allocations refunds WHERE refunds.settles_type = 'Order'
+        AND refunds.settles_id = orders.id AND refunds.payment_type = 'Voucher')
+    SQL
+    private_constant :REFUNDED_BY_VOUCHER_SQL
+
+    def returned_orders
+      Order.where(status: "cancelled", id: @session.payments.select(:order_id))
+           .where(id: PaymentAllocation.where(settles_type: "Order", payment_type: "Voucher").select(:settles_id))
+           .order(:created_at)
+    end
+
+    # An order paid in two drawers was refunded by one voucher; each drawer shows its
+    # own part of it.
+    def share_of(voucher, order)
+      kept = order.payments.where(status: %w[completed partially_refunded]).where.not(cash_drawer_session_id: nil)
+                  .group(:cash_drawer_session_id)
+                  .sum(Arel.sql("payments.amount_cents - payments.refunded_amount_cents"))
+      return voucher.amount_cents if kept.size <= 1 || kept.values.sum.zero?
+
+      (voucher.amount_cents * Rational(kept[@session.id].to_i, kept.values.sum)).round
+    end
 
     INVOICE_METHODS = %w[cash instapay vodafone_cash].freeze
 
