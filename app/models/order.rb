@@ -349,18 +349,26 @@ class Order < ApplicationRecord
             .sum(Arel.sql("payments.amount_cents - payments.refunded_amount_cents")).to_i
   end
 
-  # The delivery fee the driver kept out of the cash a closed drawer took for this
-  # order. The drawer never held it, so there is none of it to give back: a driver
+  # The delivery fee the driver kept out of the cash a drawer took for this order.
+  # The drawer never held it, so there is none of it to give back: a driver
   # returning the order gets the food money they handed in. A wallet payment is
   # different, its whole amount reached the restaurant.
-  def closed_drawer_driver_fee_cents
-    drawer = delivery_fee_drawer_session
-    return 0 if drawer.nil? || drawer.open?
+  def driver_fee_kept_cents
+    return 0 if delivery_fee_drawer_session_id.nil?
 
     cash_kept = payments.where(status: %w[completed partially_refunded], payment_method: "cash",
-                               cash_drawer_session_id: drawer.id)
+                               cash_drawer_session_id: delivery_fee_drawer_session_id)
                         .sum(Arel.sql("payments.amount_cents - payments.refunded_amount_cents")).to_i
     [standard_delivery_fee_cents, cash_kept].min
+  end
+
+  # The money a void really hands back, whichever drawer took it.
+  def void_refund_cents
+    refundable_cents - driver_fee_kept_cents
+  end
+
+  def closed_drawer_driver_fee_cents
+    delivery_fee_drawer_session.nil? || delivery_fee_drawer_session.open? ? 0 : driver_fee_kept_cents
   end
 
   # What a void really hands back for money a closed drawer took in.

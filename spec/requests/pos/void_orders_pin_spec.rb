@@ -171,6 +171,46 @@ RSpec.describe "Voiding an order with the branch PIN", type: :request do
       expect(flash[:notice]).to be_present
     end
 
+    # The driver kept the fee out of what the customer paid, so it never reached the drawer.
+    describe "on a delivery the driver brings back" do
+      def delivery(method:)
+        order = place_new_order
+        order.update_columns(order_type: "delivery", delivery_address: "12 Nile St", subtotal_cents: 48_000,
+                             delivery_fee_cents: 2_000, total_cents: 50_000)
+        create(:payment, order: order.reload, company: company, amount_cents: 50_000, status: "completed",
+                         payment_method: method, cash_drawer_session: drawer)
+        order.reload
+      end
+
+      def receipt_refund(order)
+        Printing::Escpos::ReceiptBuilder.new(order, printer: Printer.new(paper_width: "80mm")).build_debug
+          .entries.find { |entry| entry[:left] == I18n.t("printing.receipt.refunded") }[:right]
+      end
+
+      it "says to hand back the cash without the driver's fee, as the drawer expects" do
+        order = delivery(method: "cash")
+        expected = -> { Accounting::SessionSalesSummary.for_session(drawer.reload).expected_cash_cents }
+
+        get pos_order_path(order)
+        expect(response.body).to include(CGI.escapeHTML(I18n.t("pos.orders.void_hint_paid", amount: "480.00")),
+                                         I18n.t("admin.orders.refund_driver_fee_kept", amount: "20.00"))
+
+        expect { post void_pos_order_path(order), params: { pin: "135790" } }.to change(&expected).by(-48_000)
+
+        expect(flash[:notice]).to include("480.00")
+        expect(receipt_refund(order.reload)).to include("480.00")
+      end
+
+      it "refunds a wallet payment whole" do
+        order = delivery(method: "instapay")
+
+        post void_pos_order_path(order), params: { pin: "135790" }
+
+        expect(flash[:notice]).to include("500.00")
+        expect(receipt_refund(order.reload)).to include("500.00")
+      end
+    end
+
     # Refunding would rewrite the counted drawer's expected cash after its count.
     it "is refused once that drawer is closed, and sent to the admin side" do
       order = place_new_order
