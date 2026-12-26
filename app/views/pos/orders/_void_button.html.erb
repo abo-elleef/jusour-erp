@@ -22,7 +22,10 @@
       <h3 class="text-lg font-bold text-gray-900"><%= t("pos.orders.void_title") %></h3>
       <p class="text-sm text-gray-600">
         <span class="font-semibold text-gray-900"><%= order.order_number %></span> ·
-        <%= order.paid_cents.positive? ? t("pos.orders.void_hint_paid", amount: format_amount(order.refundable_cents)) : t("pos.orders.void_hint") %>
+        <%= order.paid_cents.positive? ? t("pos.orders.void_hint_paid", amount: format_amount(order.void_refund_cents)) : t("pos.orders.void_hint") %>
+        <% if (driver_fee = order.driver_fee_kept_cents).positive? %>
+          <%= t("admin.orders.refund_driver_fee_kept", amount: format_amount(driver_fee)) %>
+        <% end %>
       </p>
       <%= text_field_tag :reason, nil, maxlength: 200, autocomplete: "off",
             id: "#{dialog_id}-reason",

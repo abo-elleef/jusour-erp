@@ -19,6 +19,8 @@ module Orders
   # food_wasted: the food was made and can't be sold again, so its ingredients are
   # booked as waste rather than left in the branch's stock.
   class VoidService
+    # refunded_cents is the money to hand back. For a cash delivery that is less than
+    # what is refunded on the payment, by the fee the driver kept.
     Result = Struct.new(:voided, :refunded_cents, :error, :voucher, keyword_init: true) do
       def voided? = voided
     end
@@ -65,10 +67,12 @@ module Orders
 
         # Read before the cancel and refunds below change what it is worked out from.
         closed_refund_cents = @order.closed_drawer_refund_cents
+        open_drawer_fee_cents = @order.driver_fee_kept_cents - @order.closed_drawer_driver_fee_cents
         @order.cancel!(by: @user)
         RecordWasteService.call(@order, user: @user) if @food_wasted
         refunded_cents = ::Payments::RefundService.call(order: @order, amount_cents: @order.refundable_cents - closed_cents,
                                                       reason: @reason, user: @user, skip_closed_drawers: true)
+        refunded_cents -= open_drawer_fee_cents
         if closed_refund_cents.positive?
           voucher = refund_voucher!(closed_refund_cents)
           refunded_cents += closed_refund_cents

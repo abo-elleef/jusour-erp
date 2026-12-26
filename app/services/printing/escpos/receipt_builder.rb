@@ -219,10 +219,20 @@ module Printing
       # What went back to the customer. Refunded payments drop out of the payments
       # list above (only completed ones show), so the amount is said here instead.
       def compose_refunded(doc)
-        refunded = @order.payments.sum(:refunded_amount_cents)
+        refunded = @order.payments.sum(:refunded_amount_cents) - driver_fee_not_refunded_cents
         return unless refunded.positive?
 
         doc.row(I18n.t("printing.receipt.refunded"), format_money(refunded), bold_label: true, bold_value: true)
+      end
+
+      # On a voided cash delivery the payment is refunded whole, which keeps the drawer
+      # right, but the driver kept the fee and is handed back only the rest.
+      def driver_fee_not_refunded_cents
+        return 0 unless @order.cancelled? && @order.delivery_fee_drawer_session_id
+
+        cash = @order.payments.where(payment_method: "cash", cash_drawer_session_id: @order.delivery_fee_drawer_session_id)
+                     .sum(:refunded_amount_cents)
+        [@order.standard_delivery_fee_cents, cash].min
       end
 
       def compose_change(doc)
