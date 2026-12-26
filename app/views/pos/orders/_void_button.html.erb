@@ -28,6 +28,10 @@
             id: "#{dialog_id}-reason",
             placeholder: t("pos.orders.void_reason_placeholder"),
             class: pos_input_class %>
+      <label class="flex items-center gap-2 min-h-11 text-sm text-gray-900">
+        <%= check_box_tag :food_wasted, "1", false, id: "#{dialog_id}-food-wasted", class: "h-5 w-5 rounded border-gray-300" %>
+        <%= t("admin.orders.food_wasted") %>
+      </label>
       <%= pin_field_tag :pin, maxlength: 6, pattern: "[0-9]{6}", inputmode: "numeric",
             required: true,
             placeholder: t("pos.orders.six_digit_pin_placeholder"),

@@ -85,6 +85,7 @@ module Printing
         if @session.deposit_treasury && @session.counted_cash_cents
           doc.row(I18n.t("printing.drawer_close.banked_to"), @session.deposit_treasury.name.to_s)
         end
+        returned_rows(doc, calculator.returns)
         doc.rule
 
         signature_block(doc, I18n.t("printing.drawer_close.cashier_signature"))
@@ -94,6 +95,30 @@ module Printing
         doc.text("#{I18n.t('printing.drawer_close.printed')} #{time(Time.current)}")
         doc.cut
         doc
+      end
+
+      # Orders returned after the close, on lines of their own: everything above stays
+      # as it was when the slip was first signed.
+      def returned_rows(doc, returns)
+        return if returns.empty?
+
+        doc.separator
+        doc.align(:center)
+        doc.bold
+        doc.text(I18n.t("printing.drawer_close.returned_title"))
+        doc.bold(false)
+        doc.align(:left)
+        returns.each do |entry|
+          doc.row(I18n.t("printing.drawer_close.returned_order", number: entry.order.display_number),
+                  "-#{money(entry.amount_cents)}")
+          doc.row(I18n.t("printing.drawer_close.returned_paid_from"), entry.voucher.treasury.name.to_s)
+        end
+        from_drawer = returns.select(&:from_drawer).sum(&:amount_cents)
+        return unless from_drawer.positive? && @session.counted_cash_cents
+
+        doc.bold
+        doc.row(I18n.t("printing.drawer_close.cash_after_returns"), money(@session.counted_cash_cents - from_drawer))
+        doc.bold(false)
       end
 
       def signature_block(doc, label)

@@ -101,6 +101,32 @@
           delete_path: ->(expense) { admin_accounting_cash_drawer_paid_out_path(session, expense) } %>
   <% end %>
 
+  <% if @returns.any? %>
+    <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden mb-6">
+      <h2 class="px-5 py-3 border-b border-gray-100 bg-gray-50/80 text-sm font-semibold text-gray-900"><%= t("accounting.cash_drawer.returns.title") %></h2>
+      <table class="w-full text-sm">
+        <thead class="text-xs font-semibold uppercase tracking-wide text-gray-500">
+          <tr>
+            <th class="px-5 py-2 text-start"><%= t("accounting.cash_drawer.order") %></th>
+            <th class="px-3 py-2 text-start"><%= t("accounting.cash_drawer.returns.voucher") %></th>
+            <th class="px-3 py-2 text-start"><%= t("accounting.cash_drawer.returns.paid_from") %></th>
+            <th class="px-5 py-2 text-end"><%= t("accounting.cash_drawer.returns.amount") %></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          <% @returns.each do |entry| %>
+            <tr>
+              <td class="px-5 py-2"><%= link_to "##{entry.order.display_number}", admin_order_path(entry.order), class: "font-semibold text-amber-700 hover:text-amber-800" %></td>
+              <td class="px-3 py-2"><%= voucher_number_link(entry.voucher) %></td>
+              <td class="px-3 py-2"><%= link_to entry.voucher.treasury.name, admin_accounting_treasury_path(entry.voucher.treasury), class: "text-amber-700 hover:text-amber-800" %></td>
+              <td class="px-5 py-2 text-end tabular-nums <%= money_tone(-entry.amount_cents) %>"><%= format_amount(-entry.amount_cents) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </section>
+  <% end %>
+
   <%# Where the over/short went. A documented drawer banks the expected cash and books
       the gap as its own document; older drawers banked the count and have none. %>
   <% if session.status == "reconciled" %>

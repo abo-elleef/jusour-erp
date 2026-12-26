@@ -29,6 +29,28 @@ module Orders
       repost_sales_day!
     end
 
+    # What the order's recipes use, ingredient => quantity. Same arithmetic as
+    # DeductStockService, summed across the order.
+    def ingredient_totals
+      totals = Hash.new(0)
+      @order.order_items
+            .includes(
+              menu_item: [{ recipes: [:unit_ref, { ingredient: :ingredient_units }] }, :menu_item_modifier_groups,
+                          { combination_recipes: { lines: [:unit_ref, { ingredient: :ingredient_units }] } }],
+              order_item_modifiers: { modifier: { modifier_recipes: [:unit_ref, { ingredient: :ingredient_units }] } }
+            )
+            .each do |item|
+        next unless item.menu_item_id
+
+        Inventory::LineConsumption.totals(
+          menu_item: item.menu_item,
+          modifiers: item.consumption_modifiers,
+          units: item.quantity
+        ).each { |ingredient, quantity| totals[ingredient] += quantity }
+      end
+      totals
+    end
+
     private
 
     def restock!
@@ -48,27 +70,6 @@ module Orders
           reason_notes: "Voided Order #{@order.order_number} (#{business_date}) — stock returned"
         )
       end
-    end
-
-    # Same arithmetic as DeductStockService, summed across the order.
-    def ingredient_totals
-      totals = Hash.new(0)
-      @order.order_items
-            .includes(
-              menu_item: [{ recipes: [:unit_ref, { ingredient: :ingredient_units }] }, :menu_item_modifier_groups,
-                          { combination_recipes: { lines: [:unit_ref, { ingredient: :ingredient_units }] } }],
-              order_item_modifiers: { modifier: { modifier_recipes: [:unit_ref, { ingredient: :ingredient_units }] } }
-            )
-            .each do |item|
-        next unless item.menu_item_id
-
-        Inventory::LineConsumption.totals(
-          menu_item: item.menu_item,
-          modifiers: item.consumption_modifiers,
-          units: item.quantity
-        ).each { |ingredient, quantity| totals[ingredient] += quantity }
-      end
-      totals
     end
 
     def reverse_loyalty!

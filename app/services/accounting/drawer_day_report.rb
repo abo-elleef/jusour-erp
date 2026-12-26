@@ -22,6 +22,7 @@ module Accounting
       def total_sales_cents = summary.total_sales_cents
       def driver_payout_cents = summary.driver_payout_cents.to_i
       def paid_out_cents = summary.paid_out_cents.to_i
+      def returned_cents = summary.returned_cents.to_i
 
       def expected_cents = session.expected_cash_cents.to_i
       def counted_cents = session.counted_cash_cents
@@ -41,7 +42,7 @@ module Accounting
     Totals = Struct.new(
       :opening_float_cents, :cash_cents, :instapay_cents, :vodafone_cash_cents,
       :expected_cents, :counted_cents, :variance_cents, :deposited_cents,
-      :driver_payout_cents, :paid_out_cents, :shifts, :open_shifts,
+      :driver_payout_cents, :paid_out_cents, :returned_cents, :shifts, :open_shifts,
       keyword_init: true
     ) do
       def total_sales_cents
@@ -59,6 +60,12 @@ module Accounting
       # nobody has counted yet has no variance, so it adds its expected figure.
       def actual_takings_cents
         net_takings_cents + variance_cents
+      end
+
+      # What is left of the day once orders returned after their drawer closed were
+      # refunded. Kept apart from the figures above, which are the ones signed.
+      def after_returns_cents
+        actual_takings_cents - returned_cents.to_i
       end
 
       # A day is only closed when every drawer in it is.
@@ -107,6 +114,7 @@ module Accounting
         deposited_cents: rows.sum(&:deposited_cents),
         driver_payout_cents: rows.sum(&:driver_payout_cents),
         paid_out_cents: rows.sum(&:paid_out_cents),
+        returned_cents: rows.sum(&:returned_cents),
         shifts: rows.size,
         open_shifts: rows.count(&:open?)
       )

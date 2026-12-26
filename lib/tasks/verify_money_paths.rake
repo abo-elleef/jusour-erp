@@ -422,14 +422,25 @@ class MoneyPathChecker
     Payments::CashPaymentService.call(order: held, amount_cents: 2_000, tip_cents: 0, user: owner)
     held.reload.update_columns(status: "submitted") if held.completed?
 
+    # A cash delivery that comes back after the close; its fee stays with the driver.
+    returned = Order.create!(company: @company, location: location, user: owner,
+                             order_type: "delivery", delivery_address: "verify", status: "submitted",
+                             order_number: "V#{SecureRandom.hex(3)}")
+    returned.order_items.create!(menu_item: item, quantity: 1, unit_price_cents: 2_500)
+    returned.update!(subtotal_cents: 2_500, total_cents: 2_500)
+    returned.apply_delivery_fee!(1_000)
+    Payments::CashPaymentService.call(order: returned, amount_cents: returned.total_cents, tip_cents: 0, user: owner)
+    returned.reload.update_columns(status: "submitted") if returned.completed?
+
     # Rent paid out of the open drawer: its own expense, lowering the expected cash.
     paid_out = paid_out!(session, cents: 700, label: "POS — paid-out from the open drawer")
 
     reconciler = Accounting::CashReconciliationService.new(session)
     expected = reconciler.compute_expected!
     # Float + cash sale + discounted sale + delivery food (the fee went to the driver) +
-    # the offer delivery (food less the discount) + offline order + held order, less the paid-out.
-    counted = 15_000 + 4_000 + 4_000 + 3_000 + offline.order.payments.sum(:amount_cents) + 2_000 - (paid_out ? 700 : 0)
+    # the offer delivery (food less the discount) + offline order + held order +
+    # the returned order's food, less the paid-out.
+    counted = 15_000 + 4_000 + 4_000 + 3_000 + offline.order.payments.sum(:amount_cents) + 2_000 + 2_500 - (paid_out ? 700 : 0)
     raise "drawer expected #{expected}, but #{counted} is in it" unless expected == counted
 
     # Counted 5.00 short: the safe takes the expected cash and the gap goes to
@@ -452,6 +463,20 @@ class MoneyPathChecker
     raise "closed-drawer void did not refund by voucher" unless result.voided? && result.voucher
 
     check "POS — paid order voided after its drawer closed (refund voucher)"
+
+    # The same for the delivery: only the food is refunded, and counting the cash
+    # again afterwards finds no shortage.
+    result = Orders::VoidService.call(order: returned.reload, user: owner, reason: "verify", refund_treasury: safe)
+    raise "returned delivery refunded #{result.refunded_cents}, not its food" unless result.refunded_cents == 2_500
+
+    before = session.reload.variance_cents
+    recounter = Accounting::CashReconciliationService.new(session)
+    recounter.compute_expected!
+    in_hand = session.counted_cash_cents - recounter.sales_summary.returned_from_drawer_cents
+    recounter.recount!(in_hand, by: owner)
+    raise "recount after a return moved the variance" unless session.reload.variance_cents == before
+
+    check "POS — delivery returned after the close, then recounted"
   rescue StandardError => e
     skip("POS", "could not exercise: #{e.class} #{e.message}")
   end

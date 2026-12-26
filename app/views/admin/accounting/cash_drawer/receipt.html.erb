@@ -53,6 +53,10 @@
   <div class="<%= line %> font-bold"><span><%= t("accounting.cash_drawer.variance") %></span><span class="tabular-nums"><%= format_amount(@totals.variance_cents) %></span></div>
   <div class="<%= line %> font-bold"><span><%= t("accounting.cash_drawer.actual_takings") %></span><span class="tabular-nums"><%= format_amount(@totals.actual_takings_cents) %></span></div>
   <div class="<%= line %>"><span><%= t("accounting.cash_drawer.banked") %></span><span class="tabular-nums"><%= format_amount(@totals.deposited_cents) %></span></div>
+  <% if @totals.returned_cents.positive? %>
+    <div class="<%= line %>"><span><%= t("accounting.cash_drawer.returns.title") %></span><span class="tabular-nums"><%= format_amount(-@totals.returned_cents) %></span></div>
+    <div class="<%= line %> font-bold"><span><%= t("accounting.cash_drawer.returns.after") %></span><span class="tabular-nums"><%= format_amount(@totals.after_returns_cents) %></span></div>
+  <% end %>
   <div class="<%= rule %>"></div>
 
   <p class="mt-3"><%= t("accounting.cash_drawer.receipt.manager_signature") %></p>
