@@ -11,40 +11,41 @@
   # sign differs per key: building stock costs cash (negative), while an unpaid
   # invoice saves it (positive), so the alternate label is keyed by sign.
   alternate_labels = {
-    inventory_build:      { positive: :inventory_release },
-    unpaid_purchases:     { negative: :overpaid_purchases },
+    inventory_build:    { positive: :inventory_release },
+    unpaid_purchases:   { negative: :overpaid_purchases },
     # Both directions are real: a period can charge more than it pays, or pay
     # off what earlier periods charged.
-    unpaid_expenses:      { negative: :settled_prior_expenses },
-    uncollected_income:   { positive: :collected_prior_income },
-    ledger_only_expenses: { negative: :ledger_only_expenses_reverse },
-    staff_balances:       { negative: :staff_balances_reverse }
+    unpaid_expenses:    { negative: :settled_prior_expenses },
+    uncollected_income: { positive: :collected_prior_income },
+    staff_balances:     { negative: :staff_balances_reverse },
+    sales_in_transit:   { positive: :sales_in_transit_reverse },
+    customers:          { positive: :customers_reverse },
+    shipping_companies: { positive: :shipping_companies_reverse },
+    sales_tax:          { negative: :sales_tax_reverse },
+    loans:              { negative: :loans_reverse }
   }
 
   range = { start_date: @start_date, end_date: @end_date }
+  trial_balance_allowed = current_user.can?(ReportsHub.permission_for_path(:trial_balance_admin_accounting_ledger_reports_path))
 
-  # Every line lands on the page that already itemises it, so the bridge is a
-  # map rather than a dead end — the same drill-down the P&L and cash flow give.
+  # One account opens its entries; a group of accounts opens the trial balance,
+  # which lists each of them.
+  line_accounts = {
+    unpaid_expenses:    ::Accounting::SystemAccount::ACCRUED_EXPENSES,
+    uncollected_income: ::Accounting::SystemAccount::OTHER_RECEIVABLES,
+    sales_in_transit:   ::Accounting::SystemAccount::SALES_CLEARING,
+    sales_tax:          ::Accounting::SystemAccount::TAX_PAYABLE,
+    equity_adjustments: ::Accounting::SystemAccount::EQUITY
+  }
   detail_path_for = lambda do |key|
-    case key
-    when :inventory_build, :ledger_only_expenses
+    if (account = line_accounts[key])
+      admin_accounting_journal_entries_path(account_code: account.code, **range)
+    elsif key == :inventory_build
       profit_loss_admin_accounting_financial_statements_path(**range)
-    when :unpaid_purchases
-      admin_accounting_journal_entries_path(account_code: 5100, **range)
-    when :financing, :investing
-      cash_flow_admin_accounting_financial_statements_path(**range)
-    when :equity_adjustments
-      cash_flow_lines_admin_accounting_financial_statements_path(kind: "adjustment", **range)
-    when :staff_balances
-      cash_flow_lines_admin_accounting_financial_statements_path(kind: "staff_payment", **range)
-    when :digital_payments
-      cash_flow_lines_admin_accounting_financial_statements_path(kind: "online_payment", **range)
-    when :unpaid_expenses
-      admin_accounting_journal_entries_path(
-        account_code: ::Accounting::JournalEntryService::ACCRUED_EXPENSES_CODE, **range)
-    when :uncollected_income
-      admin_accounting_journal_entries_path(
-        account_code: ::Accounting::JournalEntryService::OTHER_RECEIVABLES_CODE, **range)
+    elsif key == :ledger_corrections
+      admin_accounting_journal_entries_path(**range)
+    elsif key != :drawer_timing && trial_balance_allowed
+      trial_balance_admin_accounting_ledger_reports_path(**range)
     end
   end
 
@@ -56,7 +57,6 @@
   <div class="flex flex-wrap items-start justify-between gap-4 mb-6 print:hidden">
     <div>
       <h1 class="text-2xl font-bold tracking-tight text-gray-900"><span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[t("reports_hub.title"), admin_reports_path]] %></span><%= t("accounting.profit_vs_cash.title") %></h1>
-      <p class="text-sm text-gray-500 mt-0.5"><%= t("accounting.profit_vs_cash.description") %></p>
     </div>
     <button onclick="window.print()"
             class="inline-flex items-center gap-1.5 text-sm font-medium text-gray-700 border border-gray-300 bg-white hover:bg-gray-50 px-4 py-2 rounded-xl transition-colors print:hidden">
@@ -120,7 +120,6 @@
   <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
     <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/80">
       <h2 class="text-sm font-semibold text-gray-900"><%= t("accounting.profit_vs_cash.bridge_heading") %></h2>
-      <p class="text-xs text-gray-500 mt-0.5"><%= t("accounting.profit_vs_cash.bridge_hint") %></p>
     </div>
 
     <table class="w-full text-sm">
@@ -143,7 +142,6 @@
           <% sign = line.amount_cents.negative? ? :negative : :positive %>
           <% key = alternate_labels.dig(line.key, sign) || line.key %>
           <% values = (line.hint_values || {}).transform_values { |v| format_amount(v) } %>
-          <% hint = t("accounting.profit_vs_cash.lines.#{line.key}_hint", **values, default: "") %>
           <% formula = t("accounting.profit_vs_cash.lines.#{line.key}_formula",
                          **values, result: signed.call(line.amount_cents), default: "") %>
           <% href = detail_path_for.call(line.key) %>
@@ -153,9 +151,6 @@
               <span class="text-gray-800 <%= "border-b border-dotted border-gray-300 cursor-help" if formula.present? %>">
                 <%= t("accounting.profit_vs_cash.lines.#{key}") %>
               </span>
-              <% if hint.present? %>
-                <p class="text-xs text-gray-400 mt-0.5"><%= hint %></p>
-              <% end %>
             </td>
             <td class="px-5 py-2.5 text-end tabular-nums font-medium whitespace-nowrap <%= money_tone(line.amount_cents) %>">
               <span class="group/copy inline-flex items-center whitespace-nowrap">
@@ -175,7 +170,6 @@
           <tr class="bg-amber-50/60">
             <td class="px-5 py-2.5">
               <span class="font-semibold text-amber-800"><%= t("accounting.profit_vs_cash.residual") %></span>
-              <p class="text-xs text-amber-600 mt-0.5"><%= t("accounting.profit_vs_cash.residual_hint") %></p>
             </td>
             <td class="px-5 py-2.5 text-end tabular-nums font-semibold text-amber-800 whitespace-nowrap">
               <% r = @bridge.residual_cents %>
@@ -203,9 +197,5 @@
         </tr>
       </tfoot>
     </table>
-
-    <% if @bridge.balanced? && @bridge.lines.any? %>
-      <p class="px-5 py-3 text-xs text-gray-400 border-t border-gray-100"><%= t("accounting.profit_vs_cash.balanced_note") %></p>
-    <% end %>
   </section>
 </div>

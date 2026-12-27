@@ -215,13 +215,13 @@ RSpec.describe "Vouchers for a category", type: :request do
         bridge = Accounting::ProfitVsCashService.new(start_date: day.beginning_of_month, end_date: day.end_of_month)
         get admin_accounting_budgets_path(year: 2026)
         Current.company = company
-        [analysis.expense_cents, bridge.ledger_only_expenses_cents, bridge.residual_cents,
+        [analysis.expense_cents, bridge.residual_cents,
          controller.view_assigns["actuals"][[rent.id, 10]]]
       end
 
-      expect(figures.call).to eq([40_000, 0, 0, 40_000])
+      expect(figures.call).to eq([40_000, 0, 40_000])
       voucher.void_by_hand!(user: owner)
-      expect(figures.call).to eq([10_000, 0, 0, 10_000])
+      expect(figures.call).to eq([10_000, 0, 10_000])
     end
 
     it "shows its category and branch on the list, the search, the file, the page and both prints" do

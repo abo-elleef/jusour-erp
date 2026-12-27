@@ -74,17 +74,24 @@ RSpec.describe "Admin::Accounting profit vs cash", type: :request do
     expect(response.body).to include("/admin/accounting/financial_statements/profit_loss")
   end
 
-  it "sends the ledger-only line to the account breakdown that explains it" do
-    JournalEntry.create!(company: company, created_by: owner, date: Date.current,
-                         description: "Loan interest", entry_number: "JE-PVC-3")
-      .lines.create!(account_code: 5600, account_name: "Interest", account_type: "expense",
-                     debit_cents: 45_00, credit_cents: 0)
+  it "links a single-account line to its entries and a group to the trial balance" do
+    entry = JournalEntry.create!(company: company, created_by: owner, date: Date.current,
+                                 description: "On account", entry_number: "JE-PVC-3")
+    supplier = Treasury.create!(name: "Supplier", treasury_type: "supplier_ap", balance_cents: 0,
+                                opening_balance_cents: 0, company: company)
+    entry.lines.create!(account_code: 5100, account_name: "Purchases", account_type: "expense", debit_cents: 75_00, credit_cents: 0)
+    entry.lines.create!(account_code: 2300, account_name: "Accrued", account_type: "liability", debit_cents: 0, credit_cents: 45_00)
+    entry.lines.create!(account_code: supplier.account_code, account_name: "Supplier", account_type: "liability",
+                        treasury: supplier, debit_cents: 0, credit_cents: 30_00)
 
     get page_path
 
-    expect(response.body).to include(I18n.t("accounting.profit_vs_cash.lines.ledger_only_expenses"))
-    line = Nokogiri::HTML(response.body).css("tr").find { |tr| tr.text.include?(I18n.t("accounting.profit_vs_cash.lines.ledger_only_expenses")) }
-    expect(line.at("a")["href"]).to start_with(profit_loss_admin_accounting_financial_statements_path)
+    href = lambda do |key|
+      label = I18n.t("accounting.profit_vs_cash.lines.#{key}")
+      Nokogiri::HTML(response.body).css("tr").find { |tr| tr.text.include?(label) }.at("a")["href"]
+    end
+    expect(href.call(:unpaid_expenses)).to include("journal_entries", "account_code=2300")
+    expect(href.call(:unpaid_purchases)).to include("trial_balance")
   end
 
   it "appears in the accounting reports nav" do
