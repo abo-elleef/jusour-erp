@@ -12,6 +12,11 @@
       <div class="flex flex-wrap items-center gap-3">
         <h1 class="text-2xl font-bold tracking-tight text-gray-900"><span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[bt_t("inventory.manufacturing.runs.title"), admin_inventory_manufacturing_runs_path]] %></span><%= @run.manufacturing_template.name %></h1>
         <span class="font-mono text-sm font-semibold text-amber-700"><%= @run.run_number %></span>
+        <% if @run.automatic? %>
+          <span class="ms-1 text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-200">
+            <%= t("inventory.manufacturing.runs.automatic_badge") %>
+          </span>
+        <% end %>
         <% if @run.reversed? %>
           <span class="text-xs font-semibold uppercase tracking-wide px-2.5 py-1 rounded-full bg-red-100 text-red-800 border border-red-200">
             <%= t("inventory.manufacturing.runs.reversed_badge") %>

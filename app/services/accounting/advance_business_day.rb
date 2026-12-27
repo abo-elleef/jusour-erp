@@ -65,6 +65,9 @@ module Accounting
       from_date = current.business_date
       to_date = from_date + 1.day
 
+      # Before the day's cost is worked out: a run can move the cost of what it made.
+      Inventory::AutomaticManufacturingService.catch_up(location: @location, through: from_date)
+
       ActiveRecord::Base.transaction do
         # Closing the day is when its takings become revenue, and when what they
         # cost is recognised against them.

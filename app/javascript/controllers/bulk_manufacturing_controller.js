@@ -13,6 +13,21 @@ export default class extends Controller {
 
   connect() {
     this.confirmed = false
+    this.locationChanged()
+  }
+
+  // Leaves out the templates not recorded by hand at the chosen location
+  // (automatic there, or not made there). Their fields are disabled so a
+  // quantity typed before switching location is not sent.
+  locationChanged() {
+    const locationId = this.element.querySelector("[data-bulk-location]")?.value
+    let index = 0
+    this.rowTargets.forEach((row) => {
+      const leftOut = Boolean(locationId) && (row.dataset.notByHandAt || "").split(" ").includes(locationId)
+      row.hidden = leftOut
+      row.querySelectorAll("input, select").forEach((field) => { field.disabled = leftOut })
+      if (!leftOut) row.querySelector("[data-bulk-index]").textContent = String(++index)
+    })
   }
 
   submit(event) {
@@ -41,7 +56,7 @@ export default class extends Controller {
   }
 
   filledRows() {
-    return this.rowTargets.flatMap((row) => {
+    return this.rowTargets.filter((row) => !row.hidden).flatMap((row) => {
       const qty = row.querySelector("[data-bulk-qty]")
       if (!qty || qty.value === "" || Number(qty.value) <= 0) return []
 

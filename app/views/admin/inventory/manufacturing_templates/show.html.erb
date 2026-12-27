@@ -45,7 +45,7 @@
   </div>
 
   <%# The active tab loads lazily into this frame from the same URL — see
-      ManufacturingTemplatesController#show. A Details save that failed draws
+      ManufacturingTemplatesController#show. A save that failed draws
       its tab in place, with the errors. %>
   <% if @inline_tab %>
     <%= turbo_frame_tag Admin::Inventory::ManufacturingTemplatesController::TAB_FRAME, data: { turbo_action: "advance" } do %>

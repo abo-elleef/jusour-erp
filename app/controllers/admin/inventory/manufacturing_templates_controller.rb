@@ -12,7 +12,7 @@ module Admin
       # Details tab is the edit form, so there is no separate edit page.
       # Production is recorded on the production screen, not here.
       TAB_FRAME = "manufacturing_template_tab"
-      TABS = %w[details runs history].freeze
+      TABS = %w[details locations runs history].freeze
       TAB_PAGE_SIZE = 25
 
       def index
@@ -88,15 +88,17 @@ module Admin
 
       def update
         authorize_inventory!(:update)
+        # Two tabs save here: the recipe form and the locations.
+        tab = params[:tab] == "locations" ? "locations" : "details"
         if @template.update(template_params)
-          redirect_to admin_inventory_manufacturing_template_path(@template),
+          redirect_to admin_inventory_manufacturing_template_path(@template, tab: (tab unless tab == TABS.first)),
             notice: t("flash.manufacturing_template.updated")
         else
-          # The whole page again, the Details tab drawn in place with the errors.
+          # The whole page again, the saved tab drawn in place with the errors.
           @tabs = TABS
-          @tab = "details"
+          @tab = tab
           @inline_tab = true
-          load_details_tab
+          send(:"load_#{tab}_tab")
           render :show, status: :unprocessable_entity
         end
       end
@@ -149,6 +151,12 @@ module Admin
         build_line_items if @can_edit
       end
 
+      # How each location uses the template, read-only for those who may not edit.
+      def load_locations_tab
+        @can_edit = inventory_policy.update?
+        @production_locations = Location.active.central_kitchens.ordered.to_a + Location.active.branches.ordered.to_a
+      end
+
       # Every production run of this template, newest first.
       def load_runs_tab
         @pagy, @runs = pagy(:offset, @template.manufacturing_runs.includes(:user, :location).recent, limit: TAB_PAGE_SIZE)
@@ -163,7 +171,8 @@ module Admin
         params.require(:manufacturing_template).permit(
           :name, :output_ingredient_id, :yield_quantity, :yield_unit, :active, :position, :notes,
           :control_mode, :main_ingredient_id,
-          manufacturing_template_lines_attributes: %i[id ingredient_id quantity_used unit _destroy]
+          manufacturing_template_lines_attributes: %i[id ingredient_id quantity_used unit _destroy],
+          manufacturing_template_locations_attributes: %i[id location_id mode]
         )
       end
 

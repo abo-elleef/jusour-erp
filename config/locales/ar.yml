@@ -4033,9 +4033,15 @@ ar:
       adjustment_output_reversal: "تراجع %{number} — إزالة الناتج غير المستخدم %{output} (%{template})"
       templates:
         title: "قوالب التصنيع"
+        locations:
+          modes:
+            manual: "يُسجَّل يدويًا"
+            automatic: "تلقائي حسب مبيعات اليوم"
+            not_made: "لا يُصنع هنا"
         tabs:
           label: "أقسام القالب"
           details: "البيانات"
+          locations: "أماكن التصنيع"
           runs: "عمليات الإنتاج"
           history: "السجل"
           loading: "جارٍ التحميل…"
@@ -4114,6 +4120,7 @@ ar:
           empty: "لا توجد قوالب مفعّلة للطباعة."
       runs:
         title: "سجل الإنتاج"
+        automatic_badge: "تلقائي"
         description: "سجل تدقيق لعمليات التصنيع التي سجّلها طاقم المطبخ والإدارة."
         view_runs: "التشغيلات"
         view_daily: "يومي"
@@ -5419,6 +5426,7 @@ ar:
       drawer_shortage_moved_off_you: "نُقل عنك عجز درج"
       low_stock: "مخزون منخفض"
       low_stock_digest: "ملخص المخزون المنخفض اليومي"
+      automatic_manufacturing_short: "نقص خامات في التصنيع التلقائي"
       batch_expiring: "دفعة تنتهي"
       price_change: "تغيّر السعر"
       overtime_weekly: "ساعات إضافية أسبوعية"
@@ -5505,6 +5513,7 @@ ar:
       no_batch_ref: "بدون مرجع"
       low_stock: "%{name} منخفض: %{on_hand} %{unit} متبقية (الحد: %{threshold})"
       low_stock_digest: "%{count} صنف عند حد إعادة الطلب أو أقل (منها %{out_of_stock} نفد مخزونها)."
+      automatic_manufacturing_short: "التصنيع التلقائي في %{location} جعل رصيد هذه الأصناف أقل من صفر: %{items}. راجع التحويلات غير المسجلة أو كميات الوصفة."
       batch_expiring: "دفعة %{name} (%{ref}) تنتهي في %{date}. %{remaining} %{unit} متبقية."
       price_change: "%{name}: السعر %{arrow} %{percent}% — %{old_price} ← %{new_price}%{source}"
       overtime_weekly: "تجاوز %{name} %{hours} ساعة هذا الأسبوع (حد الساعات الإضافية: %{threshold} س)."
@@ -8795,6 +8804,7 @@ ar:
             CombinationRecipeLine: "سطر وصفة تركيبة"
             ManufacturingTemplate: "وصفة إنتاج"
             ManufacturingTemplateLine: "سطر وصفة إنتاج"
+            ManufacturingTemplateLocation: "إعداد فرع لوصفة إنتاج"
             Ingredient: "مكون"
             IngredientLocation: "إعدادات مخزون الفرع"
             StockBatch: "تكلفة دفعة مخزون"
@@ -10372,7 +10382,12 @@ ar:
         main_ingredient_id: "المكوّن الرئيسي"
         control_mode: "التحكم في الإنتاج"
         notes: "ملاحظات"
+        mode: "طريقة التسجيل"
       values:
+        mode:
+          manual: "يُسجَّل يدويًا"
+          automatic: "تلقائي حسب مبيعات اليوم"
+          not_made: "لا يُصنع هنا"
         control_mode:
           runs: "بعدد التشغيلات"
           main_ingredient: "بكمية المكوّن الرئيسي"
@@ -10508,6 +10523,9 @@ ar:
 
   production:
     title: "التصنيع"
+    not_by_hand:
+      automatic: "%{template} يُسجَّل تلقائيًا في %{location}."
+      not_made: "%{template} لا يُصنع في %{location}."
     description: "أدخل الكميات لكل القوالب في ورقة واحدة. اترك الصف فارغاً لتخطيه."
     theme:
       toggle: "التبديل بين الوضع الفاتح والداكن"
@@ -11254,10 +11272,15 @@ ar:
               must_be_cash_drawer: "يجب أن تكون خزينة درج نقد نشطة"
               must_be_active: "يجب أن تكون خزينة درج نقد نشطة"
               must_be_same_company: "يجب أن تنتمي لنفس الشركة"
+        manufacturing_template_location:
+          attributes:
+            mode:
+              branches_only: "التلقائي متاح للفروع فقط"
         manufacturing_template:
           attributes:
             base:
               needs_input_lines: "يجب أن يحتوي على مكون مدخل واحد على الأقل عند التفعيل"
+              automatic_twice: "القالب %{template} يصنع هذا الصنف تلقائيًا بالفعل في %{location}"
             main_ingredient_id:
               blank: "اختر المكوّن الرئيسي من مكوّنات الوصفة"
               not_an_input: "يجب أن يكون أحد مكوّنات الوصفة المدخلة"

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_27_182829) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_28_005124) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pgcrypto"
   enable_extension "plpgsql"
@@ -1222,6 +1222,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_27_182829) do
     t.uuid "main_input_unit_id"
     t.datetime "reversed_at"
     t.uuid "reversed_by_id"
+    t.boolean "automatic", default: false, null: false
     t.index ["company_id", "run_number"], name: "index_manufacturing_runs_on_company_id_and_run_number", unique: true
     t.index ["company_id"], name: "index_manufacturing_runs_on_company_id"
     t.index ["location_id"], name: "index_manufacturing_runs_on_location_id"
@@ -1244,6 +1245,17 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_27_182829) do
     t.index ["manufacturing_template_id", "ingredient_id"], name: "index_mfg_template_lines_on_template_and_ingredient", unique: true
     t.index ["manufacturing_template_id"], name: "idx_on_manufacturing_template_id_0bc4795371"
     t.index ["unit_id"], name: "index_manufacturing_template_lines_on_unit_id"
+  end
+
+  create_table "manufacturing_template_locations", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "manufacturing_template_id", null: false
+    t.uuid "location_id", null: false
+    t.string "mode", default: "manual", null: false
+    t.date "automatic_since"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["location_id"], name: "index_manufacturing_template_locations_on_location_id"
+    t.index ["manufacturing_template_id", "location_id"], name: "index_mfg_template_locations_on_template_and_location", unique: true
   end
 
   create_table "manufacturing_templates", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -3042,6 +3054,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_27_182829) do
   add_foreign_key "manufacturing_template_lines", "ingredients"
   add_foreign_key "manufacturing_template_lines", "manufacturing_templates"
   add_foreign_key "manufacturing_template_lines", "units"
+  add_foreign_key "manufacturing_template_locations", "locations"
+  add_foreign_key "manufacturing_template_locations", "manufacturing_templates"
   add_foreign_key "manufacturing_templates", "companies"
   add_foreign_key "manufacturing_templates", "ingredients", column: "main_ingredient_id"
   add_foreign_key "manufacturing_templates", "ingredients", column: "output_ingredient_id"

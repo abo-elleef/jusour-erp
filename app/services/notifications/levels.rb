@@ -41,7 +41,8 @@ module Notifications
       "overtime_shift" => "popup",
       "overtime_weekly" => "popup",
       "low_stock" => "quiet",
-      "low_stock_digest" => "popup"
+      "low_stock_digest" => "popup",
+      "automatic_manufacturing_short" => "popup"
     }.freeze
 
     KEYS = DEFAULTS.keys.freeze

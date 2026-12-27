@@ -1,0 +1,40 @@
+<%# How each location uses the template (ManufacturingTemplateLocation), saved
+    on its own so the recipe form is not touched. Drawn disabled for those who
+    may not edit. %>
+<% if @template.errors.any? %>
+  <div class="mb-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
+    <%= @template.errors.full_messages.to_sentence %>
+  </div>
+<% end %>
+
+<%# A save reloads the whole page, so its message shows. %>
+<%= form_with model: @template, url: admin_inventory_manufacturing_template_path(@template, tab: "locations"),
+      scope: :manufacturing_template, class: "space-y-6", data: { turbo_frame: "_top" } do |f| %>
+  <fieldset class="contents" <%= "disabled" unless @can_edit %>>
+    <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden">
+      <table class="w-full text-sm">
+        <tbody class="divide-y divide-gray-100">
+          <%= f.fields_for :manufacturing_template_locations, @template.settings_for(@production_locations) do |setting_f| %>
+            <% location = setting_f.object.location %>
+            <tr>
+              <th scope="row" class="px-5 py-3 text-start font-medium text-gray-900"><%= location.name %></th>
+              <td class="px-5 py-3">
+                <%= setting_f.hidden_field :location_id %>
+                <%= setting_f.select :mode,
+                      ManufacturingTemplateLocation.modes_for(location).map { |mode| [t("inventory.manufacturing.templates.locations.modes.#{mode}"), mode] },
+                      {},
+                      class: "#{pos_input_class} appearance-none",
+                      aria: { label: location.name } %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </section>
+  </fieldset>
+
+  <% if @can_edit %>
+    <%= f.submit t("actions.save"),
+          class: "bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-6 py-2.5 rounded-xl shadow-sm transition-colors" %>
+  <% end %>
+<% end %>
