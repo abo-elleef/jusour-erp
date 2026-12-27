@@ -20,20 +20,14 @@ module Accounting
     attr_reader :location
 
     AccountLine = Struct.new(
-      :code, :name, :account_type, :subtype, :balance_cents, :normal_balance,
+      :code, :name, :account_type, :subtype, :balance_cents, :normal_balance, :treasury_id,
       keyword_init: true
-    )
+    ) do
+      # The account's key in TrialBalanceService and the general ledger.
+      def ledger_key = treasury_id ? "t:#{treasury_id}" : "c:#{code}"
+    end
 
     CURRENT_ASSET_TYPES = %w[cash_drawer bank safe petty_cash mobile_wallet other].freeze
-
-    ASSET_BASE_CODES = {
-      "cash_drawer"   => 1000,
-      "bank"          => 1100,
-      "safe"          => 1200,
-      "petty_cash"    => 1300,
-      "mobile_wallet" => 1400,
-      "other"         => 1500
-    }.freeze
 
     FIXED_ASSET_BASE_CODES = {
       "equipment"             => 1600,
@@ -65,17 +59,15 @@ module Accounting
 
     def current_asset_lines
       @current_asset_lines ||= begin
-        counters = Hash.new(0)
         treasury_lines = non_ap_treasuries.select { |t| CURRENT_ASSET_TYPES.include?(t.treasury_type) }.map do |t|
-          base = ASSET_BASE_CODES.fetch(t.treasury_type, 1500)
-          counters[base] += 1
           AccountLine.new(
-            code:           base + counters[base],
+            code:           t.account_code,
             name:           t.name,
             account_type:   :asset,
             subtype:        t.treasury_type,
             balance_cents:  t.balance_cents,
-            normal_balance: :debit
+            normal_balance: :debit,
+            treasury_id:    t.id
           )
         end
         treasury_lines + [sales_clearing_line, other_receivables_line].compact
@@ -156,21 +148,18 @@ module Accounting
 
     # ── Non-current assets (fixed assets) ────────────────────────────
 
+    # Assets of one type share one account in the journal, so they share its
+    # code here too (see JournalEntryService.account_for_fixed_asset).
     def non_current_asset_lines
-      @non_current_asset_lines ||= begin
-        counters = Hash.new(0)
-        FixedAsset.active.ordered.map do |fa|
-          base = FIXED_ASSET_BASE_CODES.fetch(fa.asset_type, 1980)
-          counters[base] += 1
-          AccountLine.new(
-            code:           base + counters[base],
-            name:           fa.name,
-            account_type:   :asset,
-            subtype:        fa.asset_type,
-            balance_cents:  fa.current_value_cents,
-            normal_balance: :debit
-          )
-        end
+      @non_current_asset_lines ||= FixedAsset.active.ordered.map do |fa|
+        AccountLine.new(
+          code:           FIXED_ASSET_BASE_CODES.fetch(fa.asset_type, 1980),
+          name:           fa.name,
+          account_type:   :asset,
+          subtype:        fa.asset_type,
+          balance_cents:  fa.current_value_cents,
+          normal_balance: :debit
+        )
       end
     end
 
@@ -196,7 +185,8 @@ module Accounting
           account_type:   :liability,
           subtype:        "accounts_payable",
           balance_cents:  t.balance_cents,
-          normal_balance: :credit
+          normal_balance: :credit,
+          treasury_id:    t.id
         )
       end
     end

@@ -49,6 +49,27 @@ RSpec.describe Accounting::ChartOfAccountsService do
     end
   end
 
+  describe "asset account codes" do
+    it "are the treasuries' own codes, not their place in the list" do
+      later = Treasury.create!(name: "A wallet", treasury_type: "mobile_wallet", company: Current.company, account_code: 1455)
+      first = Treasury.create!(name: "B wallet", treasury_type: "mobile_wallet", company: Current.company, account_code: 1402)
+
+      codes = described_class.new.current_asset_lines.to_h { |line| [line.name, line.code] }
+
+      expect(codes).to include(later.name => 1455, first.name => 1402)
+    end
+
+    it "are the journal's one code per type for fixed assets" do
+      cash = Treasury.create!(name: "Safe", treasury_type: "safe", company: Current.company)
+      %w[Oven Fridge].each do |name|
+        FixedAsset.create!(name: name, asset_type: "equipment", purchase_date: Date.current, company: Current.company,
+                           purchase_price_cents: 1_000, current_value_cents: 1_000, recorded_by: user, paid_from_treasury: cash)
+      end
+
+      expect(described_class.new.non_current_asset_lines.map(&:code)).to eq([1600, 1600])
+    end
+  end
+
   describe "loan liabilities" do
     let!(:cash) do
       Treasury.create!(name: "Bank", treasury_type: "bank",

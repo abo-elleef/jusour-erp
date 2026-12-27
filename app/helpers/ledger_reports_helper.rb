@@ -17,4 +17,14 @@ module LedgerReportsHelper
     side = cents.positive? ? t("accounting.ledger.dr") : t("accounting.ledger.cr")
     safe_join([format_amount(cents.abs), " ", tag.span(side, class: "text-xs text-gray-500")])
   end
+
+  # The colour of a balance on the chart of accounts. Revenue and expenses are
+  # totals, not gains or losses, and a liability is not good news.
+  def account_balance_tone(type, cents)
+    case type
+    when "revenue", "expense" then "text-gray-900"
+    when "liability" then liability_tone(cents)
+    else money_tone(cents)
+    end
+  end
 end
