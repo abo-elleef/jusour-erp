@@ -32,6 +32,46 @@ RSpec.describe "Admin::Accounting trial balance and general ledger", type: :requ
     expect(response.body).to include(CGI.escapeHTML(general_ledger_admin_accounting_ledger_reports_path(account: "c:4001", **range)))
   end
 
+  describe "collapsible sections" do
+    before do
+      Treasury.create!(name: "Second safe", treasury_type: "safe", balance_cents: 0, opening_balance_cents: 0, company: company).then do |safe|
+        TreasuryTransaction.create!(treasury: safe, user: owner, amount_cents: 700, kind: "adjustment",
+                                    description: "Movement", occurred_on: Date.current, balance_after_cents: 700)
+      end
+    end
+
+    def child_rows
+      Nokogiri::HTML(response.body).css("tr[data-row-groups-child]")
+    end
+
+    it "closes the accounts under a header carrying the total and the number that differ" do
+      get trial_balance_admin_accounting_ledger_reports_path(range)
+
+      expect(child_rows).not_to be_empty
+      expect(child_rows).to all(satisfy { |row| row.key?("hidden") })
+      header = Nokogiri::HTML(response.body).css("tbody[data-row-groups-target] tr").first.text
+      expect(header).to include("1,500", I18n.t("accounting.ledger.trial_balance.differ_count", count: 2))
+    end
+
+    it "counts every differing account on the switch, and judges balance on all accounts when filtered" do
+      [{}, { differences_only: 1 }].each do |extra|
+        get trial_balance_admin_accounting_ledger_reports_path(range.merge(extra))
+
+        expect(response.body).to include(I18n.t("accounting.ledger.trial_balance.differences_only_short", count: 2),
+                                         I18n.t("accounting.ledger.trial_balance.stats.balanced"))
+      end
+    end
+
+    it "opens everything for print and for the differences list" do
+      [{ print: 1 }, { differences_only: 1 }].each do |extra|
+        get trial_balance_admin_accounting_ledger_reports_path(range.merge(extra))
+
+        expect(child_rows).not_to be_empty
+        expect(child_rows.select { |row| row.key?("hidden") }).to be_empty
+      end
+    end
+  end
+
   it "shows an account's lines in the general ledger, linked to their journal entry" do
     get general_ledger_admin_accounting_ledger_reports_path(account: "t:#{cash.id}", **range)
 

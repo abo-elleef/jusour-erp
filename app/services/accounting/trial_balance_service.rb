@@ -27,9 +27,37 @@ module Accounting
       def credit_normal? = %w[liability equity revenue].include?(account_type)
     end
 
+    # The order sections are listed in, within their account type.
+    SECTIONS = %w[cash customers couriers other_assets fixed_assets
+                  suppliers staff loans other_liabilities
+                  purchases payroll operating_expenses].freeze
+    # Fixed asset codes run from equipment up to the end of the 1xxx block.
+    FIXED_ASSET_CODES = (ChartOfAccountsService::FIXED_ASSET_BASE_CODES.values.min..1999)
+
+    # Column totals over a list of rows, shared by the whole table and each group.
+    module Totals
+      def opening_debit_cents = rows.sum { |row| [row.opening_cents, 0].max }
+      def opening_credit_cents = rows.sum { |row| [-row.opening_cents, 0].max }
+      def debit_cents = rows.sum(&:debit_cents)
+      def credit_cents = rows.sum(&:credit_cents)
+      def closing_debit_cents = rows.sum { |row| [row.closing_cents, 0].max }
+      def closing_credit_cents = rows.sum { |row| [-row.closing_cents, 0].max }
+      def difference_count = rows.count(&:difference?)
+    end
+
+    # An account type, or one section of it (suppliers, staff, ...).
+    Group = Struct.new(:key, :rows, keyword_init: true) do
+      include Totals
+
+      def sections
+        rows.group_by(&:section).sort_by { |key, _| SECTIONS.index(key) || 99 }
+          .map { |key, section_rows| self.class.new(key: key, rows: section_rows) }
+      end
+    end
+
     # Balances are signed debit-positive throughout; the view splits them into
     # debit and credit columns.
-    Row = Struct.new(:account, :opening_cents, :debit_cents, :credit_cents, :treasury_cents, keyword_init: true) do
+    Row = Struct.new(:account, :section, :opening_cents, :debit_cents, :credit_cents, :treasury_cents, keyword_init: true) do
       def closing_cents = opening_cents + debit_cents - credit_cents
 
       # Journal minus treasury, in the account's own direction: positive means
@@ -47,16 +75,16 @@ module Accounting
     # `rows` is what the table shows; `all_rows` is every account, so the
     # balanced check and the summary never judge a filtered subset.
     Result = Struct.new(:start_date, :end_date, :rows, :all_rows, keyword_init: true) do
+      include Totals
+
       def summary = all_rows.equal?(rows) ? self : self.class.new(start_date: start_date, end_date: end_date, rows: all_rows, all_rows: all_rows)
-      def groups = rows.group_by { |row| row.account.account_type }.sort_by { |type, _| JournalEntryLine::ACCOUNT_TYPES.index(type) || 99 }
-      def opening_debit_cents = rows.sum { |row| [row.opening_cents, 0].max }
-      def opening_credit_cents = rows.sum { |row| [-row.opening_cents, 0].max }
-      def debit_cents = rows.sum(&:debit_cents)
-      def credit_cents = rows.sum(&:credit_cents)
-      def closing_debit_cents = rows.sum { |row| [row.closing_cents, 0].max }
-      def closing_credit_cents = rows.sum { |row| [-row.closing_cents, 0].max }
+      def groups
+        rows.group_by { |row| row.account.account_type }
+          .sort_by { |type, _| JournalEntryLine::ACCOUNT_TYPES.index(type) || 99 }
+          .map { |type, type_rows| Group.new(key: type, rows: type_rows) }
+      end
+
       def balanced? = debit_cents == credit_cents && closing_debit_cents == closing_credit_cents
-      def difference_count = rows.count(&:difference?)
     end
 
     # Every account the journal has ever touched, for the general ledger picker.
@@ -97,7 +125,7 @@ module Accounting
 
         account = self.class.build_account(key, latest[key], treasury)
         opening, debit, credit = sums.fetch(key, [0, 0, 0])
-        Row.new(account: account, opening_cents: opening, debit_cents: debit, credit_cents: credit,
+        Row.new(account: account, section: section_for(account), opening_cents: opening, debit_cents: debit, credit_cents: credit,
                 treasury_cents: treasury && treasury_balances.fetch(treasury.id, 0))
       end
       rows.reject! { |row| row.opening_cents.zero? && row.debit_cents.zero? && row.credit_cents.zero? && !row.difference? }
@@ -129,6 +157,50 @@ module Accounting
     # so a past period compares against the treasury as it stood then.
     def treasury_balances_at_end
       TreasuryTransaction.where(occurred_on: ..@end_date).group(:treasury_id).sum(:amount_cents)
+    end
+
+    # Which section of its type an account is listed under. Equity and revenue
+    # are short, so they stay one section each.
+    def section_for(account)
+      case account.account_type
+      when "asset"     then asset_section(account)
+      when "liability" then liability_section(account)
+      when "expense"   then expense_section(account.code.to_i)
+      else account.account_type
+      end
+    end
+
+    def asset_section(account)
+      case account.treasury&.treasury_type
+      when nil then FIXED_ASSET_CODES.cover?(account.code.to_i) ? "fixed_assets" : "other_assets"
+      when "customer_ar" then "customers"
+      when "shipping_company_ar" then "couriers"
+      else "cash"
+      end
+    end
+
+    def liability_section(account)
+      return "suppliers" if account.treasury
+      return "staff" if staff_codes.include?(account.code.to_i)
+      return "loans" if loan_codes.include?(account.code.to_i)
+
+      "other_liabilities"
+    end
+
+    def expense_section(code)
+      return "purchases" if code == ChartOfAccountsService::PURCHASES_CODE
+      return "payroll" if ChartOfAccountsService::POOLED_WAGES_CODES.include?(code)
+
+      "operating_expenses"
+    end
+
+    # Unscoped so an employee who has left still reads as staff.
+    def staff_codes
+      @staff_codes ||= User.unscoped.where(company_id: Current.company.id).pluck(:wages_account_code).to_set
+    end
+
+    def loan_codes
+      @loan_codes ||= Loan.pluck(:account_code).to_set
     end
 
     # key => [code, name, type] from the account's most recent line, so a

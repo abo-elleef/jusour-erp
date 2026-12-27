@@ -50,7 +50,7 @@ RSpec.describe Accounting::TrialBalanceService do
     expect(row_for(tb, "Rent").closing_cents).to eq(12_000)
     expect(tb).to be_balanced
     expect(tb.debit_cents).to eq(42_000)
-    expect(tb.groups.map(&:first)).to eq(%w[asset revenue expense])
+    expect(tb.groups.map(&:key)).to eq(%w[asset revenue expense])
   end
 
   it "keeps a treasury's lines together under its current code, even when posted under older codes" do
@@ -100,6 +100,28 @@ RSpec.describe Accounting::TrialBalanceService do
     move!(ap, 6_000, Date.new(2026, 10, 2))
 
     expect(row_for(result, ap.name).treasury_difference_cents).to eq(4_000) # journal says we owe 4,000 more
+  end
+
+  it "puts each account in its section, and the sections add up to the type" do
+    ap = supplier.ap_treasury
+    loan = Loan.create!(name: "Bank", loan_type: "bank_loan", principal_cents: 0, company: company)
+    tax = [2399, "Tax", "liability"]
+    day = Date.new(2026, 10, 2)
+    post!(day, [[5100, "Purchases", "expense"], 10_000, 0], [[ap.to_account.code, ap.name, "liability"], 0, 10_000, ap])
+    post!(day, [[5501, "Salaries", "expense"], 7_000, 0], [[user.wages_account_code, "Owner", "liability"], 0, 7_000])
+    post!(day, [cash_account, 5_000, 0, cash], [[loan.account_code, loan.account_name, "liability"], 0, 5_000])
+    post!(day, [rent, 300, 0], [tax, 0, 300])
+    post!(day, [[1601, "Fryer", "asset"], 900, 0], [cash_account, 0, 900, cash])
+    post!(day, [[1160, "Sales clearing", "asset"], 400, 0], [sales, 0, 400])
+
+    sections = result.groups.to_h { |group| [group.key, group.sections] }
+
+    expect(sections["asset"].map(&:key)).to eq(%w[cash other_assets fixed_assets])
+    expect(sections["liability"].map(&:key)).to eq(%w[suppliers staff loans other_liabilities])
+    expect(sections["expense"].map(&:key)).to eq(%w[purchases payroll operating_expenses])
+    expect(sections["revenue"].map(&:key)).to eq(%w[revenue])
+    expect(sections["liability"].sum(&:closing_credit_cents)).to eq(22_300)
+    expect(sections.values.flatten.sum(&:debit_cents)).to eq(result.debit_cents)
   end
 
   it "uses an account's latest name when a category was renamed" do

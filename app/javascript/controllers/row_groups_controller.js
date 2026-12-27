@@ -8,11 +8,43 @@ import { Controller } from "@hotwired/stimulus"
 // (with click->row-groups#toggleItem) shows the rows marked
 // data-row-groups-sub="key". Sub-rows inside a group stay hidden while that
 // group is collapsed, and come back as they were when it opens.
+//
+// With remember (data-row-groups-remember-value="true"), leaving the page and
+// pressing Back returns to the same open groups and scroll position. They are
+// kept on the browser history entry, so a fresh visit still starts collapsed.
 export default class extends Controller {
   static targets = ["group"]
+  static values = { remember: Boolean }
 
   connect() {
-    this.groupTargets.forEach((group) => this.setGroup(group, group.dataset.expanded === "true"))
+    const saved = this.rememberValue ? window.history.state?.rowGroups : null
+    this.groupTargets.forEach((group, index) => {
+      this.setGroup(group, saved ? saved.open.includes(index) : group.dataset.expanded === "true")
+    })
+    if (!this.rememberValue) return
+
+    if (saved) this.restoreScroll(saved)
+    this.remember = this.remember.bind(this)
+    document.addEventListener("turbo:before-visit", this.remember)
+  }
+
+  disconnect() {
+    document.removeEventListener("turbo:before-visit", this.remember)
+  }
+
+  remember() {
+    const scroller = this.element.closest("main")
+    const open = this.groupTargets.flatMap((group, index) => (group.dataset.expanded === "true" ? [index] : []))
+    const rowGroups = { open, top: scroller?.scrollTop, left: scroller?.scrollLeft }
+    // Turbo keeps its own data in the state; it must survive.
+    window.history.replaceState({ ...window.history.state, rowGroups }, "")
+  }
+
+  restoreScroll({ top, left }) {
+    const apply = () => this.element.closest("main")?.scrollTo(left || 0, top || 0)
+    apply()
+    // Again once the page has settled after the visit.
+    requestAnimationFrame(apply)
   }
 
   toggle(event) {
