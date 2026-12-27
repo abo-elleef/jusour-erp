@@ -1,4 +1,6 @@
 <% costs = can_see_inventory_costs? %>
+<% base_units = @stock_units == "base" %>
+<% stock = ->(ingredient, quantity) { base_units ? stock_chips_in_base_unit(ingredient, quantity) : stock_chips_in_count_unit(ingredient, quantity) } %>
 
 <section class="rounded-2xl border border-gray-200 bg-white overflow-clip">
   <div class="border-b border-gray-100 bg-gray-50/80">
@@ -35,6 +37,16 @@
                 onchange: "this.form.requestSubmit()" %>
         <% end %>
       <% end %>
+      <%# No Turbo prefetch: a hover would save the choice without a click. %>
+      <div class="flex rounded-xl bg-gray-100 p-1" role="group" aria-label="<%= t("inventory.suppliers.show.stock_units.label") %>" data-testid="stock-unit-switch">
+        <% Admin::Inventory::SuppliersController::STOCK_UNIT_VIEWS.each do |view| %>
+          <%= link_to t("inventory.suppliers.show.stock_units.#{view}"),
+                admin_inventory_supplier_path(@supplier, { tab: "ingredients", location_id: @stock_location&.id, sort: @sort, dir: (@direction if @sort), units: view }.compact),
+                class: "px-3 py-1 rounded-lg text-sm font-semibold whitespace-nowrap #{@stock_units == view ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-900'}",
+                aria: { current: (@stock_units == view ? "true" : nil) },
+                data: { turbo_prefetch: false, testid: "units-#{view}" } %>
+        <% end %>
+      </div>
       <%# Purchasing tools follow the location chosen here, so they live beside it. %>
       <% if @supplier.active? %>
         <%= link_to t("inventory.suppliers.show.purchase_request"),
@@ -71,9 +83,9 @@
             </th>
             <th class="p-3"><%= sort_header_link(t("inventory.suppliers.show.vendor_product"), :vendor_product, **sort_opts) %></th>
             <% if costs %>
-            <%# The ingredient's own cost in every unit, the same figure as the
+            <%# The ingredient's own cost in every unit (or the base unit only), the same figure as the
                 ingredients list — not the price saved on the supplier link, which
-                invoices never update. Sorts by the cost of one count unit. %>
+                invoices never update. Sorts by the cost of one unit of the chosen kind. %>
             <th class="p-3 pr-5 text-right">
               <span class="inline-flex"><%= sort_header_link(t("inventory.ingredients.index.table.cost_per_unit"), :unit_price, **sort_opts) %></span>
             </th>
@@ -92,21 +104,30 @@
                 <%= link_to ing.name, admin_inventory_ingredient_path(ing),
                       data: { turbo_frame: "_top" },
                       class: "font-semibold text-amber-700 hover:text-amber-800" %>
-                <% if status == :out %>
+                <% if status == :service %>
+                  <span class="ms-2 inline-block whitespace-nowrap text-xs uppercase font-medium px-2 py-0.5 rounded bg-indigo-100 text-indigo-700"
+                        title="<%= t("inventory.ingredients.service.no_stock") %>"><%= t("inventory.ingredients.service.badge") %></span>
+                <% elsif status == :out %>
                   <span class="ms-2 inline-block whitespace-nowrap text-[11px] font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-800"><%= t("inventory.ingredients.index.stats.out_of_stock") %></span>
                 <% elsif status == :low %>
                   <span class="ms-2 inline-block whitespace-nowrap text-[11px] font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-800"><%= t("inventory.ingredients.index.stats.low_stock") %></span>
                 <% end %>
               </td>
+              <% if status == :service %>
+                <% 3.times do %>
+                  <td class="p-3 text-right text-gray-400"><%= t("accounting.shared.em_dash") %></td>
+                <% end %>
+              <% else %>
               <td class="p-3 text-right tabular-nums whitespace-nowrap <%= urgent ? 'text-red-700 font-bold' : 'text-gray-900 font-semibold' %>">
-                <%= stock_chips_in_count_unit(ing, balance[:quantity]) %>
+                <%= stock.(ing, balance[:quantity]) %>
               </td>
               <td class="p-3 text-right tabular-nums text-gray-500 whitespace-nowrap">
-                <%= stock_chips_in_count_unit(ing, balance[:reorder_at]) %>
+                <%= stock.(ing, balance[:reorder_at]) %>
               </td>
               <td class="p-3 text-right tabular-nums text-gray-500 whitespace-nowrap">
-                <%= stock_chips_in_count_unit(ing, balance[:max_quantity]) %>
+                <%= stock.(ing, balance[:max_quantity]) %>
               </td>
+              <% end %>
               <td class="p-3 text-gray-700">
                 <% vendor_alias = [link.vendor_product_name, link.vendor_sku].compact_blank.join(" · ") %>
                 <% if vendor_alias.present? %>
@@ -117,7 +138,15 @@
               </td>
               <% if costs %>
               <td class="p-3 pr-5 text-right whitespace-nowrap">
-                <%= render "admin/inventory/ingredients/unit_costs", ingredient: ing %>
+                <% if base_units %>
+                  <span class="inline-flex items-center gap-x-1.5 font-semibold text-gray-900">
+                    <span class="tabular-nums"><%= format_unit_cost(ing.cost_per_unit_cents) %></span>
+                    <span class="text-gray-300">/</span>
+                    <span class="<%= ApplicationHelper::STOCK_UNIT_CHIP_CLASS %>"><%= ingredient_unit_label(ing.unit) %></span>
+                  </span>
+                <% else %>
+                  <%= render "admin/inventory/ingredients/unit_costs", ingredient: ing %>
+                <% end %>
               </td>
               <% end %>
             </tr>

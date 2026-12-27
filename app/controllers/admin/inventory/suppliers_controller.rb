@@ -75,8 +75,14 @@ module Admin
       end
 
       # Out first, then low, near, ok — so the reorder-worthy items float to the top.
-      STOCK_RANK = { out: 0, low: 1, near: 2, ok: 3 }.freeze
+      STOCK_RANK = { out: 0, low: 1, near: 2, ok: 3, service: 4 }.freeze
       SHOW_INGREDIENT_SORT_COLUMNS = %w[ingredient balance reorder_at max_quantity vendor_product unit_price].freeze
+      STOCK_SORTS = %w[balance reorder_at max_quantity].freeze
+
+      # The ingredients tab in the count unit (default) or in the base unit only.
+      # The last choice is kept in this browser, across suppliers.
+      STOCK_UNIT_VIEWS = %w[count base].freeze
+      STOCK_UNIT_VIEW_COOKIE = :supplier_stock_units
 
       # The page is a shell (the header) around one Turbo frame that
       # holds the active tab. The shell request runs only the shell's queries;
@@ -251,12 +257,13 @@ module Admin
 
       def load_ingredients_tab
         load_stock_location_filter
+        load_stock_unit_view
         @sort = SHOW_INGREDIENT_SORT_COLUMNS.include?(params[:sort]) ? params[:sort] : nil
         @sort = nil if @sort == "unit_price" && !view_costs?
         @direction = params[:dir] == "desc" ? "desc" : "asc"
 
-        # Count unit and its pack rows: the tab shows stock in the counting unit
-        # (user's rule, 2026-11-28) and the cost in every unit.
+        # Count unit and its pack rows: the tab opens with stock in the counting
+        # unit (user's rule, 2026-11-28) and the cost in every unit.
         links = active_supplier_ingredients
           .includes(ingredient: [:unit_ref, :count_unit_ref, { ingredient_units: :unit_ref }]).to_a
         @ingredient_balances = ingredient_balances_for(links)
@@ -370,9 +377,25 @@ module Admin
         @stock_location = @filter_locations.find_by(id: @stock_location_id) if @stock_location_id.present?
       end
 
+      def load_stock_unit_view
+        if STOCK_UNIT_VIEWS.include?(params[:units])
+          @stock_units = params[:units]
+          cookies.permanent[STOCK_UNIT_VIEW_COOKIE] = { value: @stock_units, httponly: true, same_site: :lax }
+        else
+          saved = cookies[STOCK_UNIT_VIEW_COOKIE]
+          @stock_units = STOCK_UNIT_VIEWS.include?(saved) ? saved : STOCK_UNIT_VIEWS.first
+        end
+      end
+
       # Company-wide ingredient on-hand by default; when a location is chosen,
       # use that location's IngredientLocation qty / reorder / max / stock status.
+      # A service (delivery, design) holds no stock: status :service, no figures.
       def ingredient_balances_for(links)
+        services, links = links.partition { |link| link.ingredient.service? }
+        stock_balances_for(links).merge(services.to_h { |link| [link.ingredient_id, { status: :service }] })
+      end
+
+      def stock_balances_for(links)
         if @stock_location
           ils = IngredientLocation
             .where(location_id: @stock_location.id, ingredient_id: links.map(&:ingredient_id))
@@ -402,8 +425,11 @@ module Admin
       end
 
       def sort_supplier_ingredients(links)
+        # Services have no figure in the stock columns, so they go last both ways.
+        services, links = links.partition { |link| link.ingredient.service? } if STOCK_SORTS.include?(@sort)
         sorted = links.sort_by { |link| [supplier_ingredient_sort_value(link), link.ingredient.name.to_s.downcase] }
-        (@sort.present? && @direction == "desc") ? sorted.reverse : sorted
+        sorted.reverse! if @sort.present? && @direction == "desc"
+        sorted + Array(services).sort_by { |link| link.ingredient.name.to_s.downcase }
       end
 
       # Default (no column clicked): urgency first, then name. Explicit column
@@ -423,7 +449,8 @@ module Admin
           [link.vendor_product_name, link.vendor_sku].compact_blank.join(" ").downcase
         when "unit_price"
           ingredient = link.ingredient
-          ingredient.cost_per_unit_cents.to_d * (ingredient.base_units_per(ingredient.default_count_unit) || 1)
+          factor = @stock_units == "base" ? 1 : ingredient.base_units_per(ingredient.default_count_unit) || 1
+          ingredient.cost_per_unit_cents.to_d * factor
         else
           STOCK_RANK.fetch(balance[:status], 3)
         end

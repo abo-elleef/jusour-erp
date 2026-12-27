@@ -4,7 +4,8 @@ module Inventory
   # Builds suggested purchase lines for a supplier: qty = max − balance.
   # Only the ingredients this supplier is the main vendor of: an item bought from
   # several vendors is asked from one of them, never the full amount from each.
-  # Skips ingredients with max_quantity of zero or non-positive request qty.
+  # Skips services (never stocked, so there is no level to refill to) and
+  # ingredients with max_quantity of zero or non-positive request qty.
   # When an ingredient has a purchase unit, quantities are shown in that unit
   # and requested qty is rounded up to whole purchase units.
   class SupplierPurchaseRequestService
@@ -29,7 +30,7 @@ module Inventory
       links = @supplier.supplier_ingredients.main_vendor
         .includes(ingredient: [:unit_ref, { ingredient_units: :unit_ref }])
         .to_a
-        .select { |link| link.ingredient.active? }
+        .select { |link| link.ingredient.active? && link.ingredient.stocked? }
 
       balances = balances_for(links)
 

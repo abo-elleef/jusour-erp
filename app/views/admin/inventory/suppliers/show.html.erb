@@ -21,7 +21,7 @@
         <p class="text-gray-500 text-sm mt-1"><%= @supplier.address %></p>
       <% end %>
     </div>
-    <div class="flex flex-wrap gap-2 shrink-0">
+    <div class="flex flex-wrap items-center gap-2 shrink-0">
       <% if @supplier.active? %>
         <span class="text-xs font-semibold uppercase tracking-wide px-3 py-1.5 rounded-full bg-green-100 text-green-800 border border-green-200">
           <%= t("inventory.suppliers.index.status_active") %>

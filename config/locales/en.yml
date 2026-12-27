@@ -3071,6 +3071,10 @@ en:
         ingredients_hint: "Company-wide balance for each item — low/out are highlighted and sorted to the top so you can plan one order."
         ingredients_hint_location: "Balance at %{location} — low/out are highlighted and sorted to the top."
         balance_location: "Balance at"
+        stock_units:
+          label: "Show units in"
+          count: "Count unit"
+          base: "Base unit"
         all_locations: "All locations"
         ingredient: "Ingredient"
         balance: "Balance"

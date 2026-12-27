@@ -591,7 +591,8 @@ module Admin
             LOWER(ingredients.name) ASC
           SQL
         when "quantity_on_hand"
-          scope.order(quantity_on_hand: @direction.to_sym)
+          # Services hold no stock, so here and under status they go last both ways.
+          scope.order(Arel.sql("(ingredients.item_type = 'service') ASC, ingredients.quantity_on_hand #{dir_sql}"))
         when "cost_per_unit_cents"
           scope.order(cost_per_unit_cents: @direction.to_sym)
         when "selling_price_cents"
@@ -600,6 +601,7 @@ module Admin
           scope.order(Arel.sql("(ingredients.quantity_on_hand * ingredients.cost_per_unit_cents) #{dir_sql}"))
         when "status"
           scope.order(Arel.sql(<<~SQL.squish))
+            (ingredients.item_type = 'service') ASC,
             CASE
               WHEN ingredients.quantity_on_hand <= 0 THEN 0
               WHEN ingredients.quantity_on_hand <= ingredients.reorder_threshold THEN 1
@@ -626,6 +628,8 @@ module Admin
             memo[[il.ingredient_id, il.location_id]] = il.quantity_on_hand
           end
         status_labels = { out: "Out of stock", low: "Low", near: "Near low", ok: "OK" }
+        # A service has no stock figures: blank cells, not zeros.
+        service_stock_cells = [*locations.map { nil }, nil, nil, "Service"]
 
         body = CSV.generate do |csv|
           csv << ["Code", "Name", "Category", "Unit", *locations.map(&:name),
@@ -636,10 +640,10 @@ module Admin
               ing.name,
               ing.ingredient_category&.name,
               ing.unit,
-              *locations.map { |loc| quantities[[ing.id, loc.id]] || 0 },
-              ing.quantity_on_hand,
-              ing.reorder_threshold,
-              status_labels[ing.stock_status]
+              *(ing.service? ? service_stock_cells : [
+                *locations.map { |loc| quantities[[ing.id, loc.id]] || 0 },
+                ing.quantity_on_hand, ing.reorder_threshold, status_labels[ing.stock_status]
+              ])
             ]
           end
         end

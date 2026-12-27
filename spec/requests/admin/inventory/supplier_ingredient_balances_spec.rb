@@ -104,6 +104,73 @@ RSpec.describe "Admin::Inventory::Suppliers show ingredient balances", type: :re
       .to eq(["70.00 / Box", "7.00 / #{helper_unit_label(ingredient.unit)}"])
   end
 
+  describe "the unit switch" do
+    before do
+      box = Unit.create!(name: "Box", company: company)
+      ingredient.ingredient_units.create!(unit: box, base_units_per_unit: 10, company: company)
+      ingredient.update!(count_unit: "Box", reorder_threshold: 20, max_quantity: 40)
+      ingredient.update_column(:cost_per_unit_cents, 8.83)
+    end
+
+    it "opens in the count unit" do
+      get_supplier_tab(supplier, "ingredients")
+      expect(current_units).to eq("units-count")
+    end
+
+    it "shows every quantity and the cost in the base unit only" do
+      get_supplier_tab(supplier, "ingredients", units: "base")
+
+      unit = helper_unit_label(ingredient.unit)
+      cells = Nokogiri::HTML(response.body).css("tbody tr td")
+      expect(current_units).to eq("units-base")
+      expect(cells[2..4].map { |td| td.text.delete(" \n") }).to eq(%w[15 20 40].map { |n| "#{n}#{unit.delete(' ')}" })
+      expect(cells[6].text.squish).to eq("0.0883 / #{unit}")
+    end
+
+    it "remembers the choice on another supplier and after a location change" do
+      other = Supplier.create!(name: "Second Co", company: company, lead_time_days: 2)
+      get_supplier_tab(supplier, "ingredients", units: "base")
+
+      get_supplier_tab(other, "ingredients")
+      expect(current_units).to eq("units-base")
+      get_supplier_tab(supplier, "ingredients", location_id: location_a.id)
+      expect(current_units).to eq("units-base")
+      expect(row_numbers.first).to eq("12")
+
+      get_supplier_tab(supplier, "ingredients", units: "count")
+      get_supplier_tab(supplier, "ingredients")
+      expect(current_units).to eq("units-count")
+    end
+
+    it "keeps the location and sort in its links, and is not prefetched" do
+      get_supplier_tab(supplier, "ingredients", location_id: location_a.id, sort: "balance", dir: "desc")
+      link = Nokogiri::HTML(response.body).at_css("[data-testid='units-base']")
+      expect(link["href"]).to include("location_id=#{location_a.id}", "sort=balance", "dir=desc", "units=base")
+      expect(link["data-turbo-prefetch"]).to eq("false")
+    end
+
+    it "ignores an unknown choice" do
+      get_supplier_tab(supplier, "ingredients", units: "nonsense")
+      expect(current_units).to eq("units-count")
+    end
+
+    it "sorts the cost by the unit shown" do
+      # 0.50 a piece beats 0.0883, but a box of ten at 0.0883 (0.883) beats 0.50.
+      beef = create(:ingredient, company: company, ingredient_category: category, name: "Beef")
+      beef.update_column(:cost_per_unit_cents, 50)
+      SupplierIngredient.create!(supplier: supplier, ingredient: beef, price_cents: 500, preferred: true)
+
+      get_supplier_tab(supplier, "ingredients", units: "count", sort: "unit_price", dir: "asc")
+      expect(order_of(%w[Beef Chicken])).to eq(%w[Beef Chicken])
+      get_supplier_tab(supplier, "ingredients", units: "base", sort: "unit_price", dir: "asc")
+      expect(order_of(%w[Beef Chicken])).to eq(%w[Chicken Beef])
+    end
+
+    def current_units
+      Nokogiri::HTML(response.body).at_css("[data-testid='stock-unit-switch'] [aria-current='true']")["data-testid"]
+    end
+  end
+
   # Balance, reorder-at and max as numbers (units are in separate chips).
   def row_numbers
     Nokogiri::HTML(response.body).css("tbody tr").first.css("td")[2..4]
