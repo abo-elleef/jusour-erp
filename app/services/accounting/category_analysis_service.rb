@@ -3,11 +3,23 @@
 module Accounting
   # Expense and income broken down by category over a date range: what each
   # category cost or earned, how much of the total it accounts for, and how it
-  # moved over time. Vouchers paid straight to a category count with the records.
+  # moved over time.
   #
+  # Read from the journal, so each figure is the account's own on the P&L.
+  # Accounts with no category of their own (purchases, wages, interest) are rows
+  # too. A credit on an expense account reduces it, as a debit does an income.
   class CategoryAnalysisService
     GRANULARITIES = %w[day week month].freeze
     KINDS = %w[both expense income].freeze
+
+    # An expense or revenue account that has no category record behind it. Its
+    # code stands in for the id, so the filter can name it.
+    SystemCategory = Struct.new(:account_code, :name, keyword_init: true) do
+      def id = account_code.to_s
+    end
+
+    ACCOUNT_TYPES = { expense: "expense", income: "revenue" }.freeze
+    WAGES_CODES = ChartOfAccountsService::POOLED_WAGES_CODES
 
     Row = Struct.new(:category, :kind, :total_cents, :entry_count, :amounts,
                      :share_pct, :previous_cents, keyword_init: true) do
@@ -34,8 +46,9 @@ module Accounting
       end
     end
 
-    # location_id: one branch, or JournalEntry::COMPANY_WIDE for records with no
-    # branch; blank for all.
+    # location_id: one branch, or JournalEntry::COMPANY_WIDE for entries with no
+    # branch; blank for all. category_ids: category ids, and account codes for
+    # accounts without a category.
     def initialize(start_date:, end_date:, kind: nil, category_ids: nil, granularity: nil, location_id: nil)
       @location_id = location_id.presence
       @start_date = start_date
@@ -75,58 +88,90 @@ module Accounting
     private
 
     def build_rows(kind)
-      date_column = kind == :expense ? :expense_date : :income_date
-      category_key = kind == :expense ? :expense_category_id : :income_category_id
-
-      scope = (kind == :expense ? ExpenseMovement : IncomeMovement)
-        .where(date_column => @start_date..@end_date)
-      scope = scope.where(category_key => @category_ids) if @category_ids
-      scope = scope.for_location(@location_id) if @location_id
-
       # Aggregated in the database: a year of entries is far too many to load.
-      totals = scope.group(category_key, date_column).pluck(
-        category_key, date_column, Arel.sql("SUM(amount_cents)"), Arel.sql("COUNT(*)")
-      )
-      return [] if totals.empty?
-
-      categories = (kind == :expense ? ExpenseCategory : IncomeCategory)
-        .where(id: totals.map(&:first).uniq).index_by(&:id)
-
       grouped = Hash.new { |hash, key| hash[key] = { amounts: Hash.new(0), count: 0 } }
-      totals.each do |category_id, date, sum_cents, count|
-        bucket = grouped[category_id]
-        bucket[:amounts][period_for(date)] += sum_cents.to_i
-        bucket[:count] += count.to_i
-      end
+      account_lines(kind, @start_date..@end_date)
+        .group(Arel.sql(CODE_SQL), "journal_entries.date")
+        .pluck(Arel.sql(CODE_SQL), "journal_entries.date", Arel.sql(net_sql(kind)),
+               Arel.sql("COUNT(DISTINCT journal_entry_lines.journal_entry_id)"))
+        .each do |code, date, sum_cents, count|
+          bucket = grouped[code]
+          bucket[:amounts][period_for(date)] += sum_cents.to_i
+          bucket[:count] += count.to_i
+        end
 
-      grouped.filter_map do |category_id, bucket|
-        category = categories[category_id]
-        next if category.nil?
+      grouped.filter_map do |code, bucket|
+        # Entries that cancelled each other out cost nothing.
+        next if bucket[:amounts].values.all?(&:zero?)
 
         Row.new(
-          category: category,
+          category: category_for(kind, code),
           kind: kind,
           total_cents: bucket[:amounts].values.sum,
           entry_count: bucket[:count],
           amounts: bucket[:amounts],
           share_pct: 0,
-          previous_cents: previous_totals(kind).fetch(category_id, 0)
+          previous_cents: previous_totals(kind).fetch(code, 0)
         )
       end
     end
 
-    # The same categories over the period just before, for the change columns.
+    # The same accounts over the period just before, for the change columns.
     def previous_totals(kind)
       @previous_totals ||= {}
-      @previous_totals[kind] ||= begin
-        model = kind == :expense ? ExpenseMovement : IncomeMovement
-        date_column = kind == :expense ? :expense_date : :income_date
-        category_key = kind == :expense ? :expense_category_id : :income_category_id
-        scope = model.where(date_column => previous_range)
-        scope = scope.where(category_key => @category_ids) if @category_ids
-        scope = scope.for_location(@location_id) if @location_id
-        scope.group(category_key).sum(:amount_cents).transform_values(&:to_i)
+      @previous_totals[kind] ||= account_lines(kind, previous_range)
+        .group(Arel.sql(CODE_SQL)).pluck(Arel.sql(CODE_SQL), Arel.sql(net_sql(kind))).to_h.transform_values(&:to_i)
+    end
+
+    # Every payroll account reads as the one wages line the P&L shows.
+    CODE_SQL = "CASE WHEN journal_entry_lines.account_code IN (#{WAGES_CODES.join(", ")}) " \
+               "THEN #{ChartOfAccountsService::WAGES_SUMMARY_CODE} ELSE journal_entry_lines.account_code END".freeze
+
+    def net_sql(kind)
+      net = "SUM(journal_entry_lines.debit_cents) - SUM(journal_entry_lines.credit_cents)"
+      kind == :expense ? net : "-(#{net})"
+    end
+
+    def account_lines(kind, dates = nil)
+      scope = JournalEntryLine.joins(:journal_entry)
+        .where(journal_entries: { company_id: Current.company.id })
+        .where(account_type: ACCOUNT_TYPES.fetch(kind))
+      return scope unless dates
+
+      scope = scope.where(journal_entries: { date: dates })
+      scope = scope.where("#{CODE_SQL} IN (?)", chosen_codes) if @category_ids
+      if @location_id
+        scope = scope.where(journal_entries: { location_id: @location_id == JournalEntry::COMPANY_WIDE ? nil : @location_id })
       end
+      scope
+    end
+
+    def chosen_codes
+      @chosen_codes ||= categories_by_code.values.flat_map(&:values)
+        .select { |category| @category_ids.include?(category.id) }.map(&:account_code).presence || [0]
+    end
+
+    def category_for(kind, code)
+      categories_by_code[kind].fetch(code)
+    end
+
+    # { expense: { code => category }, income: … }: the company's categories in
+    # their configured order, then the accounts it posted to without one.
+    def categories_by_code
+      @categories_by_code ||= { expense: ExpenseCategory, income: IncomeCategory }.to_h do |kind, model|
+        categories = model.ordered.index_by(&:account_code)
+        names = account_lines(kind).where.not(account_code: categories.keys)
+          .group(Arel.sql(CODE_SQL)).order(Arel.sql(CODE_SQL)).pluck(Arel.sql(CODE_SQL), Arel.sql("MAX(account_name)"))
+        names.each { |code, name| categories[code] = SystemCategory.new(account_code: code, name: system_name(code, name)) }
+        [kind, categories]
+      end
+    end
+
+    # Named in the reader's language where the app owns the account.
+    def system_name(code, posted_name)
+      return I18n.t("accounting.journal_entries.accounts.wages_and_salaries") if code == ChartOfAccountsService::WAGES_SUMMARY_CODE
+
+      SystemAccount::REGISTRY[code]&.account_name || posted_name
     end
 
     def previous_range
@@ -158,8 +203,8 @@ module Accounting
     # the current range — otherwise the filter can only ever narrow.
     def available_categories
       {
-        expense: @kind == "income" ? [] : ExpenseCategory.ordered.to_a,
-        income: @kind == "expense" ? [] : IncomeCategory.ordered.to_a
+        expense: @kind == "income" ? [] : categories_by_code[:expense].values,
+        income: @kind == "expense" ? [] : categories_by_code[:income].values
       }
     end
 

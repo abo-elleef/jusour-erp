@@ -27,7 +27,7 @@ module Admin
         respond_to do |format|
           format.html
           format.csv do
-            send_data analysis_csv,
+            send_data "\ufeff#{analysis_csv}",
               filename: "category-analysis-#{@start_date}-#{@end_date}.csv",
               type: "text/csv; charset=utf-8"
           end
@@ -36,6 +36,13 @@ module Admin
 
       private
 
+      # Plain decimals, not formatted money: the file is opened in a spreadsheet
+      # to be added up.
+      def csv_amount(cents)
+        format("%.2f", cents.to_d / 100)
+      end
+
+      # Sent after a UTF-8 mark, so Excel reads the Arabic names.
       def analysis_csv
         CSV.generate do |csv|
           csv << ["Category analysis", "#{@start_date} to #{@end_date}"]
@@ -45,18 +52,18 @@ module Admin
               row.kind.to_s,
               row.category.name,
               row.entry_count,
-              helpers.plain_money(row.total_cents),
-              helpers.plain_money(row.previous_cents),
-              helpers.plain_money(row.change_cents),
+              csv_amount(row.total_cents),
+              csv_amount(row.previous_cents),
+              csv_amount(row.change_cents),
               row.change_pct&.round(1),
               row.share_pct,
-              helpers.plain_money(row.average_cents)
-            ] + @analysis.periods.map { |period| helpers.plain_money(row.amounts[period] || 0) }
+              csv_amount(row.average_cents)
+            ] + @analysis.periods.map { |period| csv_amount(row.amounts[period] || 0) }
           end
           csv << []
-          csv << ["Total expense", helpers.plain_money(@analysis.expense_cents)]
-          csv << ["Total income", helpers.plain_money(@analysis.income_cents)]
-          csv << ["Net", helpers.plain_money(@analysis.net_cents)]
+          csv << ["Total expense", csv_amount(@analysis.expense_cents)]
+          csv << ["Total income", csv_amount(@analysis.income_cents)]
+          csv << ["Net", csv_amount(@analysis.net_cents)]
         end
       end
     end
