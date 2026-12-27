@@ -466,6 +466,13 @@ module ApplicationHelper
   # width and makes tables harder to scan. Use this everywhere.
   def format_amount(cents) = ltr_number(plain_amount(cents))
 
+  # The cost of one main unit, which can be a fraction of a piastre (a gram of
+  # mayo is 0.0883): 4 decimals when 2 would round it, else 2.
+  def format_unit_cost(cents)
+    amount = (cents.to_d / 100).round(4)
+    ltr_number(number_with_precision(amount, precision: amount == amount.round(2) ? 2 : 4, delimiter: ","))
+  end
+
   # The amount as bare characters, for CSV files and anything else that is not
   # read on a page: no direction marks, so a spreadsheet sees a number.
   def plain_amount(cents)
@@ -1056,6 +1063,11 @@ module ApplicationHelper
 
   def stock_chips_in_pack(ingredient, quantity, ingredient_unit)
     stock_parts_chips(stock_parts_in_pack(ingredient, quantity, ingredient_unit))
+  end
+
+  # The whole figure in the main unit, never split into packs: "10,500 جرام".
+  def stock_chips_in_base_unit(ingredient, quantity)
+    stock_chip(quantity, ingredient.unit)
   end
 
   # One number in one unit, for figures that aren't split into packs (batch

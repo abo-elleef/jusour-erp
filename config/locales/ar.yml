@@ -3173,6 +3173,10 @@ ar:
         ingredients_hint: "الرصيد على مستوى الشركة لكل صنف — تُميّز الأصناف المنخفضة/المنتهية وتُرتّب في الأعلى لتخطيط طلب واحد."
         ingredients_hint_location: "الرصيد في %{location} — تُميّز الأصناف المنخفضة/المنتهية وتُرتّب في الأعلى."
         balance_location: "الرصيد في"
+        stock_units:
+          label: "عرض الكميات بوحدة"
+          count: "وحدة الجرد"
+          base: "الوحدة الأساسية"
         all_locations: "كل المواقع"
         ingredient: "المكون"
         balance: "الرصيد"
