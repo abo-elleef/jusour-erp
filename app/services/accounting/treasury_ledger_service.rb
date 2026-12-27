@@ -257,6 +257,10 @@ module Accounting
 
     def sync_session_online_payments!(session)
       remove_for_source(session, kinds: %w[online_payment])
+      # The entries go with the treasury rows they mirror, once for every wallet
+      # before any is posted again. Recounting a closed drawer comes through here,
+      # and used to leave the first entries behind and post the takings twice.
+      JournalEntryService.destroy_for_source!(session, kind: :online)
 
       summary = SessionSalesSummary.for_session(session)
 

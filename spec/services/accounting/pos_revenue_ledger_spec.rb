@@ -171,6 +171,34 @@ RSpec.describe "POS revenue reaches the ledger" do
     end
   end
 
+  describe "a closed drawer counted again" do
+    it "keeps one entry per wallet, equal to what the wallet received" do
+      wallets = { "instapay" => 30_000, "vodafone_cash" => 20_000 }.to_h do |method, cents|
+        wallet = Treasury.create!(company: company, name: method, treasury_type: "mobile_wallet",
+          opening_balance_cents: 0, balance_cents: 0)
+        PaymentMethodTreasury.create!(company: company, payment_method: method, treasury: wallet)
+        [wallet, [method, cents]]
+      end
+      session = CashDrawerSession.create!(company: company, user: user, treasury: drawer,
+        location: location, session_date: business_date, opening_float_cents: 0, status: "open")
+      wallets.each_value do |method, cents|
+        create(:payment, order: create_order(subtotal: cents), payment_method: method,
+          amount_cents: cents, cash_drawer_session: session)
+      end
+      post_day!
+
+      3.times { Accounting::CashReconciliationService.new(session.reload).reconcile!(0, by: user) }
+
+      expect(JournalEntry.for_source(session).where("description LIKE ?", "%[online]").count).to eq(2)
+      wallets.each do |wallet, (_method, cents)|
+        lines = JournalEntryLine.where(treasury: wallet)
+        expect(lines.sum(:debit_cents) - lines.sum(:credit_cents)).to eq(cents)
+        expect(wallet.reload.balance_cents).to eq(cents)
+      end
+      expect(ledger(Accounting::JournalEntryService::SALES_CLEARING_CODE)).to eq(0)
+    end
+  end
+
   describe "a delivery paid in cash, the driver keeping the fee" do
     it "clears to zero, with the fee in neither revenue nor the drawer" do
       session = CashDrawerSession.create!(company: company, user: user, treasury: drawer,
