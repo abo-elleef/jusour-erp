@@ -7998,7 +7998,7 @@ en:
         deleted: "Fixed asset deleted."
     chart_of_accounts:
       title: "Chart of Accounts"
-      description: "Every account and its balance. Revenue and expenses cover the chosen dates; treasuries, suppliers, partners and loans show today's balance. Click an account to open its general ledger. Codes: 1xxx assets, 2xxx liabilities, 3xxx equity, 4xxx revenue, 5xxx expenses."
+      description: "Every account and its balance. Revenue and expenses cover the chosen dates; assets, liabilities and equity show their balance on the end date. Click an account to open its general ledger. Codes: 1xxx assets, 2xxx liabilities, 3xxx equity, 4xxx revenue, 5xxx expenses."
       retained_earnings: "Retained Earnings"
       capital: "Capital"
       net_income: "Net Income"
