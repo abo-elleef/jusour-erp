@@ -78,6 +78,7 @@ module Admin
         # A hand-picked item is counted whatever its balance: the user chose it.
         with_stock_only = !hand_picked && params[:with_stock_only] == "1"
 
+        ::Inventory::AutomaticManufacturingService.before_count(location)
         stock_take = StockTake.create!(
           user: current_user,
           location: location,
@@ -129,6 +130,8 @@ module Admin
             t("inventory.stock_takes.index.already_in_progress")
           end
         return redirect_to(back, alert: error) if error
+
+        ::Inventory::AutomaticManufacturingService.before_count(location)
 
         # Far above the balance: usually a unit slip. Ask once, keeping what
         # was typed, and save only when the box comes back ticked.

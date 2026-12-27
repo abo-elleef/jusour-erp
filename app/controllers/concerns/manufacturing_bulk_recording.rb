@@ -13,7 +13,7 @@ module ManufacturingBulkRecording
 
   def load_manufacturing_bulk_sheet
     @templates = ManufacturingTemplate.active
-      .includes(:output_ingredient, :main_ingredient, manufacturing_template_lines: :ingredient)
+      .includes(:output_ingredient, :main_ingredient, :manufacturing_template_locations, manufacturing_template_lines: :ingredient)
       .ordered
       .select { |template| template.manufacturing_template_lines.any? }
     @production_locations = bulk_production_locations

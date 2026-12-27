@@ -5,7 +5,7 @@ class ManufacturingTemplate < ApplicationRecord
   include UnitReferenced
 
   audited associated_with: :company, except: %i[company_id]
-  # ManufacturingTemplateLine changes.
+  # ManufacturingTemplateLine and ManufacturingTemplateLocation changes.
   has_associated_audits
 
   CONTROL_MODES = %w[runs main_ingredient].freeze
@@ -16,10 +16,14 @@ class ManufacturingTemplate < ApplicationRecord
   has_many :manufacturing_template_lines, dependent: :destroy
   has_many :input_ingredients, through: :manufacturing_template_lines, source: :ingredient
   has_many :manufacturing_runs, dependent: :restrict_with_error
+  has_many :manufacturing_template_locations, dependent: :destroy, inverse_of: :manufacturing_template
 
   accepts_nested_attributes_for :manufacturing_template_lines,
     allow_destroy: true,
     reject_if: proc { |attrs| attrs["ingredient_id"].blank? }
+  # Manual is what a location without a row already is, so none is created.
+  accepts_nested_attributes_for :manufacturing_template_locations,
+    reject_if: proc { |attrs| attrs["id"].blank? && attrs["mode"] == "manual" }
 
   validates :name, presence: true, uniqueness: { scope: :company_id }
   validates :yield_quantity, numericality: { greater_than: 0 }
@@ -27,6 +31,7 @@ class ManufacturingTemplate < ApplicationRecord
   validate :must_have_input_lines, if: :active?
   validate :yield_unit_valid_for_output
   validate :main_ingredient_is_an_input_line, if: :main_ingredient_controlled?
+  validate :only_automatic_source_of_output, if: :active?
 
   scope :active, -> { where(active: true) }
   scope :ordered, -> { order(:position, :name) }
@@ -36,6 +41,24 @@ class ManufacturingTemplate < ApplicationRecord
   # hold the ratios; the entered main amount just derives the multiplier.
   def main_ingredient_controlled?
     control_mode == "main_ingredient"
+  end
+
+  # manual, automatic or not_made (ManufacturingTemplateLocation::MODES).
+  def mode_at(location)
+    manufacturing_template_locations.detect { |setting| setting.location_id == location&.id }&.mode || "manual"
+  end
+
+  # Whether staff may record this template at +location+ by hand.
+  def recorded_by_hand_at?(location)
+    mode_at(location) == "manual"
+  end
+
+  # One setting per location for the form, blank ones built as manual.
+  def settings_for(locations)
+    existing = manufacturing_template_locations.index_by(&:location_id)
+    locations.map do |location|
+      existing[location.id] || manufacturing_template_locations.build(location: location, mode: "manual")
+    end
   end
 
   # The input line that corresponds to the main ingredient (the one metered
@@ -102,6 +125,23 @@ class ManufacturingTemplate < ApplicationRecord
     return if manufacturing_template_lines.any?
 
     errors.add(:base, :needs_input_lines)
+  end
+
+  # Two automatic templates making the same item at one branch would leave no
+  # way to tell which one cooked it.
+  def only_automatic_source_of_output
+    location_ids = manufacturing_template_locations.select(&:automatic?).map(&:location_id)
+    return if location_ids.empty?
+
+    clash = ManufacturingTemplateLocation.automatic
+      .joins(:manufacturing_template)
+      .where(location_id: location_ids,
+             manufacturing_templates: { active: true, company_id: company_id, output_ingredient_id: output_ingredient_id })
+      .where.not(manufacturing_template_id: id)
+      .includes(:manufacturing_template, :location).first
+    return if clash.nil?
+
+    errors.add(:base, :automatic_twice, template: clash.manufacturing_template.name, location: clash.location.name)
   end
 
   # The main ingredient must be one of the recipe's own input lines — that's the

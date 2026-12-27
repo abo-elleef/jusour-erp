@@ -3929,9 +3929,15 @@ en:
       adjustment_output_reversal: "Undo %{number} — removed unused %{output} (%{template})"
       templates:
         title: "Manufacturing templates"
+        locations:
+          modes:
+            manual: "Recorded by hand"
+            automatic: "Automatic, by daily sales"
+            not_made: "Not made here"
         tabs:
           label: "Template sections"
           details: "Details"
+          locations: "Where it is made"
           runs: "Production runs"
           history: "History"
           loading: "Loading…"
@@ -4010,6 +4016,7 @@ en:
           empty: "No active templates to print."
       runs:
         title: "Production history"
+        automatic_badge: "Automatic"
         description: "Audit log of manufacturing runs recorded by kitchen and admin staff."
         view_runs: "Runs"
         view_daily: "Daily"
@@ -5273,6 +5280,7 @@ en:
       drawer_shortage_moved_off_you: "Drawer shortage moved off you"
       low_stock: "Low stock"
       low_stock_digest: "Daily low stock summary"
+      automatic_manufacturing_short: "Automatic production ran short"
       batch_expiring: "Batch expiring"
       price_change: "Price change"
       overtime_weekly: "Weekly overtime"
@@ -5352,6 +5360,7 @@ en:
       no_batch_ref: "no ref"
       low_stock: "%{name} is low: %{on_hand} %{unit} remaining (threshold: %{threshold})"
       low_stock_digest: "%{count} items are at or below their reorder level (%{out_of_stock} of them out of stock)."
+      automatic_manufacturing_short: "Automatic production at %{location} left these items below zero: %{items}. Check for missing transfers or a wrong recipe amount."
       batch_expiring: "%{name} batch (%{ref}) expires on %{date}. %{remaining} %{unit} remaining."
       price_change: "%{name}: price %{arrow} %{percent}% — %{old_price} → %{new_price}%{source}"
       overtime_weekly: "%{name} has exceeded %{hours} hours this week (OT threshold: %{threshold}h)."
@@ -8438,6 +8447,7 @@ en:
             CombinationRecipeLine: "Combination recipe line"
             ManufacturingTemplate: "Production recipe"
             ManufacturingTemplateLine: "Production recipe line"
+            ManufacturingTemplateLocation: "Production recipe branch setting"
             Ingredient: "Ingredient"
             IngredientLocation: "Branch stock settings"
             StockBatch: "Stock batch cost"
@@ -9988,7 +9998,12 @@ en:
         main_ingredient_id: "Main ingredient"
         control_mode: "Production control"
         notes: "Notes"
+        mode: "Recording"
       values:
+        mode:
+          manual: "Recorded by hand"
+          automatic: "Automatic, by daily sales"
+          not_made: "Not made here"
         control_mode:
           runs: "By number of runs"
           main_ingredient: "By main ingredient amount"
@@ -10120,6 +10135,9 @@ en:
 
   production:
     title: "Production"
+    not_by_hand:
+      automatic: "%{template} is recorded automatically at %{location}."
+      not_made: "%{template} is not made at %{location}."
     description: "Enter quantities for every template on one sheet. Leave a row blank to skip it."
     theme:
       toggle: "Switch between light and dark"
@@ -10849,10 +10867,15 @@ en:
               must_be_cash_drawer: "must be an active cash drawer treasury"
               must_be_active: "must be an active cash drawer treasury"
               must_be_same_company: "must belong to the same company"
+        manufacturing_template_location:
+          attributes:
+            mode:
+              branches_only: "can be automatic at branches only"
         manufacturing_template:
           attributes:
             base:
               needs_input_lines: "must have at least one input ingredient when active"
+              automatic_twice: "%{template} already makes this item automatically at %{location}"
             main_ingredient_id:
               blank: "select which input is the main ingredient"
               not_an_input: "must be one of the template's input ingredients"

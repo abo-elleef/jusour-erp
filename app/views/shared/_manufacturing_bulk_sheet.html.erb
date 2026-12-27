@@ -49,7 +49,7 @@
             options_for_select(@production_locations.map { |l| [l.name, l.id] }, filled),
             include_blank: t("production.select_location"),
             required: true,
-            data: { bulk_location: true },
+            data: { bulk_location: true, action: "bulk-manufacturing#locationChanged" },
             class: select %>
     </div>
     <div>
@@ -90,8 +90,9 @@
             <tr class="odd:bg-white even:bg-gray-100<%= dk.call("dark:odd:bg-gray-800/40 dark:even:bg-transparent") %>"
                 data-bulk-manufacturing-target="row"
                 data-name="<%= template.name %>"
+                data-not-by-hand-at="<%= template.manufacturing_template_locations.reject { |setting| setting.mode == "manual" }.map(&:location_id).join(" ") %>"
                 data-unit-label="<%= unit_label %>">
-              <td class="<%= td %> ps-3 text-gray-400 tabular-nums"><%= index + 1 %></td>
+              <td data-bulk-index class="<%= td %> ps-3 text-gray-400 tabular-nums"><%= index + 1 %></td>
               <td class="<%= td %>">
                 <%= hidden_field_tag "bulk[rows][#{template.id}][template_id]", template.id %>
                 <p class="font-semibold text-gray-900<%= dk.call("dark:text-white") %>"><%= template.name %></p>

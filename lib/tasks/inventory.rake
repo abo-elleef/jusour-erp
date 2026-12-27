@@ -88,8 +88,45 @@ namespace :inventory do
   # Safe to re-run: it only writes when the average has actually moved, never
   # writes zero, and never touches a cost someone owns by hand (cost_source
   # "manual").
+  # Records the production of templates marked automatic at a branch, for the
+  # business day that just ended (and the two before it, to heal a missed night).
+  # Runs first in sync_manufactured_costs, so it needs no Scheduler entry of its
+  # own, and before accounting:post_daily_sales costs the day.
+  #
+  # Branches with manual business days record theirs when the day is closed
+  # (Accounting::AdvanceBusinessDay). Safe to re-run.
+  #
+  #   bin/rails inventory:record_automatic_manufacturing
+  #   bin/rails "inventory:record_automatic_manufacturing[2026-12-20]"
+  desc "Record production for templates marked automatic at a branch"
+  task :record_automatic_manufacturing, %i[date] => :environment do |_t, args|
+    recorded = 0
+
+    Company.find_each do |company|
+      previous = Current.company
+      Current.company = company
+      begin
+        Location.active.branches.ordered.each do |location|
+          next if BusinessDay.manual?(location: location)
+
+          through = args[:date].present? ? Date.parse(args[:date]) : BusinessDay.current_date(location: location) - 1
+          runs = Inventory::AutomaticManufacturingService.catch_up(location: location, through: through)
+          recorded += runs.size
+        rescue StandardError => e
+          # One branch must not stop the others, or the cost refresh after this.
+          Rollbar.error(e, location_id: location.id) if defined?(Rollbar)
+          puts "#{company.name} / #{location.name}: failed (#{e.class}: #{e.message})"
+        end
+      ensure
+        Current.company = previous
+      end
+    end
+
+    puts "Recorded #{recorded} automatic production run(s)."
+  end
+
   desc "Refresh derived costs for manufactured ingredients from their stock batches"
-  task sync_manufactured_costs: :environment do
+  task sync_manufactured_costs: %i[environment record_automatic_manufacturing] do
     changed = 0
     examined = 0
 

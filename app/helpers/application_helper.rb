@@ -774,6 +774,8 @@ module ApplicationHelper
       return audit_recorded_value(audit, "name")
     elsif type == "ModifierRecipe"
       combo_name = Modifier.unscoped.find_by(id: audit.associated_id)&.name
+    elsif type == "ManufacturingTemplateLocation"
+      return Location.unscoped.find_by(id: audit_recorded_value(audit, "location_id"))&.name
     end
     combo_label = combo && t("accounting.audit_history.combination", options: Modifier.unscoped.where(id: combo).pluck(:name).sort.join(" · "))
     return combo_label unless AUDIT_INGREDIENT_LINE_TYPES.include?(type)

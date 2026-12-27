@@ -87,6 +87,7 @@ class Location < ApplicationRecord
   has_many :leads, dependent: :nullify
   has_many :user_locations, dependent: :destroy
   has_many :ingredient_location_accesses, dependent: :destroy
+  has_many :manufacturing_template_locations, dependent: :destroy
   has_many :outgoing_transfer_templates, class_name: "StockTransferTemplate", foreign_key: :default_from_location_id, dependent: :nullify
   has_many :incoming_transfer_templates, class_name: "StockTransferTemplate", foreign_key: :default_to_location_id, dependent: :nullify
   has_many :sourced_transfer_lines, class_name: "StockTransferLine", foreign_key: :source_location_id, dependent: :restrict_with_error

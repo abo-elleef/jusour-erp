@@ -422,7 +422,7 @@ RSpec.describe "Admin::Inventory::ManufacturingTemplates", type: :request do
     frame = doc.at_css("turbo-frame##{Admin::Inventory::ManufacturingTemplatesController::TAB_FRAME}")
     expect(frame["src"]).to eq(admin_inventory_manufacturing_template_path(template))
     expect(doc.css("nav a").map { |a| a.text.strip }).to include(
-      *%w[details runs history].map { |tab| I18n.t("inventory.manufacturing.templates.tabs.#{tab}") }
+      *%w[details locations runs history].map { |tab| I18n.t("inventory.manufacturing.templates.tabs.#{tab}") }
     )
     expect(doc.at_css("form[action*='production']")).to be_nil
     expect(response.body).not_to include("runs_count")

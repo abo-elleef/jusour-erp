@@ -5,7 +5,7 @@ module Inventory
     class Error < StandardError; end
 
     def initialize(template:, user:, location:, shelf_life_days:, runs_count: nil,
-                   main_input_quantity: nil, main_input_unit: nil, occurred_on: Date.current, notes: nil)
+                   main_input_quantity: nil, main_input_unit: nil, occurred_on: Date.current, notes: nil, automatic: false)
       @template = template
       @user = user
       @location = location
@@ -17,6 +17,8 @@ module Inventory
       @runs_count = @template.main_ingredient_controlled? ? derived_runs_count : runs_count.to_d
       @occurred_on = occurred_on
       @notes = notes
+      # Recorded by Inventory::AutomaticManufacturingService, not by a person.
+      @automatic = automatic
     end
 
     def call
@@ -39,13 +41,19 @@ module Inventory
           main_input_unit: @main_input_unit,
           occurred_on: @occurred_on,
           shelf_life_days: @shelf_life_days,
-          notes: @notes
+          notes: @notes,
+          automatic: @automatic
         )
 
         total_input_cost_cents = 0
 
         @template.manufacturing_template_lines.includes(:ingredient).each do |line|
-          quantity = line.base_quantity_used * @runs_count
+          # Rounded once, as stock is stored (3 decimals): the batches and the
+          # movement would otherwise round apart. A part-run can use so little
+          # of an input that nothing is left to take.
+          quantity = (line.base_quantity_used * @runs_count).round(3)
+          next if quantity.zero?
+
           total_input_cost_cents += (quantity * line.ingredient.cost_per_unit_cents).round
           deduct_input!(line.ingredient, quantity, run)
           affected_ingredient_ids << line.ingredient_id
@@ -96,6 +104,10 @@ module Inventory
       raise Error, I18n.t("production.invalid_shelf_life") unless @shelf_life_days.positive?
       raise Error, I18n.t("production.no_input_lines") if @template.manufacturing_template_lines.empty?
       raise Error, I18n.t("production.location_required") if @location.blank?
+      return if @automatic || @template.recorded_by_hand_at?(@location)
+
+      raise Error, I18n.t("production.not_by_hand.#{@template.mode_at(@location)}",
+        template: @template.name, location: @location.name)
     end
 
     # Consume the input from this location's FIFO batches, and record the
