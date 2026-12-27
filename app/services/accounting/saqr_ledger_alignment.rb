@@ -12,6 +12,7 @@ module Accounting
   # since approval nothing is posted. Running it twice is refused the same way.
   class SaqrLedgerAlignment
     COMPANY_SLUG = "saqr"
+    AUDIT_ACTION = "journal_entry.ledger_alignment"
     # The last movement recorded in a treasury without a journal entry.
     OPENING_DATE = Date.new(2026, 7, 15)
 
@@ -130,7 +131,7 @@ module Accounting
         date: entry.date || Date.current, description: entry.description, lines_attributes: lines
       )
       AuditLogEntry.record!(
-        action: "journal_entry.ledger_alignment", record: record, user: @user,
+        action: AUDIT_ACTION, record: record, user: @user,
         changes_snapshot: { entry_number: record.entry_number, date: record.date.to_s, description: record.description,
                             lines: lines.map { |l| l.slice(:account_code, :account_name, :debit_cents, :credit_cents) } }
       )

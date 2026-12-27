@@ -161,14 +161,7 @@ module Admin
 
       private
 
-      # Opening and closing may be the same snapshot if the same date was chosen;
-      # closing should be <= end_date and opening <= start_date and != closing.
-      def stock_snapshots
-        opening = InventorySnapshot.where(company: Current.company).on_or_before(@start_date).first
-        closing = InventorySnapshot.where(company: Current.company).on_or_before(@end_date).first
-        opening = nil if opening && closing && opening.id == closing.id
-        [opening, closing]
-      end
+      def stock_snapshots = InventorySnapshot.for_period(@start_date, @end_date)
 
       # UTF-8 BOM so Excel renders the Arabic columns instead of mojibake — the
       # same trick the other exports use.

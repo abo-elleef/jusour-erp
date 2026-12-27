@@ -68,6 +68,23 @@ RSpec.describe Accounting::ProfitVsCashService do
     end
   end
 
+  # Cash that moved with its entry: a journal line on the treasury and the
+  # treasury's own movement, as every document writes them.
+  def cash_leg(entry, amount_cents:)
+    entry.lines.create!(account_code: cash.account_code, account_name: cash.name, account_type: "asset", treasury: cash,
+                        debit_cents: [amount_cents, 0].max, credit_cents: [-amount_cents, 0].max)
+    je_treasury_txn(entry, amount_cents: amount_cents)
+  end
+
+  def ledger_treasury(type)
+    Treasury.create!(name: "Party #{type}", treasury_type: type, balance_cents: 0, opening_balance_cents: 0, company: company)
+  end
+
+  def party_leg(entry, treasury, type:, debit: 0, credit: 0)
+    entry.lines.create!(account_code: treasury.account_code, account_name: treasury.name, account_type: type,
+                        treasury: treasury, debit_cents: debit, credit_cents: credit)
+  end
+
   describe "the reconciling lines" do
     def line(key)
       bridge.lines.find { |l| l.key == key }
@@ -77,45 +94,75 @@ RSpec.describe Accounting::ProfitVsCashService do
       InventorySnapshot.create!(company: company, snapshot_date: start_date - 1, value_cents: 100_00)
       InventorySnapshot.create!(company: company, snapshot_date: end_date, value_cents: 250_00)
 
-      expect(bridge.inventory_movement_cents).to eq(150_00)
       expect(line(:inventory_build).amount_cents).to eq(-150_00)
+      expect(line(:inventory_build).hint_values).to eq(opening: 100_00, closing: 250_00)
     end
 
-    it "adds back supplier invoices charged to profit but not yet paid" do
-      journal(description: "Purchases") { |e| post(e, code: 5100, name: "Purchases", type: "expense", debit: 500_00) }
-      category = ExpenseCategory.find_or_create_by!(name: "Vendor purchases", company: company) do |c|
-        c.category_type = "other"
-        c.position = 99
-      end
-      Expense.create!(expense_category: category, user: owner, treasury: cash,
-                      description: "Paid vendor", amount_cents: 300_00, expense_date: Date.current,
-                      recurrence: "one_time", is_auto_generated: true, company: company)
+    it "takes stock as unchanged when nothing was counted in the period" do
+      InventorySnapshot.create!(company: company, snapshot_date: start_date - 1, value_cents: 100_00)
 
-      expect(bridge.vendor_cash_paid_cents).to eq(300_00)
+      expect(line(:inventory_build)).to be_nil
+      expect(bridge.net_profit_cents).to eq(0)
+      expect(bridge).to be_balanced
+    end
+
+    it "reads supplier debt from the supplier accounts, whatever paid it" do
+      supplier = ledger_treasury("supplier_ap")
+      journal(description: "Invoice") do |e|
+        post(e, code: 5100, name: "Purchases", type: "expense", debit: 500_00)
+        party_leg(e, supplier, type: "liability", credit: 500_00)
+      end
+      journal(description: "Voucher") do |e|
+        party_leg(e, supplier, type: "liability", debit: 300_00)
+        cash_leg(e, amount_cents: -300_00)
+      end
+
       expect(line(:unpaid_purchases).amount_cents).to eq(200_00)
+      expect(line(:unpaid_purchases).hint_values).to eq(credits: 500_00, debits: 300_00)
+      expect(bridge).to be_balanced
     end
 
-    it "subtracts owner drawings, which never reach the P&L" do
-      partner = Partner.create!(company: company, name: "Owner", ownership_percentage: 100)
-      entry = journal(description: "Drawing") do |e|
-        post(e, code: partner.account_code, name: "Owner", type: "equity", debit: 400_00)
-        post(e, code: 1001, name: "Cash", type: "asset", credit: 400_00)
+    it "subtracts what customers and shipping companies still owe" do
+      customer = ledger_treasury("customer_ar")
+      courier  = ledger_treasury("shipping_company_ar")
+      journal(description: "Sale on credit") do |e|
+        party_leg(e, customer, type: "asset", debit: 100_00)
+        party_leg(e, courier, type: "asset", debit: 40_00)
+        post(e, code: 4001, name: "Sales", type: "revenue", credit: 140_00)
       end
-      je_treasury_txn(entry, amount_cents: -400_00)
+
+      expect(line(:customers).amount_cents).to eq(-100_00)
+      expect(line(:shipping_companies).amount_cents).to eq(-40_00)
+      expect(bridge).to be_balanced
+    end
+
+    it "names sales recognised before their money arrived" do
+      journal(description: "Daily sales") do |e|
+        post(e, code: Accounting::SystemAccount::SALES_CLEARING.code, name: "Clearing", type: "asset", debit: 80_00)
+        post(e, code: 4001, name: "Sales", type: "revenue", credit: 80_00)
+      end
+
+      expect(line(:sales_in_transit).amount_cents).to eq(-80_00)
+      expect(bridge).to be_balanced
+    end
+
+    it "separates owner drawings, loans and assets, which never reach the P&L" do
+      partner = Partner.create!(company: company, name: "Owner", ownership_percentage: 100)
+      loan = Loan.create!(company: company, name: "Bank loan", loan_type: "bank_loan")
+      { partner.account_code => ["equity", 400_00], loan.account_code => ["liability", 30_00], 1601 => ["asset", 20_00] }.each do |code, (type, cents)|
+        journal(description: "Paid #{code}") do |e|
+          post(e, code: code, name: type, type: type, debit: cents)
+          cash_leg(e, amount_cents: -cents)
+        end
+      end
 
       expect(line(:financing).amount_cents).to eq(-400_00)
-    end
-
-    it "subtracts cash adjustments booked straight to equity" do
-      treasury_txn(kind: "adjustment", amount_cents: -60_00)
-
-      expect(line(:equity_adjustments).amount_cents).to eq(-60_00)
+      expect(line(:loans).amount_cents).to eq(-30_00)
+      expect(line(:investing).amount_cents).to eq(-20_00)
+      expect(bridge).to be_balanced
     end
 
     it "names payroll earned in the period but not yet paid out" do
-      # Finalizing credits the employee's own account (earned); vouchers to
-      # them and staff meals debit it (paid). The period's net movement is the
-      # gap between payroll on the P&L and payroll cash.
       staff = create(:user, company: company, role: "cashier", monthly_salary_cents: 300_000)
       journal(description: "Payroll earned") do |e|
         post(e, code: 5501, name: "Salaries", type: "expense", debit: 100_00)
@@ -123,94 +170,62 @@ RSpec.describe Accounting::ProfitVsCashService do
       end
       journal(description: "Paid to staff") do |e|
         post(e, code: staff.account_code, name: staff.account_name, type: "liability", debit: 70_00)
-        post(e, code: 1201, name: "Safe", type: "asset", credit: 70_00)
+        cash_leg(e, amount_cents: -70_00)
       end
 
       expect(line(:staff_balances).amount_cents).to eq(30_00)
-      expect(line(:staff_balances).hint_values).to eq(earned: 100_00, paid: 70_00)
+      expect(line(:staff_balances).hint_values).to eq(credits: 100_00, debits: 70_00)
+      expect(bridge).to be_balanced
     end
 
-    it "counts card takings as cash against revenue recognised elsewhere" do
-      treasury_txn(kind: "online_payment", amount_cents: 17_00)
+    it "names a drawer whose entry falls outside the period its shift is in" do
+      session_id = SecureRandom.uuid
+      TreasuryTransaction.create!(treasury: cash, user: owner, amount_cents: 60_00, kind: "drawer_reconcile",
+                                  description: "Drawer", occurred_on: end_date, balance_after_cents: 0, company: company,
+                                  source_record_type: "CashDrawerSession", source_record_id: session_id)
+      journal(description: "Drawer", date: end_date + 1) do |e|
+        e.update_columns(source_record_type: "CashDrawerSession", source_record_id: session_id)
+        e.lines.create!(account_code: cash.account_code, account_name: cash.name, account_type: "asset", treasury: cash,
+                        debit_cents: 60_00, credit_cents: 0)
+      end
 
-      expect(line(:digital_payments).amount_cents).to eq(17_00)
+      expect(line(:drawer_timing).amount_cents).to eq(60_00)
+      expect(bridge).to be_balanced
     end
 
-    it "names P&L expense that has no expense record behind it" do
-      journal(description: "Loan interest") { |e| post(e, code: 5600, name: "Interest", type: "expense", debit: 45_00) }
+    it "keeps correction entries on one line, out of the supplier and equity lines" do
+      supplier = ledger_treasury("supplier_ap")
+      entry = journal(description: "Correction") do |e|
+        party_leg(e, supplier, type: "liability", debit: 90_00)
+        post(e, code: 5100, name: "Purchases", type: "expense", credit: 25_00)
+        post(e, code: Accounting::SystemAccount::EQUITY.code, name: "Equity", type: "equity", credit: 65_00)
+      end
+      AuditLogEntry.record!(action: Accounting::SaqrLedgerAlignment::AUDIT_ACTION, record: entry, user: owner, changes_snapshot: {})
 
-      expect(bridge.ledger_only_expenses_cents).to eq(45_00)
-      expect(line(:ledger_only_expenses).amount_cents).to eq(45_00)
+      expect(bridge.lines.map { |l| [l.key, l.amount_cents] }).to eq([[:ledger_corrections, -25_00]])
+      expect(bridge).to be_balanced
     end
 
     it "drops lines with nothing to say" do
-      expect(bridge.lines.map(&:key)).not_to include(:investing)
+      expect(bridge.lines).to be_empty
     end
   end
 
-  describe "closing the bridge" do
-    # The owner's real August shape: profitable on paper, far less cash in hand,
-    # because stock was built, suppliers were left unpaid and the owners drew.
-    before do
-      journal(description: "Sales") { |e| post(e, code: 4001, name: "Sales", type: "revenue", credit: 3_000_00) }
-      journal(description: "Purchases") { |e| post(e, code: 5100, name: "Purchases", type: "expense", debit: 1_800_00) }
-      journal(description: "Rent") { |e| post(e, code: 5027, name: "Rent", type: "expense", debit: 200_00) }
-
-      InventorySnapshot.create!(company: company, snapshot_date: start_date - 1, value_cents: 500_00)
-      InventorySnapshot.create!(company: company, snapshot_date: end_date, value_cents: 700_00)
-
-      category = ExpenseCategory.find_or_create_by!(name: "Vendor purchases", company: company) do |c|
-        c.category_type = "other"
-        c.position = 99
-      end
-      Expense.create!(expense_category: category, user: owner, treasury: cash,
-                      description: "Paid vendors", amount_cents: 1_500_00, expense_date: Date.current,
-                      recurrence: "one_time", is_auto_generated: true, company: company)
-
-      treasury_txn(kind: "income", amount_cents: 3_000_00)
-      treasury_txn(kind: "adjustment", amount_cents: -10_00)
-
-      partner = Partner.create!(company: company, name: "Owner", ownership_percentage: 100)
-      entry = journal(description: "Drawing") do |e|
-        post(e, code: partner.account_code, name: "Owner", type: "equity", debit: 250_00)
-        post(e, code: 1001, name: "Cash", type: "asset", credit: 250_00)
-      end
-      je_treasury_txn(entry, amount_cents: -250_00)
-
-      # Rent was posted by journal entry with no expense record behind it, and
-      # the cash for it left as an ordinary expense transaction — the pair the
-      # ledger-only and reversed-entry lines exist to name.
-      rent_category = ExpenseCategory.find_or_create_by!(name: "Rent", company: company) do |c|
-        c.category_type = "other"
-        c.position = 98
-      end
-      Expense.create!(expense_category: rent_category, user: owner, treasury: cash,
-                      description: "Rent", amount_cents: 200_00, expense_date: Date.current,
-                      recurrence: "one_time", is_auto_generated: true, company: company)
-    end
-
-    it "walks from profit to cash with nothing left over" do
-      expect(bridge).to be_balanced
-      expect(bridge.residual_cents).to eq(0)
-      expect(bridge.net_profit_cents + bridge.lines.sum(&:amount_cents)).to eq(bridge.cash_change_cents)
-    end
-
-    it "names every part of the gap" do
-      expect(bridge.lines.map(&:key)).to include(
-        :inventory_build, :unpaid_purchases, :financing, :equity_adjustments
-      )
-    end
-
-    it "surfaces anything the named lines miss instead of hiding it" do
-      # A manual entry straight between two balance sheet accounts moves cash
-      # without touching profit, and no named line covers it.
+  describe "what the lines do not cover" do
+    it "surfaces an account no line names" do
       journal(description: "Odd entry") do |e|
-        post(e, code: 2500, name: "Some liability", type: "liability", credit: 90_00)
+        post(e, code: 2900, name: "Some liability", type: "liability", credit: 90_00)
+        cash_leg(e, amount_cents: 90_00)
       end
-      treasury_txn(kind: "income", amount_cents: 90_00)
 
-      expect(bridge).not_to be_balanced
+      expect(bridge.lines).to be_empty
       expect(bridge.residual_cents).to eq(90_00)
+    end
+
+    it "surfaces a treasury movement with no entry behind it" do
+      treasury_txn(kind: "expense", amount_cents: -45_00)
+
+      expect(bridge.residual_cents).to eq(-45_00)
     end
   end
 
