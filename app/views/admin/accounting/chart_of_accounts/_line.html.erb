@@ -1,6 +1,6 @@
 <%# One account. locals: line, type (account type key), child (inside a collapsible group). %>
-<% label = capture do %><span class="inline-block me-2 font-normal tabular-nums text-gray-500"><%= line.code %></span><bdi><%= line.name %></bdi><% end %>
-<%= tag.tr(hidden: child, data: { account: "#{line.code} #{line.name}", account_search_target: "row",
+<% label = capture do %><% if line.code %><span class="inline-block me-2 font-normal tabular-nums text-gray-500"><%= line.code %></span><% end %><bdi><%= line.name %></bdi><% end %>
+<%= tag.tr(hidden: child, data: { account: [line.code, line.name].compact.join(" "), account_search_target: "row",
                                   row_groups_child: (true if child), zero: (true if line.balance_cents.zero?) }) do %>
   <td class="py-3 pe-2 <%= child ? 'ps-7 sm:ps-9' : 'ps-5' %> font-medium text-gray-900">
     <% if @table.ledger?(line) %>
