@@ -88,6 +88,61 @@ RSpec.describe "Accounting category analysis report", type: :request do
     end
   end
 
+  describe "reading the journal" do
+    def journal(lines, on: 3.days.ago.to_date)
+      entry = JournalEntry.create!(company: company, created_by: owner, date: on, description: "x", entry_number: "JE-#{SecureRandom.hex(4)}")
+      lines.each do |code, type, debit, credit|
+        entry.lines.create!(account_code: code, account_name: "Posted", account_type: type, debit_cents: debit, credit_cents: credit)
+      end
+    end
+
+    it "lists purchases, wages as one line, and agrees with the P&L" do
+      spend(20_000)
+      earn(50_000)
+      journal([[5100, "expense", 90_000, 0], [2001, "liability", 0, 90_000]])
+      journal([[5501, "expense", 30_000, 0], [5502, "expense", 5_000, 0], [2501, "liability", 0, 35_000]])
+
+      result = analysis
+      wages = I18n.t("accounting.journal_entries.accounts.wages_and_salaries")
+      Current.company = company
+      statement = Accounting::ChartOfAccountsService.new(start_date: 30.days.ago.to_date, end_date: Date.current)
+
+      expect(result.rows.select { |r| r.kind == :expense }.to_h { |r| [r.category.name, r.total_cents] }).to eq(
+        Accounting::SystemAccount::PURCHASES.account_name => 90_000, wages => 35_000, "Rent" => 20_000
+      )
+      expect(row_for(result, wages).entry_count).to eq(1)
+      expect(result.expense_cents).to eq(statement.total_expenses_cents)
+      expect(result.income_cents).to eq(statement.total_revenue_cents)
+    end
+
+    it "takes a credit off the account, and drops one that cancelled out" do
+      journal([[5100, "expense", 90_000, 0]])
+      journal([[5100, "expense", 0, 15_000]])
+      journal([[5600, "expense", 700, 0]])
+      journal([[5600, "expense", 0, 700]])
+
+      expect(analysis.rows.map(&:total_cents)).to eq([75_000])
+    end
+
+    it "leaves out a record with no entry behind it" do
+      Expense.insert_all!([{ company_id: company.id, user_id: owner.id, expense_category_id: rent.id, amount_cents: 99_000,
+                             expense_date: 3.days.ago.to_date, description: "COGS", recurrence: "one_time", is_auto_generated: true,
+                             created_at: Time.current, updated_at: Time.current }])
+
+      expect(analysis.rows).to be_empty
+    end
+
+    it "filters by an account that has no category, by its code" do
+      spend(20_000)
+      journal([[5100, "expense", 90_000, 0]])
+
+      result = analysis(category_ids: ["5100"])
+
+      expect(result.rows.map(&:total_cents)).to eq([90_000])
+      expect(result.categories[:expense].map(&:id)).to include("5100", rent.id)
+    end
+  end
+
   describe "share" do
     it "measures a category against its own side, not the combined total" do
       spend(75_000)
@@ -257,6 +312,18 @@ RSpec.describe "Accounting category analysis report", type: :request do
       expect(response.body).to include("Rent")
       expect(response.body).to include("Catering")
     end
+
+    it "writes CSV amounts a spreadsheet can add up, marked as UTF-8" do
+      spend(123_456_50)
+
+      get admin_accounting_category_analysis_index_path(format: :csv, start_date: 30.days.ago.to_date, end_date: Date.current)
+
+      body = response.body.dup.force_encoding("UTF-8")
+      expect(body).to start_with("\ufeff")
+      rent_row = CSV.parse(body.delete_prefix("\ufeff")).find { |cells| cells[1] == "Rent" }
+      expect(rent_row[3..5]).to eq(["123456.50", "0.00", "123456.50"])
+      expect(body).to include("Total expense,123456.50")
+    end
     it "splits the category filter into an expense column and an income column" do
       spend(20_000)
 
@@ -282,19 +349,29 @@ RSpec.describe "Accounting category analysis report", type: :request do
   end
 
   describe "drilling into a number" do
-    it "links a category total to its own ledger, filtered and dated" do
+    it "links a category total to its account in the general ledger, dated" do
       spend(20_000)
       earn(50_000)
 
       get admin_accounting_category_analysis_index_path(start_date: 30.days.ago.to_date, end_date: Date.current)
 
-      # Expense rows go to expenses, income rows to incomes — each carrying its
-      # category, the report's dates, and the flag that keeps those dates out of
-      # the shared session range.
-      expect(response.body).to match(%r{/admin/accounting/expenses\?[^"]*category_id=#{rent.id}})
-      expect(response.body).to match(%r{/admin/accounting/incomes\?[^"]*category_id=#{catering.id}})
-      expect(response.body).to match(%r{/admin/accounting/expenses\?[^"]*transient_range=1})
-      expect(response.body).to match(%r{/admin/accounting/expenses\?[^"]*end_date=#{Date.current}})
+      # Each carries its account, the report's dates, and the flag that keeps
+      # those dates out of the shared session range.
+      links = Nokogiri::HTML(response.body).css("a[href*='general_ledger']").map { |a| Rack::Utils.parse_query(URI(a["href"]).query) }
+      expect(links).to include(
+        hash_including("account" => "c:#{rent.account_code}", "transient_range" => "1", "end_date" => Date.current.to_s),
+        hash_including("account" => "c:#{catering.account_code}")
+      )
+    end
+
+    it "shows the figures without links to someone who may not read the ledger" do
+      spend(20_000)
+      allow_any_instance_of(User).to receive(:can?).and_wrap_original { |original, key| key.to_s == "reports:statements" ? false : original.call(key) }
+
+      get admin_accounting_category_analysis_index_path(start_date: 30.days.ago.to_date, end_date: Date.current)
+
+      expect(response.body).to include("200.00")
+      expect(Nokogiri::HTML(response.body).css("td a[href*='general_ledger']")).to be_empty
     end
 
     it "dates a period cell to that bucket, clamped to the report range" do
