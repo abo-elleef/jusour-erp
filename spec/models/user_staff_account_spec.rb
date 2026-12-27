@@ -180,8 +180,9 @@ RSpec.describe "A staff member's own account" do
       expect(wages.balance_cents).to eq(300_000)
       expect(coa.dynamic_expense_lines.map(&:code)).not_to include(staff.account_code)
 
-      expect(coa.staff_balance_line.balance_cents).to eq(200_000)
-      expect(coa.other_liability_lines.map(&:code)).not_to include(staff.account_code)
+      liabilities = Accounting::BalanceSheetService.new(as_of: month.end_of_month).liability_lines
+      expect(liabilities.find { |line| line.subtype == "staff" }.balance_cents).to eq(200_000)
+      expect(liabilities.map(&:code)).not_to include(staff.account_code)
     end
   end
 

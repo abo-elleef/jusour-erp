@@ -6,8 +6,7 @@ module Admin
       def index
         parse_date_range(default_start: Date.current.beginning_of_year)
         @show_zero = params[:show_zero].present?
-        chart = ::Accounting::ChartOfAccountsService.new(start_date: @start_date, end_date: @end_date)
-        @table = ::Accounting::ChartOfAccountsTable.new(chart)
+        @table = ::Accounting::ChartOfAccountsTable.new(start_date: @start_date, end_date: @end_date)
       end
     end
   end

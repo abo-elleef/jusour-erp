@@ -23,6 +23,20 @@ RSpec.describe "Chart of accounts", type: :request do
     Nokogiri::HTML(response.body)
   end
 
+  # Debits the safe and credits another account.
+  def post!(date, cents, account)
+    code, name, type = account
+    JournalEntry.create!(
+      company: company, created_by: owner, date: date, description: "Entry",
+      entry_number: JournalEntry.next_entry_number(company.id),
+      lines_attributes: [
+        { account_code: safe.account_code, account_name: safe.name, account_type: "asset", treasury_id: safe.id,
+          debit_cents: cents, credit_cents: 0 },
+        { account_code: code, account_name: name, account_type: type, debit_cents: 0, credit_cents: cents }
+      ]
+    )
+  end
+
   def row(doc, name) = doc.css("tr[data-account]").find { |tr| tr.text.include?(name) }
 
   it "shows each treasury under its own code" do
@@ -32,6 +46,7 @@ RSpec.describe "Chart of accounts", type: :request do
   end
 
   it "marks zero accounts for hiding and keeps drawers in their own section" do
+    post!(Date.current, 50_000, [3000, "Capital", "equity"])
     doc = page
 
     expect(row(doc, wallet.name)["data-zero"]).to eq("true")
@@ -56,6 +71,25 @@ RSpec.describe "Chart of accounts", type: :request do
 
     expect(response).to have_http_status(:ok)
     expect(response.body).to include("Opening")
+  end
+
+  it "shows balances as the entries stood on the end date, with capital and profit on their own" do
+    post!(Date.new(2026, 7, 15), 100_000, [3000, "Capital", "equity"])
+    post!(Date.new(2026, 11, 5), 30_000, [4001, "Sales", "revenue"])
+    post!(Date.new(2026, 12, 5), 7_000, [4001, "Sales", "revenue"])
+
+    doc = page(start_date: "2026-11-01", end_date: "2026-11-30")
+
+    expect(row(doc, safe.name).text).to include("1,300.00")
+    expect(row(doc, "3000").text).to include("1,000.00")
+    expect(row(doc, I18n.t("accounting.financial_statements.current_year_profit")).text).to include("300.00")
+  end
+
+  it "lists what customers owe" do
+    customer = create(:customer, company: company, name: "Nile Clinic", customer_type: "commercial")
+    receivable = customer.ar_treasury || treasury("Nile Clinic", "customer_ar", 0)
+
+    expect(row(page, receivable.name)["data-account"]).to start_with(receivable.account_code.to_s)
   end
 
   it "has every translation in both languages" do

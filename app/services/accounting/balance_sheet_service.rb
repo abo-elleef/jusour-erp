@@ -13,15 +13,18 @@ module Accounting
   # post no entry, so the profit lines differ from the P&L by the stock change.
   class BalanceSheetService
     # ledger_key is nil when no single account in the general ledger adds up to
-    # the line.
-    Line = Struct.new(:code, :name, :subtype, :balance_cents, :ledger_key, keyword_init: true)
+    # the line. subtype is the trial balance's section.
+    Line = Struct.new(:code, :name, :subtype, :balance_cents, :ledger_key, :treasury, keyword_init: true)
 
     PROFIT_TYPES = %w[revenue expense].freeze
 
     attr_reader :as_of
 
-    def initialize(as_of:)
+    # include_zero: also list accounts with nothing on them, and those no entry
+    # has reached yet — the chart of accounts names every account there is.
+    def initialize(as_of:, include_zero: false)
       @as_of = as_of
+      @include_zero = include_zero
     end
 
     # No year-end close is posted, so the year's own profit is split from what
@@ -66,7 +69,25 @@ module Accounting
     private
 
     def rows
-      @rows ||= TrialBalanceService.new(start_date: year_start, end_date: as_of).call.rows
+      @rows ||= begin
+        trial_balance = TrialBalanceService.new(start_date: year_start, end_date: as_of)
+        posted = trial_balance.call.rows
+        @include_zero ? posted + unposted_rows(trial_balance, posted.map { |row| row.account.key }.to_set) : posted
+      end
+    end
+
+    def unposted_rows(trial_balance, posted_keys)
+      [*Treasury.active.ordered, *Loan.ordered, *Partner.ordered].filter_map do |record|
+        treasury = record if record.is_a?(Treasury)
+        ref = record.to_account
+        key = treasury ? "t:#{treasury.id}" : "c:#{ref.code}"
+        next if posted_keys.include?(key)
+
+        account = TrialBalanceService::Account.new(key: key, code: ref.code, name: ref.name,
+                                                   account_type: ref.account_type, treasury: treasury)
+        TrialBalanceService::Row.new(account: account, section: trial_balance.section_for(account),
+                                     opening_cents: 0, debit_cents: 0, credit_cents: 0)
+      end
     end
 
     def rows_of(type) = rows.select { |row| row.account.account_type == type }
@@ -80,10 +101,10 @@ module Accounting
     def account_lines(rows)
       rows.filter_map do |row|
         balance = balance_of(row)
-        next if balance.zero?
+        next if balance.zero? && !@include_zero
 
         Line.new(code: row.account.code, name: name_of(row), subtype: row.section,
-                 balance_cents: balance, ledger_key: row.account.key)
+                 balance_cents: balance, ledger_key: row.account.key, treasury: row.account.treasury)
       end
     end
 
