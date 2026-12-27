@@ -40,6 +40,10 @@ module Accounting
 
     register :EQUITY, code: 3001, account_type: "equity", normal_balance: :credit,
              name_key: "accounting.chart_of_accounts.retained_earnings"
+    # What the owners put in before the books began. Posted to once, as the other
+    # side of the opening balances; partners' own accounts start at 3101.
+    register :CAPITAL, code: 3000, account_type: "equity", normal_balance: :credit,
+             name_key: "accounting.chart_of_accounts.capital"
     register :ACCRUED_EXPENSES, code: 2300, account_type: "liability", normal_balance: :credit,
              name_key: "accounting.journal_entries.accounts.accrued_expenses"
     register :OTHER_RECEIVABLES, code: 1170, account_type: "asset", normal_balance: :debit,

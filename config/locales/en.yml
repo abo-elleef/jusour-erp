@@ -8008,6 +8008,7 @@ en:
       liabilities_hint: "What the company owes"
       equity_hint: "Assets minus Liabilities"
       retained_earnings: "Retained Earnings"
+      capital: "Capital"
       group_assets: "Assets"
       group_current_assets: "Current Assets"
       group_non_current_assets: "Non-Current Assets (Fixed Assets)"
