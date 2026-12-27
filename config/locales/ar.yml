@@ -8245,6 +8245,7 @@ ar:
       liabilities_hint: "ما تدين به الشركة"
       equity_hint: "الأصول ناقص الخصوم"
       retained_earnings: "الأرباح المحتجزة"
+      capital: "رأس المال"
       group_assets: "الأصول"
       group_current_assets: "الأصول المتداولة"
       group_non_current_assets: "الأصول الثابتة (غير المتداولة)"
