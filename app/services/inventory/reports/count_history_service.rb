@@ -51,7 +51,8 @@ module Inventory
       def rows
         filtered
           .select("stock_take_items.*", "#{self.class.day_sql} AS count_day", "#{VALUE_SQL} AS value_cents")
-          .includes(:ingredient, stock_take: %i[location user])
+          .includes(:counted_unit_ref, ingredient: [:unit_ref, :count_unit_ref, { ingredient_units: :unit_ref }],
+                    stock_take: %i[location user])
           .reorder(Arel.sql(order_sql))
       end
 

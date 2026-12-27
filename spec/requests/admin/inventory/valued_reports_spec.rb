@@ -4,6 +4,7 @@ require "rails_helper"
 
 RSpec.describe "Admin::Inventory valued reports", type: :request do
   include Devise::Test::IntegrationHelpers
+  include ActiveSupport::Testing::TimeHelpers
 
   let(:company) { create(:company) }
   let(:owner) { create(:user, :owner, company: company) }
@@ -110,6 +111,54 @@ RSpec.describe "Admin::Inventory valued reports", type: :request do
 
       get "/admin/inventory/reports/item_card.csv", params: dates
       expect(response.body).to match(/Report Flour,.*,bag,0.0,0.00,2.5,75.00,0.0,0.00,2.5,/)
+    end
+  end
+
+  describe "store units" do
+    # 3 on hand from the setup, + 24 = 27: 2 bags of 12 and 3 left over.
+    before do
+      bag = Unit.find_or_create_by!(name: "bag", company: company)
+      flour.ingredient_units.create!(unit: "bag", base_units_per_unit: 12)
+      flour.reload.update!(count_unit_id: bag.id) if count_unit
+      StockAdjustment.create!(ingredient: flour, user: owner, location: location, quantity_delta: 24,
+        adjustment_type: "manual_add", unit_cost_cents: 250)
+      flour.ingredient_locations.first.update!(quantity_on_hand: 27)
+      StockAdjustment.create!(ingredient: flour, user: owner, location: location, quantity_delta: -15,
+        adjustment_type: "consumption", unit_cost_cents: 250)
+      take = StockTake.create!(company: company, user: owner, location: location, status: "completed",
+        completed_at: Time.current, items_hand_picked: true)
+      take.stock_take_items.create!(ingredient: flour, expected_quantity: 27, counted_quantity: 12, variance: -15)
+    end
+
+    def figures(report, query)
+      get "/admin/inventory/reports/#{report}", params: query
+      expect(response).to have_http_status(:ok)
+      row = Nokogiri::HTML(response.body).css("tbody tr").find { |tr| tr.text.include?("Report Flour") }
+      row.css("td").map { |td| td.text.squish.gsub(/\s/, "") }
+    end
+
+    [true, false].each do |with_count_unit|
+      context(with_count_unit ? "with a count unit" : "with only a bigger unit") do
+        let(:count_unit) { with_count_unit }
+
+        {
+          turnover: [dates, "|1bag|"],
+          stock_levels: [{ status: "all" }, "|1bag|"],
+          adjustments: [dates, "|2bag+3"],
+          variance: [dates, "|1bag+3"],
+          count_history: [dates, "-(1bag+3"]
+        }.each do |report, (query, expected)|
+          it "shows #{report} in bags" do
+            expect(figures(report, query).join("|")).to include(expected)
+          end
+        end
+
+        it "shows stagnant items in bags" do
+          travel_to(10.days.from_now) do
+            expect(figures(:stagnant_items, { days: 1 }).join("|")).to include("|1bag|")
+          end
+        end
+      end
     end
   end
 

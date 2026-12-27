@@ -30,7 +30,7 @@ module Inventory
       # what stock deduction draws down, so neither shows up as unexplained variance.
       usage = ConsumptionByCombo.new(lines).quantity_by_ingredient
 
-      ingredients = Ingredient.active.stocked.includes(:unit_ref)
+      ingredients = Ingredient.active.stocked.includes(:unit_ref, :count_unit_ref, ingredient_units: :unit_ref)
       ingredients = ingredients.where(id: usage.keys) if @category_id
       rows = ingredients.map do |ingredient|
         theoretical = usage.fetch(ingredient.id, 0).to_d

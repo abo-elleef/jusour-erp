@@ -99,7 +99,7 @@
                     </td>
                     <td class="<%= cell %> text-gray-600" data-sort-key="category"><%= row.ingredient.ingredient_category&.name %></td>
                     <td class="<%= cell %> text-end tabular-nums" data-sort-key="qty" data-sort-value="<%= row.quantity %>">
-                      <%= report_qty(row.quantity) %> <span class="text-xs text-gray-400"><%= ingredient_unit_label(row.ingredient.unit) %></span>
+                      <%= stock_chips(row.ingredient, row.quantity) %>
                     </td>
                     <td class="<%= cell %> text-end tabular-nums text-gray-600" data-sort-key="count" data-sort-value="<%= row.count %>"><%= row.count %></td>
                     <td class="<%= cell %> pe-5 text-end tabular-nums font-semibold <%= tone %>" data-sort-key="value" data-sort-value="<%= row.value_cents %>">

@@ -48,7 +48,7 @@ module Inventory
             Arel.sql("COUNT(*)"),
             Arel.sql("COUNT(*) FILTER (WHERE stock_adjustments.unit_cost_estimated)")
           )
-        ingredients = Ingredient.where(id: sums.map(&:first).uniq).includes(:ingredient_category).index_by(&:id)
+        ingredients = Ingredient.where(id: sums.map(&:first).uniq).includes(:ingredient_category, :unit_ref, :count_unit_ref, ingredient_units: :unit_ref).index_by(&:id)
 
         rows = sums.filter_map do |id, surplus, qty, value, count, estimated|
           ingredient = ingredients[id] or next

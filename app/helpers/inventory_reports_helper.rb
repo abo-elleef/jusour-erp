@@ -19,6 +19,22 @@ module InventoryReportsHelper
     tag.span(text, dir: "ltr", title: format_stock_in_count_unit(ingredient, quantity))
   end
 
+  # A cost per main unit (cents), quoted for one of the unit stock_chips counts
+  # in, so a price reads against the quantity beside it: "45.00 / carton".
+  def stock_unit_cost(ingredient, cents)
+    pack = ingredient.display_pack_unit_record
+    pack = nil if pack && pack.base_units_per_unit.to_d < 1
+    cents = cents.to_d * pack.base_units_per_unit.to_d if pack
+
+    tag.span(class: "inline-flex items-center gap-1.5 whitespace-nowrap") do
+      safe_join([
+        tag.span(format_money(cents)),
+        tag.span("/", class: "text-gray-300"),
+        tag.span(ingredient_unit_label(pack&.unit || ingredient.unit), class: ApplicationHelper::STOCK_UNIT_CHIP_CLASS)
+      ])
+    end
+  end
+
   # Marks a value built from a reconstructed (not recorded) unit cost.
   def estimated_cost_mark(count)
     return "" unless count.to_i.positive?
