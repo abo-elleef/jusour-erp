@@ -46,7 +46,9 @@ module Pos
       @unpaid_orders_due_cents = unpaid_orders.sum(&:amount_due_cents)
       @unfinalized_orders_count = unfinalized_orders_for(current_user).count
       @has_draft_cart = draft_order_for(current_user).present?
-      if @today_session
+      drawer = @open_session || @today_session
+      @hide_totals = @tab == "orders" ? drawer&.blind_close_for?(current_user) : drawer&.figures_hidden_from?(current_user)
+      if @today_session && !@hide_totals
         @today_sales_summary = ::Accounting::SessionSalesSummary.for_session(@today_session)
       end
       load_paid_outs if @open_session && @tab == "shift"
@@ -105,7 +107,8 @@ module Pos
       authorize @open_session, :count?
       service = ::Accounting::CashReconciliationService.new(@open_session)
       service.compute_expected!
-      @sales_summary = service.sales_summary
+      @blind_close = @open_session.figures_hidden_from?(current_user)
+      @sales_summary = service.sales_summary unless @blind_close
       load_paid_outs
       load_deposit_destination
     end
@@ -288,12 +291,16 @@ module Pos
       @shift_orders = sorted.includes(:customer, :payments)
         .order(Arel.sql(SHIFT_ORDER_SORTS.fetch(@sort).map { |column| "#{column} #{@direction} NULLS LAST" }.join(", ")))
         .order(created_at: :desc)
+      @all_orders_count = session_orders.count
+      # Filtered to cash, the total row is the drawer's cash takings, so a blind
+      # close goes without it. Each order still shows its own amount.
+      return if @hide_totals
+
       # A cancelled order earned nothing, so it is listed but not added up.
       filtered_live = shown.where.not(status: "cancelled")
       @shift_orders_total_cents = filtered_live.sum(:total_cents)
       @shift_orders_total_count = filtered_live.count
       @shift_orders_delivery_fee_cents = filtered_live.sum(:delivery_fee_cents)
-      @all_orders_count = session_orders.count
     end
 
     # One box, many fields: order number or table number (exact, a leading # is

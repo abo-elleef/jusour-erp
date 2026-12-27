@@ -184,6 +184,17 @@ RSpec.describe "Admin::Locations", type: :request do
       expect(location.reload.cash_variance_alert_cents).to eq(100_000)
     end
 
+    it "turns blind drawer closing on, off by default" do
+      location = create(:location, company: company)
+      expect(location.blind_drawer_close).to be(false)
+
+      get edit_admin_location_path(location)
+      expect(response.body).to include("location[blind_drawer_close]")
+
+      patch admin_location_path(location), params: { location: { blind_drawer_close: "1" } }
+      expect(location.reload.blind_drawer_close).to be(true)
+    end
+
     it "sets the food cost target, refuses one out of range, and blank resets it to 30" do
       location = create(:location, company: company)
       expect(location.food_cost_target_pct).to eq(30)

@@ -3,14 +3,7 @@
         unpaid_count: @unpaid_orders_count.to_i, unpaid_due_cents: @unpaid_orders_due_cents.to_i %>
 <% end %>
 
-<% if @shift_time_range %>
-  <% start_time, end_time = @shift_time_range %>
-  <p class="text-sm text-gray-600 mb-4">
-    <%= t("pos.shift.orders.range",
-          from: l(start_time, format: :long_with_time),
-          to: l(end_time, format: :long_with_time)) %>
-  </p>
-<% else %>
+<% unless @shift_time_range %>
   <div class="rounded-2xl border border-gray-200 bg-white p-8 text-center mb-6">
     <p class="text-gray-600 font-medium"><%= t("pos.shift.orders.no_shift") %></p>
     <p class="text-sm text-gray-500 mt-2"><%= t("pos.shift.orders.no_shift_hint") %></p>
@@ -32,15 +25,27 @@
         <span class="tabular-nums text-xs px-2 py-0.5 rounded-full <%= @filter == "all" ? "bg-white/20" : "bg-gray-100 text-gray-700" %>"><%= @all_orders_count %></span>
       <% end %>
     </div>
-    <%# Only paid orders can be bulk-completed. "Complete all open orders" was removed
-        (2026-11-18): cashiers pressed it by mistake and closed unpaid orders into
-        their shift. Unpaid ones go through Collect Payment. %>
-    <% if @filter == "open" && @paid_open_orders_count.to_i.positive? %>
-      <%= button_to t("pos.shift.orders.complete_paid", count: @paid_open_orders_count), complete_paid_pos_orders_path,
-            method: :post,
-            form: { data: { turbo_confirm: t("pos.shift.orders.complete_paid_confirm", count: @paid_open_orders_count) } },
-            class: "inline-flex items-center bg-green-700 hover:bg-green-800 text-white px-5 py-2 rounded-xl text-sm font-semibold transition-colors" %>
-    <% end %>
+    <div class="flex flex-wrap items-center gap-3">
+      <% if @shift_time_range %>
+        <%# The end shows its date only when the shift ran past midnight. %>
+        <% start_time, end_time = @shift_time_range %>
+        <% day_and_time = ->(time) { "#{date_with_day(time.to_date, format: :long, plain: true)} #{l(time, format: "%I:%M %p")}" } %>
+        <p class="text-xs text-gray-500" data-testid="shift-orders-range">
+          <%= t("pos.shift.orders.range",
+                from: day_and_time.call(start_time),
+                to: start_time.to_date == end_time.to_date ? l(end_time, format: "%I:%M %p") : day_and_time.call(end_time)) %>
+        </p>
+      <% end %>
+      <%# Only paid orders can be bulk-completed. "Complete all open orders" was removed
+          (2026-11-18): cashiers pressed it by mistake and closed unpaid orders into
+          their shift. Unpaid ones go through Collect Payment. %>
+      <% if @filter == "open" && @paid_open_orders_count.to_i.positive? %>
+        <%= button_to t("pos.shift.orders.complete_paid", count: @paid_open_orders_count), complete_paid_pos_orders_path,
+              method: :post,
+              form: { data: { turbo_confirm: t("pos.shift.orders.complete_paid_confirm", count: @paid_open_orders_count) } },
+              class: "inline-flex items-center bg-green-700 hover:bg-green-800 text-white px-5 py-2 rounded-xl text-sm font-semibold transition-colors" %>
+      <% end %>
+    </div>
   </div>
 
   <%# Narrows the list above; Open/All counts and Complete paid still cover every open order. %>

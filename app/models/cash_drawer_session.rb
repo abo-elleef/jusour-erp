@@ -59,6 +59,22 @@ class CashDrawerSession < ApplicationRecord
     created_at..(open? ? Time.current : closed_time)
   end
 
+  # At a branch with blind_drawer_close, a cashier is not shown what their open
+  # drawer should hold: no expected cash, no takings per method, no list totals.
+  # Knowing it, they could pocket an overage or quietly top up a shortage. Once
+  # the count is saved everything shows again. Whoever closes the day's drawers
+  # can read the figures in admin anyway, so nothing is hidden from them.
+  def figures_hidden_from?(viewer)
+    open? && blind_close_for?(viewer)
+  end
+
+  # Whether this viewer closes blind here, open drawer or not. The My Shift orders
+  # list goes by this: it never adds up for them, even after the close, when the
+  # result is on the shift tab and the printed slip.
+  def blind_close_for?(viewer)
+    location&.blind_drawer_close? && !viewer.can?("accounting:day_close")
+  end
+
   # When the drawer was closed. Falls back to updated_at only for a closed drawer
   # with no closed_at (none should have one after the backfill).
   def closed_time

@@ -1,7 +1,8 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["denom", "total", "hidden"]
+  static targets = ["denom", "total", "hidden", "form"]
+  static values = { confirm: String }
 
   connect() {
     this.recalculate()
@@ -16,6 +17,10 @@ export default class extends Controller {
     this.totalTarget.textContent = this.formatCents(cents)
     if (this.hasHiddenTarget) {
       this.hiddenTarget.value = (cents / 100).toFixed(2)
+    }
+    // Turbo reads the message when the form is submitted, so it always has the latest total.
+    if (this.confirmValue && this.hasFormTarget) {
+      this.formTarget.dataset.turboConfirm = this.confirmValue.replace("__AMOUNT__", this.formatCents(cents))
     }
   }
 

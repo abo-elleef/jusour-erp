@@ -39,6 +39,14 @@
       </div>
     </div>
   </div>
+  <% if location.branch? %>
+    <%# On: a cashier counts the drawer without seeing what it should hold
+        (CashDrawerSession#figures_hidden_from?). %>
+    <div class="mt-4 border-t border-gray-100 -mb-3">
+      <%= location_switch_row f, :blind_drawer_close, t("admin.locations.fields.blind_drawer_close"),
+            hint: t("admin.locations.fields.blind_drawer_close_hint") %>
+    </div>
+  <% end %>
 </section>
 
 <% if location.branch? %>
