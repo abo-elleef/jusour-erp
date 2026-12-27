@@ -1013,6 +1013,25 @@ td [data-tip]::after {
   }
 }
 
+/* Chart of accounts. Zero accounts stay in the page so the search can find
+   them. While searching, only matches and their section titles show, whatever is
+   open or closed, and it all returns when the search is cleared. */
+.account-table:not(.show-zero):not([data-searching]) :is(tbody, tr)[data-zero] {
+  display: none;
+}
+.account-table[data-searching] tr[data-account]:not([data-match]),
+.account-table[data-searching] tbody:not(:has(tr[data-match])),
+.account-table[data-searching] tfoot,
+.account-table[data-searching] [data-total] {
+  display: none;
+}
+/* In Tailwind's own layer, or its rule for the hidden attribute wins. */
+@layer base {
+  .account-table[data-searching] tr[data-match] {
+    display: table-row !important;
+  }
+}
+
 /* The online-order bar on the POS until a cashier opens the order: the brand
    mark's teal and navy. */
 @keyframes online-alert-flash {

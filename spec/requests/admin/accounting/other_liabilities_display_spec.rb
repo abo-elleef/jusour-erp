@@ -36,8 +36,7 @@ RSpec.describe "Ledger-only liabilities on the statements", type: :request do
 
     expect(response).to have_http_status(:ok)
     expect(response.body).to include("2100")
-    expect(response.body).to include(I18n.t("accounting.chart_of_accounts.group_other_liabilities"))
-    expect(response.body).to include(I18n.t("accounting.chart_of_accounts.subtypes.other_payable"))
+    expect(response.body).to include("123.45")
   end
 
   it "lists the payable on the balance sheet" do

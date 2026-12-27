@@ -95,6 +95,11 @@ module Accounting
         .sort_by { |account| [JournalEntryLine::ACCOUNT_TYPES.index(account.account_type) || 99, account.code.to_i] }
     end
 
+    # The key of every account with at least one journal line.
+    def self.posted_keys
+      JournalEntryLine.joins(:journal_entry).distinct.pluck(Arel.sql(KEY_SQL))
+    end
+
     def self.account_for(key)
       return nil if key.blank?
 

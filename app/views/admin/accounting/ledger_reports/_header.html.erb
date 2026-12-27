@@ -2,12 +2,13 @@
     switch beside them. The period prints but is not shown: the date filter
     already says it. locals: title, description, subtitle (optional), switch
     (optional: { on:, param:, label:, hint: }, hint being the full wording for
-    hover and print), status (optional: { good:, label: }, a badge by the title). %>
+    hover and print), status (optional: { good:, label: }, a badge by the title),
+    crumbs (optional: the pages above, the reports hub unless given). %>
 <% export_params = request.query_parameters.except("print", "page") %>
 <% period = t("accounting.shared.date_range_value", start: l(@start_date, format: :long), end: l(@end_date, format: :long)) %>
 <div class="flex flex-wrap justify-between items-start gap-4 mb-6 print:mb-3">
   <div>
-    <h1 class="text-2xl font-bold tracking-tight text-gray-900 print:text-xl"><span class="print-hide"><%= render "admin/title_crumbs", crumbs: [[t("reports_hub.title"), admin_reports_path]] %></span><%= title %><span class="print-hide"><%= info_tooltip_icon(description) %></span>
+    <h1 class="text-2xl font-bold tracking-tight text-gray-900 print:text-xl"><span class="print-hide"><%= render "admin/title_crumbs", crumbs: local_assigns.fetch(:crumbs) { [[t("reports_hub.title"), admin_reports_path]] } %></span><%= title %><span class="print-hide"><%= info_tooltip_icon(description) %></span>
       <% if local_assigns[:status] %>
         <span class="inline-block align-middle ms-2 rounded-full border px-2.5 py-0.5 text-xs font-semibold tracking-normal <%= status[:good] ? 'border-green-200 bg-green-50 text-green-700' : 'border-red-200 bg-red-50 text-red-700' %>"><%= status[:label] %></span>
       <% end %>

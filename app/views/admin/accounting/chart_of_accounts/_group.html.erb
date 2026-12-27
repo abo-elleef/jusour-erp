@@ -1,0 +1,24 @@
+<%# One collapsible group of accounts, its total on the header row. A section
+    holding a single account is just that account: nothing to open.
+    locals: group, type (account type key), name, level (:type or :section). %>
+<% if level == :section && group.lines.one? %>
+  <%= tag.tbody(class: "border-b border-gray-100", data: { zero: (true if group.empty?) }) do %>
+    <%= render "line", line: group.lines.first, type: type, child: false %>
+  <% end %>
+<% else %>
+  <%= tag.tbody(class: "divide-y divide-gray-100 border-b border-gray-200",
+                data: { row_groups_target: "group", testid: "coa-group-#{group.key}", zero: (true if group.empty? && level == :section) }) do %>
+    <%= tag.tr(class: "cursor-pointer transition-colors #{level == :type ? 'bg-gray-100 font-bold text-gray-900 hover:bg-gray-200' : 'font-semibold text-gray-800 hover:bg-amber-50'}",
+               data: { action: "click->row-groups#toggle" }) do %>
+      <td class="py-3 pe-2 ps-5">
+        <button type="button" class="inline-flex items-center gap-2 text-start" aria-expanded="false">
+          <span class="rtl:-scale-x-100" data-total><span class="inline-block text-gray-500 transition-transform" data-row-groups-chevron>▸</span></span>
+          <%= name %>
+          <span class="text-xs font-normal text-gray-400" data-total>(<%= @show_zero ? group.lines.size : group.nonzero_count %>)</span>
+        </button>
+      </td>
+      <%= render "amount", cents: group.total_cents, type: type %>
+    <% end %>
+    <%= render partial: "line", collection: group.lines, as: :line, locals: { type: type, child: true } %>
+  <% end %>
+<% end %>
