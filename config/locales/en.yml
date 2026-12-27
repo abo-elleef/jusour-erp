@@ -5850,6 +5850,7 @@ en:
       deposit_hint: "The whole counted amount moves out of the drawer into this treasury, float included."
       count_cash_heading: "Count hard cash"
       count_cash_hint: "Count only physical cash in your drawer. Do not count shared digital wallets here."
+      blind_close_confirm: "You counted %{amount}. Close the drawer with this amount? You cannot change it afterwards."
       tabs:
         label: "Shift sections"
         shift: "Shift"
@@ -5865,7 +5866,6 @@ en:
         expected_cash_driver_payouts: "− delivery fees to drivers %{amount}"
         expected_cash_paid_outs: "− paid out from the drawer %{amount}"
         expected_cash_returns: "− returned after close %{amount}"
-        description: "Review orders from your current shift for customer questions or complaints."
         title: "Shift orders"
         count:
           one: "%{count} order"
@@ -6484,6 +6484,8 @@ en:
         cash_short_expense_category_blank: "Cash short (drawers) — created automatically"
         cash_variance_alert: "Drawer over/short alert limit"
         cash_variance_alert_hint: "When a drawer closes over or short by more than this, owners, all managers and accountants get a notification with the details. Closing is never blocked. Blank resets to 1,000."
+        blind_drawer_close: "Close drawer without seeing expected cash"
+        blind_drawer_close_hint: "Cashiers count the drawer without seeing the expected cash or the shift totals. The figures and any over/short show on the Shift tab once the drawer is closed. Anyone who can close the day still sees them."
         food_cost_target_pct: "Food cost target"
         food_cost_target_pct_hint: "The food cost (recipe cost ÷ sales after promos) this branch aims for. The Food cost report flags every item above it. Blank resets to 30."
         cash_variance_hint: "A shortage is charged to the cashier as a voucher; a manager can waive it, which books it to this expense category instead."

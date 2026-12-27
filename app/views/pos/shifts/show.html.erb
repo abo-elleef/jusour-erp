@@ -31,7 +31,6 @@
     </nav>
 
     <% if @tab == "orders" %>
-      <p class="text-gray-600 text-sm mb-6"><%= t("pos.shift.orders.description") %></p>
       <%= render "orders_tab" %>
     <% else %>
       <p class="text-gray-600 text-sm mb-6"><%= t("pos.shift.description") %></p>

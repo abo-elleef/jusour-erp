@@ -21,7 +21,9 @@
       </p>
     </div>
 
-    <%= render "shared/session_sales_summary", summary: @sales_summary %>
+    <% unless @blind_close %>
+      <%= render "shared/session_sales_summary", summary: @sales_summary %>
+    <% end %>
     <%= render "shared/drawer_paid_outs",
           paid_outs: @paid_outs, categories: @paid_out_categories,
           can_manage: policy(@open_session).manage_paid_outs?,
@@ -34,6 +36,7 @@
       <%= render "shared/cash_denomination_count",
             reconcile_url: reconcile_pos_shift_path,
             submit_label: t("accounting.cash_drawer.reconcile_drawer"),
+            confirm_message: (t("pos.shift.blind_close_confirm", amount: "__AMOUNT__") if @blind_close),
             extra_fields: capture { render "pos/shifts/deposit_treasury_field" } %>
     </div>
     </div>

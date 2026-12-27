@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_25_225914) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_27_182829) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pgcrypto"
   enable_extension "plpgsql"
@@ -1184,6 +1184,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_25_225914) do
     t.integer "online_prep_min_minutes"
     t.integer "online_prep_max_minutes"
     t.boolean "online_tracking_enabled", default: false, null: false
+    t.boolean "blind_drawer_close", default: false, null: false
     t.index ["active"], name: "index_locations_on_active"
     t.index ["cash_over_income_category_id"], name: "index_locations_on_cash_over_income_category_id"
     t.index ["cash_over_treasury_id"], name: "index_locations_on_cash_over_treasury_id"
