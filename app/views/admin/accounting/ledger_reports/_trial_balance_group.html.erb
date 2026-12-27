@@ -1,0 +1,23 @@
+<%# One collapsible group of accounts, its totals on the header row. A section
+    holding a single account is just that account: nothing to open.
+    locals: group, name, level (:type or :section), open. %>
+<% if level == :section && group.rows.one? %>
+  <tbody class="border-b border-gray-100">
+    <%= render "trial_balance_row", row: group.rows.first, child: false, open: true %>
+  </tbody>
+<% else %>
+  <tbody class="divide-y divide-gray-100 border-b border-gray-200" data-row-groups-target="group" data-expanded="<%= open %>" data-testid="tb-group-<%= group.key %>">
+    <tr class="cursor-pointer transition-colors <%= level == :type ? 'bg-gray-100 font-bold text-gray-900 hover:bg-gray-200' : 'font-semibold text-gray-800 hover:bg-amber-50' %>"
+        data-action="click->row-groups#toggle">
+      <td class="py-3 pe-2 ps-5">
+        <button type="button" class="inline-flex items-center gap-2 text-start" aria-expanded="<%= open %>">
+          <span class="rtl:-scale-x-100 print-hide"><span class="inline-block text-gray-500 transition-transform <%= 'rotate-90' if open %>" data-row-groups-chevron>▸</span></span>
+          <%= name %>
+          <span class="text-xs font-normal text-gray-400">(<%= group.rows.size %>)</span>
+        </button>
+      </td>
+      <%= render "trial_balance_totals", group: group %>
+    </tr>
+    <%= render partial: "trial_balance_row", collection: group.rows, as: :row, locals: { child: true, open: open } %>
+  </tbody>
+<% end %>

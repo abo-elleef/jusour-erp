@@ -1,0 +1,21 @@
+<%# One account. locals: row, child (inside a collapsible group), open. %>
+<% cell = "px-2 py-3 whitespace-nowrap text-end tabular-nums" %>
+<% ledger_path = general_ledger_admin_accounting_ledger_reports_path(account: row.account.key, start_date: @start_date, end_date: @end_date) %>
+<%= tag.tr(hidden: !open, data: (child ? { row_groups_child: "" } : {})) do %>
+  <td class="py-3 pe-2 <%= child ? 'ps-7 sm:ps-9' : 'ps-5' %> font-medium text-gray-900">
+    <%= link_to ledger_path, class: "hover:text-amber-700 hover:underline" do %><span class="inline-block me-2 font-normal tabular-nums text-gray-500"><%= row.account.code %></span><bdi><%= row.account.name %></bdi><% end %>
+  </td>
+  <td class="<%= cell %> border-s border-gray-100 text-gray-600"><%= ledger_side_amount(row.opening_cents, :debit) %></td>
+  <td class="<%= cell %> text-gray-600"><%= ledger_side_amount(row.opening_cents, :credit) %></td>
+  <td class="<%= cell %> border-s border-gray-100 text-gray-700"><%= ledger_side_amount(row.debit_cents, :debit) %></td>
+  <td class="<%= cell %> text-gray-700"><%= ledger_side_amount(-row.credit_cents, :credit) %></td>
+  <td class="<%= cell %> border-s border-gray-100 font-semibold text-gray-900"><%= ledger_side_amount(row.closing_cents, :debit) %></td>
+  <td class="<%= cell %> font-semibold text-gray-900"><%= ledger_side_amount(row.closing_cents, :credit) %></td>
+  <td class="<%= cell %> pe-3 border-s border-gray-100">
+    <% if row.difference? %>
+      <span class="text-amber-700 font-semibold"><%= copyable_amount(row.treasury_difference_cents) %></span>
+    <% elsif row.treasury_cents %>
+      <span class="text-green-600" title="<%= t('accounting.ledger.trial_balance.matches_treasury') %>">✓</span>
+    <% end %>
+  </td>
+<% end %>

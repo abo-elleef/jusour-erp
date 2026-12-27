@@ -1,0 +1,15 @@
+<%# Amount cells of a totals row. locals: group (anything with
+    TrialBalanceService::Totals). The last cell counts the accounts that differ
+    from their treasury, so a closed section still shows it holds one. %>
+<% cell = "px-2 py-3 whitespace-nowrap text-end tabular-nums" %>
+<td class="<%= cell %> border-s border-gray-100"><%= copyable_amount(group.opening_debit_cents) %></td>
+<td class="<%= cell %>"><%= copyable_amount(group.opening_credit_cents) %></td>
+<td class="<%= cell %> border-s border-gray-100"><%= copyable_amount(group.debit_cents) %></td>
+<td class="<%= cell %>"><%= copyable_amount(group.credit_cents) %></td>
+<td class="<%= cell %> border-s border-gray-100"><%= copyable_amount(group.closing_debit_cents) %></td>
+<td class="<%= cell %>"><%= copyable_amount(group.closing_credit_cents) %></td>
+<td class="<%= cell %> pe-3 border-s border-gray-100">
+  <% if group.difference_count.positive? %>
+    <span class="text-amber-700 text-xs font-semibold whitespace-normal"><%= t("accounting.ledger.trial_balance.differ_count", count: group.difference_count) %></span>
+  <% end %>
+</td>

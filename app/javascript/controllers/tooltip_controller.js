@@ -45,7 +45,7 @@ export default class extends Controller {
 
   open() {
     this.panelTarget.classList.remove("hidden")
-    this.clampToViewport()
+    this.clampToVisibleArea()
     document.addEventListener("click", this.onOutsideClick)
     document.addEventListener("keydown", this.onEscape)
   }
@@ -57,19 +57,37 @@ export default class extends Controller {
   }
 
   // The panel always anchors to the trigger's start edge, which is correct
-  // until the trigger sits near either edge of the screen (e.g. the last tile
-  // in a row) and the panel would run off-screen. A physical pixel shift via
-  // transform corrects for that regardless of LTR/RTL, which only affects
-  // which logical edge "start" was in the first place.
-  clampToViewport() {
+  // until the trigger sits near the edge of the screen, or of a card or table
+  // that cuts off what overflows it (e.g. the last column), and the panel would
+  // be cut short. A physical pixel shift via transform corrects for that
+  // regardless of LTR/RTL, which only affects which logical edge "start" was in
+  // the first place.
+  clampToVisibleArea() {
     const panel = this.panelTarget
     panel.style.transform = ""
     const rect = panel.getBoundingClientRect()
-    const margin = 12
+    const { left, right } = this.visibleBounds(rect.width)
     let shiftX = 0
-    if (rect.right > window.innerWidth - margin) shiftX = window.innerWidth - margin - rect.right
-    if (rect.left + shiftX < margin) shiftX = margin - rect.left
+    if (rect.right > right) shiftX = right - rect.right
+    if (rect.left + shiftX < left) shiftX = left - rect.left
     if (shiftX !== 0) panel.style.transform = `translateX(${shiftX}px)`
+  }
+
+  // The window, narrowed by every ancestor that clips sideways. One too narrow
+  // to hold the panel is ignored: it would be cut off there either way.
+  visibleBounds(width) {
+    const margin = 12
+    let left = margin
+    let right = window.innerWidth - margin
+    for (let el = this.element.parentElement; el && el !== document.body; el = el.parentElement) {
+      if (getComputedStyle(el).overflowX === "visible") continue
+
+      const box = el.getBoundingClientRect()
+      const newLeft = Math.max(left, box.left + margin)
+      const newRight = Math.min(right, box.right - margin)
+      if (newRight - newLeft >= width) [left, right] = [newLeft, newRight]
+    }
+    return { left, right }
   }
 
   removeDismissListeners() {
