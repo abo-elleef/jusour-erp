@@ -218,4 +218,93 @@ RSpec.describe "Inventory valuation report", type: :request do
       expect(response.body).to include("Acme Foods")
     end
   end
+
+  describe "by branch" do
+    let!(:downtown) { create(:location, name: "Downtown", company: company, position: 1) }
+    let!(:airport) { create(:location, name: "Airport", company: company, position: 2) }
+
+    def stock(ing, location, qty)
+      IngredientLocation.find_or_initialize_by(ingredient: ing, location: location).update!(quantity_on_hand: qty)
+    end
+
+    def money(cents)
+      Money.new(cents).format(locale: I18n.locale, symbol: ApplicationHelper::MONEY_SYMBOL)
+    end
+
+    def summaries
+      Nokogiri::HTML(response.body).css("summary").map { |node| node.text.squish }
+    end
+
+    let(:tomatoes) { ingredient("Tomatoes", qty: 0, cost: 100) }
+    let(:milk) { ingredient("Milk", qty: 0, cost: 250, category: dairy) }
+
+    before do
+      stock(tomatoes, downtown, 10)
+      stock(tomatoes, airport, 3)
+      stock(milk, airport, 4)
+    end
+
+    it "shows what each branch holds, collapsed, with the company total" do
+      get admin_inventory_reports_valuation_path(group_by: "branch")
+
+      expect(summaries.size).to eq(2)
+      expect(summaries.first).to include("Downtown", money(1_000))
+      expect(summaries.last).to include("Airport", money(1_300))
+      expect(response.body).to include(money(2_300))
+      expect(response.body).not_to include("<details open")
+      expect(response.body).not_to include(I18n.t("inventory.reports.valuation.branch_difference"))
+    end
+
+    it "states the gap when a branch is below zero, and keeps the company total" do
+      stock(tomatoes, airport, -4)
+
+      get admin_inventory_reports_valuation_path(group_by: "branch")
+
+      # Branches: 1,000 + 1,000 (milk). Company: 6 x 100 + 1,000.
+      expect(response.body).to include(I18n.t("inventory.reports.valuation.branch_difference"))
+      expect(response.body).to include("-#{money(400)}", money(1_600))
+    end
+
+    it "lists on-hand that no branch accounts for" do
+      tomatoes.update_column(:quantity_on_hand, 15)
+
+      get admin_inventory_reports_valuation_path(group_by: "branch")
+
+      expect(summaries.last).to include(I18n.t("inventory.reports.valuation.no_branch"), money(200))
+    end
+
+    %w[category vendor branch].each do |grouping|
+      it "narrows the #{grouping} view to one branch" do
+        get admin_inventory_reports_valuation_path(group_by: grouping, location_id: downtown.id)
+
+        rows = Nokogiri::HTML(response.body).css("tbody tr").map { |node| node.text.squish }
+        expect(rows.size).to eq(1)
+        expect(rows.first).to include("Tomatoes", "10.0", money(1_000))
+      end
+    end
+
+    it "says so when the branch holds nothing" do
+      get admin_inventory_reports_valuation_path(location_id: create(:location, company: company).id)
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include(I18n.t("inventory.reports.valuation.empty.branch"))
+    end
+
+    it "exports one line per item and branch" do
+      get admin_inventory_reports_valuation_path(format: :csv, group_by: "branch")
+
+      lines = CSV.parse(response.body.delete_prefix("\uFEFF"))
+      expect(lines.first.first).to eq("Branch")
+      expect(lines[1..3].map { |line| [line[0], line[3], line[7]] }).to eq(
+        [["Downtown", "Tomatoes", "1000"], ["Airport", "Milk", "1000"], ["Airport", "Tomatoes", "300"]]
+      )
+      expect(lines.last.last).to eq("2300")
+    end
+
+    it "leaves the company-wide export without a branch column" do
+      get admin_inventory_reports_valuation_path(format: :csv)
+
+      expect(CSV.parse(response.body.delete_prefix("\uFEFF")).first.first).to eq("Category")
+    end
+  end
 end

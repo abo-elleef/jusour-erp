@@ -15,6 +15,8 @@ module Admin
       VENDOR_GROUP_NONE = :no_vendor
       VENDOR_GROUP_MULTIPLE = :multiple_vendors
 
+      VALUATION_GROUPINGS = %w[category vendor branch].freeze
+
       MOVEMENT_INCLUDES = [
         :user, :unit_ref, :location, :stock_transfer, :vendor_credit_note, :source,
         { ingredient: [:unit_ref, :count_unit_ref, { ingredient_units: :unit_ref }], stock_batch: { vendor_invoice_line: :vendor_invoice } }
@@ -66,20 +68,26 @@ module Admin
 
       def valuation
         authorize_inventory_costs!
-        @group_by = params[:group_by].to_s == "vendor" ? "vendor" : "category"
-        @ingredients = Ingredient.active.stocked
+        @group_by = VALUATION_GROUPINGS.include?(params[:group_by].to_s) ? params[:group_by].to_s : "category"
+        # A closed branch can still hold stock, so every location is offered.
+        @locations = Location.ordered
+        @location = @locations.find_by(id: params[:location_id]) if params[:location_id].present?
+        ingredients = Ingredient.active.stocked
           .includes(:ingredient_category, supplier_ingredients: :supplier)
           .order(:name)
+        @valuation = ::Inventory::Reports::ValuationService.new(ingredients, location: @location)
+        @rows = @valuation.rows
+        @ingredients = @rows.map(&:ingredient)
         # Categories follow their configured position, not the alphabet — this was
         # ordering by ingredient_categories.name, the only grouped view that did.
         # Ordering ingredients by name alone also drops the string order that
         # referenced the joined table.
-        @by_category = @ingredients
-          .group_by(&:ingredient_category)
+        @by_category = @rows
+          .group_by { |row| row.ingredient.ingredient_category }
           .sort_by { |category, _| IngredientCategory.grouping_sort_key(category) }
           .to_h
-        @by_vendor = group_by_vendor(@ingredients)
-        @total_cost_value = @ingredients.sum(&:stock_value_cents)
+        @by_vendor = group_by_vendor(@rows)
+        @total_cost_value = @valuation.total_cents
         @ingredient_count = @ingredients.size
         @category_count = @by_category.size
         @vendor_count = @by_vendor.keys.count { |key| key.is_a?(Supplier) }
@@ -288,8 +296,8 @@ module Admin
       # linked to several vendors, so the tie-break is: the main vendor, else the
       # only link, else a "multiple vendors" bucket — which doubles as a nudge to go
       # set a main vendor rather than silently picking one.
-      def group_by_vendor(ingredients)
-        groups = ingredients.group_by { |ingredient| vendor_group_for(ingredient) }
+      def group_by_vendor(rows)
+        groups = rows.group_by { |row| vendor_group_for(row.ingredient) }
         named, unnamed = groups.partition { |key, _| key.is_a?(Supplier) }
         named.sort_by { |supplier, _| supplier.name.to_s.downcase }.to_h.merge(
           # Ambiguous first, then unsourced — both are things to act on, so they
@@ -316,18 +324,29 @@ module Admin
       end
       helper_method :vendor_group_label
 
+      # The branch column appears only when the report is split or narrowed by
+      # branch, so the company-wide file keeps its shape.
       def valuation_csv
-        build_csv(
-          [
-            %w[Category Vendor Ingredient Unit OnHand CostPerUnitCents StockValueCents],
-            *@ingredients.map do |i|
-              [i.ingredient_category.name, vendor_group_label(vendor_group_for(i)),
-               i.name, i.unit, i.quantity_on_hand, i.cost_per_unit_cents, i.stock_value_cents]
-            end,
-            [],
-            ["Total", "", "", "", "", "", @total_cost_value]
-          ]
-        )
+        by_branch = @group_by == "branch"
+        with_branch = by_branch || @location.present?
+        rows = by_branch ? @valuation.by_branch.values.flatten : @rows
+        header = %w[Category Vendor Ingredient Unit OnHand CostPerUnitCents StockValueCents]
+        blanks = [""] * (header.size - 2)
+        lead = ->(value) { with_branch ? [value] : [] }
+
+        lines = rows.map do |row|
+          i = row.ingredient
+          lead.call(row.location&.name || t("inventory.reports.valuation.no_branch")) +
+            [i.ingredient_category.name, vendor_group_label(vendor_group_for(i)),
+             i.name, i.unit, row.quantity, i.cost_per_unit_cents, row.value_cents]
+        end
+        lines << []
+        if by_branch && @valuation.branch_difference_cents.nonzero?
+          lines << (lead.call("") + ["Below-zero stock and rounding", *blanks, @valuation.branch_difference_cents])
+        end
+        lines << (lead.call("") + ["Total", *blanks, @total_cost_value])
+
+        build_csv([lead.call("Branch") + header, *lines])
       end
 
       def variance_csv
