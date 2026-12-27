@@ -192,20 +192,24 @@ RSpec.describe "Admin::Accounting::FinancialStatements", type: :request do
       expect(response.body).to include(I18n.t("accounting.financial_statements.liabilities_plus_equity"))
     end
 
-    context "with loans" do
-      let!(:loan) do
-        Loan.create!(
-          name: "Bank Loan", loan_type: "bank_loan",
-          principal_cents: 100_000, interest_rate: 5.0,
-          company: company
-        )
-      end
+    it "opens an account's figure in the general ledger, ending on the same date" do
+      entry = JournalEntry.create!(
+        company: company, created_by: owner, date: Date.new(2026, 7, 15), description: "Loan received",
+        entry_number: JournalEntry.next_entry_number(company.id),
+        lines_attributes: [
+          { account_code: cash.to_account.code, account_name: cash.name, account_type: "asset",
+            treasury_id: cash.id, debit_cents: 77_700, credit_cents: 0 },
+          { account_code: 2150, account_name: "Bank Loan", account_type: "liability", debit_cents: 0, credit_cents: 77_700 }
+        ]
+      )
 
-      it "includes loans in the liabilities section" do
-        get balance_sheet_admin_accounting_financial_statements_path
-        expect(response.body).to include("Bank Loan")
-        expect(response.body).to include(I18n.t("accounting.financial_statements.total_liabilities"))
-      end
+      get balance_sheet_admin_accounting_financial_statements_path(as_of: entry.date)
+
+      hrefs = Nokogiri::HTML(response.body).css("a").select { |a| a.text == "777.00" }.map { |a| a["href"] }
+      range = { start_date: "2026-01-01", end_date: "2026-07-15", transient_range: 1 }
+      expect(hrefs).to eq(["t:#{cash.id}", "c:2150"].map { |key|
+        general_ledger_admin_accounting_ledger_reports_path(range.merge(account: key))
+      })
     end
 
     context "PDF format" do
@@ -269,6 +273,41 @@ RSpec.describe "Admin::Accounting::FinancialStatements", type: :request do
           start_date: "2026-01-01", end_date: "2026-07-17", format: :pdf
         )
         expect(response.headers["Content-Disposition"]).to include("cash_flow_2026-01-01_2026-07-17.pdf")
+      end
+    end
+  end
+
+  # ── PDF text ──────────────────────────────────────────────────────────────
+
+  describe "Arabic in the PDFs" do
+    # What Prawn is asked to draw. Its font cannot join letters itself, so the
+    # text has to arrive joined and in right-to-left order.
+    def drawn_text
+      drawn = []
+      allow_any_instance_of(Prawn::Document).to receive(:draw_text!).and_wrap_original do |original, text, options|
+        drawn << text
+        original.call(text, options)
+      end
+      yield
+      drawn.join(" ")
+    end
+
+    around { |example| I18n.with_locale(:ar) { example.run } }
+
+    {
+      profit_loss: "accounting.financial_statements.profit_loss_title",
+      balance_sheet: "accounting.financial_statements.balance_sheet_title",
+      cash_flow: "accounting.cash_flow.title"
+    }.each do |report, title|
+      it "joins and orders the letters on the #{report} PDF" do
+        text = drawn_text do
+          get public_send("#{report}_admin_accounting_financial_statements_path", format: :pdf, locale: :ar)
+        end
+
+        expect(response.body[0..3]).to eq("%PDF")
+        shaped = Printing::Escpos::Bidi.visual_for_print(I18n.t(title, locale: :ar))
+        expect(text).to include(shaped)
+        expect(text).not_to include(I18n.t(title, locale: :ar))
       end
     end
   end

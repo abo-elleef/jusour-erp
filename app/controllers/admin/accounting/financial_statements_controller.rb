@@ -18,7 +18,8 @@ module Admin
           format.html
           format.pdf do
             pdf = ::Accounting::FinancialStatementPdfService.new(
-              :profit_loss, @coa, @start_date, @end_date, Current.company
+              :profit_loss, @coa, @start_date, @end_date, Current.company,
+              stock: [@opening_snapshot, @closing_snapshot]
             ).render
             send_data pdf,
                       filename: "profit_loss_#{@start_date}_#{@end_date}.pdf",
@@ -39,34 +40,15 @@ module Admin
         )
       end
 
-      def balance_sheet_lines
-        @as_of        = params[:as_of]&.to_date || Date.current
-        @account_code = params[:account_code].to_i
-        @account_name = params[:account_name].to_s
-
-        @je_lines = ::JournalEntryLine
-          .joins(:journal_entry)
-          .where(journal_entries: { company_id: ::Current.company.id })
-          .where(account_code: @account_code)
-          .where("journal_entries.date <= ?", @as_of)
-          .includes(:journal_entry)
-          .order("journal_entries.date DESC")
-
-        @balance_cents = @je_lines.sum("credit_cents - debit_cents")
-      end
-
       def balance_sheet
         @as_of = params[:as_of]&.to_date || Date.current
-        @coa = ::Accounting::ChartOfAccountsService.new(
-          start_date: @as_of.beginning_of_year,
-          end_date: @as_of
-        )
+        @sheet = ::Accounting::BalanceSheetService.new(as_of: @as_of)
 
         respond_to do |format|
           format.html
           format.pdf do
             pdf = ::Accounting::FinancialStatementPdfService.new(
-              :balance_sheet, @coa, nil, @as_of, Current.company
+              :balance_sheet, @sheet, nil, @as_of, Current.company
             ).render
             send_data pdf,
                       filename: "balance_sheet_#{@as_of}.pdf",

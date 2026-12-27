@@ -1,0 +1,43 @@
+<%# One collapsible side section of the balance sheet, its total on the header.
+    locals: title, total_label, total, lines, tone (cents -> class),
+    line_path (line -> path or nil), show_section (name each line's section). %>
+<details class="rounded-2xl border border-gray-200 bg-white overflow-hidden group" open>
+  <summary class="flex items-center justify-between px-5 py-3 bg-gray-50 border-b border-gray-100 cursor-pointer select-none list-none">
+    <div class="flex items-center gap-2">
+      <svg class="w-4 h-4 text-gray-400 transition-transform group-open:rotate-90" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+      </svg>
+      <h2 class="text-sm font-bold text-gray-900 uppercase tracking-wide"><%= title %></h2>
+    </div>
+    <span class="text-sm font-bold tabular-nums <%= tone.(total) %>"><%= copyable_amount(total) %></span>
+  </summary>
+  <table class="w-full text-sm">
+    <tbody class="divide-y divide-gray-50">
+      <% lines.each do |line| %>
+        <% path = line_path.(line) %>
+        <tr class="hover:bg-gray-50/60">
+          <td class="px-5 py-2.5 text-gray-400 font-mono text-xs w-14"><%= line.code %></td>
+          <td class="px-3 py-2.5 text-gray-800">
+            <bdi><%= line.name %></bdi>
+            <% if show_section %>
+              <span class="ms-1 text-xs text-gray-400 font-normal"><%= t("accounting.ledger.trial_balance.sections.#{line.subtype}") %></span>
+            <% end %>
+          </td>
+          <td class="px-5 py-2.5 text-end tabular-nums font-medium <%= tone.(line.balance_cents) %>">
+            <% if path %>
+              <span class="group/copy inline-flex items-center whitespace-nowrap"><%= link_to format_amount(line.balance_cents), path, class: "hover:underline hover:text-amber-700" %><%= copy_amount_button(line.balance_cents) %></span>
+            <% else %>
+              <%= copyable_amount(line.balance_cents) %>
+            <% end %>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+    <tfoot class="border-t border-gray-200 bg-gray-50/40">
+      <tr>
+        <td colspan="2" class="px-5 py-2 text-xs font-semibold text-gray-500 text-end"><%= total_label %></td>
+        <td class="px-5 py-2 text-end tabular-nums font-semibold <%= tone.(total) %>"><%= copyable_amount(total) %></td>
+      </tr>
+    </tfoot>
+  </table>
+</details>
