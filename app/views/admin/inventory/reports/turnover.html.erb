@@ -41,7 +41,6 @@
           </thead>
           <tbody class="divide-y divide-gray-100" data-sortable-table-target="body">
             <% result.rows.each do |row| %>
-              <% unit = ingredient_unit_label(row.ingredient.unit) %>
               <% days = result.days_of_stock(row) %>
               <tr class="hover:bg-gray-50">
                 <td class="<%= cell %> ps-5" data-sort-key="item">
@@ -49,12 +48,12 @@
                         admin_inventory_reports_item_card_path({ ingredient_id: row.ingredient.id, location_id: @location&.id,
                           start_date: @start_date, end_date: @end_date }.compact),
                         class: "font-medium text-amber-700 hover:text-amber-900 hover:underline" %>
-                  <span class="block text-xs text-gray-400"><%= row.ingredient.ingredient_category&.name %> · <%= unit %></span>
+                  <span class="block text-xs text-gray-400"><%= row.ingredient.ingredient_category&.name %></span>
                 </td>
-                <td class="<%= cell %> text-end tabular-nums" data-sort-key="opening" data-sort-value="<%= row.opening_qty %>"><%= report_qty(row.opening_qty) %></td>
-                <td class="<%= cell %> text-end tabular-nums" data-sort-key="closing" data-sort-value="<%= row.closing_qty %>"><%= report_qty(row.closing_qty) %></td>
+                <td class="<%= cell %> text-end tabular-nums" data-sort-key="opening" data-sort-value="<%= row.opening_qty %>"><%= stock_chips(row.ingredient, row.opening_qty, wrap: true) %></td>
+                <td class="<%= cell %> text-end tabular-nums" data-sort-key="closing" data-sort-value="<%= row.closing_qty %>"><%= stock_chips(row.ingredient, row.closing_qty, wrap: true) %></td>
                 <td class="<%= cell %> text-end tabular-nums" data-sort-key="used" data-sort-value="<%= row.used_value %>">
-                  <%= report_qty(row.used_qty) %><span class="block text-xs text-gray-400"><%= format_amount(row.used_value) %></span>
+                  <%= stock_chips(row.ingredient, row.used_qty, wrap: true) %><span class="block text-xs text-gray-400"><%= format_amount(row.used_value) %></span>
                 </td>
                 <td class="<%= cell %> text-end tabular-nums" data-sort-key="avg_value" data-sort-value="<%= row.average_value %>"><%= format_amount(row.average_value.round) %></td>
                 <td class="<%= cell %> text-end tabular-nums text-gray-600" data-sort-key="qty_turnover" data-sort-value="<%= row.quantity_turnover || -1 %>"><%= row.quantity_turnover || "—" %></td>

@@ -82,12 +82,11 @@
               <td class="p-3 pl-5">
                 <%= link_to row[:ingredient].name, admin_inventory_ingredient_path(row[:ingredient]),
                       class: "font-semibold text-amber-700 hover:text-amber-800" %>
-                <span class="text-xs text-gray-500 block"><%= ingredient_unit_label(row[:ingredient].unit) %></span>
               </td>
-              <td class="p-3 text-right text-gray-600 tabular-nums"><%= row[:theoretical] %></td>
-              <td class="p-3 text-right text-gray-600 tabular-nums"><%= row[:actual] %></td>
+              <td class="p-3 text-right text-gray-600 tabular-nums"><%= stock_chips(row[:ingredient], row[:theoretical]) %></td>
+              <td class="p-3 text-right text-gray-600 tabular-nums"><%= stock_chips(row[:ingredient], row[:actual]) %></td>
               <td class="p-3 text-right font-semibold tabular-nums <%= row[:variance].to_d.positive? ? 'text-amber-700' : (row[:variance].to_d.negative? ? 'text-red-700' : 'text-gray-700') %>">
-                <%= ltr_number(row[:variance].to_s) %>
+                <%= stock_chips(row[:ingredient], row[:variance]) %>
               </td>
               <td class="p-3 pr-5 text-right">
                 <% if high_variance %>

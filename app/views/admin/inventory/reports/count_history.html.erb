@@ -4,7 +4,6 @@
 <% rs = "inventory.reports.count_history" %>
 <% period = t("accounting.shared.date_range_value", start: l(@start_date, format: :long), end: l(@end_date, format: :long)) %>
 <% sort_opts = { sort: @sort, direction: @direction } %>
-<% signed = ->(v) { with_sign(("+" if v.to_d.positive?), report_qty(v)) } %>
 <div class="max-w-7xl print:max-w-none" <%= tag.attributes(data: { controller: "auto-print" }) if print_mode? %>>
   <%= render "admin/inventory/reports/valued/header", description: t("#{rs}.description"), period: period %>
 
@@ -41,7 +40,6 @@
   <% end %>
 
   <% totals = @totals %>
-  <% unit = @ingredient && ingredient_unit_label(@ingredient.unit) %>
   <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6 print:gap-2 print:mb-3" data-testid="count-history-stats">
     <%= render "admin/inventory/reports/valued/stat", label: t("#{rs}.counts"), value: totals.count,
           hint: t("#{rs}.counts_hint", n: totals.count - totals.differ_count) %>
@@ -49,13 +47,13 @@
           tone: totals.differ_count.positive? ? :warn : :neutral %>
     <%# Different items' quantities are never added up, so without money these two
         need one item picked. %>
-    <% if costs || unit %>
+    <% if costs || @ingredient %>
     <%= render "admin/inventory/reports/valued/stat", label: t("#{rs}.shortage"), tone: :bad,
-          value: (costs ? format_amount(totals.deficit_cents) : "#{report_qty(totals.deficit_qty)} #{unit}"),
-          hint: (unit && costs && "#{report_qty(totals.deficit_qty)} #{unit}") %>
+          value: (costs ? format_amount(totals.deficit_cents) : stock_chips(@ingredient, totals.deficit_qty)),
+          hint: (@ingredient && costs && stock_chips(@ingredient, totals.deficit_qty)) %>
     <%= render "admin/inventory/reports/valued/stat", label: t("#{rs}.surplus"), tone: :good,
-          value: (costs ? format_amount(totals.surplus_cents) : "#{report_qty(totals.surplus_qty)} #{unit}"),
-          hint: (unit && costs && "#{report_qty(totals.surplus_qty)} #{unit}") %>
+          value: (costs ? format_amount(totals.surplus_cents) : stock_chips(@ingredient, totals.surplus_qty)),
+          hint: (@ingredient && costs && stock_chips(@ingredient, totals.surplus_qty)) %>
     <% end %>
   </div>
 
@@ -102,12 +100,11 @@
                     <%= take.location ? link_to(take.location.name, admin_location_path(take.location), class: "hover:text-gray-900 hover:underline") : t("accounting.shared.em_dash") %>
                   </td>
                 <% end %>
-                <td class="<%= cell %> text-end tabular-nums text-gray-600"><%= report_qty(item.expected_quantity) %></td>
+                <td class="<%= cell %> text-end tabular-nums text-gray-600"><%= stock_chips(item.ingredient, item.expected_quantity, wrap: true) %></td>
                 <td class="<%= cell %> text-end tabular-nums">
-                  <%= report_qty(item.base_counted_quantity) %>
-                  <span class="text-xs text-gray-400"><%= ingredient_unit_label(item.ingredient.unit) %></span>
+                  <%= stock_chips(item.ingredient, item.base_counted_quantity, wrap: true) %>
                 </td>
-                <td class="<%= cell %> text-end tabular-nums font-semibold <%= tone %>"><%= signed.call(variance) %></td>
+                <td class="<%= cell %> text-end tabular-nums font-semibold <%= tone %>"><%= stock_chips(item.ingredient, variance, signed: true, wrap: true) %></td>
                 <% if costs %>
                 <td class="<%= cell %> text-end tabular-nums <%= tone %>"><%= format_amount(item.value_cents.to_i) %></td>
                 <% end %>

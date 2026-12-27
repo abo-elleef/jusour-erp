@@ -73,7 +73,7 @@ module Admin
         @locations = Location.ordered
         @location = @locations.find_by(id: params[:location_id]) if params[:location_id].present?
         ingredients = Ingredient.active.stocked
-          .includes(:ingredient_category, supplier_ingredients: :supplier)
+          .includes(:ingredient_category, :unit_ref, :count_unit_ref, ingredient_units: :unit_ref, supplier_ingredients: :supplier)
           .order(:name)
         @valuation = ::Inventory::Reports::ValuationService.new(ingredients, location: @location)
         @rows = @valuation.rows

@@ -37,7 +37,7 @@ module Inventory
         return [] if stagnant_ids.empty?
 
         last_moved = last_movement(stagnant_ids)
-        ingredients = Ingredient.where(id: stagnant_ids).includes(:ingredient_category).index_by(&:id)
+        ingredients = Ingredient.where(id: stagnant_ids).includes(:ingredient_category, :unit_ref, :count_unit_ref, ingredient_units: :unit_ref).index_by(&:id)
         values = values_for(ingredients.values, holdings)
 
         stagnant_ids.filter_map do |id|

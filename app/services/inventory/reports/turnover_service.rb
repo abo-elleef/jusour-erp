@@ -65,7 +65,7 @@ module Inventory
         used = usage(ids)
 
         active_ids = (closings.reject { |_, (qty, _)| qty.zero? }.keys + used.keys).uniq
-        ingredients = Ingredient.where(id: active_ids).includes(:ingredient_category).index_by(&:id)
+        ingredients = Ingredient.where(id: active_ids).includes(:ingredient_category, :unit_ref, :count_unit_ref, ingredient_units: :unit_ref).index_by(&:id)
 
         rows = active_ids.filter_map do |id|
           ingredient = ingredients[id] or next

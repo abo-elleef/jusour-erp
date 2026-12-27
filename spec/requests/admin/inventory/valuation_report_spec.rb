@@ -10,8 +10,8 @@ RSpec.describe "Inventory valuation report", type: :request do
   let(:produce) { IngredientCategory.create!(name: "Produce", position: 1, company: company) }
   let(:dairy) { IngredientCategory.create!(name: "Dairy", position: 2, company: company) }
 
-  def ingredient(name, qty:, cost:, category: produce)
-    Ingredient.create!(name: name, ingredient_category: category, unit: "kg",
+  def ingredient(name, qty:, cost:, category: produce, unit: "kg")
+    Ingredient.create!(name: name, ingredient_category: category, unit: unit,
       reorder_threshold: 1, cost_per_unit_cents: cost, quantity_on_hand: qty, company: company)
   end
 
@@ -219,6 +219,43 @@ RSpec.describe "Inventory valuation report", type: :request do
     end
   end
 
+  describe "store units" do
+    let(:oil) do
+      ingredient("Oil", qty: 3500, cost: 2, unit: "ml").tap do |ing|
+        ing.ingredient_units.create!(unit: "liters", base_units_per_unit: 1000, company: company)
+        ing.ingredient_units.create!(unit: "gallons", base_units_per_unit: 3000, company: company)
+      end
+    end
+
+    def label(unit) = I18n.t("inventory.unit_labels.#{unit}", default: unit)
+
+    def cells
+      get admin_inventory_reports_valuation_path
+      Nokogiri::HTML(response.body).at_css("#ingredient-#{oil.id}").css("td").map { |td| td.text.squish }
+    end
+
+    def money(cents)
+      Money.new(cents).format(locale: I18n.locale, symbol: ApplicationHelper::MONEY_SYMBOL)
+    end
+
+    it "counts and prices in the count unit, leaving the value alone" do
+      oil.reload.update!(count_unit: "liters")
+
+      _, on_hand, unit_cost, _, value = cells
+      expect(on_hand).to match(/\A3\s*#{label("liters")}\s*\+\s*500\s*#{label("ml")}\z/)
+      expect(unit_cost).to match(/\A#{Regexp.escape(money(2_000))}\s*\/\s*#{label("liters")}\z/)
+      expect(value).to eq(money(7_000))
+    end
+
+    it "starts from the biggest unit when no count unit is set" do
+      oil.reload
+
+      _, on_hand, unit_cost, = cells
+      expect(on_hand).to match(/\A1\s*#{label("gallons")}/)
+      expect(unit_cost).to match(/\A#{Regexp.escape(money(6_000))}\s*\/\s*#{label("gallons")}\z/)
+    end
+  end
+
   describe "by branch" do
     let!(:downtown) { create(:location, name: "Downtown", company: company, position: 1) }
     let!(:airport) { create(:location, name: "Airport", company: company, position: 2) }
@@ -279,7 +316,7 @@ RSpec.describe "Inventory valuation report", type: :request do
 
         rows = Nokogiri::HTML(response.body).css("tbody tr").map { |node| node.text.squish }
         expect(rows.size).to eq(1)
-        expect(rows.first).to include("Tomatoes", "10.0", money(1_000))
+        expect(rows.first).to include("Tomatoes", "10#{I18n.t("inventory.unit_labels.kg")}", money(1_000))
       end
     end
 

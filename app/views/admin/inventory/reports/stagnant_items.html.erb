@@ -54,7 +54,7 @@
                 </td>
                 <td class="<%= cell %> text-gray-600" data-sort-key="category"><%= row.ingredient.ingredient_category&.name %></td>
                 <td class="<%= cell %> text-end tabular-nums" data-sort-key="on_hand" data-sort-value="<%= row.on_hand %>">
-                  <%= report_qty(row.on_hand) %> <span class="text-xs text-gray-400"><%= ingredient_unit_label(row.ingredient.unit) %></span>
+                  <%= stock_chips(row.ingredient, row.on_hand) %>
                 </td>
                 <td class="<%= cell %> text-end tabular-nums" data-sort-key="last_used" data-sort-value="<%= row.days_since_used || 99999 %>">
                   <% if row.last_used_at %>

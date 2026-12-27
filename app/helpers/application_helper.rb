@@ -1053,8 +1053,10 @@ module ApplicationHelper
   # the unit boxed, the number outside the chip is always the quantity (user's
   # choice 2026-11-27). Use these wherever HTML can go; keep the text versions
   # for tooltips, confirm messages, CSV and translations.
-  def stock_chips(ingredient, quantity)
-    stock_parts_chips(stock_parts(ingredient, quantity))
+  # wrap: for a table with several quantity columns, where one long unit name
+  # would otherwise push the last columns off the screen.
+  def stock_chips(ingredient, quantity, signed: false, wrap: false)
+    stock_parts_chips(stock_parts(ingredient, quantity), signed: signed && quantity.to_d.positive?, wrap: wrap)
   end
 
   def stock_chips_in_count_unit(ingredient, quantity, signed: false)
@@ -1196,24 +1198,29 @@ module ApplicationHelper
   # figures); the chip is fixed small grey so it never competes with it.
   STOCK_UNIT_CHIP_CLASS = "inline-flex items-center rounded-full border border-gray-200 bg-gray-100 " \
     "px-2 py-0.5 text-xs font-medium leading-none text-gray-600 whitespace-nowrap"
+  STOCK_UNIT_CHIP_WRAP_CLASS = "inline-flex items-center rounded-lg border border-gray-200 bg-gray-100 " \
+    "px-2 py-0.5 text-xs font-medium leading-tight text-gray-600 text-start"
 
   # Each number + its chip is one unbreakable piece, so a narrow column never
   # drops the unit onto the line below its number; a long figure can only wrap
   # at the "+" between pieces.
-  def stock_parts_chips(parts, signed: false)
+  # wrap: lets a long unit name break inside its chip, still beside its number.
+  def stock_parts_chips(parts, signed: false, wrap: false)
     negative, parts = negative_stock_parts(parts)
     signed = false if negative
     pieces = parts.each_with_index.map do |(number, unit), index|
       shown = signed && index.zero? ? "+#{number}" : number
-      tag.span(class: "inline-flex items-center gap-1.5 whitespace-nowrap") do
+      tag.span(class: "inline-flex items-center gap-1.5 #{"whitespace-nowrap" unless wrap}".strip) do
         safe_join([
-          tag.span(shown, class: "tabular-nums", dir: "ltr"),
-          (tag.span(unit, class: STOCK_UNIT_CHIP_CLASS) if unit)
+          tag.span(shown, class: "tabular-nums whitespace-nowrap", dir: "ltr"),
+          (tag.span(unit, class: wrap ? STOCK_UNIT_CHIP_WRAP_CLASS : STOCK_UNIT_CHIP_CLASS) if unit),
+          # In the last piece, so the bracket never drops onto a line of its own.
+          (tag.span(")", class: "tabular-nums") if negative && index == parts.size - 1)
         ].compact)
       end
     end
     pieces = safe_join(pieces, tag.span("+", class: "text-gray-400"))
-    pieces = safe_join([tag.span("-(", class: "tabular-nums"), pieces, tag.span(")", class: "tabular-nums")]) if negative
+    pieces = safe_join([tag.span("-(", class: "tabular-nums"), pieces]) if negative
     tag.span(pieces, class: "inline-flex flex-wrap items-center gap-x-1.5 gap-y-1 align-middle")
   end
 
