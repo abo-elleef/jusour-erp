@@ -107,3 +107,84 @@ namespace :accounting do
     Current.company = previous_company if defined?(previous_company)
   end
 end
+
+# Clean-up of the wallet entries that recounting a closed drawer used to post
+# again (TreasuryLedgerService#sync_session_online_payments! now replaces them).
+#
+# For each drawer and wallet the treasury holds the true figure. Where the journal
+# has more than one [online] entry, the earliest one equal to the treasury stays,
+# so the date and number of the first close are kept, and the rest are removed.
+# A drawer whose entries match nothing in the treasury is listed and left alone.
+# Treasury balances are never touched. Safe to run twice.
+#
+# Lists only by default. Pass "commit" to delete:
+#   bin/rails accounting:remove_repeated_wallet_entries
+#   bin/rails "accounting:remove_repeated_wallet_entries[commit]"
+namespace :accounting do
+  desc "List (or, with commit, remove) wallet journal entries repeated by drawer recounts"
+  task :remove_repeated_wallet_entries, %i[commit] => :environment do |_t, args|
+    abort "unknown argument #{args[:commit].inspect}, only commit is accepted" unless [nil, "", "commit"].include?(args[:commit])
+    commit = args[:commit] == "commit"
+    previous_company = Current.company
+    fmt = ->(cents) { format("%.2f", cents.to_i / 100.0) }
+
+    warn(commit ? "== WRITING ==" : "== LIST ONLY (pass commit to delete) ==")
+
+    Company.order(:name).each do |company|
+      Current.company = company
+      removed = []
+      skipped = 0
+
+      ActiveRecord::Base.transaction do
+        online = JournalEntry.where(source_record_type: "CashDrawerSession").where("description LIKE ?", "%[online]")
+        repeated = online.includes(:lines).order(:created_at, :entry_number)
+                         .group_by { |e| [e.source_record_id, e.lines.find { |l| l.debit_cents.positive? }&.treasury_id] }
+                         .select { |_, entries| entries.many? }
+        next if repeated.empty?
+
+        warn "", company.name
+        repeated.each do |(session_id, treasury_id), entries|
+          session = CashDrawerSession.lock.find(session_id)
+          wallet = Treasury.find_by(id: treasury_id)
+          held = TreasuryTransaction.where(source_record: session, treasury_id: treasury_id, kind: "online_payment")
+                                    .sum(:amount_cents)
+          label = "#{session.session_date} #{session.user.name} — #{wallet&.name}"
+          keep = entries.find { |e| e.total_debits_cents == held }
+          if keep.nil?
+            skipped += 1
+            warn "  SKIP #{label}: treasury #{fmt.call(held)}, entries " \
+                 "#{entries.map { |e| "#{e.entry_number} #{fmt.call(e.total_debits_cents)}" }.join(', ')}"
+            next
+          end
+
+          extra = entries - [keep]
+          warn "  #{label}: keep #{keep.entry_number} #{fmt.call(held)}, remove " \
+               "#{extra.map { |e| "#{e.entry_number} #{e.date} #{fmt.call(e.total_debits_cents)}" }.join(', ')}"
+          # Amounts are read now: a destroyed entry has no lines left to add up.
+          removed.concat(extra.map { |e| [e.date.strftime("%Y-%m"), e.total_debits_cents] })
+          next unless commit
+
+          AuditLogEntry.record!(
+            action: "cash_drawer.repeated_wallet_entries_removed",
+            record: session,
+            changes_snapshot: {
+              treasury: wallet&.name, kept: keep.entry_number,
+              removed: extra.map { |e| { number: e.entry_number, date: e.date, amount_cents: e.total_debits_cents } }
+            }
+          )
+          extra.each(&:destroy!)
+        end
+
+        removed.group_by(&:first).sort.each do |month, rows|
+          warn "  #{month}: #{rows.size} entries, #{fmt.call(rows.sum(&:last))}"
+        end
+        warn "  total #{commit ? 'removed' : 'to remove'}: #{removed.size} entries, " \
+             "#{fmt.call(removed.sum(&:last))}, skipped #{skipped}"
+      end
+    end
+
+    warn "", (commit ? "== WRITTEN ==" : "== NOTHING WAS CHANGED ==")
+  ensure
+    Current.company = previous_company
+  end
+end
