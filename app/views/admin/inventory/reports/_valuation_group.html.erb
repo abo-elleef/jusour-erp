@@ -1,11 +1,14 @@
-<%# locals: title, count, subtotal, items, last_invoice_costs:, note: nil
+<%# locals: title, rows (Inventory::Reports::ValuationService::Row),
+    last_invoice_costs, note: nil, open: true, subtotal_label: nil
 
     Native <details>, matching the balance-history section on the ingredient show
     page: individual expand/collapse needs no JS at all. Open by default so the
     report still shows everything on arrival; the bulk controls above collapse it.
+    The all-branches split passes open: false, to arrive as a list of totals.
     The header carries the subtotal, so a collapsed group is still the number you
     came to read. %>
-<details open class="group rounded-2xl border border-gray-200 bg-white overflow-hidden"
+<% subtotal = rows.sum(&:value_cents) %>
+<details <%= "open" if local_assigns.fetch(:open, true) %> class="group rounded-2xl border border-gray-200 bg-white overflow-hidden"
          data-details-group-target="section">
   <summary class="px-5 py-4 border-b border-gray-100 bg-gray-50/80 flex cursor-pointer list-none flex-wrap justify-between items-center gap-2 hover:bg-gray-100 transition-colors [&::-webkit-details-marker]:hidden">
     <div class="flex items-center gap-2.5 min-w-0">
@@ -16,7 +19,7 @@
       </svg>
       <div class="min-w-0">
         <h2 class="text-sm font-semibold text-gray-900"><%= title %></h2>
-        <p class="text-xs text-gray-500 mt-0.5"><%= t("inventory.reports.valuation.ingredients_count", count: count) %></p>
+        <p class="text-xs text-gray-500 mt-0.5"><%= t("inventory.reports.valuation.ingredients_count", count: rows.size) %></p>
         <% if local_assigns[:note].present? %>
           <p class="text-xs text-amber-700 mt-1"><%= note %></p>
         <% end %>
@@ -36,8 +39,9 @@
         </tr>
       </thead>
       <tbody class="divide-y divide-gray-100 table-zebra">
-        <% items.each do |ingredient| %>
-          <% negative = ingredient.quantity_on_hand.to_d.negative? %>
+        <% rows.each do |row| %>
+          <% ingredient = row.ingredient %>
+          <% negative = row.negative? %>
           <%# A zero or negative unit cost silently contributes nothing (or would
               contribute a credit) to the total, so flag the cost cell rather than
               letting the row read as a legitimate 0.00. %>
@@ -47,13 +51,13 @@
           <% invoiced_cents = lic&.unit_cost_cents.to_d %>
           <% cost_matches = lic && invoiced_cents == cost_cents %>
           <% cost_differs = lic && invoiced_cents != cost_cents %>
-          <tr id="ingredient-<%= ingredient.id %>" class="hover:bg-gray-100 transition-colors <%= "bg-amber-50/60" if cost_issue %>">
+          <tr id="<%= ["ingredient", ingredient.id, row.location&.id].compact.join("-") %>" class="hover:bg-gray-100 transition-colors <%= "bg-amber-50/60" if cost_issue %>">
             <td class="p-3 pl-5">
               <%= link_to ingredient.name, admin_inventory_ingredient_path(ingredient),
                     class: "font-semibold text-amber-700 hover:text-amber-800" %>
             </td>
             <td class="p-3 text-right tabular-nums whitespace-nowrap <%= negative ? "text-red-700 font-semibold" : "text-gray-600" %>">
-              <%= ltr_number(ingredient.quantity_on_hand.to_s) %> <%= ingredient_unit_label(ingredient.unit) %>
+              <%= ltr_number(row.quantity.to_s) %> <%= ingredient_unit_label(ingredient.unit) %>
             </td>
             <td class="p-3 text-right tabular-nums whitespace-nowrap <%= cost_issue ? "text-amber-900 font-semibold" : "text-gray-600" %>">
               <span class="inline-flex items-center gap-1.5 justify-end">
@@ -92,7 +96,7 @@
               <% end %>
             </td>
             <td class="p-3 pr-5 text-right font-semibold text-gray-900 tabular-nums whitespace-nowrap">
-              <%= format_money(ingredient.stock_value_cents) %>
+              <%= format_money(row.value_cents) %>
               <% if negative %>
                 <%# Value is floored at zero; the red quantity is the thing to fix. %>
                 <span class="block text-xs font-normal text-red-700"><%= t("inventory.reports.valuation.negative_on_hand") %></span>
@@ -103,7 +107,7 @@
       </tbody>
       <tfoot class="border-t border-gray-100 bg-gray-50/50">
         <tr>
-          <td class="p-3 pl-5 font-semibold text-gray-700" colspan="4"><%= t("inventory.reports.valuation.category_subtotal") %></td>
+          <td class="p-3 pl-5 font-semibold text-gray-700" colspan="4"><%= local_assigns[:subtotal_label] || t("inventory.reports.valuation.category_subtotal") %></td>
           <td class="p-3 pr-5 text-right font-bold text-gray-900 tabular-nums"><%= format_money(subtotal) %></td>
         </tr>
       </tfoot>
