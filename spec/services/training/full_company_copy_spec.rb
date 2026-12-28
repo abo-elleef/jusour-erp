@@ -57,6 +57,13 @@ RSpec.describe Training::FullCompanyCopy do
     end
   end
 
+  it "leaves the menu domain with the source" do
+    source.update!(menu_domain: "www.source-menu.com")
+
+    expect(copy.company.menu_domain).to be_nil
+    expect(source.reload.menu_domain).to eq("www.source-menu.com")
+  end
+
   it "copies people and history into a new company, pointing only at the copies" do
     before_source = fingerprint(source)
     before_other = fingerprint(bystander)

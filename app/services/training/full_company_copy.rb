@@ -203,6 +203,7 @@ module Training
         when "name" then quote(@name)
         when "slug" then quote(@slug)
         when "active" then "true"
+        when "menu_domain" then "NULL"
         when "created_at", "updated_at" then "now()"
         else "t.#{conn.quote_column_name(col)}"
         end

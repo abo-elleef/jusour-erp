@@ -47,6 +47,12 @@ class Company < ApplicationRecord
   validates :timezone, :currency, :locale, presence: true
   validates :business_type, inclusion: { in: BUSINESS_TYPES }
 
+  # The restaurant's own domain for its public menu (see MenuDomain).
+  before_validation :normalize_menu_domain
+  validates :menu_domain, format: { with: Storefront::CUSTOM_DOMAIN_FORMAT }, uniqueness: { case_sensitive: false },
+    allow_nil: true
+  validate :menu_domain_is_free, if: :menu_domain_changed?
+
   after_create :seed_default_units
   after_create :seed_default_attendance_statuses
   after_create :seed_default_roles
@@ -122,6 +128,13 @@ class Company < ApplicationRecord
     location&.name.presence || name
   end
 
+  # A branch's menu on the restaurant's own domain; nil before one is connected.
+  def menu_domain_url(location = nil)
+    return if menu_domain.blank?
+
+    ["https://#{menu_domain}", location&.slug].compact.join("/")
+  end
+
   # Is a toggleable module on for this company? A per-company override wins;
   # otherwise the industry profile's default applies (ON unless it opts out).
   def feature_enabled?(feature)
@@ -151,6 +164,21 @@ class Company < ApplicationRecord
   end
 
   private
+
+  def normalize_menu_domain
+    self.menu_domain = Storefront.normalize_domain(menu_domain)
+  end
+
+  # Not one of the platform's hosts, and not already a storefront's website.
+  def menu_domain_is_free
+    return if menu_domain.blank?
+
+    if Storefront.platform_host?(menu_domain)
+      errors.add(:menu_domain, :exclusion)
+    elsif Storefront.unscoped_by_company.exists?(["lower(custom_domain) = ?", menu_domain])
+      errors.add(:menu_domain, :taken)
+    end
+  end
 
   def subscription_today
     Time.find_zone(timezone)&.today || Date.current

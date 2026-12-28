@@ -143,3 +143,20 @@
     </dl>
   </div>
 <% end %>
+
+<%# The restaurant's own domain for its public menu (MenuDomain) %>
+<% if @company.feature_enabled?(:menu) %>
+  <div class="mt-6 rounded-2xl border border-gray-800 bg-gray-900 overflow-hidden">
+    <div class="flex items-center justify-between px-5 py-3 border-b border-gray-800">
+      <h2 class="text-sm font-semibold text-white">Public menu</h2>
+      <%= link_to "Set domain", edit_super_admin_company_menu_domain_path(@company),
+            class: "text-xs text-indigo-400 hover:text-indigo-300" %>
+    </div>
+    <dl class="text-sm">
+      <div class="flex items-center justify-between gap-4 px-5 py-3">
+        <dt class="text-gray-400">Custom domain</dt>
+        <dd class="font-mono text-white" dir="ltr"><%= @company.menu_domain_url || "—" %></dd>
+      </div>
+    </dl>
+  </div>
+<% end %>

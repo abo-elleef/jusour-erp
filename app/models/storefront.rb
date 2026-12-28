@@ -93,6 +93,7 @@ class Storefront < ApplicationRecord
   validates :custom_domain, format: { with: CUSTOM_DOMAIN_FORMAT }, allow_nil: true
   validates :custom_domain, uniqueness: { case_sensitive: false }, allow_nil: true
   validate :custom_domain_not_on_platform
+  validate :custom_domain_not_a_menu, if: :custom_domain_changed?
   validate :images_are_acceptable
   validates :primary_color, :accent_color, format: { with: HEX_COLOR }
   validates :font, inclusion: { in: FONTS.keys }
@@ -140,6 +141,11 @@ class Storefront < ApplicationRecord
     return if platform_host?(host) || !host.match?(CUSTOM_DOMAIN_FORMAT)
 
     host
+  end
+
+  # Accepts what people paste: "https://www.Curelix.com/" → "www.curelix.com".
+  def self.normalize_domain(value)
+    value.to_s.strip.downcase.sub(%r{\Ahttps?://}, "").sub(%r{[/?#].*\z}, "").delete_suffix(".").presence
   end
 
   # Route constraint. Subdomains match without the DB; an unknown subdomain
@@ -280,10 +286,8 @@ class Storefront < ApplicationRecord
     self.subdomain = subdomain.to_s.strip.downcase.presence
   end
 
-  # Accepts what people paste: "https://www.Curelix.com/" → "www.curelix.com".
   def normalize_custom_domain
-    domain = custom_domain.to_s.strip.downcase.sub(%r{\Ahttps?://}, "").sub(%r{[/?#].*\z}, "").delete_suffix(".")
-    self.custom_domain = domain.presence
+    self.custom_domain = self.class.normalize_domain(custom_domain)
   end
 
   def url_for_host(host, port: nil)
@@ -295,6 +299,13 @@ class Storefront < ApplicationRecord
   # subdomain field instead.
   def custom_domain_not_on_platform
     errors.add(:custom_domain, :exclusion) if custom_domain.present? && self.class.platform_host?(custom_domain)
+  end
+
+  # Already a restaurant's menu domain (see MenuDomain).
+  def custom_domain_not_a_menu
+    return if custom_domain.blank?
+
+    errors.add(:custom_domain, :taken) if Company.exists?(["lower(menu_domain) = ?", custom_domain])
   end
 
   def normalize_theme

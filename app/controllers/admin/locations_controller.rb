@@ -30,7 +30,8 @@ module Admin
       raise ActiveRecord::RecordNotFound unless @location.publicly_accessible?
 
       render_qr_poster(
-        url: public_menu_url(company_slug: Current.company.slug, location_slug: @location.slug, **public_host_options),
+        url: Current.company.menu_domain_url(@location) ||
+             public_menu_url(company_slug: Current.company.slug, location_slug: @location.slug, **public_host_options),
         kind: :menu,
         logo: ::Printing::ReceiptLogo.attachment_for(location: @location, company: Current.company),
         subtitle: (@location.name if Location.publicly_accessible.many?)

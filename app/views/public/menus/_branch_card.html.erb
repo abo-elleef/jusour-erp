@@ -1,0 +1,56 @@
+<%# One branch on the branch list. The whole card opens its menu: the link's
+    ::after covers it, and the call and WhatsApp buttons sit above that. %>
+<% accepting = location.accepting_online_orders? %>
+<li class="relative flex flex-col gap-4 rounded-[1.25rem] border border-[#3A302A] bg-[#211915] p-5 transition-colors hover:border-[#6B574A] hover:bg-[#2A211C]" data-testid="branch-card">
+  <div class="flex flex-col gap-2">
+    <h2 class="text-xl font-bold leading-snug"><%= location.name %></h2>
+    <% if location.address.present? %>
+      <p class="flex items-start gap-1.5 text-sm text-[#B9ADA3]">
+        <%= public_menu_icon(:pin, size: 16, class: "mt-0.5 shrink-0") %><span><%= location.address %></span>
+      </p>
+    <% end %>
+    <% if location.online_ordering_enabled? && location.online_hours_set? %>
+      <p class="flex items-start gap-1.5 text-sm text-[#B9ADA3]">
+        <%= public_menu_icon(:clock, size: 16, class: "mt-0.5 shrink-0") %>
+        <span><%= t("public.online_order.hours",
+              open: l(location.online_open_time, format: "%-I:%M %p"),
+              close: l(location.online_close_time, format: "%-I:%M %p")) %></span>
+      </p>
+    <% end %>
+  </div>
+
+  <% if location.online_ordering_enabled? %>
+    <div class="flex flex-wrap gap-2 text-[13px]">
+      <% if accepting %>
+        <span class="inline-flex h-8 items-center gap-2 rounded-full bg-[#13321F] px-3 font-semibold text-[#7BE8A6]">
+          <span class="h-2 w-2 rounded-full bg-[#34D27A]"></span><%= t("public.menu.open_now") %>
+        </span>
+      <% else %>
+        <span class="inline-flex h-8 items-center rounded-full bg-[#2E2414] px-3 font-semibold text-[#F8DFA8]"><%= t("public.menu.closed_now") %></span>
+      <% end %>
+      <span class="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#2A211C] px-3 text-[#E9DDD2]">
+        <%= public_menu_icon(delivers ? :truck : :bag, size: 16) %><%= delivers ? t("public.menu.delivery_and_pickup") : t("public.online_order.pickup") %>
+      </span>
+    </div>
+  <% end %>
+
+  <div class="mt-auto flex items-center gap-2">
+    <%= link_to public_menu_path(company_slug: @company.slug, location_slug: location.slug),
+          class: "inline-flex h-11 flex-1 items-center justify-center rounded-full bg-[var(--menu-accent)] px-5 text-[15px] font-bold text-white after:absolute after:inset-0 after:rounded-[1.25rem]",
+          aria: { label: "#{accepting ? t("public.menu.order_now") : t("public.menu.view_menu")} — #{location.name}" } do %>
+      <%= accepting ? t("public.menu.order_now") : t("public.menu.view_menu") %>
+    <% end %>
+    <% if location.phone.present? %>
+      <%= link_to location.phone_url, aria: { label: t("public.menu.call", number: location.phone) },
+            class: "relative z-10 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#3A302A] text-[#FFF7EE] hover:bg-[#3A302A]" do %>
+        <%= public_menu_icon(:phone, size: 19) %>
+      <% end %>
+    <% end %>
+    <% if location.whatsapp_url %>
+      <%= link_to location.whatsapp_url, target: "_blank", rel: "noopener", aria: { label: t("public.menu.whatsapp", number: location.whatsapp_number) },
+            class: "relative z-10 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#2D5A3D] text-[#7BE8A6] hover:bg-[#13321F]" do %>
+        <%= public_menu_icon(:chat, size: 19) %>
+      <% end %>
+    <% end %>
+  </div>
+</li>

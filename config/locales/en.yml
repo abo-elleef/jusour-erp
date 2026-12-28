@@ -462,6 +462,8 @@ en:
       whatsapp_short: "WhatsApp"
       hero_browse: "Browse the menu, then call or WhatsApp us to order."
       open_now: "Open now"
+      closed_now: "Closed now"
+      view_menu: "View menu"
       delivery_and_pickup: "Delivery or pickup"
       order_now: "Order now"
       item_count:
