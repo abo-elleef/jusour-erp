@@ -88,7 +88,7 @@ RSpec.describe "The admin drawer day view", type: :request do
       expect(response).to have_http_status(:ok)
       expect(response.media_type).to eq("text/csv")
       expect(response.headers["Content-Disposition"]).to include("cash-drawer-#{Date.current}.csv")
-      rows = CSV.parse(response.body.delete_prefix("\uFEFF"))
+      rows = CSV.parse(csv_body)
       expect(rows.first).to include("Branch A")
       # title, header, one shift, totals, a blank line, then the four day takings lines
       expect(rows.size).to eq(9)
@@ -104,7 +104,7 @@ RSpec.describe "The admin drawer day view", type: :request do
 
       get admin_accounting_cash_drawer_index_path(date: Date.current, format: :csv)
 
-      shift_row = CSV.parse(response.body.delete_prefix("\uFEFF"))[2]
+      shift_row = CSV.parse(csv_body)[2]
       expect(shift_row[9]).to be_nil
       expect(shift_row[10]).to be_nil
     end

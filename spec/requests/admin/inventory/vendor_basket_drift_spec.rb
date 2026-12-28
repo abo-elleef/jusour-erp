@@ -223,8 +223,8 @@ RSpec.describe "Vendor basket drift report", type: :request do
       get admin_inventory_reports_vendor_basket_path(format: :csv, start_date: now_start, end_date: now_end)
 
       expect(response.media_type).to eq("text/csv")
-      expect(response.body).to include("Tomatoes")
-      expect(response.body).to include("Price effect")
+      expect(csv_body).to include("Tomatoes")
+      expect(csv_body).to include("Price effect")
     end
   end
 end

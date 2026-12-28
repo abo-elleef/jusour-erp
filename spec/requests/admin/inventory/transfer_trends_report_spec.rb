@@ -130,7 +130,7 @@ RSpec.describe "Inventory transfer trends report", type: :request do
         get admin_inventory_reports_transfer_trends_path(format: :csv, start_date: 3.days.ago.to_date,
           end_date: 3.days.ago.to_date, granularity: "day")
 
-        expect(response.body).to include("Bread,bag,Central Kitchen,Branch A,1,0.833,0.833")
+        expect(csv_body).to include("Bread,bag,Central Kitchen,Branch A,1,0.833,0.833")
       end
     end
 
@@ -256,8 +256,8 @@ RSpec.describe "Inventory transfer trends report", type: :request do
       get admin_inventory_reports_transfer_trends_path(format: :csv, start_date: 30.days.ago.to_date,
         end_date: Date.current, granularity: "month")
 
-      expect(response.body).to include("Ingredient,Unit,From,To,Transfers,Total")
-      expect(response.body).to include("Tomatoes,kg,Central Kitchen,Branch A,1,7.0")
+      expect(csv_body).to include("Ingredient,Unit,From,To,Transfers,Total")
+      expect(csv_body).to include("Tomatoes,kg,Central Kitchen,Branch A,1,7.0")
     end
     it "starts with only the biggest movers ticked, since 50 lines is unreadable" do
       # Volumes descend with the alphabet so "biggest" and "first" are distinguishable.

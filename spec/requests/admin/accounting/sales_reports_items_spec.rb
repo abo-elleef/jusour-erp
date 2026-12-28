@@ -69,8 +69,8 @@ RSpec.describe "Admin::Accounting sales report items view", type: :request do
 
   it "includes the items in the CSV export" do
     get admin_accounting_sales_reports_path(range.merge(format: :csv))
-    expect(response.body).to include("Burger,Mains,2")
-    expect(response.body).to include("Mains,2,")
+    expect(csv_body).to include("Burger,Mains,2")
+    expect(csv_body).to include("Mains,2,")
   end
 
   describe "modifier choices" do
@@ -95,8 +95,8 @@ RSpec.describe "Admin::Accounting sales report items view", type: :request do
 
     it "adds them to the CSV export" do
       get admin_accounting_sales_reports_path(range.merge(format: :csv, locale: :en))
-      expect(response.body).to include("Item,Category,Modifier group,Choice,Units sold,Before discount,Promo discount,Net")
-      expect(response.body).to match(/Burger,Mains,Size,Double,2,/)
+      expect(csv_body).to include("Item,Category,Modifier group,Choice,Units sold,Before discount,Promo discount,Net")
+      expect(csv_body).to match(/Burger,Mains,Size,Double,2,/)
     end
   end
 
@@ -126,8 +126,8 @@ RSpec.describe "Admin::Accounting sales report items view", type: :request do
 
     it "names the branch in the CSV" do
       get admin_accounting_sales_reports_path(range.merge(location_id: mall.id, format: :csv, locale: :en))
-      expect(response.body).to include("Branch,Mall")
-      expect(response.body).not_to include("Burger")
+      expect(csv_body).to include("Branch,Mall")
+      expect(csv_body).not_to include("Burger")
     end
   end
 end

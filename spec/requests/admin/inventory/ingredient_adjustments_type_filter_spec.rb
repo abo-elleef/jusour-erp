@@ -23,7 +23,7 @@ RSpec.describe "Ingredient adjustments: type filter", type: :request do
 
   def csv_reasons(params = {})
     get adjustments_admin_inventory_ingredient_path(flour, format: :csv, **params)
-    CSV.parse(response.body.delete_prefix("﻿"), headers: true).map { |row| row["Reason"] }
+    CSV.parse(csv_body, headers: true).map { |row| row["Reason"] }
   end
 
   it "shows every type when no type is picked" do

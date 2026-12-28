@@ -55,8 +55,8 @@ RSpec.describe "Admin::Accounting::Incomes", type: :request do
       expect(Nokogiri::HTML(response.body).at("input[type=search][name=search]")["value"]).to eq("1234")
 
       get admin_accounting_incomes_path(range.merge(format: :csv))
-      expect(response.body).to include(money(123_400))
-      expect(response.body).not_to include(money(56_700))
+      expect(csv_body).to include(money(123_400))
+      expect(csv_body).not_to include(money(56_700))
     end
 
     # Every row listed is a live one now: undoing an income deletes it rather

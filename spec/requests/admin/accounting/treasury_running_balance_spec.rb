@@ -101,7 +101,7 @@ RSpec.describe "Treasury running balance", type: :request do
     it "exports the date-order balance to CSV" do
       get admin_accounting_treasury_path(treasury, format: :csv, **range)
 
-      csv = CSV.parse(response.body, headers: true)
+      csv = CSV.parse(csv_body, headers: true)
       expect(csv.map { |r| r[4] }).to eq(%w[1650.0 1150.0 950.0])
     end
   end

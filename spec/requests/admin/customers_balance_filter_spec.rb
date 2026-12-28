@@ -26,7 +26,7 @@ RSpec.describe "Admin customers index balance filter", type: :request do
 
   def listed
     names = ["Small Debtor", "Big Debtor", "Creditor", "Settled", "No Ledger"]
-    names.select { |name| response.body.include?(name) }
+    names.select { |name| csv_body.include?(name) }
   end
 
   it "lists only customers who owe us" do

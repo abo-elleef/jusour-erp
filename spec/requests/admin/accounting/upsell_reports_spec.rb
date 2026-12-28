@@ -65,7 +65,7 @@ RSpec.describe "Admin::Accounting upsell report", type: :request do
 
     get admin_accounting_upsell_reports_path(range.merge(group: "cashier", format: :csv))
     expect(response.media_type).to eq("text/csv")
-    expect(response.body).to include("Mona")
+    expect(csv_body).to include("Mona")
   end
 
   it "filters by channel, and shows the customer for online popups" do

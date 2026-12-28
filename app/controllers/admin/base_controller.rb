@@ -4,6 +4,7 @@ module Admin
   class BaseController < ApplicationController
     include PayrollMonthParam
     include FeatureGated
+    include ExcelCsv
 
     before_action :require_admin!
 

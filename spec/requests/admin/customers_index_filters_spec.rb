@@ -66,7 +66,7 @@ RSpec.describe "Admin customers index filters and export", type: :request do
 
     expect(response).to have_http_status(:ok)
     expect(response.media_type).to eq("text/csv")
-    rows = CSV.parse(response.body)
+    rows = CSV.parse(csv_body)
     expect(rows.size).to eq(2)
     expect(rows.last).to include("L-1", "In Range", "01011111111")
   end

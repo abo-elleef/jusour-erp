@@ -76,7 +76,7 @@ RSpec.describe "Service items on the supplier page", type: :request do
 
     it "exports a service with blank stock figures" do
       get admin_inventory_ingredients_path(format: :csv)
-      rows = CSV.parse(response.body.force_encoding("UTF-8").delete_prefix("\uFEFF"), headers: true)
+      rows = CSV.parse(csv_body, headers: true)
       row = rows.find { |r| r["Name"] == "A delivery" }
       expect(row.to_h.values_at("Store", "Total on-hand", "Reorder threshold", "Status")).to eq([nil, nil, nil, "Service"])
       expect(rows.find { |r| r["Name"] == "Box" }["Store"].to_d).to eq(12)

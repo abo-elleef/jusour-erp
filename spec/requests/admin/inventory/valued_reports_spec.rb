@@ -107,10 +107,10 @@ RSpec.describe "Admin::Inventory valued reports", type: :request do
 
     it "exports both views in the count unit" do
       get "/admin/inventory/reports/item_card.csv", params: dates.merge(ingredient_id: flour.id)
-      expect(response.body).to include(",2.25,,2.5,30.00,67.50,")
+      expect(csv_body).to include(",2.25,,2.5,30.00,67.50,")
 
       get "/admin/inventory/reports/item_card.csv", params: dates
-      expect(response.body).to match(/Report Flour,.*,bag,0.0,0.00,2.5,75.00,0.0,0.00,2.5,/)
+      expect(csv_body).to match(/Report Flour,.*,bag,0.0,0.00,2.5,75.00,0.0,0.00,2.5,/)
     end
   end
 

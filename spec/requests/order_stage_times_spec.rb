@@ -252,12 +252,12 @@ RSpec.describe "Order stage times", type: :request do
       expect(Nokogiri::HTML(response.body).css("[data-testid=stage-time-order]").size).to eq(5)
 
       get admin_accounting_stage_time_reports_path(range.merge(tab: "day", format: :csv))
-      last = CSV.parse(response.body).last
+      last = CSV.parse(csv_body).last
       expect(last.first(2)).to eq([today.to_s, "4"])
       expect(last[5..7]).to eq(["17.0", "11.0", "3"])
 
       get admin_accounting_stage_time_reports_path(range.merge(tab: "order", format: :csv))
-      expect(CSV.parse(response.body).size).to eq(6)
+      expect(CSV.parse(csv_body).size).to eq(6)
     end
 
     it "drops the delivery columns for other order types and filters by branch" do

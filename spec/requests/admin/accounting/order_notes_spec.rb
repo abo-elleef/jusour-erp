@@ -42,7 +42,7 @@ RSpec.describe "Admin::Accounting order notes", type: :request do
 
   it "exports the list as CSV" do
     get admin_accounting_order_notes_path(range.merge(format: :csv))
-    expect(response.body).to include("Customer is allergic", "بدون بصل", "Burger")
+    expect(csv_body).to include("Customer is allergic", "بدون بصل", "Burger")
   end
 
   it "links each Sales report row that has notes to this page, filtered to it" do

@@ -90,11 +90,11 @@ RSpec.describe "Admin::Accounting trial balance and general ledger", type: :requ
   it "exports both as CSV with plain amounts" do
     get trial_balance_admin_accounting_ledger_reports_path(format: :csv, **range)
     expect(response.media_type).to eq("text/csv")
-    expect(response.body).to include("4001,Sales")
-    expect(response.body).to include("1500.00")
+    expect(csv_body).to include("4001,Sales")
+    expect(csv_body).to include("1500.00")
 
     get general_ledger_admin_accounting_ledger_reports_path(format: :csv, account: "c:4001", **range)
-    expect(response.body).to include("JE-R-0001,Cash sale,0.00,1500.00,-1500.00")
+    expect(csv_body).to include("JE-R-0001,Cash sale,0.00,1500.00,-1500.00")
   end
 
   it "is listed in the Reports hub" do

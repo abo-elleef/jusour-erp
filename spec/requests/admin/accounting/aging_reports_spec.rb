@@ -53,7 +53,7 @@ RSpec.describe "Admin::Accounting aging reports", type: :request do
     expect(cells).to include("total" => "70000", "ledger" => "-50000", "unallocated" => "20000")
 
     get payable_admin_accounting_aging_reports_path(format: :csv)
-    expect(response.body.lines.grep(/Mill/).first.strip).to end_with("700.00,0,-500.00,200.00")
+    expect(csv_body.lines.grep(/Mill/).first.strip).to end_with("700.00,0,-500.00,200.00")
   end
 
   it "filters customers to overdue ones with a switch that CSV and print carry along" do
@@ -75,9 +75,9 @@ RSpec.describe "Admin::Accounting aging reports", type: :request do
     expect(response.body).to include(CGI.escapeHTML(receivable_admin_accounting_aging_reports_path(overdue_only: 1, print: 1)))
 
     get receivable_admin_accounting_aging_reports_path(format: :csv, overdue_only: 1)
-    expect(response.body.lines.first).to include(I18n.t("accounting.aging.overdue_only"))
-    expect(response.body).to include("Late Clinic")
-    expect(response.body).not_to include("On Time Clinic")
+    expect(csv_body.lines.first).to include(I18n.t("accounting.aging.overdue_only"))
+    expect(csv_body).to include("Late Clinic")
+    expect(csv_body).not_to include("On Time Clinic")
   end
 
   it "exports CSV with plain decimal amounts" do
@@ -89,7 +89,7 @@ RSpec.describe "Admin::Accounting aging reports", type: :request do
     get receivable_admin_accounting_aging_reports_path(format: :csv)
 
     expect(response.media_type).to eq("text/csv")
-    expect(response.body).to include("Clinic,1,1234.50")
+    expect(csv_body).to include("Clinic,1,1234.50")
   end
 
   it "is listed in the Reports hub" do

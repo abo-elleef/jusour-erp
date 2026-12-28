@@ -45,8 +45,8 @@ RSpec.describe "Admin::Accounting treasury movement summary", type: :request do
     get admin_accounting_treasury_movements_path(format: :csv, **range)
 
     expect(response.media_type).to eq("text/csv")
-    expect(response.body).to include("Main safe,")
-    expect(response.body).to include("0.00,2500.00,0.00,0.00,2500.00")
+    expect(csv_body).to include("Main safe,")
+    expect(csv_body).to include("0.00,2500.00,0.00,0.00,2500.00")
   end
 
   it "is listed in the Reports hub" do

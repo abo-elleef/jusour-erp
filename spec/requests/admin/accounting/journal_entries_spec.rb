@@ -110,7 +110,7 @@ RSpec.describe "Admin::Accounting::JournalEntries", type: :request do
       )
 
       expect(response).to have_http_status(:ok)
-      expect(listed_numbers(response.body)).to eq(%w[JE-S2 JE-S3 JE-S1])
+      expect(listed_numbers(csv_body)).to eq(%w[JE-S2 JE-S3 JE-S1])
     end
 
     it "swaps the table inside a turbo frame so sorting does not jump the page" do

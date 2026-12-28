@@ -133,7 +133,7 @@ RSpec.describe "Admin::Accounting food cost", type: :request do
   it "exports CSV" do
     get admin_accounting_food_costs_path(range.merge(format: :csv))
 
-    csv = CSV.parse(response.body, headers: true)
+    csv = CSV.parse(csv_body, headers: true)
     burger = csv.find { |r| r["item"] == "Burger" }
     expect(burger["status"]).to eq("over")
     expect(burger["target_pct"]).to eq("25.0")

@@ -186,7 +186,7 @@ RSpec.describe "POS cashier discount", type: :request do
       expect(response.body).to include("Sara Cashier")
 
       get admin_accounting_pos_discounts_path(start_date: Date.current, end_date: Date.current, format: :csv)
-      expect(response.body).to include("Complaint")
+      expect(csv_body).to include("Complaint")
     end
   end
 end

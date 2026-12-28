@@ -56,9 +56,9 @@ RSpec.describe "Unit conversion review", type: :request do
     get admin_inventory_unit_conversions_path(format: :csv, flag: "check")
 
     expect(response.media_type).to eq("text/csv")
-    expect(response.body).to include("Mushrooms")
-    expect(response.body).to include("0.001") # the rate the units imply
-    expect(response.body).not_to include("<bdi>") # markup belongs on the page, not in the file
+    expect(csv_body).to include("Mushrooms")
+    expect(csv_body).to include("0.001") # the rate the units imply
+    expect(csv_body).not_to include("<bdi>") # markup belongs on the page, not in the file
   end
 
   describe "service items" do
@@ -75,7 +75,7 @@ RSpec.describe "Unit conversion review", type: :request do
       expect(response.body).not_to include("Delivery fee")
 
       get admin_inventory_unit_conversions_path(format: :csv, status: "all")
-      expect(response.body).not_to include("Delivery fee")
+      expect(csv_body).not_to include("Delivery fee")
 
       get admin_inventory_unit_conversions_path(view: "missing", status: "all")
       expect(response.body).to include("Carrots")

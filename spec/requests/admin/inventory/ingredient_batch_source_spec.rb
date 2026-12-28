@@ -73,7 +73,7 @@ RSpec.describe "Ingredient batch source column", type: :request do
   it "adds the source to the CSV" do
     get batches_admin_inventory_ingredient_path(ingredient, format: :csv)
 
-    rows = CSV.parse(response.body.delete_prefix("﻿"), headers: true)
+    rows = CSV.parse(csv_body, headers: true)
     expect(rows.headers).to include("Source")
     expect(rows.map { |r| r["Source"] }).to include(
       I18n.t("inventory.adjustment_types.manual_add"),

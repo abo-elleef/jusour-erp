@@ -56,7 +56,7 @@ RSpec.describe "Supplier payable on the treasury pages", type: :request do
   it "flips the CSV" do
     get admin_accounting_treasury_path(treasury, format: :csv)
 
-    rows = CSV.parse(response.body.delete_prefix("\uFEFF"), headers: true).map(&:fields)
+    rows = CSV.parse(csv_body, headers: true).map(&:fields)
     expect(rows.map { |r| r[3..4] }).to eq([["+40.0", "-60.0"], ["-100.0", "-100.0"]])
   end
 

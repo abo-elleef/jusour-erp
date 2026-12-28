@@ -41,8 +41,8 @@ RSpec.describe "Expense and income CSV export", type: :request do
     get admin_accounting_expenses_path(format: :csv, start_date: 30.days.ago.to_date, end_date: Date.current)
 
     expect(response.media_type).to eq("text/csv")
-    expect(response.body).to include("In range")
-    expect(response.body).not_to include("Out of range")
+    expect(csv_body).to include("In range")
+    expect(csv_body).not_to include("Out of range")
   end
 
   it "honours a category filter arriving from a report drill-down" do
@@ -52,8 +52,8 @@ RSpec.describe "Expense and income CSV export", type: :request do
     get admin_accounting_expenses_path(format: :csv, category_id: supplies.id,
       start_date: 30.days.ago.to_date, end_date: Date.current, transient_range: 1)
 
-    expect(response.body).to include("Supplies line")
-    expect(response.body).not_to include("Rent line")
+    expect(csv_body).to include("Supplies line")
+    expect(csv_body).not_to include("Rent line")
   end
 
   it "exports every matching row, not just the first page" do
@@ -62,8 +62,8 @@ RSpec.describe "Expense and income CSV export", type: :request do
     get admin_accounting_expenses_path(format: :csv, start_date: 30.days.ago.to_date, end_date: Date.current)
 
     # The HTML page paginates at 50; the export must not inherit that.
-    expect(rows(response.body).size).to eq(60)
-    expect(response.body).to include("Row 59")
+    expect(rows(csv_body).size).to eq(60)
+    expect(csv_body).to include("Row 59")
   end
 
   # There is no longer a state the totals leave out: an expense that should not
@@ -75,7 +75,7 @@ RSpec.describe "Expense and income CSV export", type: :request do
     delete admin_accounting_expense_path(gone)
     get admin_accounting_expenses_path(format: :csv, start_date: 30.days.ago.to_date, end_date: Date.current)
 
-    parsed = rows(response.body)
+    parsed = rows(csv_body)
     expect(parsed.find { |row| row.include?("Still counted") }).to be_present
     expect(parsed.find { |row| row.include?("Cancelled") }).to be_nil
   end
@@ -86,8 +86,8 @@ RSpec.describe "Expense and income CSV export", type: :request do
     get admin_accounting_incomes_path(format: :csv, start_date: 30.days.ago.to_date, end_date: Date.current)
 
     expect(response.media_type).to eq("text/csv")
-    expect(response.body).to include("Party booking")
-    expect(response.body).to include("Catering")
+    expect(csv_body).to include("Party booking")
+    expect(csv_body).to include("Catering")
   end
 
   it "offers the export from the page, carrying the active filters" do

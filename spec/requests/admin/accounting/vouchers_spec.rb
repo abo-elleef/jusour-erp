@@ -221,7 +221,7 @@ RSpec.describe "Admin::Accounting::Vouchers", type: :request do
                                          end_date: Date.current)
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("PV-#{Date.current.year}-00001")
+      expect(csv_body).to include("PV-#{Date.current.year}-00001")
     end
   end
 

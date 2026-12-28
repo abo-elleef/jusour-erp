@@ -122,7 +122,7 @@ RSpec.describe "Admin::Inventory count history report", type: :request do
     count!(buns, branch, expected: 50, counted: 48, day: Date.new(2026, 11, 20), reason: "damaged_expired", note: "wet")
 
     get admin_inventory_reports_count_history_path(range.merge(format: :csv))
-    csv = CSV.parse(response.body.delete_prefix("﻿"))
+    csv = CSV.parse(csv_body)
     expect(csv[1]).to include("Business day", "System", "Counted", "Difference", "Reason")
     expect(csv[2]).to include("2026-11-20", "Downtown", "Buns", "50.0", "48.0", "-2.0", "-2.00", "wet", "Mona")
   end

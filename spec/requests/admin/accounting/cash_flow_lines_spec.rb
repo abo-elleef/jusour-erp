@@ -63,7 +63,7 @@ RSpec.describe "Admin::Accounting cash flow lines", type: :request do
       expect(response.media_type).to eq("text/csv")
       expect(response.headers["Content-Disposition"]).to include("cash-flow-expense-")
 
-      rows = CSV.parse(response.body.sub("\ufeff", ""))
+      rows = CSV.parse(csv_body)
       expect(rows.first).to eq([
         I18n.t("shared.date"), I18n.t("accounting.cash_flow.treasury"),
         I18n.t("shared.notes"), I18n.t("shared.amount")
@@ -75,7 +75,7 @@ RSpec.describe "Admin::Accounting cash flow lines", type: :request do
     it "leads with a BOM so Excel reads the Arabic headers" do
       get lines_path("expense"), params: { format: :csv }
 
-      expect(response.body).to start_with("\ufeff")
+      expect(response.body.b).to start_with(ExcelCsv::UTF16LE_BOM)
     end
 
     it "writes amounts as plain decimals a spreadsheet can sum" do
@@ -88,9 +88,9 @@ RSpec.describe "Admin::Accounting cash flow lines", type: :request do
       get lines_path("expense"), params: { format: :csv }
 
       # No thousands separator and no currency symbol.
-      expect(response.body).to include("-12345.67")
-      expect(response.body).not_to include("12,345.67")
-      expect(response.body).not_to include(ApplicationHelper::MONEY_SYMBOL)
+      expect(csv_body).to include("-12345.67")
+      expect(csv_body).not_to include("12,345.67")
+      expect(csv_body).not_to include(ApplicationHelper::MONEY_SYMBOL)
     end
   end
 
@@ -136,7 +136,7 @@ RSpec.describe "Admin::Accounting cash flow lines", type: :request do
       get loan_lines_path(format: :csv)
 
       expect(response).to have_http_status(:ok)
-      rows = CSV.parse(response.body.sub("\ufeff", ""))
+      rows = CSV.parse(csv_body)
       expect(rows[1]).to eq([Date.current.to_s, "Cash Drawer", "Loan drawdown", "5000.00"])
     end
 

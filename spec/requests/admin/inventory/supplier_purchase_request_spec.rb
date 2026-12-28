@@ -69,9 +69,9 @@ RSpec.describe "Admin::Inventory::Suppliers purchase request", type: :request do
     get purchase_request_admin_inventory_supplier_path(supplier, format: :csv)
     expect(response).to have_http_status(:ok)
     expect(response.media_type).to eq("text/csv")
-    expect(response.body).to include("Chicken")
-    expect(response.body).to include("CHK-1")
-    expect(response.body).to include("6.0")
+    expect(csv_body).to include("Chicken")
+    expect(csv_body).to include("CHK-1")
+    expect(csv_body).to include("6.0")
   end
 
   it "shows empty state when nothing needs ordering" do
