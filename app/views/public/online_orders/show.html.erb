@@ -146,7 +146,7 @@
       <% end %>
     </section>
 
-    <%= link_to t("public.online_order.order_again"), public_menu_path(company_slug: @company.slug, location_slug: @location.slug),
+    <%= link_to t("public.online_order.order_again"), menu_branch_path(@location),
           class: "block text-center text-sm font-medium text-amber-800 hover:underline" %>
   </div>
 </div>

@@ -15,7 +15,7 @@ module Public
 
     def menu_manifest
       location = Location.unscoped_by_company.find_by(id: params[:location_id])
-      app = MenuApp.new(location) if location
+      app = MenuApp.new(location, own_domain: MenuDomain.company_slug(request) == location.company.slug) if location
       return head :not_found unless app&.available?
 
       expires_in 5.minutes, public: true

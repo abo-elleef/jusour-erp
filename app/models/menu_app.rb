@@ -10,8 +10,11 @@ class MenuApp
   # The app opened the menu (see MenuVisits::Source).
   SOURCE_TAG = "app"
 
-  def initialize(location)
+  # own_domain: opened on the restaurant's own domain (MenuDomain), where the
+  # whole address is its menu.
+  def initialize(location, own_domain: false)
     @location = location
+    @own_domain = own_domain
     @company = location.company
     @installed_app = InstalledApp.new(@company)
   end
@@ -40,8 +43,8 @@ class MenuApp
       id: "/m/?branch=#{@location.id}",
       name: name,
       short_name: name,
-      start_url: routes.public_menu_path(company_slug: @company.slug, location_slug: @location.slug, src: SOURCE_TAG),
-      scope: "#{routes.public_menus_path(company_slug: @company.slug)}/",
+      start_url: start_url,
+      scope: @own_domain ? "/" : "#{routes.public_menus_path(company_slug: @company.slug)}/",
       display: "standalone",
       background_color: COLOR,
       theme_color: COLOR,
@@ -51,6 +54,14 @@ class MenuApp
   end
 
   private
+
+  # Always the branch's own address: "/" turns into the branch list as soon as a
+  # second menu opens.
+  def start_url
+    return routes.menu_domain_branch_path(location_slug: @location.slug, src: SOURCE_TAG) if @own_domain
+
+    routes.public_menu_path(company_slug: @company.slug, location_slug: @location.slug, src: SOURCE_TAG)
+  end
 
   def several_menus?
     Location.unscoped_by_company.publicly_accessible.where(company_id: @company.id).count > 1

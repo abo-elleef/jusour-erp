@@ -1,9 +1,11 @@
 # frozen_string_literal: true
 
 # A restaurant's own domain (Company#menu_domain) for its public menu: one per
-# company, all branches under it. "/" and "/<branch>" are short addresses that
-# lead to the usual /m/:company_slug pages on the same domain; nothing else of
-# the app answers there. The distribution counterpart is Storefront#custom_domain.
+# company, all branches under it. "/" is the branch list, or the menu itself
+# when only one branch has one, and "/<branch>" is that branch's menu. Sign-in and
+# order pages, and links from before the domain, stay under /m/:company_slug;
+# nothing else of the app answers there. The distribution counterpart is
+# Storefront#custom_domain.
 class MenuDomain
   ENV_KEY = "saqr.menu_domain_company_slug"
   # What the menu pages load besides /m/:company_slug: photos, the saved-menu

@@ -14,12 +14,23 @@ module Public
         return
       end
 
-      # Keep the link's source tag (see MenuVisits::Source).
-      redirect_to public_menu_path(company_slug: @company.slug, location_slug: @locations.first.slug,
-                                   **source_tag)
+      @location = @locations.first
+      if own_menu_domain? && request.path == menu_home_path
+        load_menu
+        render :show
+      else
+        # Keep the link's source tag (see MenuVisits::Source).
+        redirect_to menu_branch_path(@location, **source_tag)
+      end
     end
 
     def show
+      load_menu
+    end
+
+    private
+
+    def load_menu
       menu = Menus::ForLocation.call(location: @location, channel: :public)
       @categories = menu.categories
       @menu_items = menu.menu_items
@@ -35,8 +46,6 @@ module Public
       @payment_methods = @location.offered_online_payment_methods
     end
 
-    private
-
     # A signed-in customer's own orders at this branch, from the server
     # (journey step 7): they survive a cleared browser, unlike the guest list.
     def customer_requests
@@ -48,13 +57,12 @@ module Public
     end
 
     # A branch that closed its menu, or whose link changed: customers may have it
-    # saved on their phone, so show what the restaurant does have. The last slash
-    # keeps them inside the installed app (see MenuApp).
+    # saved on their phone, so show what the restaurant does have.
     def set_location_or_list_branches
       @location = Location.publicly_accessible.find_by(slug: params[:location_slug])
       return if @location
 
-      redirect_to public_menus_path(company_slug: @company.slug, trailing_slash: true, **source_tag)
+      redirect_to menu_home_path(**source_tag)
     end
 
     # Keeps the link's source tag across a redirect.

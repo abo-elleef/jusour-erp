@@ -45,7 +45,7 @@
         <div class="min-w-0">
           <p class="truncate text-xs text-[#B9ADA3]"><%= @company.name %></p>
           <% if @branch_count > 1 %>
-            <%= link_to public_menus_path(company_slug: @company.slug, trailing_slash: true),
+            <%= link_to menu_home_path,
                   class: "flex items-center gap-1 text-[15px] font-semibold text-[#FFF7EE] hover:text-white",
                   aria: { label: "#{@location.name} — #{t("public.menu.switch_branch")}" } do %>
               <span class="truncate"><%= @location.name %></span>

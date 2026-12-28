@@ -23,7 +23,7 @@ module Public
         ip: request.remote_ip,
         user_agent: request.user_agent,
         verified_device: current_menu_device,
-        visitor_id: cookies.signed[MENU_VISITOR_COOKIE].presence
+        visitor_id: cookies.signed[menu_visitor_cookie].presence
       )
       if result.ok?
         visit = record_menu_visit(@location, step: "sent")
