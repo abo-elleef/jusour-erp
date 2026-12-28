@@ -17,6 +17,10 @@ module Sales
   # An invoice paid by card on the website comes here only after the card was
   # refunded (StorefrontOrders::CancelPaidInvoice).
   #
+  # A split invoice's payments were real money received, each with its own
+  # voucher, so they stay in the books: taking the ar_invoice row back leaves
+  # them as the customer's credit.
+  #
   # Cash on delivery posted no money before dispatch, so only stock comes back —
   # plus any part paid from the customer's credit (an ar_invoice row, above).
   # Anything that built on the invoice (dispatch, a voucher, a credit note)

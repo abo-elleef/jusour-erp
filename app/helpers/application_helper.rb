@@ -1748,8 +1748,15 @@ module ApplicationHelper
   end
 
   # [[label, cents], …] for an invoice paid partly from the customer's credit:
-  # the credit part, then what its method collects. Empty for any other invoice.
+  # the credit part, then what its method collects. An invoice paid by several
+  # methods lists each payment. Empty for any other invoice.
   def customer_invoice_payment_parts(invoice)
+    if invoice.split?
+      credit = invoice.credit_part_cents
+      parts = invoice.invoice_payments.map { |payment| [payment.method_label, payment.amount_cents] }
+      parts.unshift([t("sales.customer_invoices.payment_methods.customer_credit"), credit]) if credit.positive?
+      return parts
+    end
     return [] unless invoice.split_with_credit?
 
     [[t("sales.customer_invoices.payment_methods.customer_credit"), invoice.credit_part_cents],

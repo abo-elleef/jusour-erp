@@ -44,19 +44,23 @@ class CustomerInvoice < ApplicationRecord
   #                        (a negative AR balance, usually left by a credit note). No
   #                        approval and no treasury: confirm refuses unless the credit
   #                        covers the whole total.
+  #   split              — several payments (CustomerInvoicePayment), each by its own
+  #                        method, approved by its own approver and booked as it comes
+  #                        in. Confirmed once none is waiting — see Sales::InvoicePayments.
   ON_ACCOUNT = "on_account"
   CASH = "cash"
   CASH_ON_DELIVERY = "cash_on_delivery"
   ONLINE = "online"
   CUSTOMER_CREDIT = "customer_credit"
-  PAID_NOW_METHODS = [CASH, CASH_ON_DELIVERY, ONLINE, CUSTOMER_CREDIT].freeze
+  SPLIT = "split"
+  PAID_NOW_METHODS = [CASH, CASH_ON_DELIVERY, ONLINE, SPLIT, CUSTOMER_CREDIT].freeze
   PAYMENT_METHODS = [ON_ACCOUNT, *PAID_NOW_METHODS].freeze
   # Methods that can collect the rest after the customer's credit is used first
   # (use_customer_credit). customer_credit_cents is the part the credit paid,
   # fixed when the draft is confirmed or sent for approval; the method's own
   # rules (approval, proof, courier) then apply to #collect_cents only. An
   # invoice the credit covers in full becomes plain CUSTOMER_CREDIT instead.
-  CREDIT_SPLIT_METHODS = [CASH, CASH_ON_DELIVERY, ONLINE].freeze
+  CREDIT_SPLIT_METHODS = [CASH, CASH_ON_DELIVERY, ONLINE, SPLIT].freeze
 
   # Every change (status, payment, shipping, edits) with who made it — read by
   # Sales::CustomerInvoiceTimeline. Line changes land in associated_audits.
@@ -100,6 +104,10 @@ class CustomerInvoice < ApplicationRecord
   has_many :customer_invoice_bundles, -> { order(:position, :created_at) },
     dependent: :destroy, inverse_of: :customer_invoice
 
+  # The payments of a SPLIT invoice; empty for every other method.
+  has_many :invoice_payments, -> { order(:created_at) }, class_name: "CustomerInvoicePayment",
+    dependent: :destroy, inverse_of: :customer_invoice
+
   has_many :payment_allocations, as: :settles, dependent: :destroy
   has_many :tickets, dependent: :nullify
   # The website order it was made from, if any.
@@ -112,6 +120,16 @@ class CustomerInvoice < ApplicationRecord
     reject_if: proc { |attrs| attrs["ingredient_id"].blank? }
   accepts_nested_attributes_for :customer_invoice_bundles, allow_destroy: true,
     reject_if: proc { |attrs| attrs["bundle_id"].blank? && attrs["id"].blank? }
+  accepts_nested_attributes_for :invoice_payments, allow_destroy: true,
+    reject_if: proc { |attrs| attrs["id"].blank? && attrs["amount_pounds"].blank? && attrs["method_choice"].blank? }
+
+  # A received payment is in the books, so whatever a form sends for it is
+  # dropped here, the way a bundle's lines are above.
+  def invoice_payments_attributes=(attributes)
+    received_ids = invoice_payments.select { |payment| payment.status_in_database == "received" }.map { |payment| payment.id.to_s }
+    list = attributes.respond_to?(:to_h) && !attributes.is_a?(Array) ? attributes.to_h.values : Array(attributes)
+    super(list.reject { |attrs| received_ids.include?((attrs["id"] || attrs[:id]).to_s) })
+  end
 
   # A bundle's lines are changed only through the bundle. Anything a form sends
   # for one of them (price, quantity, removal) is dropped here, before nested
@@ -145,6 +163,7 @@ class CustomerInvoice < ApplicationRecord
   validate :shipping_company_required_for_delivery
   validate :sales_payment_method_required_for_online
   validate :delivery_fee_within_standard
+  validate :received_payments_keep_customer_and_method, on: :update
   validates :discount_type, inclusion: { in: DISCOUNT_TYPES }, allow_nil: true
   validates :discount_percent, numericality: { greater_than: 0, less_than_or_equal_to: 100 }, if: -> { discount_type == "percentage" }
   validates :discount_amount_cents, numericality: { greater_than: 0 }, if: -> { discount_type == "fixed_amount" }
@@ -160,6 +179,7 @@ class CustomerInvoice < ApplicationRecord
   before_validation :zero_delivery_fees_for_pickup
   before_validation :resolve_delivery_address
   before_validation :sync_bundle_lines
+  before_validation :drop_payments_unless_split
   before_validation :normalize_discount
   before_validation :normalize_customer_credit
   before_save :recalculate_total
@@ -259,6 +279,22 @@ class CustomerInvoice < ApplicationRecord
   def cash_on_delivery? = payment_method == CASH_ON_DELIVERY
   def online?           = payment_method == ONLINE
   def customer_credit?  = payment_method == CUSTOMER_CREDIT
+  def split?            = payment_method == SPLIT
+
+  # ── Several payments (SPLIT) ──────────────────────────────────────────────
+  def received_payments_cents = split? ? invoice_payments.select(&:received?).sum(&:amount_cents) : 0
+  def pending_payments = split? ? invoice_payments.select(&:pending?) : []
+
+  # What the courier collects at the door: the whole rest for a cash-on-delivery
+  # invoice, or a split one's cash-on-delivery payment.
+  def cod_collect_cents
+    return collect_cents if cash_on_delivery?
+    return 0 unless split?
+
+    invoice_payments.select(&:cash_on_delivery?).sum { |payment| payment.amount_cents.to_i }
+  end
+
+  def awaiting_cod_dispatch? = confirmed? && !dispatched? && cod_collect_cents.positive?
 
   # Online payments wait for approval unless their method settles at once
   # (Sales::PaymentMethod#requires_approval — e.g. a card machine).
@@ -276,7 +312,8 @@ class CustomerInvoice < ApplicationRecord
     return customer_credit_cents unless draft?
     return 0 unless use_customer_credit? && customer
 
-    [customer.available_credit_cents, total_cents].min
+    # Payments already received pay first; the credit only the rest.
+    [customer.available_credit_cents, [total_cents - received_payments_cents, 0].max].min
   end
 
   # What the payment method itself collects.
@@ -292,7 +329,7 @@ class CustomerInvoice < ApplicationRecord
   end
 
   # A draft whose whole total the credit pays: nothing left to collect.
-  def covered_by_credit? = draft? && use_customer_credit? && total_cents.positive? && collect_cents.zero?
+  def covered_by_credit? = !split? && draft? && use_customer_credit? && total_cents.positive? && collect_cents.zero?
 
   def delivery? = fulfillment_method == "delivery"
   def pickup?   = fulfillment_method == "pickup"
@@ -468,6 +505,24 @@ class CustomerInvoice < ApplicationRecord
     return unless online?
 
     errors.add(:sales_payment_method, :blank) if sales_payment_method.blank?
+  end
+
+  # Money received sits on this customer's account, held for this invoice.
+  def received_payments_keep_customer_and_method
+    return unless customer_id_changed? || payment_method_changed?
+    return unless CustomerInvoicePayment.received.exists?(customer_invoice_id: id)
+
+    errors.add(:base, I18n.t("sales.customer_invoices.errors.received_payments_keep_invoice"))
+  end
+
+  # The form keeps the payment rows it was sent with; another method has none.
+  # A split invoice's methods are on its payments, so it keeps none itself: the
+  # one left from an earlier choice would show it to that method's approver.
+  def drop_payments_unless_split
+    self.sales_payment_method = nil if split?
+    return if split? || !(invoice_payments.loaded? || payment_method_changed?)
+
+    invoice_payments.to_a.each { |payment| payment.persisted? ? payment.mark_for_destruction : invoice_payments.delete(payment) }
   end
 
   def delivery_fee_within_standard

@@ -1,0 +1,5 @@
+<%# locals: payment %>
+<% tones = { "draft" => "bg-gray-100 text-gray-700 border-gray-200", "pending" => "bg-blue-50 text-blue-800 border-blue-200",
+             "received" => "bg-green-100 text-green-800 border-green-200", "rejected" => "bg-red-50 text-red-700 border-red-200",
+             "on_delivery" => "bg-amber-50 text-amber-800 border-amber-200" } %>
+<span class="inline-block text-xs font-semibold px-2 py-0.5 rounded-full border <%= tones.fetch(payment.status) %>"><%= t("sales.customer_invoices.payments.statuses.#{payment.status}") %></span>

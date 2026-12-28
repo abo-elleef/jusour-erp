@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_28_005124) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_28_013840) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pgcrypto"
   enable_extension "plpgsql"
@@ -504,6 +504,30 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_28_005124) do
     t.index ["customer_invoice_bundle_id"], name: "index_customer_invoice_lines_on_customer_invoice_bundle_id"
     t.index ["customer_invoice_id"], name: "index_customer_invoice_lines_on_customer_invoice_id"
     t.index ["ingredient_id"], name: "index_customer_invoice_lines_on_ingredient_id"
+  end
+
+  create_table "customer_invoice_payments", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "company_id", null: false
+    t.uuid "customer_invoice_id", null: false
+    t.uuid "sales_payment_method_id"
+    t.uuid "voucher_id"
+    t.uuid "received_by_id"
+    t.uuid "rejected_by_id"
+    t.string "payment_method", null: false
+    t.string "status", default: "draft", null: false
+    t.bigint "amount_cents", null: false
+    t.datetime "received_at"
+    t.datetime "rejected_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["company_id", "status"], name: "index_customer_invoice_payments_on_company_id_and_status"
+    t.index ["company_id"], name: "index_customer_invoice_payments_on_company_id"
+    t.index ["customer_invoice_id"], name: "index_customer_invoice_payments_on_customer_invoice_id"
+    t.index ["received_by_id"], name: "index_customer_invoice_payments_on_received_by_id"
+    t.index ["rejected_by_id"], name: "index_customer_invoice_payments_on_rejected_by_id"
+    t.index ["sales_payment_method_id"], name: "index_customer_invoice_payments_on_sales_payment_method_id"
+    t.index ["voucher_id"], name: "index_customer_invoice_payments_on_voucher_id", unique: true
+    t.check_constraint "amount_cents > 0", name: "customer_invoice_payments_amount_positive"
   end
 
   create_table "customer_invoices", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -2961,6 +2985,12 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_28_005124) do
   add_foreign_key "customer_invoice_bundles", "customer_invoices"
   add_foreign_key "customer_invoice_lines", "customer_invoice_bundles"
   add_foreign_key "customer_invoice_lines", "product_families", column: "bundle_family_id"
+  add_foreign_key "customer_invoice_payments", "companies"
+  add_foreign_key "customer_invoice_payments", "customer_invoices"
+  add_foreign_key "customer_invoice_payments", "sales_payment_methods"
+  add_foreign_key "customer_invoice_payments", "users", column: "received_by_id"
+  add_foreign_key "customer_invoice_payments", "users", column: "rejected_by_id"
+  add_foreign_key "customer_invoice_payments", "vouchers"
   add_foreign_key "customer_invoices", "treasuries"
   add_foreign_key "customer_invoices", "users", column: "shipping_completed_by_id"
   add_foreign_key "customer_invoices", "users", column: "voided_by_id"

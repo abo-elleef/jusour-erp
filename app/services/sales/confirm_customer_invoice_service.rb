@@ -20,6 +20,11 @@ module Sales
   #                        by at least the total, so it lands at or below zero and the
   #                        invoice is paid at once. Refused (nothing changes) otherwise.
   #
+  #   split              — several payments, each received or approved on its own
+  #                        (Sales::InvoicePayments). Waits while any needs approval;
+  #                        then charges the customer's account with what they paid,
+  #                        and leaves a cash-on-delivery part for dispatch
+  #
   # Cash, online and cash on delivery can also use the customer's credit first
   # (use_customer_credit): that part is charged to AR as above, and the method
   # collects only the rest. The amount is fixed on confirm — for a payment that
@@ -48,15 +53,27 @@ module Sales
       validate!
 
       result = ActiveRecord::Base.transaction do
+        lock_split_invoice!
         resolve_credit_split!
         validate_payment_proof!
         confirm!
       end
       Sales::NotifyService.deliver_payment_pending(@invoice) if result.pending_confirmation
       result
+    rescue InvoicePayments::Error => e
+      raise Error, e.message
     end
 
     private
+
+    # A second click, or another approver, waits here and then sees the first
+    # one's result.
+    def lock_split_invoice!
+      return unless @invoice.split?
+
+      @invoice.lock!
+      validate!
+    end
 
     def confirm!
       # First time an online-payment draft that needs approval is confirmed: park it
@@ -68,6 +85,7 @@ module Sales
         return Result.new(invoice: @invoice, credit_warning: false, pending_confirmation: true)
       end
 
+      return split_confirm! if @invoice.split?
       return on_account_confirm! if @invoice.on_account?
       return cod_confirm! if @invoice.cash_on_delivery?
       return customer_credit_confirm! if @invoice.customer_credit?
@@ -85,7 +103,9 @@ module Sales
       customer.ar_treasury&.lock!
 
       if @invoice.pending_payment_confirmation?
-        available_cents = customer.credit_left_for_held_invoice_cents(@invoice)
+        # Payments received for a split invoice are on the same account, but are
+        # not the credit it was holding.
+        available_cents = [customer.credit_left_for_held_invoice_cents(@invoice) - @invoice.received_payments_cents, 0].max
         # The customer already paid the rest, so the split can't move now.
         return if available_cents >= @invoice.customer_credit_cents
 
@@ -96,7 +116,9 @@ module Sales
       available_cents = customer.available_credit_cents
       raise Error, I18n.t("sales.customer_invoices.errors.no_customer_credit") if available_cents.zero?
 
-      if available_cents >= @invoice.total_cents
+      if @invoice.split?
+        @invoice.customer_credit_cents = @invoice.credit_part_cents
+      elsif available_cents >= @invoice.total_cents
         @invoice.assign_attributes(payment_method: CustomerInvoice::CUSTOMER_CREDIT, sales_payment_method: nil,
                                    use_customer_credit: false)
       else
@@ -113,6 +135,38 @@ module Sales
         description: I18n.t("sales.customer_invoices.customer_credit_part_description",
                             number: @invoice.invoice_number, total: format_amount(@invoice.total_cents))
       )
+    end
+
+    # Several payments: a draft sends them (cash is received there and then),
+    # and the invoice waits until none needs approval. What was received is
+    # already the customer's credit, so the sale is charged to their account and
+    # uses it, together with any older credit the invoice holds. The courier
+    # collects a cash-on-delivery part, charged at dispatch.
+    def split_confirm!
+      if @invoice.draft?
+        InvoicePayments.new(@invoice, @user).submit!(rest_cents: @invoice.total_cents - @invoice.customer_credit_cents)
+        if @invoice.pending_payments.any?
+          @invoice.update!(status: "pending_payment_confirmation")
+          return Result.new(invoice: @invoice, credit_warning: false, pending_confirmation: true)
+        end
+      elsif @invoice.pending_payments.any?
+        raise Error, I18n.t("sales.customer_invoices.errors.payments_still_waiting")
+      end
+
+      paid_cents = @invoice.customer_credit_cents + @invoice.received_payments_cents
+      deduct_stock!
+      if paid_cents.positive?
+        Accounting::CustomerArLedgerService.new(@invoice.customer).charge!(
+          amount_cents: paid_cents, user: @user, occurred_on: @invoice.invoice_date, source: @invoice,
+          description: I18n.t("sales.customer_invoices.payments.charge_description", number: @invoice.invoice_number)
+        )
+      end
+      @invoice.update!(status: "confirmed", confirmed_at: Time.current, amount_paid_cents: paid_cents,
+                       payment_status: if paid_cents >= @invoice.total_cents then "paid"
+                                       else (paid_cents.positive? ? "partially_paid" : "unpaid")
+                                       end)
+      @invoice.customer.increment!(:total_spent_cents, @invoice.total_cents)
+      Result.new(invoice: @invoice, credit_warning: false)
     end
 
     def on_account_confirm!

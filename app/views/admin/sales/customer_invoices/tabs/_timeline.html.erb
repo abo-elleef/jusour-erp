@@ -43,8 +43,8 @@
             <% chips = [] %>
             <% if event.kind == :payment_received %>
               <% voucher = event.data[:voucher] %>
-              <% chips << safe_join([tag.span(format_amount(event.data[:amount_cents]), class: "font-semibold tabular-nums"),
-                                     link_to(voucher.number, admin_accounting_voucher_path(voucher), class: "font-mono text-blue-700 hover:underline")]) %>
+              <% chips << safe_join([(tag.span(event.data[:method]) if event.data[:method]), tag.span(format_amount(event.data[:amount_cents]), class: "font-semibold tabular-nums"),
+                                     link_to(voucher.number, admin_accounting_voucher_path(voucher), class: "font-mono text-blue-700 hover:underline")].compact) %>
             <% end %>
             <% if event.kind == :credit_note %>
               <% note = event.data[:credit_note] %>

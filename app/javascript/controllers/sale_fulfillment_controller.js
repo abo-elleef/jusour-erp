@@ -39,7 +39,7 @@ export default class extends Controller {
     const customerField = this.element.querySelector("[name='customer_invoice[customer_id]']")
     const customerId = customerField?.value
     const method = this.paymentSelectTarget.value
-    const splittable = ["cash", "cash_on_delivery", "online"].includes(method)
+    const splittable = ["cash", "cash_on_delivery", "online", "split"].includes(method)
     const request = (this.creditRequest = (this.creditRequest || 0) + 1)
     if (method !== "customer_credit") line.hidden = true
     if (!splittable || !customerId) this.offerCredit(0)
@@ -97,6 +97,9 @@ export default class extends Controller {
 
   showSplit() {
     const shown = this.usingCredit()
+    // What is left for the payment rows of an invoice paid by several methods.
+    const due = Math.max(this.totalCents() - (shown ? this.creditCents : 0), 0)
+    this.dispatch("changed", { detail: { method: this.paymentSelectTarget.value, dueCents: due } })
     this.splitRowTargets.forEach((row) => row.classList.toggle("hidden", !shown))
     if (!shown) return
     const total = this.totalCents()
@@ -149,7 +152,7 @@ export default class extends Controller {
   applyProofRequirement() {
     if (!this.hasProofWrapTarget) return
     // Paying from credit moves no outside money, so there is nothing to prove.
-    this.proofWrapTarget.hidden = this.paymentSelectTarget.value === "customer_credit" || this.coveredByCredit()
+    this.proofWrapTarget.hidden = ["customer_credit", "split"].includes(this.paymentSelectTarget.value) || this.coveredByCredit()
     const requiredIds = JSON.parse(this.proofWrapTarget.dataset.proofRequiredIds || "[]")
     const methodId = this.hasOnlineMethodSelectTarget ? this.onlineMethodSelectTarget.value : ""
     const required = !this.coveredByCredit() && this.paymentSelectTarget.value === "online" && requiredIds.includes(methodId)

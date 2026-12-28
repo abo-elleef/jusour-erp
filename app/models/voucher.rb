@@ -189,6 +189,14 @@ class Voucher < ApplicationRecord
     end
   end
 
+  # A payment received for a customer invoice paid by several methods, while that
+  # invoice still counts on it. Void the invoice first: the money is then the
+  # customer's credit, and this voucher can be voided like any other.
+  def customer_invoice_payment?
+    CustomerInvoicePayment.received.joins(:customer_invoice).where(voucher_id: id)
+                          .where.not(customer_invoices: { status: "void" }).exists?
+  end
+
   # An adjustment keeps the `adjustment` treasury kind it has always had. The
   # kind says what sort of movement this was, and the cash flow statement and
   # the profit-to-cash bridge both read it; the voucher is the paperwork that

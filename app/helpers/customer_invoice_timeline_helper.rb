@@ -35,6 +35,7 @@ module CustomerInvoiceTimelineHelper
     submitted_for_approval: %i[blue send],
     payment_approved: %i[green check],
     payment_rejected: %i[red cross],
+    payments_withdrawn: %i[gray pencil],
     confirmed: %i[green check],
     status_changed: %i[gray pencil],
     shipped: %i[amber truck],

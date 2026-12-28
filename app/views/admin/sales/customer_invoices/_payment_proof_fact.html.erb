@@ -3,7 +3,7 @@
     straight away. A gateway payment (Paymob) is proven by the gateway itself,
     and a cancelled invoice only shows the photo it already has. %>
 <% attached = invoice.payment_proof_image.attached? %>
-<% uploadable = !invoice.void? && (attached || !(invoice.customer_credit? || invoice.sales_payment_method&.gateway?)) %>
+<% uploadable = !invoice.void? && (attached || !(invoice.customer_credit? || invoice.split? || invoice.sales_payment_method&.gateway?)) %>
 <% if attached || uploadable %>
   <div class="print-hide" data-testid="payment-proof">
     <dt class="text-xs text-gray-500"><%= t("sales.customer_invoices.show.payment_proof") %></dt>
