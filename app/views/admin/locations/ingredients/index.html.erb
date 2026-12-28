@@ -51,6 +51,8 @@
     <div class="flex flex-wrap items-center gap-2 text-sm">
       <span class="text-gray-500 me-1"><%= t("inventory.ingredients.index.stock_filter") %>:</span>
       <% [[nil, t("inventory.ingredients.index.stock_all"), :all, "bg-gray-900 text-white border-gray-900", "text-gray-700"],
+          ["positive", t("inventory.ingredients.index.stats.above_zero"), :positive, "bg-green-600 text-white border-green-600", "text-green-700"],
+          ["negative", t("inventory.ingredients.index.stats.below_zero"), :negative, "bg-red-600 text-white border-red-600", "text-red-700"],
           ["low", t("inventory.ingredients.index.stats.low_stock"), :low, "bg-amber-500 text-white border-amber-500", "text-amber-700"],
           ["out", t("inventory.ingredients.index.stats.out_of_stock"), :out, "bg-red-600 text-white border-red-600", "text-red-700"],
           ["expiring", t("inventory.ingredients.index.stats.expiring"), :expiring, "bg-orange-500 text-white border-orange-500", "text-orange-700"]].each do |value, label, key, on_class, count_class| %>

@@ -11,7 +11,7 @@ module Admin
       def index
         authorize @location, :show?, policy_class: LocationPolicy
 
-        @stock_filter = %w[low out expiring].include?(params[:stock]) ? params[:stock] : nil
+        @stock_filter = %w[positive negative low out expiring].include?(params[:stock]) ? params[:stock] : nil
         @search       = params[:search].to_s.strip
         @sort         = SORT_COLUMNS.include?(params[:sort].to_s) ? params[:sort].to_s : "name"
         costs_shown   = InventoryPolicy.new(current_user, Ingredient).view_costs?
@@ -38,6 +38,8 @@ module Admin
         # Each chip counts the rows it would list if clicked.
         @stock_counts = {
           all: filtered.count,
+          positive: branch_positive(filtered).count,
+          negative: branch_negative(filtered).count,
           low: branch_low(filtered).count,
           out: branch_out(filtered).count,
           expiring: branch_expiring(filtered).count
@@ -123,11 +125,23 @@ module Admin
 
       def apply_branch_stock_filter(scope)
         case @stock_filter
+        when "positive" then branch_positive(scope)
+        when "negative" then branch_negative(scope)
         when "low" then branch_low(scope)
         when "out" then branch_out(scope)
         when "expiring" then branch_expiring(scope)
         else scope
         end
+      end
+
+      # Something on hand at this branch.
+      def branch_positive(scope)
+        scope.where(id: @location.ingredient_locations.where("quantity_on_hand > 0").select(:ingredient_id))
+      end
+
+      # Below zero at this branch: more was used than was recorded coming in.
+      def branch_negative(scope)
+        scope.where(id: @location.ingredient_locations.where("quantity_on_hand < 0").select(:ingredient_id))
       end
 
       # The rows whose badge reads "Low" here: stock above zero but at or under

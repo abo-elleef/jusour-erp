@@ -113,6 +113,22 @@ RSpec.describe "Admin::Locations::Ingredients stock chips", type: :request do
     expect(response.body).not_to include("Low Rice")
   end
 
+  it "splits the list into balances above and below zero at this branch" do
+    stock(ingredient("Minus Sauce"), qty: -3)
+    stock(ingredient("Elsewhere Minus"), qty: -2, at: other_location)
+    names = -> { Nokogiri::HTML(response.body).css("table tbody tr td:nth-child(2) a").map(&:text) }
+
+    get admin_location_ingredients_path(location)
+    expect(chip_count("positive")).to eq(2)
+    expect(chip_count("negative")).to eq(1)
+
+    get admin_location_ingredients_path(location, stock: "positive")
+    expect(names.call).to eq(["Fine Oil", "Low Rice"])
+
+    get admin_location_ingredients_path(location, stock: "negative")
+    expect(names.call).to eq(["Minus Sauce"])
+  end
+
   it "counts within the search" do
     get admin_location_ingredients_path(location, search: "Flour")
 
