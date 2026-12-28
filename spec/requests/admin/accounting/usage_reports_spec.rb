@@ -83,9 +83,9 @@ RSpec.describe "Admin::Accounting sales & consumption report", type: :request do
 
     it "exports the same filtered rows" do
       get admin_accounting_usage_reports_path(range.merge(category_id: drinks.id, format: :csv))
-      expect(response.body).to include("Tea")
-      expect(response.body).not_to include("Rice box")
-      expect(response.body).to include("Sugar")
+      expect(csv_body).to include("Tea")
+      expect(csv_body).not_to include("Rice box")
+      expect(csv_body).to include("Sugar")
     end
   end
 
@@ -128,8 +128,8 @@ RSpec.describe "Admin::Accounting sales & consumption report", type: :request do
 
     it "exports the choices and the days" do
       get admin_accounting_usage_reports_path(two_days.merge(format: :csv))
-      expect(response.body).to include("    Size: Double,1")
-      expect(response.body).to include("2026-11-22,1,1")
+      expect(csv_body).to include("    Size: Double,1")
+      expect(csv_body).to include("2026-11-22,1,1")
     end
   end
 

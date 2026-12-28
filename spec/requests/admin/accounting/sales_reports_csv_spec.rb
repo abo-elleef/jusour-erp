@@ -29,18 +29,16 @@ RSpec.describe "Admin::Accounting sales report CSV", type: :request do
     line.order_item_modifiers.create!(modifier: double, name: "Double", price_adjustment_cents: 500)
   end
 
-  BOM = "\uFEFF"
-
   def csv(params = {})
     get admin_accounting_sales_reports_path(range.merge(params).merge(format: :csv))
     expect(response).to have_http_status(:ok)
-    response.body.force_encoding("UTF-8")
+    csv_body
   end
 
   # The rows of one section: from its title row to the next blank row (or,
   # with until_title, up to that section title, skipping blank rows).
   def section(body, title, until_title: nil)
-    rows = CSV.parse(body.delete_prefix(BOM))
+    rows = CSV.parse(body)
     after = rows[(rows.index([title]) + 1)..]
     return after.take_while(&:any?) unless until_title
 
@@ -48,7 +46,8 @@ RSpec.describe "Admin::Accounting sales report CSV", type: :request do
   end
 
   it "starts with a BOM so Excel reads the Arabic names" do
-    expect(csv).to start_with(BOM)
+    csv
+    expect(response.body.b).to start_with(ExcelCsv::UTF16LE_BOM)
   end
 
   it "writes amounts as plain numbers, with no currency or thousands separator" do
@@ -62,7 +61,7 @@ RSpec.describe "Admin::Accounting sales report CSV", type: :request do
   it "has the sections the PDF has" do
     body = csv
     ["Sales report", "Summary", "Payment methods", "Sales by category", "Sales by category & item",
-     "Modifier choices", "Sales by hour"].each { |title| expect(CSV.parse(body.delete_prefix(BOM))).to include([title]) }
+     "Modifier choices", "Sales by hour"].each { |title| expect(CSV.parse(body)).to include([title]) }
   end
 
   it "lists every category with totals, in both the grouped and the flat view" do
@@ -84,6 +83,6 @@ RSpec.describe "Admin::Accounting sales report CSV", type: :request do
     body = csv(item_category: "Drinks", modifiers: "0")
     items = section(body, "Sales by category & item")
     expect(items.map(&:first)).to eq(%w[Item Cola Total])
-    expect(CSV.parse(body.delete_prefix(BOM))).not_to include(["Modifier choices"])
+    expect(CSV.parse(body)).not_to include(["Modifier choices"])
   end
 end

@@ -200,7 +200,7 @@ RSpec.describe "Vouchers for a category", type: :request do
       expect(response.body).to include(voucher.number)
 
       get admin_accounting_expenses_path(range.merge(format: :csv))
-      expect(response.body).to include("Old way", voucher.number)
+      expect(csv_body).to include("Old way", voucher.number)
     end
 
     it "lists a receipt with the incomes" do
@@ -231,7 +231,7 @@ RSpec.describe "Vouchers for a category", type: :request do
        print_admin_accounting_voucher_path(voucher, size: "a4"),
        print_admin_accounting_voucher_path(voucher, size: "80mm")].each do |path|
         get path
-        expect(response.body).to include(voucher.number, "Rent", "Maadi"), path
+        expect(csv_body).to include(voucher.number, "Rent", "Maadi"), path
       end
       expect(response.body).not_to include(I18n.t("accounting.vouchers.on_account"))
     end

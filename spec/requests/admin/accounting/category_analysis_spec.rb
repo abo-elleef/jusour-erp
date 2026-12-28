@@ -308,9 +308,9 @@ RSpec.describe "Accounting category analysis report", type: :request do
       get admin_accounting_category_analysis_index_path(format: :csv, start_date: 30.days.ago.to_date,
         end_date: Date.current, granularity: "month")
 
-      expect(response.body).to include("Type,Category,Entries,Total,Previous period,Change,Change %,Share %,Average")
-      expect(response.body).to include("Rent")
-      expect(response.body).to include("Catering")
+      expect(csv_body).to include("Type,Category,Entries,Total,Previous period,Change,Change %,Share %,Average")
+      expect(csv_body).to include("Rent")
+      expect(csv_body).to include("Catering")
     end
 
     it "writes CSV amounts a spreadsheet can add up, marked as UTF-8" do
@@ -318,9 +318,9 @@ RSpec.describe "Accounting category analysis report", type: :request do
 
       get admin_accounting_category_analysis_index_path(format: :csv, start_date: 30.days.ago.to_date, end_date: Date.current)
 
-      body = response.body.dup.force_encoding("UTF-8")
-      expect(body).to start_with("\ufeff")
-      rent_row = CSV.parse(body.delete_prefix("\ufeff")).find { |cells| cells[1] == "Rent" }
+      body = csv_body
+      expect(response.body.b).to start_with(ExcelCsv::UTF16LE_BOM)
+      rent_row = CSV.parse(body).find { |cells| cells[1] == "Rent" }
       expect(rent_row[3..5]).to eq(["123456.50", "0.00", "123456.50"])
       expect(body).to include("Total expense,123456.50")
     end

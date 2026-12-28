@@ -34,7 +34,7 @@ RSpec.describe "Admin::Accounting labour cost report", type: :request do
     get admin_accounting_labour_cost_reports_path(format: :csv, **range)
 
     expect(response.media_type).to eq("text/csv")
-    expect(response.body).to include("#{month.strftime('%Y-%m')},2000.00,300.00,15.0,1,300.00")
+    expect(csv_body).to include("#{month.strftime('%Y-%m')},2000.00,300.00,15.0,1,300.00")
   end
 
   it "is listed in the Reports hub" do

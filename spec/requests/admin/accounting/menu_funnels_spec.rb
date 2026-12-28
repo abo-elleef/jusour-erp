@@ -74,7 +74,7 @@ RSpec.describe "Admin::Accounting menu visits report", type: :request do
     expect(cells("menu-funnel-row").map(&:first)).to eq([other.name])
 
     get admin_accounting_menu_funnels_path(range.merge(location_id: branch.id, format: :csv))
-    expect(CSV.parse(response.body)[1].first(3)).to eq([day.to_s, "1", "1"])
+    expect(CSV.parse(csv_body)[1].first(3)).to eq([day.to_s, "1", "1"])
   end
 
   it "says why checkouts stopped and which refusals were shown" do
@@ -102,7 +102,7 @@ RSpec.describe "Admin::Accounting menu visits report", type: :request do
     expect(cells("menu-checkout-row")).to be_empty
 
     get admin_accounting_menu_funnels_path(range.merge(group: "refusals", format: :csv))
-    expect(CSV.parse(response.body)[1]).to eq([label.call("refusal_codes.missing_area"), "2", "1", "3"])
+    expect(CSV.parse(csv_body)[1]).to eq([label.call("refusal_codes.missing_area"), "2", "1", "3"])
   end
 
   it "never shows another company's visits" do

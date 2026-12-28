@@ -133,7 +133,7 @@ RSpec.describe "Ingredient location access", type: :request do
 
     expect(response).to have_http_status(:ok)
     expect(response.headers["Content-Disposition"]).to include("ingredient-location-access-#{Date.current}.csv")
-    rows = CSV.parse(response.body.delete_prefix("\uFEFF"))
+    rows = CSV.parse(csv_body)
     balance = ->(name) { I18n.t("inventory.ingredient_availabilities.csv.balance", location: name) }
     expect(rows.first.last(4)).to eq(["Branch A", balance.call("Branch A"), "Branch B", balance.call("Branch B")])
     yes = I18n.t("inventory.ingredient_availabilities.csv.yes")

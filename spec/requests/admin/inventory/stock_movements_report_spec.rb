@@ -193,7 +193,7 @@ RSpec.describe "Admin::Inventory::Reports#movements", type: :request do
     get admin_inventory_reports_movements_path(format: :csv)
 
     expect(response.media_type).to eq("text/csv")
-    expect(response.body).to include("Report Flour")
-    expect(response.body).to include("Time,Item,Code")
+    expect(csv_body).to include("Report Flour")
+    expect(csv_body).to include("Time,Item,Code")
   end
 end

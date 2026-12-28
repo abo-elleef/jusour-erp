@@ -43,7 +43,7 @@ RSpec.describe "Admin::Accounting menu trends", type: :request do
     get admin_accounting_menu_trends_path(format: :csv)
 
     expect(response.media_type).to eq("text/csv")
-    lines = CSV.parse(response.body)
+    lines = CSV.parse(csv_body)
     expect(lines.size).to eq(3)
     expect(lines[1].first(4)).to eq(["Burger", lines[1][1], nil, "8"])
   end

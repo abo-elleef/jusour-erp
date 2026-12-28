@@ -117,7 +117,7 @@ RSpec.describe "Unpaid expenses and incomes", type: :request do
     expect(row("collected ")).to be_nil
 
     get admin_accounting_incomes_path(status: "unpaid", format: :csv)
-    csv = CSV.parse(response.body, headers: true)
+    csv = CSV.parse(csv_body, headers: true)
     expect(csv.size).to eq(1)
     expect(csv.first[I18n.t("accounting.shared.status")]).to eq(label("incomes", "unpaid"))
     expect(csv.first[I18n.t("accounting.shared.outstanding")]).to eq(ApplicationController.helpers.plain_money(10_000))

@@ -22,7 +22,7 @@ RSpec.describe "Admin customers CSV export access", type: :request do
 
     get admin_customers_path(format: :csv)
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("01011111111")
+    expect(csv_body).to include("01011111111")
   end
 
   %w[super_manager manager].each do |role|

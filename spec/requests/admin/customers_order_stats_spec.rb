@@ -65,7 +65,7 @@ RSpec.describe "Admin customers order counts and orders-date range", type: :requ
 
     get admin_customers_path(format: :csv), params: { orders_from: "2026-10-01" }
 
-    rows = CSV.parse(response.body)
+    rows = CSV.parse(csv_body)
     expect(rows.first).to include(I18n.t("customers.table.orders"), I18n.t("customers.table.period_orders"),
                               I18n.t("customers.table.period_spend"))
     expect(rows.size).to eq(2)

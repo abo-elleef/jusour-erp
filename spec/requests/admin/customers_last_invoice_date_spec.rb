@@ -58,8 +58,8 @@ RSpec.describe "Admin customers index last invoice date", type: :request do
 
     get admin_customers_path(format: :csv)
 
-    expect(response.body).to include(label)
-    expect(response.body).to include("2026-05-10")
+    expect(csv_body).to include(label)
+    expect(csv_body).to include("2026-05-10")
   end
 
   it "has no column when the company does not sell on invoices" do

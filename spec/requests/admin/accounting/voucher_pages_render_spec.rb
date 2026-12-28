@@ -173,8 +173,8 @@ RSpec.describe "Voucher pages render whatever was settled", type: :request do
                                          end_date: Date.current)
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include(I18n.t("accounting.vouchers.voided"))
-      expect(response.body).to include(I18n.t("accounting.vouchers.live"))
+      expect(csv_body).to include(I18n.t("accounting.vouchers.voided"))
+      expect(csv_body).to include(I18n.t("accounting.vouchers.live"))
     end
   end
 end

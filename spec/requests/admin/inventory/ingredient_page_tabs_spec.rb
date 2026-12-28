@@ -259,8 +259,8 @@ RSpec.describe "Ingredient page tabs", type: :request do
     it "still serves both CSV exports" do
       get adjustments_admin_inventory_ingredient_path(ingredient, format: :csv, location_id: branch.id)
       expect(response.media_type).to eq("text/csv")
-      expect(response.body).to include("branch-row")
-      expect(response.body).not_to include("kitchen-row")
+      expect(csv_body).to include("branch-row")
+      expect(csv_body).not_to include("kitchen-row")
 
       get batches_admin_inventory_ingredient_path(ingredient, format: :csv)
       expect(response.media_type).to eq("text/csv")

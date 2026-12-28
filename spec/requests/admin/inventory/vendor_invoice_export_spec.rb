@@ -26,7 +26,7 @@ RSpec.describe "Admin::Inventory::VendorInvoices export", type: :request do
     invoice
   end
 
-  it "exports the invoice as an Excel-friendly CSV with a UTF-8 BOM" do
+  it "exports the invoice as an Excel-friendly CSV with a BOM" do
     invoice = invoice_with_line
 
     get export_admin_inventory_vendor_invoice_path(invoice, format: :csv)
@@ -34,8 +34,8 @@ RSpec.describe "Admin::Inventory::VendorInvoices export", type: :request do
     expect(response).to have_http_status(:ok)
     expect(response.media_type).to eq("text/csv")
     expect(response.headers["Content-Disposition"]).to include("#{invoice.invoice_number}.csv")
-    expect(response.body.bytes.first(3)).to eq([0xEF, 0xBB, 0xBF]) # UTF-8 BOM
-    body = response.body.dup.force_encoding("UTF-8")
+    expect(response.body.b).to start_with(ExcelCsv::UTF16LE_BOM)
+    body = csv_body
     expect(body).to include(invoice.invoice_number)
     expect(body).to include("Olive Oil")
   end

@@ -106,7 +106,7 @@ RSpec.describe "Money hidden from people who may not see it", type: :request do
       get path, headers: frame ? { "Turbo-Frame" => frame } : {}
       expect(response).to have_http_status(:ok), "#{path} answered #{response.status}"
 
-      "#{path}: #{response.body[pattern]}" if response.body.match?(pattern)
+      "#{path}: #{csv_body[pattern]}" if csv_body.match?(pattern)
     end
   end
 
@@ -143,7 +143,7 @@ RSpec.describe "Money hidden from people who may not see it", type: :request do
     links = money_pages.map { |path| %(href="#{path}) }
     linking = pages.filter_map do |path, frame|
       get path, headers: frame ? { "Turbo-Frame" => frame } : {}
-      found = links.select { |link| response.body.include?(link) }
+      found = links.select { |link| csv_body.include?(link) }
       "#{path}: #{found.join(", ")}" if found.any?
     end
     expect(linking).to eq([])
@@ -152,7 +152,7 @@ RSpec.describe "Money hidden from people who may not see it", type: :request do
   it "keeps quantities in an export after taking the money out" do
     sign_in user_without("inventory:view_costs")
     get admin_inventory_reports_stock_levels_path(status: "all", format: :csv)
-    rows = CSV.parse(response.body.delete("﻿").force_encoding("UTF-8"))
+    rows = CSV.parse(csv_body)
     expect(rows[1]).to include("On hand", "Order qty", "Order unit")
     expect(rows[1]).not_to include("Order value")
     expect(rows[2][rows[1].index("On hand")].to_d).to eq(5)

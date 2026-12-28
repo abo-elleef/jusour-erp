@@ -170,7 +170,7 @@ RSpec.describe "Orders returned after their drawer closed", type: :request do
     get admin_accounting_cash_drawer_index_path(day.merge(print: "receipt"))
     expect(response.body).to include(title, "1,000.00")
     get admin_accounting_cash_drawer_index_path(day.merge(format: :csv))
-    expect(response.body.force_encoding("UTF-8")).to include("#{title},-480.00")
+    expect(csv_body).to include("#{title},-480.00")
   end
 
   describe "a wallet order" do

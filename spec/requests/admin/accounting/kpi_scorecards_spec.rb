@@ -44,8 +44,8 @@ RSpec.describe "Admin::Accounting KPI scorecard", type: :request do
     get admin_accounting_kpi_scorecard_path(format: :csv, month: "2026-08")
 
     expect(response.media_type).to eq("text/csv")
-    expect(response.body.lines.first).to include("2026-08", "2026-03")
-    expect(response.body).to include("#{I18n.t('accounting.kpi.rows.revenue')},1000.00,")
+    expect(csv_body.lines.first).to include("2026-08", "2026-03")
+    expect(csv_body).to include("#{I18n.t('accounting.kpi.rows.revenue')},1000.00,")
   end
 
   it "is listed in the Reports hub" do

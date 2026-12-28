@@ -65,7 +65,7 @@ RSpec.describe "Admin::Sales::ShippingCompanies", type: :request do
 
     expect(response).to have_http_status(:ok)
     expect(response.media_type).to eq("text/csv")
-    rows = CSV.parse(response.body, headers: true)
+    rows = CSV.parse(csv_body, headers: true)
     expect(rows.size).to eq(2)
     # The fee-payable entry posts first in the same transaction, so it's the
     # earliest by created_at — oldest-first csv order surfaces it first.

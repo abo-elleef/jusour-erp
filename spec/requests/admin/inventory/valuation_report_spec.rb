@@ -214,8 +214,8 @@ RSpec.describe "Inventory valuation report", type: :request do
 
       get admin_inventory_reports_valuation_path(format: :csv)
 
-      expect(response.body).to include("Vendor")
-      expect(response.body).to include("Acme Foods")
+      expect(csv_body).to include("Vendor")
+      expect(csv_body).to include("Acme Foods")
     end
   end
 
@@ -330,7 +330,7 @@ RSpec.describe "Inventory valuation report", type: :request do
     it "exports one line per item and branch" do
       get admin_inventory_reports_valuation_path(format: :csv, group_by: "branch")
 
-      lines = CSV.parse(response.body.delete_prefix("\uFEFF"))
+      lines = CSV.parse(csv_body)
       expect(lines.first.first).to eq("Branch")
       expect(lines[1..3].map { |line| [line[0], line[3], line[7]] }).to eq(
         [["Downtown", "Tomatoes", "1000"], ["Airport", "Milk", "1000"], ["Airport", "Tomatoes", "300"]]
@@ -341,7 +341,7 @@ RSpec.describe "Inventory valuation report", type: :request do
     it "leaves the company-wide export without a branch column" do
       get admin_inventory_reports_valuation_path(format: :csv)
 
-      expect(CSV.parse(response.body.delete_prefix("\uFEFF")).first.first).to eq("Category")
+      expect(CSV.parse(csv_body).first.first).to eq("Category")
     end
   end
 end

@@ -39,7 +39,7 @@ RSpec.describe "Day names on the admin reports", type: :request do
     get admin_accounting_menu_funnels_path(dates.merge(locale: "en"))
     expect(texts("[data-testid=menu-funnel-row] td:first-child")).to eq(["2026-12-11 Fri"])
     get admin_accounting_menu_funnels_path(dates.merge(format: :csv))
-    expect(CSV.parse(response.body)[1].first).to eq("2026-12-11")
+    expect(CSV.parse(csv_body)[1].first).to eq("2026-12-11")
   end
 
   it "sales report: the day table and the chart's hover title" do

@@ -50,7 +50,7 @@ RSpec.describe "Admin::Accounting menu engineering", type: :request do
     get admin_accounting_menu_engineering_index_path(range.merge(format: :csv, sort: "name", dir: "asc"))
 
     expect(response.media_type).to eq("text/csv")
-    lines = CSV.parse(response.body)
+    lines = CSV.parse(csv_body)
     expect(lines.size).to eq(3)
     expect(lines[1].first(4)).to eq(["Burger", lines[1][1], I18n.t("accounting.menu_engineering.classes.star.name", locale: :ar), "8"])
   end

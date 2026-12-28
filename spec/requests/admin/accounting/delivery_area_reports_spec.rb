@@ -62,7 +62,7 @@ RSpec.describe "Admin::Accounting delivery area report", type: :request do
     expect(rows.first[5]).to include("20")
     expect(totals[5]).to include("20")
     get admin_accounting_delivery_area_reports_path(range.merge(format: :csv))
-    expect(response.body.lines[1]).to include("10.00,10.00,20.00,100.00")
+    expect(csv_body.lines[1]).to include("10.00,10.00,20.00,100.00")
   end
 
   it "leaves out cancelled (voided), draft and non-delivery orders" do
@@ -128,7 +128,7 @@ RSpec.describe "Admin::Accounting delivery area report", type: :request do
   it "exports the rows as CSV" do
     delivery(area: zamalek, fee: 3_000, food: 10_000)
     get admin_accounting_delivery_area_reports_path(range.merge(format: :csv))
-    expect(response.body).to include("Zamalek", "30.00", "100.00")
+    expect(csv_body).to include("Zamalek", "30.00", "100.00")
   end
 
   it "is listed in the Reports hub" do
