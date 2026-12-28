@@ -315,7 +315,7 @@ module Inventory
       Audited::Audit.create!(
         auditable: @ingredient,
         associated: @ingredient.company,
-        user: @user || Audited.store[:current_user],
+        user: @user || AuditUser.current,
         action: "main_unit_changed",
         audited_changes: { "from" => @old_unit_name, "to" => @new_unit.name, "per_old_unit" => n.to_s("F") },
         version: (@ingredient.audits.maximum(:version) || 0) + 1

@@ -2347,6 +2347,13 @@ en:
           to: "To"
           apply: "Apply"
           clear: "Clear"
+      history:
+        views:
+          edits: "Edits"
+          quantities: "Quantity changes"
+        all_users: "All users"
+        no_match: "No changes match these filters."
+        see_movements: "See stock movements"
       batches:
         count:
           one: "%{count} batch"
@@ -9908,7 +9915,6 @@ en:
       empty: "No audit entries match these filters."
     audit_history:
       title: "Change history"
-      title_truncated: "Change history (showing %{shown} of %{total})"
       hint: "Creates and updates recorded for this record."
       time: "Time"
       user: "User"

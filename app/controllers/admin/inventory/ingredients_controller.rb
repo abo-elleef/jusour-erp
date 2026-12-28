@@ -84,6 +84,12 @@ module Admin
       TAB_FRAME = "ingredient_tab"
       MOVEMENT_FILTER_PARAMS = %w[location_id adjustment_type start_date end_date group page].freeze
       BATCH_FILTER_PARAMS = %w[location_id supplier_id show_empty page].freeze
+      HISTORY_VIEWS = %w[edits quantities].freeze
+      # A stock level moving and nothing else, which every sale causes.
+      QUANTITY_ONLY_AUDIT_SQL = <<~SQL.squish.freeze
+        (audits.auditable_type = 'IngredientLocation' AND audits.action = 'update'
+          AND audits.audited_changes - 'quantity_on_hand' = '{}'::jsonb)
+      SQL
 
       def show
         authorize_inventory!(:show)
@@ -931,10 +937,48 @@ module Admin
       # Own field edits plus any IngredientLocation audit associated with this
       # ingredient (per-location stock changes) — one merged timeline, newest
       # first. Mixing two models means their independent `version` counters
-      # aren't comparable, so this sorts by created_at instead.
+      # aren't comparable, so this sorts by created_at instead. The id breaks
+      # ties, so rows saved together never repeat or go missing between pages.
+      #
+      # Two views, because sales would bury the edits: "edits" (the default) and
+      # "quantities". Between them they hold every row.
       def load_history_tab
-        @audits = @ingredient.own_and_associated_audits.includes(:user, :auditable).limit(50)
-        @audits_total = @ingredient.own_and_associated_audits.count
+        @history_view = HISTORY_VIEWS.include?(params[:view]) ? params[:view] : HISTORY_VIEWS.first
+        @locations = filter_locations
+        @history_users = User.where(id: @ingredient.own_and_associated_audits.reorder(nil).distinct.select(:user_id))
+                             .order(:name)
+
+        filtered = history_scope
+        views = { "edits" => filtered.where("#{QUANTITY_ONLY_AUDIT_SQL} IS NOT TRUE"),
+                  "quantities" => filtered.where(QUANTITY_ONLY_AUDIT_SQL) }
+        @history_counts = views.transform_values(&:count)
+        @pagy, @audits = pagy(:offset, views[@history_view].order(id: :desc).includes(:user, :auditable), limit: 50)
+      end
+
+      # Unknown ids are ignored rather than matching nothing.
+      def history_scope
+        @location_id = params[:location_id].presence.then { |id| id if @locations.any? { |loc| loc.id == id } }
+        @user_id = params[:user_id].presence.then { |id| id if @history_users.any? { |user| user.id == id } }
+        @start_date = filter_date(:start_date)
+        @end_date = filter_date(:end_date)
+
+        scope = @ingredient.own_and_associated_audits
+        scope = scope.where(user_id: @user_id) if @user_id
+        scope = scope.where(created_at: @start_date.beginning_of_day..) if @start_date
+        scope = scope.where(created_at: ..@end_date.end_of_day) if @end_date
+        @location_id ? scope.merge(audits_at_location(@location_id)) : scope
+      end
+
+      # Edits to the ingredient itself belong to no location. The recorded
+      # location_id also finds a branch setting that has since been deleted.
+      def audits_at_location(location_id)
+        audits = Audited.audit_class.unscoped
+        audits.where(auditable_type: "IngredientLocation",
+                     auditable_id: @ingredient.ingredient_locations.where(location_id: location_id).select(:id))
+              .or(audits.where(auditable_type: "StockBatch",
+                               auditable_id: @ingredient.stock_batches.where(location_id: location_id).select(:id)))
+              .or(audits.where(auditable_type: "IngredientLocation")
+                        .where("audits.audited_changes ->> 'location_id' = ?", location_id))
       end
 
       def load_balance_history_chart
