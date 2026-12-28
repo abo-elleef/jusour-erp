@@ -471,6 +471,8 @@ ar:
       whatsapp_short: "واتساب"
       hero_browse: "تصفح المنيو واتصل بينا أو كلمنا واتساب للطلب."
       open_now: "مفتوح الآن"
+      closed_now: "مغلق الآن"
+      view_menu: "عرض المنيو"
       delivery_and_pickup: "توصيل أو استلام من الفرع"
       order_now: "اطلب دلوقتي"
       item_count:

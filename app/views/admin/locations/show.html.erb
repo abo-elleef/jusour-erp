@@ -83,7 +83,8 @@
         <div class="<%= row %>">
           <dt class="<%= term %>"><%= t("admin.locations.fields.public_menu_enabled") %></dt>
           <dd class="min-w-0 flex-1 flex flex-wrap items-center justify-between gap-3">
-            <%= link_to t("admin.locations.view_public_menu"), public_menu_path(company_slug: Current.company.slug, location_slug: @location.slug),
+            <%= link_to t("admin.locations.view_public_menu"),
+                  Current.company.menu_domain_url(@location) || public_menu_path(company_slug: Current.company.slug, location_slug: @location.slug),
                   class: "font-medium text-blue-600 hover:underline", target: "_blank", rel: "noopener" %>
             <%= render "admin/print/qr_buttons", path: ->(size) { qr_code_admin_location_path(@location, size: size) } %>
           </dd>

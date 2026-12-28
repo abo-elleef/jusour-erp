@@ -132,6 +132,43 @@ RSpec.describe "Public menus", type: :request do
     end
   end
 
+  describe "the branch list" do
+    include ActiveSupport::Testing::TimeHelpers
+
+    let!(:second) do
+      create(:location, company: company, name: "Uptown", slug: "uptown", location_type: "branch", active: true,
+        public_menu_enabled: true, address: "9 Hill St", phone: "01000000001", whatsapp_number: "201000000002")
+    end
+
+    def t(key, **) = I18n.t("public.#{key}", locale: :ar, **)
+
+    def cards
+      get public_menus_path(company_slug: company.slug)
+      Nokogiri::HTML(response.body).css("[data-testid='branch-card']").index_by { |card| card.at_css("h2").text }
+    end
+
+    it "shows each branch's address and contact buttons beside its menu link" do
+      card = cards.fetch("Uptown")
+
+      expect(card.text).to include("9 Hill St", t("menu.view_menu"))
+      expect(card.css("a").pluck("href")).to eq([public_menu_path(company_slug: company.slug, location_slug: "uptown"),
+        second.phone_url, second.whatsapp_url])
+      expect(card.text).not_to include(t("menu.open_now"), t("menu.closed_now"))
+    end
+
+    it "says which branches take orders now, their hours and whether they deliver" do
+      second.update!(online_ordering_enabled: true)
+      branch.update!(online_ordering_enabled: true, online_open_time: "09:00", online_close_time: "17:00")
+      second.delivery_areas.create!(name: "Hill", fee_cents: 2000)
+
+      travel_to(Time.find_zone(company.timezone).local(2026, 6, 10, 20, 0)) do
+        list = cards
+        expect(list.fetch("Uptown").text).to include(t("menu.open_now"), t("menu.order_now"), t("menu.delivery_and_pickup"))
+        expect(list.fetch("Downtown").text).to include(t("menu.closed_now"), t("menu.view_menu"), t("online_order.pickup"), "9:00")
+      end
+    end
+  end
+
   describe "Most popular row" do
     let(:pinned_item) do
       create(:menu_item, company: company, category: category, name: "Chef Pick", base_price_cents: 2000, available: true)

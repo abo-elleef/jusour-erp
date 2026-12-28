@@ -34,6 +34,16 @@ RSpec.describe "Admin QR code posters", type: :request do
       expect(response).to have_http_status(:ok)
     end
 
+    it "uses the restaurant's own domain once connected, and so does the menu link" do
+      company.update!(menu_domain: "www.saqr-grill.com")
+
+      get qr_code_admin_location_path(branch)
+      expect(scan_urls).to eq(["https://www.saqr-grill.com/#{branch.slug}?src=qr"])
+
+      get admin_location_path(branch)
+      expect(page.at_css("a[href='https://www.saqr-grill.com/#{branch.slug}']")).to be_present
+    end
+
     it "prints the A5 poster twice on one landscape A4 sheet" do
       get qr_code_admin_location_path(branch, size: "a5")
 

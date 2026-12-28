@@ -27,6 +27,16 @@ Rails.application.routes.draw do
       constraints: ->(request) { Storefront.host_match?(request) && !request.path.start_with?("/rails/") }
   end
 
+  # A restaurant's own domain, opening its public menu (see MenuDomain).
+  constraints(->(request) { MenuDomain.match?(request) }) do
+    get "/", to: "public/menu_domains#home", as: :menu_domain_home
+    get ":location_slug", to: "public/menu_domains#branch", as: :menu_domain_branch, format: false,
+      constraints: ->(request) { MenuDomain.match?(request) && request.path.match?(%r{\A/[a-z0-9-]+/?\z}) }
+    # No staff sign-in, admin or other company's menu under a restaurant's brand.
+    match "*path", to: "public/storefronts#not_found", via: :all, format: false,
+      constraints: ->(request) { MenuDomain.blocked?(request) }
+  end
+
   devise_for :users, controllers: {
     sessions: "users/sessions",
     passwords: "users/passwords"
@@ -47,6 +57,7 @@ Rails.application.routes.draw do
       resources :locations, only: %i[new create edit update]
       resources :users, only: %i[new create]
       resource :storefront_domain, only: %i[edit update]
+      resource :menu_domain, only: %i[edit update]
     end
   end
 

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_28_013840) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_28_023742) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pgcrypto"
   enable_extension "plpgsql"
@@ -320,6 +320,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_28_013840) do
     t.date "day_summary_sent_on"
     t.boolean "direct_stock_transfers", default: false, null: false
     t.boolean "exact_stock_transfers", default: false, null: false
+    t.string "menu_domain"
+    t.index "lower((menu_domain)::text)", name: "index_companies_on_lower_menu_domain", unique: true, where: "(menu_domain IS NOT NULL)"
     t.index ["paid_until"], name: "index_companies_on_paid_until"
     t.index ["slug"], name: "index_companies_on_slug", unique: true
   end

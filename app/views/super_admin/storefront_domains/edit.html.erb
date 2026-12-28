@@ -33,15 +33,5 @@
     <% end %>
   </div>
 
-  <div class="rounded-2xl border border-gray-800 bg-gray-900 p-6 text-sm text-gray-300">
-    <h2 class="text-sm font-semibold text-white mb-3">Connecting a domain</h2>
-    <ol class="list-decimal list-inside space-y-2">
-      <li>Add it on Heroku:
-        <code class="block mt-1 bg-gray-800 rounded-lg px-3 py-2 text-xs font-mono text-gray-200" dir="ltr">heroku domains:add www.example.com -a rest-management-system</code>
-      </li>
-      <li>In the client's DNS, add a <span class="font-mono">CNAME</span> for <span class="font-mono">www</span> pointing at the DNS target Heroku printed.</li>
-      <li>For the bare domain (<span class="font-mono">example.com</span>), forward it with a 301 to <span class="font-mono">https://www.example.com</span> — GoDaddy can't point a bare domain at Heroku. Use plain forwarding, not masking.</li>
-      <li>Wait until <span class="font-mono">heroku certs:auto -a rest-management-system</span> shows <span class="font-mono">Cert issued</span> for the domain, then save it above.</li>
-    </ol>
-  </div>
+  <%= render "super_admin/shared/domain_steps" %>
 </div>

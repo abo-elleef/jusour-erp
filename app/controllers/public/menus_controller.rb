@@ -10,6 +10,7 @@ module Public
       @locations = Location.publicly_accessible.ordered
       unless @locations.one?
         @share_item = share_item
+        @delivering_location_ids = DeliveryArea.active.where(location_id: @locations.map(&:id)).distinct.pluck(:location_id)
         return
       end
 
