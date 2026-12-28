@@ -2004,6 +2004,8 @@ en:
         new_button: "New ingredient"
         export_csv: "Export stock (CSV)"
         stats:
+          above_zero: "Above zero"
+          below_zero: "Below zero"
           low_stock: "Low stock"
           out_of_stock: "Out of stock"
           expiring: "Expiring soon"

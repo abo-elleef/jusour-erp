@@ -247,6 +247,20 @@ RSpec.describe "Admin::Inventory::Ingredients index stock chips", type: :request
     expect(response.body).not_to include("Unset Zero")
   end
 
+  it "splits the list into balances above and below zero" do
+    names = -> { Nokogiri::HTML(response.body).css("table tbody tr").map { |tr| tr.at_css("a").text.squish } }
+
+    get admin_inventory_ingredients_path
+    expect(chip_count("positive")).to eq(3)
+    expect(chip_count("negative")).to eq(1)
+
+    get admin_inventory_ingredients_path(stock: "positive")
+    expect(names.call).to contain_exactly("Fine Oil", "Low Rice", "Other Low")
+
+    get admin_inventory_ingredients_path(stock: "negative")
+    expect(names.call).to eq(["Negative Dough"])
+  end
+
   it "counts within the other filters" do
     get admin_inventory_ingredients_path(q: { ingredient_category_id_eq: other_category.id })
 

@@ -143,6 +143,8 @@ class Ingredient < ApplicationRecord
   }
   scope :low_stock, -> { where("quantity_on_hand <= reorder_threshold") }
   scope :out_of_stock, -> { where("quantity_on_hand <= 0") }
+  scope :above_zero, -> { where("ingredients.quantity_on_hand > 0") }
+  scope :below_zero, -> { where("ingredients.quantity_on_hand < 0") }
   # The rows whose status badge reads "Low": at or under the reorder threshold
   # but not yet out. Unlike low_stock, it leaves out the out-of-stock rows (they
   # have their own count), and with them every item whose threshold was never

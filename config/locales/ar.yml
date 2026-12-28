@@ -2045,6 +2045,8 @@ ar:
         new_button: "مكون جديد"
         export_csv: "تصدير المخزون (CSV)"
         stats:
+          above_zero: "أكبر من صفر"
+          below_zero: "أقل من صفر"
           low_stock: "مخزون منخفض"
           out_of_stock: "نفد المخزون"
           expiring: "قرب انتهاء الصلاحية"

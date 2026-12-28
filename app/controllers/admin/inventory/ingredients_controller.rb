@@ -25,7 +25,7 @@ module Admin
         # Distribution sells these products on invoices, so its list also shows
         # the selling price and flags the products that have none.
         @show_selling_price = Current.company&.distribution? && inventory_policy.view_prices?
-        stock_filters = %w[low out expiring]
+        stock_filters = %w[positive negative low out expiring]
         stock_filters += %w[no_price] if @show_selling_price
         @stock_filter = stock_filters.include?(params[:stock]) ? params[:stock] : nil
         @status = %w[active inactive all].include?(params[:status]) ? params[:status] : "active"
@@ -55,6 +55,8 @@ module Admin
             # counts follow every other filter on the page.
             @stock_counts = {
               all: filtered.count,
+              positive: filtered.stocked.above_zero.count,
+              negative: filtered.stocked.below_zero.count,
               low: filtered.stocked.below_reorder.count,
               out: filtered.stocked.out_of_stock.count,
               expiring: filtered.stocked.expiring_soon.count
@@ -505,6 +507,8 @@ module Admin
       def apply_stock_filter(scope)
         # A service item has no stock, so it is never low, out or expiring.
         case @stock_filter
+        when "positive" then scope.stocked.above_zero
+        when "negative" then scope.stocked.below_zero
         when "low" then scope.stocked.below_reorder
         when "out" then scope.stocked.out_of_stock
         when "expiring" then scope.stocked.expiring_soon.includes(:stock_batches)
