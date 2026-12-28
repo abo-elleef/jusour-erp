@@ -14,7 +14,11 @@ module Sales
     include Tenantable
 
     belongs_to :treasury
-    has_many :customer_invoices, dependent: :restrict_with_error
+    has_many :customer_invoices, foreign_key: :sales_payment_method_id,
+      inverse_of: :sales_payment_method, dependent: :restrict_with_error
+    # Payments of invoices paid by several methods.
+    has_many :invoice_payments, class_name: "CustomerInvoicePayment", foreign_key: :sales_payment_method_id,
+      inverse_of: :sales_payment_method, dependent: :restrict_with_error
     # Who approves payments by this method; empty = anyone with
     # sales:confirm_payments (see Sales::PaymentApproval).
     has_many :approver_links, class_name: "Sales::PaymentMethodApprover",
@@ -47,7 +51,7 @@ module Sales
     # Used once a method has settled real invoices — deleting it would orphan
     # their sales_payment_method_id. Mark it inactive instead.
     def deletable?
-      !customer_invoices.exists?
+      !customer_invoices.exists? && !invoice_payments.exists?
     end
   end
 end

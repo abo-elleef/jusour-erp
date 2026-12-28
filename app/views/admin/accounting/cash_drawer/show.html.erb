@@ -335,7 +335,7 @@
     <% end %>
   </section>
 
-  <% if @invoices.any? %>
+  <% if @invoices.any? || @invoice_payments.any? %>
     <section class="rounded-2xl border border-gray-200 bg-white overflow-hidden mb-6">
       <div class="px-5 py-3 border-b border-gray-100 bg-gray-50/80">
         <h2 class="text-sm font-semibold text-gray-900"><%= t("accounting.cash_drawer.invoices_title") %></h2>
@@ -363,6 +363,21 @@
               </td>
               <td class="p-3 text-gray-700"><%= payment_method_label(invoice.payment_method) %></td>
               <td class="p-3 pe-5 text-end tabular-nums font-medium text-gray-900"><%= money.(invoice.collect_cents) %></td>
+            </tr>
+          <% end %>
+          <%# The cash part of invoices paid by several methods. %>
+          <% @invoice_payments.each do |payment| %>
+            <% invoice = payment.customer_invoice %>
+            <tr>
+              <td class="p-3 ps-5 font-medium">
+                <%= link_to invoice.invoice_number, admin_sales_customer_invoice_path(invoice), class: "text-amber-700 hover:text-amber-800" %>
+              </td>
+              <td class="p-3 tabular-nums"><%= l(payment.received_at, format: :short_time) %></td>
+              <td class="p-3">
+                <%= link_to invoice.customer.display_name, admin_customer_path(invoice.customer), class: "text-amber-700 hover:text-amber-800" %>
+              </td>
+              <td class="p-3 text-gray-700"><%= payment_method_label(payment.payment_method) %></td>
+              <td class="p-3 pe-5 text-end tabular-nums font-medium text-gray-900"><%= money.(payment.amount_cents) %></td>
             </tr>
           <% end %>
         </tbody>

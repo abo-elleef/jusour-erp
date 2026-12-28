@@ -78,7 +78,7 @@ module Accounting
     def call
       Result.new(
         opening_float_cents: @opening_float_cents.to_i,
-        cash_cents: sum_for("cash") + invoice_sales_for("cash"),
+        cash_cents: sum_for("cash") + invoice_sales_for("cash") + invoice_payments.sum(:amount_cents),
         cash_refunds_cents: refunds_for("cash"),
         instapay_cents: sum_for("instapay") + invoice_sales_for("instapay"),
         vodafone_cash_cents: sum_for("vodafone_cash") + invoice_sales_for("vodafone_cash"),
@@ -143,6 +143,18 @@ module Accounting
         .where(confirmed_at: range_start..range_end)
         .includes(:customer)
         .order(:confirmed_at)
+    end
+
+    # The cash part of invoices paid by several methods: in the drawer of whoever
+    # took it from the moment they took it, whether or not the rest is approved.
+    def invoice_payments
+      return CustomerInvoicePayment.none if @user_id.blank?
+
+      CustomerInvoicePayment.received
+        .where(payment_method: "cash", received_by_id: @user_id)
+        .where(received_at: range_start..range_end)
+        .includes(customer_invoice: :customer)
+        .order(:received_at)
     end
 
     private

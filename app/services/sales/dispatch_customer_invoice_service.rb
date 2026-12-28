@@ -42,12 +42,13 @@ module Sales
           )
         end
 
-        if @invoice.cash_on_delivery?
-          # The courier collects what the customer's credit didn't already pay.
+        if @invoice.cash_on_delivery? || @invoice.cod_collect_cents.positive?
+          # The courier collects what the customer's credit, or the other
+          # payments of a split invoice, didn't already pay.
           # Nothing to collect on a zero-total invoice: no courier charge.
-          if @invoice.collect_cents.positive?
+          if @invoice.cod_collect_cents.positive?
             ledger_service.charge!(
-              amount_cents: @invoice.collect_cents, user: @user,
+              amount_cents: @invoice.cod_collect_cents, user: @user,
               occurred_on: Date.current, source: @invoice,
               description: I18n.t("accounting.shipping_company_ledger.dispatch_charge_for_invoice",
                                   invoice_number: @invoice.invoice_number,

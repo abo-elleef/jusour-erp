@@ -269,9 +269,13 @@ class Customer < ApplicationRecord
     [-ar_balance_cents - held_credit_cents(except: except), 0].max
   end
 
-  # Credit set aside for invoices awaiting payment approval.
+  # Credit set aside for invoices awaiting payment approval, and the payments
+  # already received for split invoices not confirmed yet.
   def held_credit_cents(except: nil)
-    customer_invoices.pending_payment_confirmation.where.not(id: except&.id).sum(:customer_credit_cents)
+    others = customer_invoices.where.not(id: except&.id)
+    others.pending_payment_confirmation.sum(:customer_credit_cents) +
+      CustomerInvoicePayment.received.where(customer_invoice_id: others.where(status: %w[draft pending_payment_confirmation]).select(:id))
+                            .sum(:amount_cents)
   end
 
   # How much of the credit +invoice+ holds is still there to approve it with.

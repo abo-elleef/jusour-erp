@@ -170,12 +170,16 @@ module Sales
       pending = CustomerInvoice.pending_payment_confirmation
       own_methods = PaymentMethodApprover.joins(:user)
         .where(user_id: user.id, users: { active: true }).select(:sales_payment_method_id)
+      # Split invoices carry the method on each payment instead.
+      waiting = CustomerInvoicePayment.pending
       approvable = pending.where(sales_payment_method_id: own_methods)
+                          .or(pending.where(id: waiting.where(sales_payment_method_id: own_methods).select(:customer_invoice_id)))
       return approvable unless user.can?(PaymentApproval::PERMISSION)
 
       staffed_methods = PaymentMethodApprover.joins(:user).where(users: { active: true }).select(:sales_payment_method_id)
       approvable.or(pending.where.not(sales_payment_method_id: staffed_methods))
-                .or(pending.where(sales_payment_method_id: nil))
+                .or(pending.where(sales_payment_method_id: nil).where.not(payment_method: CustomerInvoice::SPLIT))
+                .or(pending.where(id: waiting.where.not(sales_payment_method_id: staffed_methods).select(:customer_invoice_id)))
     end
   end
 end

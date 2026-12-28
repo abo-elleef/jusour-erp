@@ -263,6 +263,39 @@
               class: "#{input_class} appearance-none",
               data: { sale_fulfillment_target: "onlineMethodSelect", action: "change->sale-fulfillment#applyProofRequirement" } %>
       </div>
+      <%# Several payments: one row each. Off (and not submitted) for any other
+          method. Received ones are in the books, so they only show. %>
+      <% received = invoice.split? ? invoice.invoice_payments.select { |p| p.status_in_database == "received" } : [] %>
+      <fieldset class="min-w-0 space-y-2" <%= "disabled hidden" unless invoice.split? %>
+                data-controller="invoice-payments"
+                data-action="sale-fulfillment:changed@window->invoice-payments#sync"
+                data-invoice-payments-received-value="<%= received.sum(&:amount_cents) %>"
+                data-invoice-payments-proof-ids-value="<%= @sales_payment_methods.select(&:requires_proof_image?).map(&:id).to_json %>">
+        <% received.each do |payment| %>
+          <div class="flex items-center justify-between gap-2 rounded-xl border border-green-200 bg-green-50/60 px-3 py-2 text-sm">
+            <span class="font-semibold text-gray-900"><%= payment.method_label %></span>
+            <span class="flex items-center gap-2"><%= render "admin/sales/customer_invoices/payment_status", payment: payment %>
+              <span class="tabular-nums"><%= format_amount(payment.amount_cents) %></span></span>
+          </div>
+        <% end %>
+        <div class="space-y-2" data-invoice-payments-target="list">
+          <% (invoice.split? ? invoice.invoice_payments - received : []).each do |payment| %>
+            <%= f.fields_for :invoice_payments, payment do |payment_f| %>
+              <%= render "payment_fields", f: payment_f, input_class: input_class %>
+            <% end %>
+          <% end %>
+        </div>
+        <template data-invoice-payments-target="template">
+          <%= f.fields_for :invoice_payments, CustomerInvoicePayment.new, child_index: "NEW_RECORD" do |payment_f| %>
+            <%= render "payment_fields", f: payment_f, input_class: input_class %>
+          <% end %>
+        </template>
+        <div class="flex items-center justify-between gap-2 text-sm">
+          <button type="button" class="font-semibold text-amber-700 hover:text-amber-800" data-action="invoice-payments#add">+ <%= t("sales.customer_invoices.payments.add") %></button>
+          <span class="font-semibold" data-invoice-payments-target="left"
+                data-label="<%= t("sales.customer_invoices.payments.left") %>" data-over-label="<%= t("sales.customer_invoices.payments.over") %>"></span>
+        </div>
+      </fieldset>
       <%# Payment screenshot. Methods with requires_proof_image refuse to confirm
           without it (Sales::ConfirmCustomerInvoiceService); a draft saves either way. %>
       <% proof_required_ids = @sales_payment_methods.select(&:requires_proof_image?).map(&:id) %>

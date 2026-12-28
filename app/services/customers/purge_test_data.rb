@@ -190,6 +190,7 @@ module Customers
         say "delete invoice #{inv.invoice_number} with #{inv.customer_invoice_lines.size} line(s)"
         inv.customer_invoice_lines.each(&:delete)
         CustomerInvoiceBundle.where(customer_invoice_id: inv.id).delete_all
+        CustomerInvoicePayment.where(customer_invoice_id: inv.id).delete_all
         inv.delete
       end
       count("customer activities", CustomerActivity.unscoped.where(customer_id: @customer.id).delete_all)

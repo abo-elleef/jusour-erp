@@ -295,6 +295,22 @@ class MoneyPathChecker
     check "customer invoice — part customer credit, part cash"
     Sales::CancelCustomerInvoiceService.new(split.reload, owner, reason: "check").call
     check "customer invoice — credit and cash part cancelled"
+
+    # Several payments on one invoice: cash received at once, a transfer approved
+    # later, both held as the customer's credit until the invoice is confirmed.
+    method = Sales::PaymentMethod.create!(company: @company, name: "Check #{SecureRandom.hex(4)}", treasury: safe)
+    several = CustomerInvoice.new(company: @company, customer: customer, user: owner, location: location,
+                                  invoice_date: Date.current, payment_method: CustomerInvoice::SPLIT)
+    several.customer_invoice_lines.build(ingredient: ingredient, quantity: 1, unit: ingredient.unit, unit_price_cents: 9_000)
+    several.invoice_payments.build(method_choice: "cash", amount_cents: 4_000)
+    several.invoice_payments.build(method_choice: method.id, amount_cents: 5_000)
+    several.save!
+    Sales::ConfirmCustomerInvoiceService.new(several, owner).call
+    check "customer invoice — several payments, cash in and transfer waiting"
+    Sales::InvoicePayments.new(several, owner).approve!(several.pending_payments.first.id)
+    check "customer invoice — several payments, last one approved"
+    Sales::CancelCustomerInvoiceService.new(several.reload, owner, reason: "check").call
+    check "customer invoice — several payments cancelled, money kept as credit"
   end
 
   # Money to and from an employee is a voucher against their own account;

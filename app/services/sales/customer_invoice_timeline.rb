@@ -86,7 +86,7 @@ module Sales
       at = group.first.created_at
       line_changes = line_audits.map { |a| line_change(a) }
 
-      kind, data = classify(changes)
+      kind, data = classify(changes, at)
       return nil if kind.nil? && line_changes.empty?
 
       kind ||= :edited
@@ -105,7 +105,7 @@ module Sales
 
     # [kind, data] for an invoice change set; kind nil means "nothing worth an
     # entry on its own" (lines may still make it an edit).
-    def classify(changes)
+    def classify(changes, at)
       return [nil, {}] if changes.empty?
 
       if changes.key?("status")
@@ -113,7 +113,7 @@ module Sales
         kind = case [from, to]
                in ["draft", "pending_payment_confirmation"] then :submitted_for_approval
                in ["pending_payment_confirmation", "confirmed"] then :payment_approved
-               in ["pending_payment_confirmation", "draft"] then :payment_rejected
+               in ["pending_payment_confirmation", "draft"] then rejected_at?(at) ? :payment_rejected : :payments_withdrawn
                in [_, "confirmed"] then :confirmed
                in [_, "void"] then :voided
                else :status_changed
@@ -140,6 +140,21 @@ module Sales
       end
 
       [:edited, {}]
+    end
+
+    # Back to draft: rejected by an approver, or taken back by the seller, which
+    # only an invoice paid by several methods allows. Its audits tell which.
+    def rejected_at?(time)
+      return true if payment_audits.empty?
+
+      payment_audits.any? do |audit|
+        Array(audit.audited_changes["status"]).last == CustomerInvoicePayment::REJECTED &&
+          (audit.created_at - time).abs <= STARTING_LINES_WINDOW
+      end
+    end
+
+    def payment_audits
+      @payment_audits ||= invoice.associated_audits.where(auditable_type: "CustomerInvoicePayment", action: "update").to_a
     end
 
     def line_change(audit)
@@ -179,6 +194,19 @@ module Sales
     # ── Money and documents ──────────────────────────────────────────────────
 
     def payment_events
+      voucher_events + split_payment_events
+    end
+
+    # Each payment of an invoice paid by several methods, when it was approved
+    # or taken.
+    def split_payment_events
+      invoice.invoice_payments.received.includes(:voucher, :received_by, :sales_payment_method).map do |payment|
+        Event.new(at: payment.received_at, user: payment.received_by, kind: :payment_received,
+                  data: { amount_cents: payment.amount_cents, voucher: payment.voucher, method: payment.method_label })
+      end
+    end
+
+    def voucher_events
       invoice.payment_allocations.where(payment_type: "Voucher").includes(payment: :user).filter_map do |allocation|
         voucher = allocation.payment
         next unless voucher

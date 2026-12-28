@@ -10,24 +10,32 @@ module Sales
   class NotifyService
     # The method's own approvers when it has any, else every holder of
     # sales:confirm_payments — the rule lives in Sales::PaymentApproval.
+    # One alert per payment waiting, to that payment's own approvers.
     def self.deliver_payment_pending(invoice)
-      Sales::PaymentApproval.approvers_for(invoice).find_each do |user|
-        Notification.deliver!(
-          recipient: user, company: invoice.company, notification_type: "sales",
-          # customer_invoice_id lives in both places on purpose: top-level is
-          # what Notification#customer_invoice reads (mirrors #ingredient /
-          # Inventory::NotifyService's ingredient_id), inside message_params is
-          # what ApplicationHelper#notification_message reads to link the
-          # invoice number inline in the message body.
-          params: { message_key: "customer_invoice_payment_pending",
-                    message_params: { invoice_number: invoice.invoice_number,
-                                      customer_name: invoice.customer&.display_name,
-                                      # What to look for in the wallet: the total less any
-                                      # part the customer's credit pays.
-                                      collect_cents: invoice.collect_cents,
-                                      customer_invoice_id: invoice.id }.deep_stringify_keys,
-                    customer_invoice_id: invoice.id }
-        )
+      waiting = if invoice.split?
+                  invoice.pending_payments.map { |payment| [payment.sales_payment_method, payment.amount_cents] }
+                else
+                  # What to look for in the wallet: the total less any part the
+                  # customer's credit pays.
+                  [[invoice.sales_payment_method, invoice.collect_cents]]
+                end
+      waiting.each do |payment_method, amount_cents|
+        Sales::PaymentApproval.approvers_for_method(payment_method).find_each do |user|
+          Notification.deliver!(
+            recipient: user, company: invoice.company, notification_type: "sales",
+            # customer_invoice_id lives in both places on purpose: top-level is
+            # what Notification#customer_invoice reads (mirrors #ingredient /
+            # Inventory::NotifyService's ingredient_id), inside message_params is
+            # what ApplicationHelper#notification_message reads to link the
+            # invoice number inline in the message body.
+            params: { message_key: "customer_invoice_payment_pending",
+                      message_params: { invoice_number: invoice.invoice_number,
+                                        customer_name: invoice.customer&.display_name,
+                                        collect_cents: amount_cents,
+                                        customer_invoice_id: invoice.id }.deep_stringify_keys,
+                      customer_invoice_id: invoice.id }
+          )
+        end
       end
     end
 

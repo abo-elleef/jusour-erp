@@ -46,6 +46,7 @@ module Admin
         @summary = calculator.call
         @payments = calculator.payments.to_a
         @invoices = calculator.invoices.to_a
+        @invoice_payments = calculator.invoice_payments.to_a
         @attached = attach_history(@payments)
         @counted_in_totals = @payments.select { |p| ::Accounting::SessionSalesSummary::KEPT_STATUSES.include?(p.status) }
                                       .group_by(&:payment_method)

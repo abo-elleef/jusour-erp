@@ -1,0 +1,57 @@
+<%# locals: invoice — the payments of an invoice paid by several methods: what each
+    one is, where it stands and who took it. A waiting one is approved or
+    rejected here, by its own method's approver (Sales::PaymentApproval). %>
+<% th = "p-3 text-xs font-semibold text-gray-500 uppercase tracking-wide" %>
+<section class="rounded-2xl border border-gray-200 bg-white overflow-x-auto mb-6" data-testid="invoice-payments">
+  <table class="w-full text-sm">
+    <thead class="border-b border-gray-100 bg-gray-50/80">
+      <tr>
+        <th class="<%= th %> ps-5 text-start"><%= t("sales.customer_invoices.payments.payment") %></th>
+        <th class="<%= th %> text-end"><%= t("sales.customer_invoices.payments.amount") %></th>
+        <th class="<%= th %> text-start"><%= t("sales.customer_invoices.payments.status") %></th>
+        <th class="<%= th %> text-start print-hide"><%= t("sales.customer_invoices.show.payment_proof") %></th>
+        <th class="<%= th %> pe-5"></th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-gray-100">
+      <% invoice.invoice_payments.each do |payment| %>
+        <tr>
+          <td class="p-3 ps-5 font-semibold text-gray-900"><%= payment.method_label %></td>
+          <td class="p-3 text-end tabular-nums font-medium text-gray-900"><%= format_amount(payment.amount_cents) %></td>
+          <td class="p-3">
+            <%= render "admin/sales/customer_invoices/payment_status", payment: payment %>
+            <% person, at = payment.received? ? [payment.received_by, payment.received_at] : ([payment.rejected_by, payment.rejected_at] if payment.rejected?) %>
+            <% if at %>
+              <span class="block mt-1 text-xs text-gray-500"><bdi><%= person&.name %></bdi> · <bdi><%= date_with_day(at.to_date) %></bdi></span>
+            <% end %>
+          </td>
+          <td class="p-3 print-hide">
+            <% if payment.proof_image.attached? %>
+              <%= link_to url_for(payment.proof_image), target: "_blank", rel: "noopener",
+                    title: t("sales.customer_invoices.shipping_proof.open_full_size") do %>
+                <%= image_tag payment.proof_image, alt: t("sales.customer_invoices.show.payment_proof"),
+                      class: "#{payment.pending? ? "h-32 max-w-40" : "h-10 w-10"} object-cover rounded-lg border border-gray-200" %>
+              <% end %>
+            <% end %>
+          </td>
+          <td class="p-3 pe-5 text-end">
+            <% if payment.voucher && policy(payment.voucher).show? %>
+              <%= link_to payment.voucher.number, admin_accounting_voucher_path(payment.voucher), class: "font-mono text-xs text-amber-700 hover:text-amber-800 hover:underline" %>
+            <% elsif payment.pending? && invoice.pending_payment_confirmation? && ::Sales::PaymentApproval.can_approve_method?(current_user, payment.sales_payment_method) %>
+              <div class="inline-flex items-center gap-2 print-hide">
+                <%= button_to t("sales.customer_invoices.show.reject"), reject_payment_admin_sales_customer_invoice_path(invoice, payment_id: payment.id),
+                      method: :post,
+                      class: "bg-white hover:bg-gray-50 text-gray-700 text-sm font-semibold px-3 py-2 rounded-xl border border-gray-300",
+                      form: { data: { turbo_confirm: t("sales.customer_invoices.show.reject_prompt") } } %>
+                <%= button_to t("sales.customer_invoices.payments.approve"), approve_payment_admin_sales_customer_invoice_path(invoice, payment_id: payment.id),
+                      method: :post,
+                      class: "bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-3 py-2 rounded-xl shadow-sm",
+                      form: { data: { turbo_confirm: t("sales.customer_invoices.payments.approve_prompt", amount: format_amount(payment.amount_cents), method: payment.method_label) } } %>
+              </div>
+            <% end %>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</section>

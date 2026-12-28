@@ -189,6 +189,15 @@ module Sales
       credit = CustomerInvoice::CUSTOMER_CREDIT
       counts[credit] = counts[credit].to_i + credit_split_invoices.count
       totals[credit] = totals[credit].to_i + credit_split_invoices.sum(:customer_credit_cents)
+      # An invoice paid by several methods counts under each of them.
+      counts.delete(CustomerInvoice::SPLIT)
+      totals.delete(CustomerInvoice::SPLIT)
+      split_payments.group(:payment_method)
+                    .pluck(:payment_method, Arel.sql("COUNT(DISTINCT customer_invoice_id)"), Arel.sql("SUM(amount_cents)"))
+                    .each do |method, count, cents|
+        counts[method] = counts[method].to_i + count
+        totals[method] = totals[method].to_i + cents.to_i
+      end
 
       CustomerInvoice::PAYMENT_METHODS.filter_map do |method|
         total = totals[method].to_i
@@ -217,10 +226,15 @@ module Sales
     def payment_method_variety
       methods = invoices.distinct.pluck(:payment_method)
       methods |= [CustomerInvoice::CUSTOMER_CREDIT] if credit_split_invoices.exists?
+      methods = (methods - [CustomerInvoice::SPLIT]) | split_payments.distinct.pluck(:payment_method) if methods.include?(CustomerInvoice::SPLIT)
       methods.size
     end
 
     private
+
+    def split_payments
+      CustomerInvoicePayment.where(customer_invoice_id: invoices.where(payment_method: CustomerInvoice::SPLIT).select("customer_invoices.id"))
+    end
 
     def credit_split_invoices = invoices.where("customer_invoices.customer_credit_cents > 0")
 

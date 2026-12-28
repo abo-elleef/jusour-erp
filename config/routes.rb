@@ -255,6 +255,7 @@ Rails.application.routes.draw do
           post :confirm
           post :approve_payment
           post :reject_payment
+          post :withdraw_payments
           post :mark_dispatched
           post :complete_shipping
           patch :void

@@ -8,10 +8,11 @@ module Admin
       TAB_FRAME = "customer_invoice_tab"
       TABS = %w[details tickets timeline].freeze
 
-      before_action :set_invoice, only: %i[show print edit update confirm approve_payment reject_payment mark_dispatched complete_shipping void attach_payment_proof_image update_shipping_proof]
+      before_action :set_invoice, only: %i[show print edit update confirm approve_payment reject_payment withdraw_payments mark_dispatched complete_shipping void attach_payment_proof_image update_shipping_proof]
       before_action :require_own_invoice, except: %i[index new create customer_addresses customer_credit]
       before_action :require_stage_visible, only: %i[show print edit update update_shipping_proof]
       before_action :require_draft_for_edit, only: %i[edit update]
+      before_action :require_draft_for_confirm, only: :confirm
       before_action :require_payment_approver, only: %i[approve_payment reject_payment]
       before_action -> { require_sales_permission("sales:dispatch") }, only: :mark_dispatched
       before_action -> { require_sales_permission("sales:complete_shipping") }, only: :complete_shipping
@@ -46,7 +47,7 @@ module Admin
         visible = ownership.invoices
         # The seller is the salesperson, else whoever recorded the invoice
         # (older rows have no salesperson) — same rule as the show page.
-        scope = visible.left_joins(:customer).includes(:customer, :location, :salesperson, :user)
+        scope = visible.left_joins(:customer).includes(:customer, :location, :salesperson, :user, :invoice_payments)
           .joins("LEFT JOIN users sellers ON sellers.id = #{SELLER_ID_SQL}")
           .order(Arel.sql("#{INDEX_SORTS.fetch(@sort)} #{@sort_direction} NULLS LAST, " \
                           "customer_invoices.invoice_date DESC, customer_invoices.created_at DESC, customer_invoices.id DESC"))
@@ -185,11 +186,37 @@ module Admin
 
       # Approving a pending online payment re-enters ConfirmCustomerInvoiceService —
       # the invoice is no longer draft, so it falls straight through to settle_now!.
+      # An invoice paid by several methods is approved one payment at a time
+      # (?payment_id=), and confirmed by the approval that leaves none waiting.
       def approve_payment
-        confirm_now
+        return confirm_now unless @invoice.split?
+
+        result = ::Sales::InvoicePayments.new(@invoice, current_user).approve!(params[:payment_id])
+        redirect_after_change(@invoice, notice: t("sales.customer_invoices.flash.#{result ? "confirmed" : "payment_approved"}"))
+      rescue ::Sales::InvoicePayments::Error, ::Sales::ConfirmCustomerInvoiceService::Error => e
+        redirect_to admin_sales_customer_invoice_path(@invoice), alert: e.message
+      rescue ActiveRecord::RecordInvalid => e
+        Rails.logger.error("[ApproveInvoicePayment] #{e.class}: #{e.message}")
+        redirect_to admin_sales_customer_invoice_path(@invoice),
+          alert: t("sales.customer_invoices.flash.confirm_failed", error: e.message)
+      end
+
+      # A split invoice taken back to draft before everyone approved. What was
+      # already received stays received.
+      def withdraw_payments
+        ::Sales::InvoicePayments.new(@invoice, current_user).withdraw!
+        redirect_after_change(@invoice, notice: t("sales.customer_invoices.flash.payments_withdrawn"))
+      rescue ::Sales::InvoicePayments::Error => e
+        redirect_to admin_sales_customer_invoice_path(@invoice), alert: e.message
       end
 
       def reject_payment
+        if @invoice.split?
+          ::Sales::InvoicePayments.new(@invoice, current_user).reject!(params[:payment_id])
+          redirect_after_change(@invoice, notice: t("sales.customer_invoices.flash.payment_rejected"))
+          return
+        end
+
         unless @invoice.pending_payment_confirmation?
           redirect_to admin_sales_customer_invoice_path(@invoice), alert: t("sales.customer_invoices.errors.not_pending")
           return
@@ -197,6 +224,8 @@ module Admin
 
         @invoice.update!(status: "draft")
         redirect_after_change(@invoice, notice: t("sales.customer_invoices.flash.payment_rejected"))
+      rescue ::Sales::InvoicePayments::Error => e
+        redirect_to admin_sales_customer_invoice_path(@invoice), alert: e.message
       end
 
       # "dispatch" is reserved by ActionController::Metal (the core method that
@@ -419,6 +448,15 @@ module Admin
         redirect_to admin_sales_customer_invoice_path(@invoice), alert: t("sales.customer_invoices.errors.not_draft_for_edit")
       end
 
+      # Confirming an invoice that is already waiting would approve its payment,
+      # which is only for approve_payment and its approver check. A second click
+      # on Confirm lands here.
+      def require_draft_for_confirm
+        return if @invoice.draft?
+
+        redirect_to admin_sales_customer_invoice_path(@invoice), alert: t("sales.customer_invoices.errors.not_draft")
+      end
+
       # The method's own approvers when it has any, else sales:confirm_payments
       # (Sales::PaymentApproval). The owner can always approve.
       # The owner's role × stage grid (Sales::StageVisibility) — your own
@@ -451,7 +489,12 @@ module Admin
       end
 
       def require_payment_approver
-        return if ::Sales::PaymentApproval.can_approve?(current_user, @invoice)
+        if @invoice.split?
+          payment = @invoice.invoice_payments.find(params[:payment_id])
+          return if ::Sales::PaymentApproval.can_approve_method?(current_user, payment.sales_payment_method)
+        elsif ::Sales::PaymentApproval.can_approve?(current_user, @invoice)
+          return
+        end
 
         flash[:alert] = t("flash.access_denied")
         redirect_to admin_sales_customer_invoice_path(@invoice)
@@ -501,7 +544,8 @@ module Admin
           :delivery_address, :save_address_to_customer,
           customer_invoice_lines_attributes: %i[id ingredient_id quantity unit unit_price_pounds _destroy],
           # No price here: a bundle's price is copied from the bundle, never typed.
-          customer_invoice_bundles_attributes: %i[id bundle_id quantity variant_picks_json _destroy]
+          customer_invoice_bundles_attributes: %i[id bundle_id quantity variant_picks_json _destroy],
+          invoice_payments_attributes: %i[id method_choice amount_pounds proof_image _destroy]
         )
       end
     end
