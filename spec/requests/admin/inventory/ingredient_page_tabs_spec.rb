@@ -26,7 +26,7 @@ RSpec.describe "Ingredient page tabs", type: :request do
     expect(response.body).to include(I18n.t("inventory.ingredients.show.balance_history.title"))
     expect(response.body).not_to include(I18n.t("inventory.ingredients.show.tabs.loading"))
     # Other tabs' content stays out of the first response.
-    expect(response.body).not_to include(I18n.t("accounting.audit_history.hint"))
+    expect(response.body).not_to include('data-role="history-views"')
   end
 
   it "links back to the ingredient list from the title line" do
@@ -52,6 +52,113 @@ RSpec.describe "Ingredient page tabs", type: :request do
       expect(response.body).to include('id="ingredient_tab"')
       expect(response.body).to include(I18n.t("inventory.ingredients.show.tabs.#{tab}"))
       expect(response.body).not_to include("command-palette")
+    end
+  end
+
+  it "pages the full change history, each change on exactly one page" do
+    # Same timestamp on every row: only the id tie-break keeps the pages apart.
+    saved_at = Time.zone.local(2026, 1, 5, 12)
+    55.times do |n|
+      Audited::Audit.create!(auditable: ingredient, action: "update", company_id: company.id,
+        audited_changes: { "name" => ["Old #{n}", "Renamed-#{n}-end"] }).update_columns(created_at: saved_at)
+    end
+    total = ingredient.own_and_associated_audits.count
+
+    pages = [1, 2].map do |page|
+      get admin_inventory_ingredient_path(ingredient, tab: "history", page: page), headers: frame
+      expect(response).to have_http_status(:ok)
+      response.body
+    end
+
+    expect(pages.first).to include(I18n.t("accounting.shared.pagination_showing", from: 1, to: 50, count: total))
+    expect(Nokogiri::HTML(pages.first).css("nav a[data-turbo-frame=ingredient_tab]").map { |a| a["href"] })
+      .to include(a_string_matching(/page=2/).and(a_string_matching(/tab=history/)))
+    seen = pages.map { |body| body.scan(/Renamed-\d+-end/).uniq }
+    expect(seen.first & seen.last).to be_empty
+    expect((seen.first + seen.last).size).to eq(55)
+  end
+
+  describe "history views and filters" do
+    let(:branch) { create(:location, company: company, name: "Nasr City") }
+    let(:other_branch) { create(:location, company: company, name: "Maadi") }
+    let(:cashier) { create(:user, company: company, name: "Cashier Mona") }
+
+    def audit!(record, changes, user: owner, action: "update", at: Time.zone.local(2026, 3, 10, 12))
+      associated = record == ingredient ? company : ingredient
+      Audited::Audit.create!(auditable: record, associated: associated, action: action, user: user,
+        company_id: company.id, audited_changes: changes).update_columns(created_at: at)
+    end
+
+    def history(**params)
+      get admin_inventory_ingredient_path(ingredient, tab: "history", **params), headers: frame
+      expect(response).to have_http_status(:ok)
+      Nokogiri::HTML(response.body)
+    end
+
+    def changes_in(page) = page.css("tbody tr").map { |row| row.css("td").last.text.squish }
+    def counts_in(page) = page.css("[data-role=history-views] a span").map { |span| span.text.to_i }
+
+    before do
+      @here = IngredientLocation.find_or_create_by!(ingredient: ingredient, location: branch)
+      @there = IngredientLocation.find_or_create_by!(ingredient: ingredient, location: other_branch)
+      ingredient.own_and_associated_audits.delete_all
+      audit!(ingredient, { "name" => %w[Before RenamedItem] })
+      audit!(@here, { "reorder_threshold" => [1, 777], "quantity_on_hand" => [1, 2] })
+      audit!(@here, { "quantity_on_hand" => [900, 901] }, user: cashier)
+      audit!(@there, { "quantity_on_hand" => [800, 801] }, at: Time.zone.local(2026, 3, 20, 12))
+    end
+
+    it "opens on the edits and keeps stock level changes in their own view" do
+      edits = history
+      expect(changes_in(edits).join).to include("RenamedItem", "777")
+      expect(changes_in(edits).join).not_to match(/901|801/)
+      expect(counts_in(edits)).to eq([2, 2])
+
+      quantities = history(view: "quantities")
+      expect(changes_in(quantities).join).to include("901", "801")
+      expect(changes_in(quantities).join).not_to match(/RenamedItem|777/)
+    end
+
+    it "filters by location, user and dates, and keeps the filters across views" do
+      page = history(view: "quantities", location_id: branch.id)
+      expect(changes_in(page).join).to include("901")
+      expect(changes_in(page).join).not_to include("801")
+      expect(counts_in(page)).to eq([1, 1])
+      expect(page.css("[data-role=history-views] a").map { |a| a["href"] }).to all(include("location_id=#{branch.id}"))
+
+      expect(counts_in(history(user_id: cashier.id))).to eq([0, 1])
+      expect(counts_in(history(start_date: "2026-03-11"))).to eq([0, 1])
+      expect(counts_in(history(end_date: "2026-03-10"))).to eq([2, 1])
+    end
+
+    it "still finds a deleted branch setting under its location" do
+      audit!(@here, { "location_id" => branch.id, "quantity_on_hand" => 0 }, action: "destroy")
+      @here.delete
+
+      expect(counts_in(history(location_id: branch.id)).first).to eq(1)
+    end
+
+    it "shows a dash, not the code string some old rows hold as their user" do
+      audit!(ingredient, { "name" => %w[A B] }, user: "#<Proc:0x01 sweeper.rb:23 (lambda)>")
+
+      page = history
+      expect(page.at_css("#ingredient_tab").to_s).not_to include("Proc")
+      expect(changes_in(page).size).to eq(3)
+    end
+
+    it "links to the movements of the same location and dates" do
+      page = history(view: "quantities", location_id: branch.id, start_date: "2026-03-01", user_id: cashier.id)
+      link = page.at_css("a[href*='tab=movements'][href*=location_id]")
+
+      expect(link["href"]).to include("location_id=#{branch.id}", "start_date=2026-03-01")
+      expect(link["href"]).not_to include("user_id")
+    end
+
+    it "ignores unknown values and flags a bad date" do
+      page = history(view: "nope", location_id: "x", user_id: "x", start_date: "garbage")
+
+      expect(counts_in(page)).to eq([2, 2])
+      expect(response.body).to include(I18n.t("inventory.ingredients.adjustments.invalid_dates"))
     end
   end
 

@@ -37,7 +37,7 @@ class SupplierIngredient < ApplicationRecord
     Audited::Audit.create!(
       auditable:      ingredient,
       associated:     ingredient.company,
-      user:           Audited.store[:current_user],
+      user:           AuditUser.current,
       action:         action,
       audited_changes: { "supplier" => supplier.name },
       version:        next_version

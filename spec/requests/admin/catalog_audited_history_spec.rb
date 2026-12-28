@@ -101,7 +101,7 @@ RSpec.describe "Catalog audited change history", type: :request do
 
       get admin_inventory_ingredient_path(ingredient, tab: "history"), headers: { "Turbo-Frame" => "ingredient_tab" }
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include(I18n.t("accounting.audit_history.title"))
+      expect(response.body).to include(I18n.t("inventory.ingredients.history.views.edits"))
       expect(response.body).to include("Chicken Thigh")
     end
   end
@@ -119,9 +119,9 @@ RSpec.describe "Catalog audited change history", type: :request do
       expect(update_audit.audited_changes.keys).not_to include("ingredient_id")
       expect(update_audit.associated).to eq(ingredient)
 
-      get admin_inventory_ingredient_path(ingredient, tab: "history"), headers: { "Turbo-Frame" => "ingredient_tab" }
+      get admin_inventory_ingredient_path(ingredient, tab: "history", view: "quantities"), headers: { "Turbo-Frame" => "ingredient_tab" }
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include(I18n.t("accounting.audit_history.title"))
+      expect(response.body).to include(I18n.t("inventory.ingredients.history.views.edits"))
       expect(response.body).to include(I18n.t("accounting.audit_history.fields.quantity_on_hand"))
       expect(response.body).to include("Central Warehouse")
     end

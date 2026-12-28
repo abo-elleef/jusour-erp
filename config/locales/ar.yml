@@ -2390,6 +2390,13 @@ ar:
           to: "إلى"
           apply: "تطبيق"
           clear: "مسح"
+      history:
+        views:
+          edits: "التعديلات"
+          quantities: "تغييرات الكمية"
+        all_users: "كل المستخدمين"
+        no_match: "لا توجد تغييرات مطابقة لهذه الفلاتر."
+        see_movements: "عرض حركات المخزون"
       batches:
         count:
           one: "دفعة واحدة"
@@ -10292,7 +10299,6 @@ ar:
       empty: "لا توجد سجلات تطابق التصفية."
     audit_history:
       title: "سجل التغييرات"
-      title_truncated: "سجل التغييرات (عرض %{shown} من %{total})"
       hint: "عمليات الإنشاء والتحديث المسجّلة لهذا العنصر."
       time: "الوقت"
       user: "المستخدم"
