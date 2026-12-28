@@ -3,7 +3,7 @@
 # The public-menu customer who proved their phone on this browser
 # (CustomerSignIn). The cookie holds a CustomerDevice's raw token, signed; it is
 # kept apart from the Rails session (that cookie already overflowed once) and
-# scoped to the company's menu path, so one restaurant's sign-in never shows at
+# scoped to the company's menu (menu_cookie_path), so one restaurant's sign-in never shows at
 # another's. Needs @company (PublicMenuScoped sets it).
 module CurrentMenuCustomer
   extend ActiveSupport::Concern
@@ -43,13 +43,13 @@ module CurrentMenuCustomer
   def write_menu_customer_cookie(token)
     cookies.signed[menu_customer_cookie] = {
       value: token, expires: CustomerDevice::LIFETIME.from_now, httponly: true,
-      secure: Rails.env.production?, same_site: :lax, path: menu_customer_cookie_path
+      secure: Rails.env.production?, same_site: :lax, path: menu_cookie_path
     }
   end
 
   def sign_out_menu_customer!
     CustomerDevice.find_active(cookies.signed[menu_customer_cookie])&.sign_out!
-    cookies.delete(menu_customer_cookie, path: menu_customer_cookie_path)
+    cookies.delete(menu_customer_cookie, path: menu_cookie_path)
     @current_menu_customer = nil
   end
 
@@ -68,7 +68,5 @@ module CurrentMenuCustomer
     customer
   end
 
-  def menu_customer_cookie = "jusour_customer_#{@company.id.delete('-').first(12)}"
-
-  def menu_customer_cookie_path = "/m/#{@company.slug}"
+  def menu_customer_cookie = menu_cookie_name("jusour_customer_#{@company.id.delete('-').first(12)}")
 end

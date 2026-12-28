@@ -79,7 +79,7 @@ module Public
     def require_sign_in_offered
       return if menu_sign_in_offered?
 
-      redirect_to public_menus_path(company_slug: @company.slug, trailing_slash: true)
+      redirect_to menu_home_path
     end
 
     # The status page card posts the order's token, not its phone. The token
@@ -102,18 +102,20 @@ module Public
     def safe_return_to(path)
       path = path.to_s
       prefix = "/m/#{@company.slug}"
+      # "/" or "/<branch>" on the restaurant's own domain.
+      return path if own_menu_domain? && path.match?(%r{\A/[a-z0-9-]*\z})
       return path if (path == prefix || path.start_with?("#{prefix}/")) && !path.include?("//") && !path.include?("sign-in")
 
-      public_menus_path(company_slug: @company.slug, trailing_slash: true)
+      menu_home_path
     end
 
-    def pending_cookie = "jusour_sign_in_#{@company.id.delete('-').first(12)}"
+    def pending_cookie = menu_cookie_name("jusour_sign_in_#{@company.id.delete('-').first(12)}")
 
     def write_pending(phone:, name:, return_to:, order_token: nil)
       cookies.signed[pending_cookie] = {
         value: { "phone" => phone, "name" => name, "return_to" => return_to, "order_token" => order_token }.compact.to_json,
         expires: PENDING_TTL.from_now, httponly: true, secure: Rails.env.production?, same_site: :lax,
-        path: "/m/#{@company.slug}"
+        path: menu_cookie_path
       }
     end
 
@@ -126,7 +128,7 @@ module Public
     end
 
     def clear_pending
-      cookies.delete(pending_cookie, path: "/m/#{@company.slug}")
+      cookies.delete(pending_cookie, path: menu_cookie_path)
     end
   end
 end

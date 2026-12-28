@@ -29,8 +29,8 @@ Rails.application.routes.draw do
 
   # A restaurant's own domain, opening its public menu (see MenuDomain).
   constraints(->(request) { MenuDomain.match?(request) }) do
-    get "/", to: "public/menu_domains#home", as: :menu_domain_home
-    get ":location_slug", to: "public/menu_domains#branch", as: :menu_domain_branch, format: false,
+    get "/", to: "public/menus#index", as: :menu_domain_home
+    get ":location_slug", to: "public/menus#show", as: :menu_domain_branch, format: false,
       constraints: ->(request) { MenuDomain.match?(request) && request.path.match?(%r{\A/[a-z0-9-]+/?\z}) }
     # No staff sign-in, admin or other company's menu under a restaurant's brand.
     match "*path", to: "public/storefronts#not_found", via: :all, format: false,
