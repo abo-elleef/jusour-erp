@@ -49,6 +49,9 @@ en:
       welcome: "Hello, I would like to see a demo of Jusour. My business is: "
       distribution: "Hello, I have a distribution company and would like to see a demo of Jusour. We distribute: "
       restaurants: "Hello, I have a restaurant and would like to see a demo of Jusour. Number of branches: "
+      pricing: "Hello, I would like to ask about the prices of Jusour. My business is: "
+      distribution_pricing: "Hello, I have a distribution company and would like to ask about your prices. We distribute: "
+      restaurants_pricing: "Hello, I have a restaurant and would like to ask about your prices. Number of branches: "
     see_distribution: "See the page for distribution companies"
     see_restaurants: "See the page for restaurants"
     hero_title: "Record the sale once. Stock and accounts follow."
@@ -108,7 +111,7 @@ en:
       - q: "Can an employee see everything?"
         a: "No. You choose what each person can see and do, and the branches they work in."
       - q: "How much does it cost?"
-        a: "It depends on your branches and the parts you need. Message us and you will get a clear price before you start."
+        cost: true
     close_title: "See it with an example from your business"
     close_text: "Tell us what you sell and how many branches you have, and we will prepare the demo around it."
 
@@ -178,7 +181,7 @@ en:
       - q: "Can a rep see the whole company's figures?"
         a: "No. You choose what each person can see and do, including whether they see cost prices."
       - q: "How much does it cost?"
-        a: "It depends on your warehouses and the parts you need. Message us and you will get a clear price before you start."
+        cost: true
     close_title: "See it with products like yours"
     close_text: "Tell us what you distribute, and we will prepare the demo around it."
 
@@ -247,7 +250,7 @@ en:
       - q: "Can we bring our old data?"
         a: "Yes. The menu, customers and opening balances can be moved. We look at your files first and tell you what can be moved."
       - q: "How much does it cost?"
-        a: "It depends on your branches and the parts you need. Message us and you will get a clear price before you start."
+        cost: true
     close_title: "See it with your own menu"
     close_text: "Tell us what you serve and how many branches you have, and we will prepare the demo around it."
 

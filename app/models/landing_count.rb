@@ -3,7 +3,7 @@
 # One day's totals for a public landing page and the ad (source) that led to it.
 # Not tenant data: these are Jusour's own pages, read in the super admin.
 class LandingCount < ApplicationRecord
-  PAGES = %w[welcome distribution restaurants].freeze
+  PAGES = %w[welcome distribution restaurants pricing distribution_pricing restaurants_pricing].freeze
   EVENTS = %i[visits whatsapp_clicks].freeze
   DIRECT = "direct"
   OTHER = "other"

@@ -72,7 +72,11 @@ Rails.application.routes.draw do
   # Landing pages for ads, one per business type, and their counted WhatsApp link.
   get "distribution", to: "home#distribution", as: :distribution
   get "restaurants", to: "home#restaurants", as: :restaurants
-  get "ask/:page", to: "home#whatsapp", as: :landing_whatsapp, constraints: { page: /welcome|distribution|restaurants/ }
+  # Prices: one page per business type, and one that asks which it is.
+  get "pricing", to: "home#pricing", as: :pricing
+  get "distribution/pricing", to: "home#distribution_pricing", as: :distribution_pricing
+  get "restaurants/pricing", to: "home#restaurants_pricing", as: :restaurants_pricing
+  get "ask/:page", to: "home#whatsapp", as: :landing_whatsapp, constraints: { page: Regexp.union(LandingCount::PAGES) }
 
   patch "locale", to: "locales#update", as: :locale
 

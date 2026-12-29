@@ -1,0 +1,124 @@
+# The public pricing pages. Figures are never typed here: they come from LandingPlan.
+en:
+  landing_pricing:
+    link: "Prices"
+    see: "See prices"
+    title: "Prices"
+    description: "Jusour prices for distribution companies and restaurants in Egypt."
+    choose: "Which prices would you like to see?"
+    see_distribution: "Prices for distribution companies"
+    see_restaurants: "Prices for restaurants"
+    from:
+      distribution: "From EGP %{price} a month for the whole company."
+      restaurants: "From EGP %{price} a month for each branch."
+    cost_answer:
+      distribution: "From EGP %{distribution} a month for the whole company."
+      restaurants: "From EGP %{restaurants} a month for each branch."
+      both: "From EGP %{distribution} a month for a distribution company, and from EGP %{restaurants} a month for each restaurant branch."
+    recommended: "Recommended"
+    yearly: "Or EGP %{price} a year (2 months free)"
+    limits: "%{warehouses}, %{users}"
+    ask: "Ask about this package"
+    whatsapp_plan:
+      distribution: "Hello, I have a distribution company and I am interested in the %{plan} package. We distribute: "
+      restaurants: "Hello, I have a restaurant and I am interested in the %{plan} package. Number of branches: "
+    warehouses:
+      one: "1 warehouse"
+      other: "%{count} warehouses"
+    users:
+      one: "1 user"
+      other: "%{count} users"
+    users_unlimited: "unlimited users"
+    close_title: "Not sure which package fits?"
+    close_text: "Tell us about your business and we will suggest the smallest package that does the job."
+    distribution:
+      title: "Prices for distribution companies"
+      description: "Jusour packages for distribution companies in Egypt: monthly and yearly prices, and what each one includes."
+      heading: "Prices for distribution companies"
+      intro: "One price for the whole company. Setup and training are free when you pay for a year."
+      unit: "EGP a month"
+      plans:
+        start:
+          name: "Start"
+          for: "For a company with one warehouse that sells on credit."
+          includes: "It includes:"
+          features:
+            - "Invoices, returns and bundles"
+            - "Customer balances, statements and credit limits"
+            - "Price levels and discounts"
+            - "Suppliers, purchasing and stock counts"
+            - "Treasuries, expenses, and profit and loss"
+            - "Permissions for each user"
+        growth:
+          name: "Growth"
+          for: "For a company that imports, or has a sales team."
+          includes: "Everything in Start, plus:"
+          features:
+            - "The true cost of an import after freight and customs"
+            - "Sales reps' leads, with follow-up reminders"
+            - "Products in several shades and sizes"
+            - "Transfers between warehouses"
+            - "Payroll"
+        complete:
+          name: "Complete"
+          for: "For a company that also wants to sell from its own website."
+          includes: "Everything in Growth, plus:"
+          features:
+            - "Your products on a website with your own domain"
+            - "Website orders that reach your sales team"
+            - "Priority support"
+      questions:
+        - q: "What does setup cost?"
+          a: "EGP %{setup}, paid once. It covers entering your products, customers, suppliers and balances with you, and training your team. It is free when you pay for a year."
+        - q: "What if we have more warehouses?"
+          a: "Each extra warehouse is EGP %{warehouse} a month."
+        - q: "Can we change package later?"
+          a: "Yes. Your data stays as it is, and the parts of the new package are switched on for you."
+        - q: "What happens to our data if we stop?"
+          a: "You can ask for an export. We keep your data for 90 days after the subscription ends."
+    restaurants:
+      title: "Prices for restaurants"
+      description: "Jusour packages for restaurants in Egypt: monthly and yearly prices for each branch, and what each one includes."
+      heading: "Prices for restaurants"
+      intro: "One price for each branch. Setup and training are free when you pay for a year."
+      unit: "EGP a month per branch"
+      plans:
+        cashier:
+          name: "Cashier"
+          for: "For a restaurant that needs fast orders and a clear drawer."
+          includes: "It includes:"
+          features:
+            - "Dine-in, takeaway and delivery orders"
+            - "Cash orders even when the internet is down"
+            - "Receipts and kitchen tickets in Arabic"
+            - "Combos and offers"
+            - "Cash drawer and day close"
+            - "A menu your customers open on their phones"
+        restaurant:
+          name: "Restaurant"
+          for: "For a restaurant that wants to know what each dish costs."
+          includes: "Everything in Cashier, plus:"
+          features:
+            - "Recipes that take ingredients out of stock with every sale"
+            - "Stock, suppliers and purchasing"
+            - "Online orders from your menu"
+            - "A kitchen screen"
+            - "Treasuries, expenses, and profit and loss"
+        chain:
+          name: "Chain"
+          for: "For several branches, or a central kitchen."
+          includes: "Everything in Restaurant, plus:"
+          features:
+            - "Central kitchen production"
+            - "Transfers between branches"
+            - "Attendance and payroll"
+            - "Your menu on your own domain"
+      questions:
+        - q: "What if we have more than one branch?"
+          a: "The first branch is at full price, and each extra branch is %{discount}%% less. For example, the Restaurant package for 3 branches is EGP %{three_branches} a month."
+        - q: "What does setup cost?"
+          a: "EGP %{setup} for each branch, paid once. It covers entering your menu and balances with you, and training your team. It is free when you pay for a year."
+        - q: "Are devices included?"
+          a: "No. Jusour works on the computer, tablet or phone you have. You also need a receipt printer."
+        - q: "Can we change package later?"
+          a: "Yes. Your data stays as it is, and the parts of the new package are switched on for you."

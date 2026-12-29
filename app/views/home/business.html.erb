@@ -14,8 +14,9 @@
       <div>
         <h1 class="text-3xl sm:text-4xl lg:text-5xl font-bold leading-snug lg:leading-snug"><%= text[:hero_title] %></h1>
         <p class="mt-5 max-w-xl text-lg leading-relaxed text-slate-200"><%= text[:hero_text] %></p>
-        <div class="mt-8" data-landing-cta-target="button">
+        <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3" data-landing-cta-target="button">
           <%= render "home/whatsapp_button", css: "bg-teal-300 text-slate-950 hover:bg-teal-200 focus-visible:outline-white" %>
+          <%= link_to t("landing_pricing.see"), public_send("#{@page}_pricing_path", @ad_params), class: "inline-flex items-center min-h-12 font-semibold text-white underline underline-offset-4 hover:text-teal-200" %>
         </div>
       </div>
       <figure class="w-full max-w-md mx-auto lg:mx-0 lg:justify-self-end">

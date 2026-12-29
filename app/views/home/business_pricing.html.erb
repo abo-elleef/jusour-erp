@@ -1,0 +1,72 @@
+<% wrap = "max-w-6xl mx-auto px-5 sm:px-8" %>
+<%# The packages of one business type. Figures come from LandingPlan, words from
+    landing_pricing.<business> of the locale. %>
+<% plans = LandingPlan.for(@business) %>
+<% example = plans.find(&:recommended?) %>
+<% text = t("landing_pricing.#{@business}", deep_interpolation: true,
+            setup: number_with_delimiter(LandingPlan::SETUP.fetch(@business)),
+            warehouse: number_with_delimiter(LandingPlan::EXTRA_WAREHOUSE),
+            discount: LandingPlan::EXTRA_BRANCH_DISCOUNT_PERCENT,
+            price: number_with_delimiter(example.monthly),
+            three_branches: number_with_delimiter(example.monthly_for_branches(3))) %>
+<% content_for :title, text[:title] %>
+<% content_for :description, text[:description] %>
+
+<%= render "home/header", wrap: wrap %>
+
+<main>
+  <section class="<%= wrap %> pt-10 pb-16 lg:pt-16 lg:pb-24">
+    <h1 class="text-3xl sm:text-4xl font-bold leading-snug text-slate-900"><%= text[:heading] %></h1>
+    <p class="mt-4 max-w-2xl text-lg leading-relaxed"><%= text[:intro] %></p>
+
+    <div class="mt-10 grid lg:grid-cols-3 rounded-lg border border-slate-200 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 overflow-hidden">
+      <% plans.each do |plan| %>
+        <% words = text[:plans][plan.key.to_sym] %>
+        <section class="flex flex-col p-6 lg:p-8 <%= "bg-teal-50" if plan.recommended? %>" data-plan="<%= plan.key %>">
+          <div class="flex items-center justify-between gap-3 min-h-8">
+            <h2 class="text-xl font-bold text-slate-900"><%= words[:name] %></h2>
+            <% if plan.recommended? %>
+              <span class="shrink-0 rounded-full bg-teal-800 px-3 py-1 text-sm font-medium text-white"><%= t("landing_pricing.recommended") %></span>
+            <% end %>
+          </div>
+          <p class="mt-2 leading-relaxed lg:min-h-14"><%= words[:for] %></p>
+
+          <p class="mt-5 text-slate-900">
+            <bdi class="text-4xl font-semibold tabular-nums"><%= number_with_delimiter(plan.monthly) %></bdi>
+            <span class="text-slate-700"><%= text[:unit] %></span>
+          </p>
+          <p class="mt-1 text-sm text-slate-600"><%= t("landing_pricing.yearly", price: number_with_delimiter(plan.yearly)) %></p>
+
+          <div class="mt-6 grid">
+            <%= render "home/whatsapp_button", plan: plan.key, label: t("landing_pricing.ask"),
+                  css: plan.recommended? ? "bg-teal-800 text-white hover:bg-teal-900 focus-visible:outline-teal-800" : "border border-teal-800 text-teal-900 hover:bg-teal-50 focus-visible:outline-teal-800" %>
+          </div>
+
+          <% if plan.warehouses %>
+            <p class="mt-6 font-semibold text-slate-900">
+              <%= t("landing_pricing.limits",
+                    warehouses: t("landing_pricing.warehouses", count: plan.warehouses),
+                    users: plan.users ? t("landing_pricing.users", count: plan.users) : t("landing_pricing.users_unlimited")) %>
+            </p>
+          <% end %>
+          <p class="mt-6 font-semibold text-slate-900"><%= words[:includes] %></p>
+          <ul class="mt-3 space-y-2.5">
+            <% words[:features].each do |feature| %>
+              <li class="flex gap-3 leading-relaxed">
+                <svg class="mt-1.5 size-4 shrink-0 text-teal-700" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5" /></svg>
+                <%= feature %>
+              </li>
+            <% end %>
+          </ul>
+        </section>
+      <% end %>
+    </div>
+  </section>
+
+  <div class="bg-slate-50 border-y border-slate-200">
+    <%= render "home/questions", wrap: wrap, questions: text[:questions] %>
+  </div>
+  <%= render "home/close", wrap: wrap, title: t("landing_pricing.close_title"), text: t("landing_pricing.close_text") %>
+</main>
+
+<%= render "home/footer", wrap: wrap %>

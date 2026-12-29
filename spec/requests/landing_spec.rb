@@ -161,7 +161,7 @@ RSpec.describe "Landing page", type: :request do
 
     it "keeps the ad when the visitor changes language" do
       get distribution_path(ad), headers: browser
-      get Nokogiri::HTML(response.body).at_css("header nav a")[:href], headers: browser
+      get Nokogiri::HTML(response.body).at_css("header nav a[lang]")[:href], headers: browser
 
       expect(response.body).to include('dir="ltr"')
       expect(row.visits).to eq(2)

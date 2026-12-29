@@ -4,7 +4,7 @@
     <% questions.each do |question| %>
       <div>
         <dt class="text-lg font-semibold text-slate-900"><%= question[:q] %></dt>
-        <dd class="mt-2 leading-relaxed"><%= question[:a] %></dd>
+        <dd class="mt-2 leading-relaxed"><%= question[:cost] ? render("home/cost_answer") : question[:a] %></dd>
       </div>
     <% end %>
   </dl>
