@@ -53,6 +53,11 @@ class Company < ApplicationRecord
     allow_nil: true
   validate :menu_domain_is_free, if: :menu_domain_changed?
 
+  # The code from Google Search Console's HTML tag, shown on the client's own
+  # website or menu domain (SearchListingHelper#google_verification_tag).
+  before_validation :normalize_google_site_verification
+  validates :google_site_verification, format: { with: /\A[A-Za-z0-9_-]{20,100}\z/ }, allow_nil: true
+
   after_create :seed_default_units
   after_create :seed_default_attendance_statuses
   after_create :seed_default_roles
@@ -167,6 +172,13 @@ class Company < ApplicationRecord
 
   def normalize_menu_domain
     self.menu_domain = Storefront.normalize_domain(menu_domain)
+  end
+
+  # Google gives a whole <meta> tag to copy; only its code is kept.
+  def normalize_google_site_verification
+    pasted = google_site_verification.to_s.strip
+    code = pasted.start_with?("<") ? pasted[/\bcontent\s*=\s*["']([^"']*)["']/i, 1] || pasted : pasted
+    self.google_site_verification = code.strip.presence
   end
 
   # Not one of the platform's hosts, and not already a storefront's website.

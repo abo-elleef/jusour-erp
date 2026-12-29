@@ -438,7 +438,12 @@ en:
         missing_proof: "Attach the screenshot of your transfer before sending the order."
         bad_proof: "The picture must be a JPG, PNG or WebP of 10 MB or less."
     menu:
-      meta_description: "Browse our menu"
+      search:
+        title: "%{name} — Menu and prices"
+        description: "%{name} menu with prices: %{categories}"
+        branches: "%{name} menu and prices. Branches: %{branches}"
+        order_online: "Order online"
+        separator: ", "
       share_title: "%{company} — Menu"
       choose_branch: "Choose a branch to view the menu"
       no_branches: "No branches are available right now."

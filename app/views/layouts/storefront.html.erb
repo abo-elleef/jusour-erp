@@ -8,7 +8,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="description" content="<%= page_description %>">
     <meta name="theme-color" content="<%= dark ? @storefront.accent_color : '#ffffff' %>">
-    <link rel="canonical" href="<%= content_for?(:canonical_url) ? yield(:canonical_url) : request.base_url + request.path %>">
+    <link rel="canonical" href="<%= storefront_canonical_url(content_for?(:canonical_url) ? yield(:canonical_url) : request.base_url + request.path) %>">
     <meta property="og:type" content="<%= content_for?(:og_type) ? yield(:og_type) : "website" %>">
     <meta property="og:site_name" content="<%= @company.name %>">
     <meta property="og:title" content="<%= page_title %>">
@@ -16,7 +16,7 @@
     <% if content_for?(:og_image) %>
       <meta property="og:image" content="<%= yield(:og_image) %>">
     <% elsif @storefront.banner.attached? %>
-      <meta property="og:image" content="<%= url_for(@storefront.banner.variant(:hero)) %>">
+      <meta property="og:image" content="<%= polymorphic_url(@storefront.banner.variant(:hero)) %>">
     <% end %>
     <% if @storefront.logo.attached? %>
       <link rel="icon" href="<%= url_for(@storefront.logo.variant(:header)) %>">
@@ -27,6 +27,8 @@
       <link rel="stylesheet" href="<%= fonts_url %>">
     <% end %>
     <%= storefront_theme_css(@storefront) %>
+    <%= google_verification_tag(own_address: via_host?) %>
+    <%= yield :structured_data %>
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
     <%= stylesheet_link_tag "tailwind", "data-turbo-track": "reload" %>

@@ -28,6 +28,14 @@ module Public
       load_menu
     end
 
+    # On the restaurant's own domain only: the front page, and each branch when
+    # there are several.
+    def sitemap
+      locations = Location.publicly_accessible.ordered.to_a
+      @urls = [nil, *locations].map { |location| helpers.menu_canonical_url(location) }.uniq
+      render layout: false
+    end
+
     private
 
     def load_menu

@@ -3,6 +3,8 @@
 # The online receipt, opened from the SMS link or the QR on the printed receipt.
 # Anonymous: the unguessable receipt token is the only key.
 class ReceiptsController < ApplicationController
+  include HiddenFromSearch
+
   skip_before_action :authenticate_user!
   before_action :set_order
 

@@ -1,5 +1,6 @@
-<% content_for :title, @company.name %>
-<% content_for :meta_description, t("public.menu.choose_branch", company: @company.name) %>
+<% content_for :title, t("public.menu.search.title", name: @company.name) %>
+<% content_for :meta_description, (@locations.any? ? t("public.menu.search.branches", name: @company.name, branches: @locations.map(&:name).join(t("public.menu.search.separator"))).truncate(200) : t("public.menu.search.title", name: @company.name)) %>
+<% content_for :canonical_url, menu_canonical_url %>
 <% content_for :og_title, t("public.menu.share_title", company: @company.name) %>
 <% content_for :og_image, public_menu_share_image_url(@share_item) if @share_item %>
 <% content_for :theme_color, "#17120F" %>

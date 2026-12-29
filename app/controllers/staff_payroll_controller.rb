@@ -2,6 +2,7 @@
 
 class StaffPayrollController < ApplicationController
   include PayrollMonthParam
+  include HiddenFromSearch
 
   skip_before_action :authenticate_user!
 

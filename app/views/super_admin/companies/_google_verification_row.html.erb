@@ -1,0 +1,9 @@
+<%# locals: company: %>
+<div class="flex items-center justify-between gap-4 px-5 py-3">
+  <dt class="text-gray-400">Google verification</dt>
+  <dd class="flex min-w-0 items-center gap-3">
+    <span class="truncate font-mono text-white" dir="ltr"><%= company.google_site_verification.presence || "—" %></span>
+    <%= link_to "Set", edit_super_admin_company_google_verification_path(company),
+          class: "text-xs text-indigo-400 hover:text-indigo-300", aria: { label: "Set Google verification" } %>
+  </dd>
+</div>

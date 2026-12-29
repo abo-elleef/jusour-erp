@@ -1,11 +1,14 @@
 <% page_title = content_for?(:title) ? yield(:title) : @company.name %>
-<% page_description = content_for?(:meta_description) ? yield(:meta_description) : t("public.menu.meta_description", company: @company.name) %>
+<% page_description = content_for?(:meta_description) ? yield(:meta_description) : t("public.menu.search.title", name: @company.name) %>
 <!DOCTYPE html>
 <html lang="<%= I18n.locale %>" dir="<%= I18n.locale == :ar ? "rtl" : "ltr" %>">
   <head>
     <title><%= page_title %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="description" content="<%= page_description %>">
+    <% if content_for?(:canonical_url) %>
+      <link rel="canonical" href="<%= yield(:canonical_url) %>">
+    <% end %>
     <%# The card shown when the link is shared (WhatsApp, Facebook, X). No og:url:
         it would drop the link's ?src= tag (see MenuVisits::Source). %>
     <meta property="og:type" content="website">
@@ -38,6 +41,8 @@
       .menu-brand { font-family: "IBM Plex Sans Arabic", system-ui, sans-serif; }
       .menu-brand :is(h1, h2) { font-family: Alexandria, "IBM Plex Sans Arabic", system-ui, sans-serif; }
     </style>
+    <%= google_verification_tag(own_address: own_menu_domain?) %>
+    <%= yield :structured_data %>
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
     <%= stylesheet_link_tag "tailwind", "data-turbo-track": "reload" %>
