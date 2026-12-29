@@ -1,0 +1,28 @@
+<% wrap = "max-w-6xl mx-auto px-5 sm:px-8" %>
+<%# Asks which business it is: the two are priced on different units. %>
+<% content_for :title, t("landing_pricing.title") %>
+<% content_for :description, t("landing_pricing.description") %>
+
+<%= render "home/header", wrap: wrap %>
+
+<main>
+  <section class="<%= wrap %> py-12 lg:py-20">
+    <h1 class="text-3xl sm:text-4xl font-bold leading-snug text-slate-900"><%= t("landing_pricing.choose") %></h1>
+    <div class="mt-10 grid md:grid-cols-2 gap-x-16 gap-y-12">
+      <% LandingPlan::ALL.each_key do |business| %>
+        <div class="border-t-2 border-teal-700 pt-5">
+          <h2 class="text-xl font-bold text-slate-900"><%= t("landing.#{business}.title") %></h2>
+          <p class="mt-2 text-lg">
+            <%= t("landing_pricing.from.#{business}", price: number_with_delimiter(LandingPlan.from_price(business))) %>
+          </p>
+          <%= link_to t("landing_pricing.see_#{business}"), public_send("#{business}_pricing_path", @ad_params),
+                class: "mt-5 inline-flex items-center justify-center min-h-12 px-6 rounded-lg font-semibold bg-teal-800 text-white hover:bg-teal-900" %>
+        </div>
+      <% end %>
+    </div>
+  </section>
+
+  <%= render "home/close", wrap: wrap, title: t("landing_pricing.close_title"), text: t("landing_pricing.close_text") %>
+</main>
+
+<%= render "home/footer", wrap: wrap %>

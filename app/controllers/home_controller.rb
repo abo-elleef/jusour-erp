@@ -17,7 +17,9 @@ class HomeController < ApplicationController
   ].freeze
 
   skip_before_action :authenticate_user!
-  skip_before_action :enforce_subscription!, only: %i[welcome distribution restaurants whatsapp]
+  skip_before_action :enforce_subscription!, only: %i[
+    welcome distribution restaurants pricing distribution_pricing restaurants_pricing whatsapp
+  ]
 
   layout "landing"
 
@@ -37,11 +39,18 @@ class HomeController < ApplicationController
 
   def restaurants = show_page("restaurants", template: "business")
 
+  def pricing = show_page("pricing")
+
+  def distribution_pricing = show_page("distribution_pricing", template: "business_pricing")
+
+  def restaurants_pricing = show_page("restaurants_pricing", template: "business_pricing")
+
   # Every WhatsApp button goes through here, so a tap is counted even without
-  # JavaScript, and the message says which page it came from.
+  # JavaScript, and the message says which page it came from and, on a pricing
+  # page, which package was tapped.
   def whatsapp
     page = params.require(:page)
-    url = helpers.support_whatsapp_url(text: t("landing.whatsapp_messages.#{page}"))
+    url = helpers.support_whatsapp_url(text: whatsapp_message(page))
     return redirect_to(public_send("#{page}_path")) unless url
 
     count(:whatsapp_clicks, page: page, source: LandingCount.source_from(params))
@@ -52,10 +61,19 @@ class HomeController < ApplicationController
 
   def show_page(page, template: page)
     @page = page
+    @business = page.delete_suffix("_pricing").then { |name| name if LandingPlan::ALL.key?(name) }
     # Kept on the page's own links, so a tap is credited to the ad.
     @ad_params = params.permit(:utm_source, :utm_campaign).to_h
     count(:visits, page: page, source: LandingCount.source_from(params))
     render template
+  end
+
+  def whatsapp_message(page)
+    business = page.delete_suffix("_pricing")
+    plan = LandingPlan.find(business, params[:plan]) if page.end_with?("_pricing")
+    return t("landing.whatsapp_messages.#{page}") unless plan
+
+    t("landing_pricing.whatsapp_plan.#{business}", plan: t("landing_pricing.#{business}.plans.#{plan.key}.name"))
   end
 
   # People only: not crawlers, link previews, staff, or pages loaded in advance.

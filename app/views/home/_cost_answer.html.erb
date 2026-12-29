@@ -1,0 +1,6 @@
+<%# "How much does it cost?": the lowest price and a way to all of them. %>
+<%= t("landing_pricing.cost_answer.#{@business || "both"}",
+      distribution: number_with_delimiter(LandingPlan.from_price("distribution")),
+      restaurants: number_with_delimiter(LandingPlan.from_price("restaurants"))) %>
+<%= link_to t("landing_pricing.see"), public_send([@business, "pricing_path"].compact.join("_"), @ad_params),
+      class: "font-semibold text-teal-800 underline underline-offset-4 hover:text-teal-950" %>
