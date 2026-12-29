@@ -6,6 +6,8 @@ module Public
   # itself lives in the visitor's browser; every price is worked out here.
   # See StorefrontOrders::SubmitService for the spam guards.
   class StorefrontOrdersController < StorefrontBaseController
+    include HiddenFromSearch
+
     before_action :require_taking_orders, except: %i[show pay]
 
     def new

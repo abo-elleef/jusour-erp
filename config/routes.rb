@@ -5,6 +5,9 @@ Rails.application.routes.draw do
   # the storefront-host block, so it answers on whichever host Paymob was given.
   post "webhooks/paymob/:company_slug", to: "public/paymob_webhooks#create", as: :paymob_webhook
 
+  # Before the client hosts below, so every host answers it.
+  get "robots.txt", to: "public/robots#show", as: :robots, defaults: { format: :text }
+
   # Storefronts on their own subdomain (acme.<storefront_domain>). Must come
   # first: on a storefront host nothing else of the app may match, sign-in included.
   constraints(->(request) { Storefront.host_match?(request) }) do
@@ -30,6 +33,7 @@ Rails.application.routes.draw do
   # A restaurant's own domain, opening its public menu (see MenuDomain).
   constraints(->(request) { MenuDomain.match?(request) }) do
     get "/", to: "public/menus#index", as: :menu_domain_home
+    get "sitemap.xml", to: "public/menus#sitemap", as: :menu_domain_sitemap, defaults: { format: :xml }
     get ":location_slug", to: "public/menus#show", as: :menu_domain_branch, format: false,
       constraints: ->(request) { MenuDomain.match?(request) && request.path.match?(%r{\A/[a-z0-9-]+/?\z}) }
     # No staff sign-in, admin or other company's menu under a restaurant's brand.
@@ -58,6 +62,7 @@ Rails.application.routes.draw do
       resources :users, only: %i[new create]
       resource :storefront_domain, only: %i[edit update]
       resource :menu_domain, only: %i[edit update]
+      resource :google_verification, only: %i[edit update]
     end
   end
 

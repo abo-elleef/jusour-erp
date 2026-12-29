@@ -5,8 +5,11 @@
 <% content_for :og_type, "product" %>
 <% cover = @bundle.cover_image %>
 <% if cover %>
-  <% content_for :og_image, url_for(cover.variant(:detail)) %>
+  <% content_for :og_image, polymorphic_url(cover.variant(:detail)) %>
 <% end %>
+<% content_for :structured_data, structured_data_tag(product_structured_data(name: @bundle.display_name, price_cents: @bundle.price_cents,
+     url: storefront_canonical_url(storefront_bundle_url(@bundle)), description: description,
+     image_url: (polymorphic_url(cover.variant(:detail)) if cover))) %>
 
 <div class="max-w-6xl mx-auto px-4 py-6">
   <nav class="mb-4 text-sm text-stone-500" aria-label="<%= t("public.storefront.breadcrumb") %>">

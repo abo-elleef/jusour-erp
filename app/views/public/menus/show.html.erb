@@ -1,5 +1,6 @@
-<% content_for :title, "#{@location.name} — #{@company.name}" %>
-<% content_for :meta_description, t("public.menu.meta_description", company: @company.name) %>
+<% content_for :title, t("public.menu.search.title", name: menu_search_name(@location)) %>
+<% content_for :meta_description, menu_search_description(@location, @categories) %>
+<% content_for :canonical_url, menu_canonical_url(@location) %>
 <% content_for :theme_color, "#17120F" %>
 <% offer_items = @menu_items.select { |item| @promos_by_item_id&.[](item.id).present? } %>
 <% offer_combos = @combos.select(&:highlighted_now?) %>
@@ -7,7 +8,10 @@
 <% items_by_category = @menu_items.group_by(&:category_id) %>
 <% hero_item = public_menu_hero_item(@top_seller_items, @menu_items) %>
 <% content_for :og_title, t("public.menu.share_title", company: @company.name) %>
-<% content_for :og_image, public_menu_share_image_url(hero_item) if hero_item %>
+<% share_image_url = public_menu_share_image_url(hero_item) if hero_item %>
+<% content_for :og_image, share_image_url if share_image_url %>
+<% content_for :structured_data, structured_data_tag(menu_structured_data(location: @location, categories: @categories,
+     menu_items: @menu_items, combos: @combos, image_url: share_image_url)) %>
 <% install_bar = menu_app.present? && @location.online_ordering_enabled? %>
 <% has_filters = @categories.any? || @combos.any? || has_offers %>
 

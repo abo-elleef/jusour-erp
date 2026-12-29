@@ -140,6 +140,7 @@
         <dt class="text-gray-400">Custom domain</dt>
         <dd class="font-mono text-white" dir="ltr"><%= @storefront&.custom_domain_url || "—" %></dd>
       </div>
+      <%= render "super_admin/companies/google_verification_row", company: @company %>
     </dl>
   </div>
 <% end %>
@@ -152,11 +153,12 @@
       <%= link_to "Set domain", edit_super_admin_company_menu_domain_path(@company),
             class: "text-xs text-indigo-400 hover:text-indigo-300" %>
     </div>
-    <dl class="text-sm">
+    <dl class="divide-y divide-gray-800 text-sm">
       <div class="flex items-center justify-between gap-4 px-5 py-3">
         <dt class="text-gray-400">Custom domain</dt>
         <dd class="font-mono text-white" dir="ltr"><%= @company.menu_domain_url || "—" %></dd>
       </div>
+      <%= render "super_admin/companies/google_verification_row", company: @company %>
     </dl>
   </div>
 <% end %>

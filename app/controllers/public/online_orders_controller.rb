@@ -5,6 +5,7 @@ module Public
   # the server; see OnlineOrders::SubmitService for the spam guards.
   class OnlineOrdersController < ApplicationController
     include PublicMenuScoped
+    include HiddenFromSearch
     include OnlineOrderParams
     include MenuVisitor
 

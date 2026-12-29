@@ -17,6 +17,7 @@ module Public
   # (never the URL, never the Rails session).
   class CustomerSignInsController < ApplicationController
     include PublicMenuScoped
+    include HiddenFromSearch
 
     PENDING_TTL = 15.minutes
 

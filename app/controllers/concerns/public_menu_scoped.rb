@@ -11,7 +11,7 @@ module PublicMenuScoped
     before_action :set_company
     before_action :set_locale_from_company
     layout "public_menu"
-    helper_method :own_menu_domain?, :menu_home_path, :menu_branch_path
+    helper_method :own_menu_domain?, :menu_home_path, :menu_branch_path, :only_public_branch?
   end
 
   private

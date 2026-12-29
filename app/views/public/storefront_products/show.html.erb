@@ -6,8 +6,11 @@
 <% content_for :canonical_url, storefront_product_url(@listing) %>
 <% content_for :og_type, "product" %>
 <% if (cover = @listing.cover_image) %>
-  <% content_for :og_image, url_for(cover.variant(:detail)) %>
+  <% content_for :og_image, polymorphic_url(cover.variant(:detail)) %>
 <% end %>
+<% content_for :structured_data, structured_data_tag(product_structured_data(name: @listing.display_title, price_cents: @listing.price_cents,
+     url: storefront_canonical_url(storefront_product_url(@listing)), description: description, sku: ingredient.code,
+     image_url: (polymorphic_url(cover.variant(:detail)) if cover))) %>
 <% inquiry = t("public.storefront.whatsapp_inquiry", product: @listing.display_title, code: ingredient.code, url: storefront_product_url(@listing)) %>
 
 <div class="max-w-6xl mx-auto px-4 py-6">
